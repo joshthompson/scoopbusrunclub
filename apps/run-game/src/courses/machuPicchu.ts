@@ -7,6 +7,7 @@ import {
 	VERGE,
 } from '../game/constants'
 import { type Gap, type Terrain, withGaps } from '../game/terrain'
+import { INCA_KOLA } from '../runners/bonus'
 import { withHat } from './kit/hats'
 import { MACHU_CLOUD_FOREST, MACHU_TERRACES } from './kit/machuPicchuGround'
 import {
@@ -889,6 +890,8 @@ export const machuPicchu: CourseDefinition = {
 		goal: 'Break the bridge',
 		done: (run) => !!run.brokeBridge,
 	},
+	// Every can of Inca Kola on it, drunk in one go: the Kola Llama's yours.
+	hunt: { item: 'incaCola', runner: INCA_KOLA.id },
 	corgis: LLAMAS,
 	flyer: 'condor',
 	leap: { edge: X(EDGE), catchAt: CATCH_AT, land: X(LAND) },

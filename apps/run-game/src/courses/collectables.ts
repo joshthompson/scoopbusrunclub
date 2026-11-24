@@ -110,6 +110,19 @@ const WHERE: Record<CourseId, string> = {
 export const onCourse = (course: Course) =>
 	`${WHERE[course.id]} ${course.name}${MINIGAMES.some((m) => m.course.id === course.id) ? ' minigame' : ''}`
 
-/** Where each of `courses` something is, any of them: "at Midnattsloppet, or in the Lollapascoopza minigame". */
-export const onCourses = (courses: Course[]) =>
-	courses.map(onCourse).join(', or ')
+/**
+ * Where each of `courses` something is, any of them: "at Midnattsloppet,
+ * or in the Lollapascoopza minigame"; its minigames named together, "in
+ * the Beach Volleyball or Jughead minigames", to stay short.
+ */
+export function onCourses(courses: Course[]) {
+	const isMinigame = (c: Course) => MINIGAMES.some((m) => m.course.id === c.id)
+	const minigames = courses.filter(isMinigame).map((c) => c.name)
+	const places = courses.filter((c) => !isMinigame(c)).map(onCourse)
+	if (minigames.length === 1) places.push(`in the ${minigames[0]} minigame`)
+	else if (minigames.length > 1)
+		places.push(
+			`in the ${minigames.slice(0, -1).join(', ')} or ${minigames[minigames.length - 1]} minigames`,
+		)
+	return places.join(', or ')
+}

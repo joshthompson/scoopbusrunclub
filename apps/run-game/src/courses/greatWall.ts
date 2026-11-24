@@ -1,8 +1,9 @@
 import type { RunnerName } from '@/data/runners'
 import wallFar from '../assets/horizons/great-wall-far.png'
 import wallNear from '../assets/horizons/great-wall-near.png'
+import pandaStand from '../assets/runners/panda/stand.png'
 import lantern from '../assets/scenery/lantern.png'
-import { PATH_BACK, PATH_FRONT, START_X } from '../game/constants'
+import { DEPTH_SLANT, PATH_BACK, PATH_FRONT, START_X } from '../game/constants'
 import { GREAT_WALL_FIKA } from '../game/fika'
 import {
 	type Gap,
@@ -10,8 +11,10 @@ import {
 	createTerrain,
 	withGaps,
 } from '../game/terrain'
-import { towerRoof, towerSpan } from '../game/towers'
+import { TOWER_HEIGHT, towerRoof, towerSpan } from '../game/towers'
+import { PANDA } from '../runners/bonus'
 import {
+	BAMBOO_BUNDLE,
 	GREAT_WALL_BRICKS,
 	GREAT_WALL_PAVING,
 	GREAT_WALL_SHRUBS,
@@ -21,6 +24,7 @@ import {
 	WALL,
 	WALL_DARKER,
 	WALL_FOOT,
+	bambooScaffold,
 	breach,
 	dragonBanner,
 	mingCannon,
@@ -31,7 +35,7 @@ import {
 } from './kit/greatWallScenery'
 import { nearGap, scatter } from './kit/scatter'
 import { seeded } from './kit/seeded'
-import type { Course, CourseDefinition } from './types'
+import type { Course, CourseDefinition, PlatformDefinition } from './types'
 
 /**
  * The Great Wall of China, a placeholder: along the top of the wall, up and
@@ -148,6 +152,37 @@ const onStairs = (x: number) =>
 	!!STAIR_TOWER &&
 	x > STAIR_TOWER - 220 - STAIRS * TREAD - 160 &&
 	x < STAIR_TOWER + TOP_PAST_TOWER
+/**
+ * Up on the staircase's tower, Mei the panda, sat on a bundle of bamboo,
+ * munching: the one roof that can be got up to on foot, up bamboo
+ * scaffolding lashed against its side, a stage at a time. Get to her and
+ * she's yours to run as.
+ */
+const PANDA_TOWER = STAIR_TOWER
+/**
+ * The scaffolding's stages: how far before the tower's side each starts,
+ * how wide it is, and how high over the walkway. The top one's right up
+ * against the tower, a hop under its roof.
+ */
+const SCAFFOLD = [
+	{ before: 150, width: 70, height: 80 },
+	{ before: 90, width: 80, height: 160 },
+]
+const scaffolding = (): PlatformDefinition[] =>
+	PANDA_TOWER === undefined
+		? []
+		: SCAFFOLD.map(({ before, width, height }) => ({
+				x: Math.round(towerSpan(PANDA_TOWER).left - before),
+				width,
+				height,
+				art: bambooScaffold(width, height),
+			}))
+/** Mei's middle, on the tower's roof, halfway back across it as everyone stands, and her feet. */
+const PANDA_X =
+	PANDA_TOWER === undefined ? 0 : PANDA_TOWER + DEPTH_SLANT / 2 + 20
+const PANDA_FEET =
+	PANDA_TOWER === undefined ? 0 : terrain.groundY(PANDA_TOWER) - TOWER_HEIGHT
+
 /** Dragons flying over, occasionally, one at a time. */
 function dragons(): NonNullable<Course['flyovers']> {
 	const random = seeded(1949)
@@ -240,7 +275,22 @@ export const greatWall: CourseDefinition = {
 	terrain,
 	towers: TOWERS,
 	// Their roofs, to stand on: up there, off a dragon, the special goal.
-	platforms: TOWERS.map((x) => towerRoof(terrain, x)),
+	platforms: [...TOWERS.map((x) => towerRoof(terrain, x)), ...scaffolding()],
+	...(PANDA_TOWER !== undefined && {
+		found: {
+			runner: PANDA.id,
+			x: PANDA_X,
+			y: PANDA_FEET,
+			waiting: {
+				seat: BAMBOO_BUNDLE,
+				sink: 6,
+				up: pandaStand,
+				near: 140,
+				says: ['Ni hao!', 'Bamboo?', 'Nice view!'],
+			},
+			toSelf: 'Another panda?!',
+		},
+	}),
 	special: {
 		goal: 'On top of a tower',
 		done: (run) => !!run.toppedTower,

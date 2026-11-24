@@ -77,6 +77,8 @@ export type Sound =
 	/** And its first, in its cut scene: huge, long, everything shaking. */
 	| 'manBearPigRoar'
 	| 'pound'
+	/** Halloween Town's storm: thunder, a crack, and a long roll after it. */
+	| 'thunder'
 	/** A Crab Hat's claws snapping shut: a Pinch, in Mr Claws. */
 	| 'pinch'
 	/** Two Pinches meeting, claw on claw: a Clash, a hard clack. */
@@ -540,6 +542,16 @@ const SOUNDS: Record<Sound, SoundNotes> = {
 		],
 		volume: 0.07,
 		slide: 0.6,
+	},
+	/** Thunder: a crack overhead, a boom under it, and a low roll dying away. */
+	thunder: {
+		notes: [
+			[4200, 0.25, 'noise', 0.8],
+			[900, 2.6, 'noise', 1, 0.08],
+			[55, 2.2, 'sine', 0.7, 0.3],
+		],
+		volume: 0.22,
+		chord: true,
 	},
 	clash: {
 		notes: [

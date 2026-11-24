@@ -678,3 +678,89 @@ export const wallTuft = pixelArt(10, 5, [
 	[8, 3, 1, 2, '#6a8a3a'],
 	[2, 4, 7, 1, '#4e6a2c'],
 ])
+
+// --- Mei's bamboo -------------------------------------------------------------
+
+const BAMBOO = '#7fb44a'
+const BAMBOO_LIT = '#a9d86a'
+const BAMBOO_SHADE = '#557f30'
+const BAMBOO_NODE = '#3f6224'
+const TWINE = '#b58b52'
+const TWINE_SHADE = '#8a6536'
+
+/**
+ * A bundle of cut bamboo, lying on a guard tower's roof, tied round its
+ * middle with twine, a few leaves still on the stalks: what the panda,
+ * Mei, sits on up there, munching, till anyone gets up to her (see
+ * `Course['found']`). Three stalks deep, side on, their cut ends showing.
+ */
+export const BAMBOO_BUNDLE = {
+	asset: pixelArt(18, 7, [
+		// The stalks, one over another, each lit along its top.
+		[1, 1, 16, 2, BAMBOO],
+		[1, 1, 16, 1, BAMBOO_LIT],
+		[0, 3, 17, 2, BAMBOO],
+		[0, 3, 17, 1, BAMBOO_LIT],
+		[1, 5, 16, 2, BAMBOO_SHADE],
+		// Their nodes, the rings along them.
+		[5, 1, 1, 2, BAMBOO_NODE],
+		[12, 1, 1, 2, BAMBOO_NODE],
+		[3, 3, 1, 2, BAMBOO_NODE],
+		[10, 3, 1, 2, BAMBOO_NODE],
+		[7, 5, 1, 2, BAMBOO_NODE],
+		[14, 5, 1, 2, BAMBOO_NODE],
+		// Their cut ends, pale, at the right.
+		[17, 1, 1, 2, BAMBOO_LIT],
+		[17, 5, 1, 2, BAMBOO_LIT],
+		// The twine round the middle.
+		[8, 1, 2, 6, TWINE],
+		[9, 1, 1, 6, TWINE_SHADE],
+		// Leaves, still on, sprouting off its ends.
+		[0, 0, 2, 1, BAMBOO_SHADE],
+		[15, 0, 3, 1, BAMBOO],
+		[17, 0, 1, 1, BAMBOO_LIT],
+	]),
+	width: 18 * 2,
+	height: 7 * 2,
+}
+
+/**
+ * Bamboo scaffolding, lashed up against a guard tower's side, `width` px
+ * across and `height` px from its deck down to the walkway: a deck of poles side by side, tied at
+ * their ends, on two uprights, a rail across them halfway down. Something
+ * to hop up, stage by stage, onto the tower's roof, and Mei. A Platform's
+ * picture (see `PlatformDefinition['art']`), its deck along its top.
+ */
+export function bambooScaffold(width: number, height: number) {
+	const columns = Math.round(width / 2)
+	const rows = Math.round(height / 2) + 2
+	const rects: PixelRect[] = [
+		// The uprights, and the rail across them halfway.
+		[2, 3, 2, rows - 3, BAMBOO_SHADE],
+		[2, 3, 1, rows - 3, BAMBOO],
+		[columns - 4, 3, 2, rows - 3, BAMBOO_SHADE],
+		[columns - 4, 3, 1, rows - 3, BAMBOO],
+		[2, Math.round(rows / 2), columns - 4, 2, BAMBOO_SHADE],
+		[2, Math.round(rows / 2), columns - 4, 1, BAMBOO],
+		// Its deck: poles side by side, lit along the top.
+		[0, 0, columns, 3, BAMBOO],
+		[0, 0, columns, 1, BAMBOO_LIT],
+		[0, 2, columns, 1, BAMBOO_SHADE],
+		// Lashed at the uprights, and the rail.
+		[2, 0, 2, 4, TWINE],
+		[3, 0, 1, 4, TWINE_SHADE],
+		[columns - 4, 0, 2, 4, TWINE],
+		[columns - 3, 0, 1, 4, TWINE_SHADE],
+		[2, Math.round(rows / 2) - 1, 2, 4, TWINE],
+		[columns - 4, Math.round(rows / 2) - 1, 2, 4, TWINE],
+		// Its nodes, along the deck.
+		[Math.round(columns / 3), 0, 1, 3, BAMBOO_NODE],
+		[Math.round((columns * 2) / 3), 0, 1, 3, BAMBOO_NODE],
+	]
+	return {
+		asset: pixelArt(columns, rows, rects),
+		width: columns * 2,
+		height: rows * 2,
+		top: 0,
+	}
+}

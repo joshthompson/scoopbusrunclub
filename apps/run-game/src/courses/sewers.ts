@@ -12,6 +12,7 @@ import {
 } from '../game/constants'
 import { SEWER_FINDS } from '../game/fika'
 import { type Gap, type Terrain, withGaps } from '../game/terrain'
+import { CONEY } from '../runners/bonus'
 import { withHat } from './kit/hats'
 import { scatter } from './kit/scatter'
 import { seeded } from './kit/seeded'
@@ -38,6 +39,7 @@ import {
 	tallShack,
 	ventShaft,
 } from './kit/sewerScenery'
+import { sewerLadder } from './kit/sewerUnder'
 import { swing } from './kit/swing'
 import type {
 	Boost,
@@ -46,6 +48,8 @@ import type {
 	CourseDefinition,
 	Obstacle,
 	PlatformDefinition,
+	Secret,
+	SecretProp,
 } from './types'
 
 /**
@@ -373,6 +377,37 @@ function cavernB(at: number): PlatformDefinition[] {
 
 const PLATFORMS = [...cavernA(CAVERN_A.from), ...cavernB(CAVERN_B.from)]
 
+/**
+ * The proper sewers, under the second cavern (see `Secret['sludge']`):
+ * down any of its channels of sludge, not a fall but a way down, into an
+ * old brick tunnel under it all, sewage along its floor to wade through,
+ * slowly, and ladders up out of it every so often, back up onto the
+ * cavern's floor.
+ */
+const UNDER_FLOOR = FLOOR + 230
+const UNDER: Secret = {
+	gap: CHANNELS[0],
+	gaps: CHANNELS,
+	from: CHANNELS[0].from - 200,
+	to: CHANNELS[2].to + 700,
+	floor: UNDER_FLOOR,
+	room: 190,
+	// No-one throws you out: up a ladder you go. Past its far end, never got to.
+	launch: CHANNELS[2].to + 900,
+	peak: 0,
+	land: CHANNELS[2].to + 1000,
+	sludge: true,
+	// Clear of the Swamp Men and the Sewage Drains on the floor over it.
+	ladders: [1160, 2240, 3560, 4020].map((at) => CAVERN_B.from + at),
+}
+/** Each ladder, up from the tunnel's floor through the cavern's, its top poking up over it. */
+const LADDER = sewerLadder(UNDER_FLOOR - FLOOR + 30)
+const LADDER_PROP: SecretProp = {
+	frames: [LADDER.asset],
+	width: LADDER.width,
+	height: LADDER.height,
+}
+
 /** The first cavern's Swamp Men and Sewage Drains, along its floor; and the second's. */
 const SWAMP_MEN = [
 	...[700, 1300, 2100, 2700, 3400, 4000].map((x) => CAVERN_A.from + x),
@@ -682,6 +717,12 @@ export const sewers: CourseDefinition = {
 	terrain,
 	cave: sewer,
 	platforms: PLATFORMS,
+	secret: UNDER,
+	// Toilets on wheels, waiting down in the proper sewers: one under the
+	// far side of each channel, for whoever's come down it.
+	ride: 'toilet',
+	corgis: CHANNELS.map((g) => g.to + 90),
+	corgisUp: CHANNELS.map(() => FLOOR - UNDER_FLOOR),
 	busFloor,
 	runDirectors: ['august', 'lyra'],
 	cheerers: CHEERERS,
@@ -761,11 +802,18 @@ export const sewers: CourseDefinition = {
 			drill: true,
 			drillFrom: DIG_FROM + 160,
 		},
+		// The proper sewers, under the channels, and their ladders.
+		secret: {
+			walls: 'sewer',
+			furnishings: (UNDER.ladders ?? []).map((x) => ({ x, prop: LADDER_PROP })),
+		},
 	},
 	...LAID_OUT,
 	// Every traffic cone knocked over.
 	special: {
 		goal: 'Knock over every traffic cone',
 		done: (run) => (run.counts.cones ?? 0) >= CONE_COUNT,
+		// And with that, Coney's yours to run as.
+		unlocks: CONEY.id,
 	},
 }

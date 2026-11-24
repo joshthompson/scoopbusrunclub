@@ -383,6 +383,7 @@ export function Game(props: {
 					ghost: world.body.ghost,
 					crocodiles: world.body.crocBest,
 					followerHome: finished && stillFollowed(world, world.racers[0]),
+					savedCaptain: world.body.savedCaptain,
 				})
 			) {
 				placing.special = true

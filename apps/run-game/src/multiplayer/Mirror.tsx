@@ -42,7 +42,9 @@ import {
 	fromSkiState,
 } from './protocol'
 import {
+	CAPTAIN_STATES,
 	CART_STATES,
+	COFFIN_STATES,
 	CORGI_STATES,
 	FLYER_STATES,
 	FURBY_STATES,
@@ -388,6 +390,23 @@ export default function Mirror(props: {
 			boat.y = mix(a.lifeboat[1], to[1])
 			boat.state = LIFEBOAT_STATES[a.lifeboat[2]] ?? 'waiting'
 			boat.tilt = mix(a.lifeboat[3], to[3])
+			const captain = boat.captain
+			const [cx, cy, cState, cFacing] = a.lifeboat.slice(4)
+			if (captain && cx !== undefined) {
+				captain.x = mix(cx, to[4] ?? cx)
+				captain.feetY = mix(cy, to[5] ?? cy)
+				captain.state = CAPTAIN_STATES[cState] ?? 'panicking'
+				captain.facing = cFacing < 0 ? -1 : 1
+			}
+		}
+		const coffin = world.coffin
+		if (coffin && a.coffin) {
+			const to = b.coffin ?? a.coffin
+			coffin.x = mix(a.coffin[0], to[0])
+			coffin.y = mix(a.coffin[1], to[1])
+			coffin.state = COFFIN_STATES[a.coffin[2]] ?? 'waiting'
+			coffin.sunk = mix(a.coffin[3], to[3])
+			coffin.tilt = mix(a.coffin[4], to[4])
 		}
 		world.corgis.forEach((corgi, i) => {
 			const from = a.corgis[i]

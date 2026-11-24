@@ -853,7 +853,7 @@ export const rocketLaunch: CourseDefinition = {
 		{ from: BASE.from - 300, tune: 'rocket-launch:boss' },
 		{ from: ROOM.to, tune: 'rocket-launch' },
 	],
-	ride: 'spaceBuddy',
+	ride: 'spaceBuggy',
 	corgis: [8800, 10250, 11450],
 	runDirectors: ['anna', 'keith'],
 	cheerers: CHEERERS,

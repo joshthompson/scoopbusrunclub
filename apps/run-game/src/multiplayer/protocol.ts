@@ -563,8 +563,14 @@ export interface RaceFrame {
 	corgis: CorgiStateFrame[]
 	/** The Caves' mine carts, if there are any: [x, rail y, state, spin], its state by `CART_STATES`. */
 	carts?: [number, number, number, number][]
-	/** Scoop Cruises' lifeboat, if there is one: [x, waterline y, state, tilt], its state by `LIFEBOAT_STATES`. */
-	lifeboat?: [number, number, number, number]
+	/**
+	 * Scoop Cruises' lifeboat, if there is one: [x, waterline y, state,
+	 * tilt], its state by `LIFEBOAT_STATES`; then its captain's, if it has
+	 * one, [x, feet y, state, facing], by `CAPTAIN_STATES`.
+	 */
+	lifeboat?: LifeboatFrame
+	/** Halloween Town's coffin, if there is one: [x, ground y, state, sunk, tilt], its state by `COFFIN_STATES`. */
+	coffin?: [number, number, number, number, number]
 	/**
 	 * When each Platform that waits was set off, in order, if the course has
 	 * any: -1, still waiting (see `setOffPlatforms`).
@@ -628,3 +634,8 @@ export interface RaceFrame {
 	/** What was heard since the last frame. */
 	sounds: Sound[]
 }
+
+/** The lifeboat, in a frame: see `RaceFrame['lifeboat']`. */
+export type LifeboatFrame =
+	| [number, number, number, number]
+	| [number, number, number, number, number, number, number, number]

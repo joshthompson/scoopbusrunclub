@@ -32,6 +32,23 @@ import bushySkiTuck from '../assets/runners/bushy/ski-tuck.png'
 import bushySki from '../assets/runners/bushy/ski.png'
 import bushySnowboard from '../assets/runners/bushy/snowboard.png'
 import bushyStand from '../assets/runners/bushy/stand.png'
+import captainDance from '../assets/runners/captain/dance.png'
+import captainFace from '../assets/runners/captain/face.png'
+import captainPanic from '../assets/runners/captain/panic.png'
+import captainRun from '../assets/runners/captain/run.png'
+import captainSit from '../assets/runners/captain/sit.png'
+import captainSkiTuck from '../assets/runners/captain/ski-tuck.png'
+import captainSki from '../assets/runners/captain/ski.png'
+import captainSnowboard from '../assets/runners/captain/snowboard.png'
+import captainStand from '../assets/runners/captain/stand.png'
+import coneyDance from '../assets/runners/coney/dance.png'
+import coneyFace from '../assets/runners/coney/face.png'
+import coneyRun from '../assets/runners/coney/run.png'
+import coneySit from '../assets/runners/coney/sit.png'
+import coneySkiTuck from '../assets/runners/coney/ski-tuck.png'
+import coneySki from '../assets/runners/coney/ski.png'
+import coneySnowboard from '../assets/runners/coney/snowboard.png'
+import coneyStand from '../assets/runners/coney/stand.png'
 import detMunchDance from '../assets/runners/det-munch/dance.png'
 import detMunchFace from '../assets/runners/det-munch/face.png'
 import detMunchRun from '../assets/runners/det-munch/run.png'
@@ -40,6 +57,23 @@ import detMunchSkiTuck from '../assets/runners/det-munch/ski-tuck.png'
 import detMunchSki from '../assets/runners/det-munch/ski.png'
 import detMunchSnowboard from '../assets/runners/det-munch/snowboard.png'
 import detMunchStand from '../assets/runners/det-munch/stand.png'
+import eddieDance from '../assets/runners/eddie/dance.png'
+import eddieFace from '../assets/runners/eddie/face.png'
+import eddieRun from '../assets/runners/eddie/run.png'
+import eddieSit from '../assets/runners/eddie/sit.png'
+import eddieSkiTuck from '../assets/runners/eddie/ski-tuck.png'
+import eddieSki from '../assets/runners/eddie/ski.png'
+import eddieSnowboard from '../assets/runners/eddie/snowboard.png'
+import eddieStand from '../assets/runners/eddie/stand.png'
+import fishBeardDance from '../assets/runners/fish-beard/dance.png'
+import fishBeardFace from '../assets/runners/fish-beard/face.png'
+import fishBeardRun from '../assets/runners/fish-beard/run.png'
+import fishBeardSit from '../assets/runners/fish-beard/sit.png'
+import fishBeardSkiTuck from '../assets/runners/fish-beard/ski-tuck.png'
+import fishBeardSki from '../assets/runners/fish-beard/ski.png'
+import fishBeardSnowboard from '../assets/runners/fish-beard/snowboard.png'
+import fishBeardStand from '../assets/runners/fish-beard/stand.png'
+import fishBeardThrow from '../assets/runners/fish-beard/throw.png'
 import furbyQueenDance from '../assets/runners/furby-queen/dance.png'
 import furbyQueenFace from '../assets/runners/furby-queen/face.png'
 import furbyQueenRun from '../assets/runners/furby-queen/run.png'
@@ -56,6 +90,14 @@ import hatchlingSkiTuck from '../assets/runners/hatchling/ski-tuck.png'
 import hatchlingSki from '../assets/runners/hatchling/ski.png'
 import hatchlingSnowboard from '../assets/runners/hatchling/snowboard.png'
 import hatchlingStand from '../assets/runners/hatchling/stand.png'
+import incaKolaDance from '../assets/runners/inca-kola/dance.png'
+import incaKolaFace from '../assets/runners/inca-kola/face.png'
+import incaKolaRun from '../assets/runners/inca-kola/run.png'
+import incaKolaSit from '../assets/runners/inca-kola/sit.png'
+import incaKolaSkiTuck from '../assets/runners/inca-kola/ski-tuck.png'
+import incaKolaSki from '../assets/runners/inca-kola/ski.png'
+import incaKolaSnowboard from '../assets/runners/inca-kola/snowboard.png'
+import incaKolaStand from '../assets/runners/inca-kola/stand.png'
 import manBearPigDance from '../assets/runners/man-bear-pig/dance.png'
 import manBearPigFace from '../assets/runners/man-bear-pig/face.png'
 import manBearPigRun from '../assets/runners/man-bear-pig/run.png'
@@ -69,6 +111,14 @@ import msCrocodileFace from '../assets/runners/ms-crocodile/face.png'
 import msCrocodileRun from '../assets/runners/ms-crocodile/run.png'
 import msCrocodileSit from '../assets/runners/ms-crocodile/sit.png'
 import msCrocodileStand from '../assets/runners/ms-crocodile/stand.png'
+import pandaDance from '../assets/runners/panda/dance.png'
+import pandaFace from '../assets/runners/panda/face.png'
+import pandaRun from '../assets/runners/panda/run.png'
+import pandaSit from '../assets/runners/panda/sit.png'
+import pandaSkiTuck from '../assets/runners/panda/ski-tuck.png'
+import pandaSki from '../assets/runners/panda/ski.png'
+import pandaSnowboard from '../assets/runners/panda/snowboard.png'
+import pandaStand from '../assets/runners/panda/stand.png'
 import skeletonDance from '../assets/runners/skeleton/dance.png'
 import skeletonSkiTuck from '../assets/runners/skeleton/ski-tuck.png'
 import skeletonSki from '../assets/runners/skeleton/ski.png'
@@ -158,12 +208,25 @@ const HEIGHT = 29
  * Each frame of a run strip of `frames`, each `width` cells across: the
  * strip, slid along to it, as the engine takes it.
  */
-const runFrames = (strip: string, frames: number, width = WIDTH) =>
+const runFrames = (
+	strip: string,
+	frames: number,
+	width = WIDTH,
+	height = HEIGHT,
+) =>
 	Array.from(
 		{ length: frames },
 		(_, n) =>
-			`${strip}#${-width * RUNNER_SCALE * n},0,${width * frames},${HEIGHT}`,
+			`${strip}#${-width * RUNNER_SCALE * n},0,${width * frames},${height}`,
 	)
+
+/**
+ * A run frame's height with a row of headroom over the members': for a
+ * runner who's as tall as the frame stood still, to bob up a row as they
+ * run without the top of their head cut off. Stood still in it, they're
+ * on its second row, as tall as in their other poses.
+ */
+const RUN_HEIGHT = HEIGHT + 1
 
 /** A dance, from its strip in `assets/runners/<who>/dance.png` (see `scripts/make-dances.ts`). */
 const dance = (strip: string, who: string, width = WIDTH) =>
@@ -324,7 +387,7 @@ export const BANANA_GIRL: Playable = {
 	unlock: 'Found at Midnattsloppet',
 	tagline: 'Stina works for Fairtrade',
 	sprite: {
-		run: runFrames(bananaGirlRun, 6),
+		run: runFrames(bananaGirlRun, 6, WIDTH, RUN_HEIGHT),
 		sit: bananaGirlSit,
 		stand: bananaGirlStand,
 		ski: bananaGirlSki,
@@ -332,9 +395,9 @@ export const BANANA_GIRL: Playable = {
 		snowboard: bananaGirlSnowboard,
 		face: bananaGirlFace,
 		dance: dance(bananaGirlDance, 'banana-girl'),
-		neck: { x: 9, y: 11 },
+		neck: { x: 9, y: 12 },
 		width: WIDTH,
-		height: HEIGHT,
+		height: RUN_HEIGHT,
 	},
 }
 
@@ -788,7 +851,7 @@ export const MAN_BEAR_PIG: Playable = {
 	unlock: 'Survived in Huddinge',
 	tagline: 'Half man, half bear, half pig',
 	sprite: {
-		run: runFrames(manBearPigRun, 6, MAN_BEAR_PIG_WIDTH),
+		run: runFrames(manBearPigRun, 6, MAN_BEAR_PIG_WIDTH, RUN_HEIGHT),
 		sit: manBearPigSit,
 		stand: manBearPigStand,
 		ski: manBearPigSki,
@@ -796,9 +859,9 @@ export const MAN_BEAR_PIG: Playable = {
 		snowboard: manBearPigSnowboard,
 		face: manBearPigFace,
 		dance: dance(manBearPigDance, 'man-bear-pig', MAN_BEAR_PIG_WIDTH),
-		neck: { x: 11, y: 10 },
+		neck: { x: 11, y: 11 },
 		width: MAN_BEAR_PIG_WIDTH,
-		height: HEIGHT,
+		height: RUN_HEIGHT,
 	},
 }
 
@@ -820,6 +883,204 @@ headShowsIn(
 	MAN_BEAR_PIG_HEAD,
 )
 
+/**
+ * Mei, the panda: up on her hind legs and running like one of the club, a
+ * chubby white body and a big round white head, two black round ears,
+ * black eye patches with a glint in each, a small dark nose, and black
+ * arms and legs, the far ones in deeper shadow. A sprig of bamboo, two
+ * leaves on its tip, out of the side of her mouth. Eight frames to her
+ * run, for a smooth stride. Found sat on the roof of the Great Wall's
+ * tallest tower, the one its staircase goes up to, munching.
+ */
+export const PANDA: Playable = {
+	id: 'bonus:panda',
+	name: 'Mei the Panda',
+	bonus: true,
+	unlock: 'Found on the Great Wall',
+	tagline: 'Bamboo for breakfast',
+	sprite: {
+		run: runFrames(pandaRun, 8, WIDTH, RUN_HEIGHT),
+		sit: pandaSit,
+		stand: pandaStand,
+		ski: pandaSki,
+		skiTuck: pandaSkiTuck,
+		snowboard: pandaSnowboard,
+		face: pandaFace,
+		dance: dance(pandaDance, 'panda'),
+		neck: { x: 9, y: 10 },
+		width: WIDTH,
+		height: RUN_HEIGHT,
+	},
+}
+
+/**
+ * The Kola Llama: a can of Inca Kola, the golden Peruvian fizz, drawn up
+ * from the one you pick up on Machu Picchu. Yellow, a silver rim and a
+ * ring-pull on top, a blue and red band round its middle, two dark eyes
+ * and a small smile on its front. Out of its bottom, two llama legs: a
+ * skirt of cream fleece, thin tan shins and little split hooves, the far
+ * one in shade, and a tuft of tail out behind. No arms. Eight frames to
+ * its run, a llama's trot, the can bobbing. Ducking, it kushes right down, as
+ * a llama does. For drinking every can of Inca Kola on Machu Picchu in one
+ * go.
+ */
+export const INCA_KOLA: Playable = {
+	id: 'bonus:inca-kola',
+	name: 'Kola Llama',
+	bonus: true,
+	unlock: 'For every Inca Kola at Machu Picchu',
+	tagline: 'The golden fizz of Peru',
+	sprite: {
+		run: runFrames(incaKolaRun, 8, WIDTH, RUN_HEIGHT),
+		sit: incaKolaSit,
+		stand: incaKolaStand,
+		ski: incaKolaSki,
+		skiTuck: incaKolaSkiTuck,
+		snowboard: incaKolaSnowboard,
+		face: incaKolaFace,
+		dance: dance(incaKolaDance, 'inca-kola'),
+		neck: { x: 11, y: 6 },
+		width: WIDTH,
+		height: RUN_HEIGHT,
+	},
+}
+
+/**
+ * The Cowardly Captain: Scoop Cruises' captain, a brown-grey rat up on his
+ * hind legs, in a ferry captain's uniform: a white cap with a black peak
+ * and a gold badge, a navy double-breasted jacket, two rows of gold
+ * buttons and gold cuffs, white trousers and black shoes. Big round
+ * pink-lined ears, a long snout, a pink nose, whiskers and buck teeth,
+ * wide white eyes, and a long bare pink tail curling out behind. His far
+ * arm and leg in shadow. Eight frames to his run, smoothly. Down
+ * in the engine room as the ship goes down, he panics on the spot, both
+ * arms flung up (`CAPTAIN_PANIC`), till someone's in the lifeboat: wait
+ * for him in it, and he's saved (see `lifeboat.ts`).
+ */
+export const CAPTAIN: Playable = {
+	id: 'bonus:captain',
+	name: 'Captain Ratsson',
+	bonus: true,
+	unlock: 'Saved on Scoop Cruises',
+	tagline: 'First into the lifeboat',
+	sprite: {
+		run: runFrames(captainRun, 8, WIDTH, RUN_HEIGHT),
+		sit: captainSit,
+		stand: captainStand,
+		ski: captainSki,
+		skiTuck: captainSkiTuck,
+		snowboard: captainSnowboard,
+		face: captainFace,
+		dance: dance(captainDance, 'captain'),
+		neck: { x: 10, y: 10 },
+		width: WIDTH,
+		height: RUN_HEIGHT,
+	},
+}
+
+/** The Captain panicking, two frames, arms flung up: each as his run's are. */
+export const CAPTAIN_PANIC = runFrames(captainPanic, 2)
+
+/**
+ * Eddie the Eagle: a snow-sport-mad bald eagle up on his legs, a white
+ * feathered head and a yellow hooked beak under a red-orange ski helmet, a
+ * yellow goggle strap round it and thick round glasses over his eye; a
+ * white bib over a red-orange long-sleeved top, his wings its sleeves,
+ * brown feather tips for hands; bright blue ski trousers with a white
+ * stripe down the leg, and chunky red-and-white ski boots. His far wing
+ * and leg in shadow. Eight frames to his run, for a smooth stride. On skis
+ * he's keen, crouched low over his poles. Fall down a creek on The
+ * Slopes, the first time in a run on your own, and he swoops down and
+ * carries you on over it, slowly (see `Course['rescuer']`): and he's yours
+ * to run as.
+ */
+export const EDDIE: Playable = {
+	id: 'bonus:eddie',
+	name: 'Eddie the Eagle',
+	bonus: true,
+	unlock: 'Rescued on The Slopes',
+	tagline: 'Flies further than he jumps',
+	sprite: {
+		run: runFrames(eddieRun, 8, WIDTH, RUN_HEIGHT),
+		sit: eddieSit,
+		stand: eddieStand,
+		ski: eddieSki,
+		skiTuck: eddieSkiTuck,
+		snowboard: eddieSnowboard,
+		face: eddieFace,
+		dance: dance(eddieDance, 'eddie'),
+		// Stars streaming out behind him on skis or a board: a magical exhaust.
+		trail: 'stars',
+		neck: { x: 10, y: 10 },
+		width: WIDTH,
+		height: RUN_HEIGHT,
+	},
+}
+
+/**
+ * Coney: a giant traffic cone with somebody hiding inside it, the game's
+ * own orange, two white reflective bands round it and a square black
+ * rubber skirt; two big eye holes cut in its front, near the top, a pair
+ * of eyes peering out of the dark; and a pair of legs, dark trousers and
+ * white trainers, out of the bottom. No arms: the cone bobs along on its
+ * own legs. For knocking over every traffic cone in The Sewers.
+ */
+export const CONEY: Playable = {
+	id: 'bonus:coney',
+	name: 'Coney',
+	bonus: true,
+	unlock: 'For every cone in The Sewers',
+	tagline: 'Nobody suspects a thing',
+	sprite: {
+		run: runFrames(coneyRun, 8, WIDTH, RUN_HEIGHT),
+		sit: coneySit,
+		stand: coneyStand,
+		ski: coneySki,
+		skiTuck: coneySkiTuck,
+		snowboard: coneySnowboard,
+		face: coneyFace,
+		dance: dance(coneyDance, 'coney'),
+		neck: { x: 10.5, y: 12 },
+		width: WIDTH,
+		height: RUN_HEIGHT,
+	},
+}
+
+/**
+ * Fish Beard: the fish pirate who lives in the shipwreck out at sea off
+ * The Cliff, a teal-scaled fish stood up like a person, a pale belly, one
+ * big round eye, a wide fishy mouth and orange spines down the back of his
+ * head; a scraggly seaweed beard, a black tricorn with a white skull on
+ * it, and a long red coat, gold buttons, over a striped shirt. One leg a
+ * wooden peg, the other a stalk ending in an orange tail fin: he lurches
+ * along on the peg and hops on the fin. Glide down low over his wreck and
+ * he's up out of its hatch, grabbing you and throwing you back up into the
+ * air (`FISH_BEARD_THROW`; see `wreck.ts`): and he's yours to run as.
+ */
+export const FISH_BEARD: Playable = {
+	id: 'bonus:fish-beard',
+	name: 'Fish Beard',
+	bonus: true,
+	unlock: 'Found on The Cliff',
+	tagline: 'Scourge of the seven seas',
+	sprite: {
+		run: runFrames(fishBeardRun, 6, WIDTH, RUN_HEIGHT),
+		sit: fishBeardSit,
+		stand: fishBeardStand,
+		ski: fishBeardSki,
+		skiTuck: fishBeardSkiTuck,
+		snowboard: fishBeardSnowboard,
+		face: fishBeardFace,
+		dance: dance(fishBeardDance, 'fish-beard'),
+		neck: { x: 10.5, y: 11 },
+		width: WIDTH,
+		height: RUN_HEIGHT,
+	},
+}
+
+/** Fish Beard grabbing, arms up, and throwing, arms flung up high: each as his run's frames are. */
+export const FISH_BEARD_THROW = runFrames(fishBeardThrow, 2)
+
 /** Temporary: `courses/rocketLaunch.ts` still imports the placeholder's name. */
 
 export const BONUS_RUNNERS: Playable[] = [
@@ -839,6 +1100,12 @@ export const BONUS_RUNNERS: Playable[] = [
 	BUSHY,
 	TINA,
 	MAN_BEAR_PIG,
+	PANDA,
+	INCA_KOLA,
+	CAPTAIN,
+	EDDIE,
+	CONEY,
+	FISH_BEARD,
 ]
 
 /**
@@ -846,7 +1113,8 @@ export const BONUS_RUNNERS: Playable[] = [
  * stand poses with their arms taken off by hand:
  * `assets/runners/<who>/swim-1.png` and `-2.png`, lying along, so as tall
  * as their run's wide, and as long as it's tall and `SWIM_AHEAD` more, for
- * an arm reaching on ahead. By the folder they're in, their id's end.
+ * an arm reaching on ahead (as tall as the members' run frames, whoever's
+ * has a row of headroom over it). By the folder they're in, their id's end.
  */
 const BONUS_SWIMS = swimsFrom(
 	import.meta.glob<string>('../assets/runners/*/swim-*.png', {
@@ -857,7 +1125,7 @@ const BONUS_SWIMS = swimsFrom(
 	(who) => {
 		const runner = BONUS_RUNNERS.find((r) => r.id === `bonus:${who}`)
 		return {
-			width: (runner?.sprite.height ?? HEIGHT) + SWIM_AHEAD,
+			width: HEIGHT + SWIM_AHEAD,
 			height: runner?.sprite.width ?? WIDTH,
 		}
 	},

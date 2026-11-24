@@ -13,10 +13,12 @@ type Counts = Partial<Record<Collectable, number>>
 /**
  * Collectables that have since been swapped for something else, and what
  * for: had as the one, kept as the other. Midnattsloppet's korv med bröd,
- * now a slice of pizza.
+ * now a slice of pizza; Rocket Launch's space buddy, a little alien, now a
+ * space buggy.
  */
 const RENAMED: Record<string, Collectable> = {
 	'fika:hotDog': 'fika:pizzaSlice',
+	'ride:spaceBuddy': 'ride:spaceBuggy',
 }
 
 /** `counts`, with anything renamed counted under its new name. */

@@ -1392,10 +1392,30 @@ export interface Course {
 		 */
 		| 'skateboard'
 		/**
-		 * On Rocket Launch's planet, space buddies: little round aliens,
-		 * bounding along in the low gravity with you on their back.
+		 * On Rocket Launch's planet, space buggies: little moon rovers,
+		 * bounding along in the low gravity with you in their seat.
 		 */
-		| 'spaceBuddy'
+		| 'spaceBuggy'
+		/**
+		 * In The Sewers, toilets on wheels: jump on and sit down, and it
+		 * rolls you along, faster than running, rattling over everything.
+		 */
+		| 'toilet'
+	/**
+	 * A shipwreck out on its sea, its middle at `x` (see `wreck.ts`): glide
+	 * down low over its deck and its pirate grabs you and throws you back
+	 * up into the air; the first time, the bonus runner `runner` (him) is
+	 * yours to run as. The Cliff's, Fish Beard's.
+	 */
+	wreck?: { x: number; runner: string }
+	/**
+	 * A bonus runner, by their runner id, who rescues you the first time
+	 * you fall in a run, on your own (never in a Round): carrying you on
+	 * over whatever you fell down, slowly, as Baby Mode's bubble does (see
+	 * `respawn`). The first time ever, they're yours to run as. The
+	 * Slopes': Eddie the Eagle.
+	 */
+	rescuer?: string
 	/** Its Portals, a shrink and then a grow, in order along it: see `Portal`. */
 	portals?: Portal[]
 	/**
@@ -1651,6 +1671,29 @@ export interface Secret {
 	unlocks?: string
 	stairs?: boolean
 	lifeboat?: SecretLifeboat
+	coffin?: SecretCoffin
+	/**
+	 * More ways in than its `gap`: each of these Gaps drops down into it, as
+	 * its `gap` does. The Sewers' channels of sludge, all three, into the
+	 * proper sewers under them.
+	 */
+	gaps?: { from: number; to: number }[]
+	/**
+	 * Ladders up out of it, at each of these along: hold up at the foot of
+	 * one to climb it, up and out onto the course over it. The proper
+	 * sewers'.
+	 */
+	ladders?: number[]
+	/** Sewage on its floor, over everyone's feet: wading through it, slowed right down. */
+	sludge?: boolean
+	/** What's said as they're thrown out, if not "Wheee!": the vampire's crypt's "Bitten!". */
+	thrownSays?: string
+	/**
+	 * Its way out's a cave mouth at its far end, level with its floor, at
+	 * the foot of a drop in the course: thrown out low through it, `peak`
+	 * over its floor, not up over the course. The vampire's crypt's.
+	 */
+	outByMouth?: boolean
 	manhole?: boolean
 	duct?: boolean
 	bridged?: boolean
@@ -1668,17 +1711,40 @@ export interface Secret {
  * A Secret's way out by sea, under Scoop Cruises' engine rooms: a `hole`
  * blown in its floor, from and to along, out through the ship's side to
  * the sea, its surface at `water` (a y), and a lifeboat waiting on it
- * under the hole. Drop down through the hole into the lifeboat and it's
- * yours: off along the water, faster than running, jumping the waves as you
- * like, to a plastic trick ramp, its lip at the Secret's `launch`, that throws you up out of
- * it, back up onto the course, over it by its `peak`, down onto it at its
- * `land` (see `lifeboat.ts`). There's only the one: anyone down the hole
- * after it's gone drops into the sea, and is out; in Baby Mode, floated
- * back up onto the deck over it.
+ * under the hole. Drop down through the hole into the lifeboat and you're
+ * in it: as many as land in it before it's gone, as onto a Platform. The
+ * first in's at the tiller, and it goes while they hold right: along the
+ * water, faster than running, jumping the waves as they like, to a
+ * plastic trick ramp, its lip at the Secret's `launch`, that throws
+ * everyone in it up out of it, back up onto the course, over it by its
+ * `peak`, down onto it at its `land` (see `lifeboat.ts`). There's only the
+ * one: anyone down the hole after it's gone drops into the sea, and is
+ * out; in Baby Mode, floated back up onto the deck over it.
  */
 export interface SecretLifeboat {
 	hole: { from: number; to: number }
 	water: number
+	/**
+	 * Its captain, panicking on the engine room's floor at `captain` along,
+	 * till someone's in the lifeboat: then running for it, and leaping down
+	 * the hole into it, if it's waited for him (see `lifeboat.ts`). Saving
+	 * him is Scoop Cruises' special goal, and unlocks him.
+	 */
+	captain?: number
+}
+
+/**
+ * A Secret's way in by coffin, Halloween Town's: lying open on the brow
+ * of a hill, `at` along, for anyone to jump into. In it, it slides on down
+ * the hill, faster and faster, and at `sink`, at the bottom, it sinks into
+ * the ground, whoever's in it with it, down into the Secret under it
+ * (the vampire's crypt), its `gap` round there (see `coffin.ts`). There's
+ * no other way in: running back into its way out, a cave mouth at the
+ * foot of a drop, the drop's in the way.
+ */
+export interface SecretCoffin {
+	at: number
+	sink: number
 }
 
 /**
@@ -1722,7 +1788,7 @@ export interface Coaster {
  * throw you, but a lifeboat (see `SecretLifeboat`).
  */
 export interface SecretLook {
-	walls: 'ice' | 'vaults' | 'mine' | 'engine'
+	walls: 'ice' | 'vaults' | 'mine' | 'engine' | 'crypt' | 'sewer'
 	/**
 	 * A door across it at `x`, `shut`, and what's past it hidden behind the
 	 * Cave's front, as the rest of the hull is, till anyone down there gets
@@ -1730,6 +1796,13 @@ export interface SecretLook {
 	 * from then on. The door into Scoop Cruises' engine rooms.
 	 */
 	door?: { x: number; shut: SecretPicture; open: SecretPicture }
+	/**
+	 * Its way out, a cave mouth, if that's what it is: drawn in front of
+	 * it, its right edge at `x`, its foot on the floor, always shown; and
+	 * over the rest of it, earth, `cover`, hiding it till anyone's down in
+	 * it. The vampire's crypt's.
+	 */
+	mouth?: SecretPicture & { x: number; cover: string }
 	launcher?: {
 		kneel: string
 		thrown: string
@@ -1920,6 +1993,8 @@ export interface SpecialRun {
 	crocodiles?: number
 	/** Brought their Follower over the finish line with them, still with them. */
 	followerHome?: boolean
+	/** Waited in the lifeboat for its captain, and he made it in (see `SecretLifeboat['captain']`). */
+	savedCaptain?: boolean
 }
 
 /**

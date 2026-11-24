@@ -102,6 +102,11 @@ export interface Playable {
 		 * on fire.
 		 */
 		ownHat?: OwnHat
+		/**
+		 * Something streaming out behind them on skis or a snowboard: Eddie
+		 * the Eagle's stars, a magical exhaust (see `draw/starTrail.ts`).
+		 */
+		trail?: 'stars'
 		/** One frame's size, in the sprite's own pixels. */
 		width: number
 		height: number

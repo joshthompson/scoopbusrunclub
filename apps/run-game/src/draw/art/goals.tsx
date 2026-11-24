@@ -536,6 +536,44 @@ const PRISONER_FREED = rowsArt(
 	},
 )
 
+/**
+ * Scoop Cruises' special goal: its captain saved, a rat in his white cap
+ * and navy jacket, sat safe in the orange lifeboat, on the sea.
+ */
+const CAPTAIN_SAVED = rowsArt(
+	[
+		'......WWWW......',
+		'.....WWWWWW.....',
+		'....KKKKYKKK.PP.',
+		'..pRRRRRRRRRRPP.',
+		'...RRRKRRRRRR...',
+		'....rRRRRRRR....',
+		'......NNYNN.....',
+		'.OO..NNYNNYN..OO',
+		'SSSSSSSSSSSSSSSS',
+		'.OOOOOOOOOOOOOO.',
+		'.OOOOOOOOOOOOOO.',
+		'..oooooooooooo..',
+		'BBBBBBBBBBBBBBBB',
+		'.bb...bb...bb...',
+	],
+	{
+		W: '#f3f4f1',
+		K: '#1d1d1d',
+		Y: '#f2c230',
+		P: '#f29bb0',
+		p: '#e0607e',
+		R: '#8d8275',
+		r: '#6b6157',
+		N: '#23366e',
+		O: '#f26a1b',
+		o: '#a8400b',
+		S: '#f3f4f1',
+		B: '#3f86c6',
+		b: '#8fc3ea',
+	},
+)
+
 /** Each special goal's picture: any without, a trophy. */
 const SPECIAL: Partial<Record<CourseId, GoalIcon>> = {
 	haga: FOOTBALL,
@@ -557,6 +595,7 @@ const SPECIAL: Partial<Record<CourseId, GoalIcon>> = {
 	midnattsloppet: HEAD_BOUNCE,
 	'dino-island': HATCHLING_HOME,
 	'rocket-launch': PRISONER_FREED,
+	'scoop-line': CAPTAIN_SAVED,
 }
 
 /**

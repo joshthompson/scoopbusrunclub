@@ -1,6 +1,7 @@
 import type { CartState } from '../game/carts'
+import type { CoffinState } from '../game/coffin'
 import { hatCode } from '../game/hats'
-import type { LifeboatState } from '../game/lifeboat'
+import type { CaptainState, LifeboatState } from '../game/lifeboat'
 import { beastFrame } from '../game/manBearPig'
 import { waitingLifts } from '../game/platforms'
 import { hasSpace, spaceFrame } from '../game/space'
@@ -15,6 +16,7 @@ import {
 import { type Sound, overhear } from '../sfx'
 import {
 	HAT_FLAG,
+	type LifeboatFrame,
 	type PacerIntro,
 	RACER_FLAGS,
 	type RaceFrame,
@@ -50,6 +52,21 @@ export const LIFEBOAT_STATES: LifeboatState[] = [
 	'ridden',
 	'thrown',
 	'adrift',
+	'sailing',
+]
+export const COFFIN_STATES: CoffinState[] = [
+	'waiting',
+	'sliding',
+	'sinking',
+	'sunk',
+]
+export const CAPTAIN_STATES: CaptainState[] = [
+	'panicking',
+	'running',
+	'leaping',
+	'aboard',
+	'left',
+	'overboard',
 ]
 export const CORGI_STATES: CorgiState[] = [
 	'waiting',
@@ -236,7 +253,26 @@ export function createRaceStream(
 							tenth(world.lifeboat.y),
 							LIFEBOAT_STATES.indexOf(world.lifeboat.state),
 							tenth(world.lifeboat.tilt),
-						] as [number, number, number, number],
+							...(world.lifeboat.captain
+								? [
+										tenth(world.lifeboat.captain.x),
+										tenth(world.lifeboat.captain.feetY),
+										CAPTAIN_STATES.indexOf(world.lifeboat.captain.state),
+										world.lifeboat.captain.facing,
+									]
+								: []),
+						] as LifeboatFrame,
+					}
+				: {}),
+			...(world.coffin
+				? {
+						coffin: [
+							tenth(world.coffin.x),
+							tenth(world.coffin.y),
+							COFFIN_STATES.indexOf(world.coffin.state),
+							tenth(world.coffin.sunk),
+							tenth(world.coffin.tilt),
+						] as [number, number, number, number, number],
 					}
 				: {}),
 			...(waitingLifts(world).length

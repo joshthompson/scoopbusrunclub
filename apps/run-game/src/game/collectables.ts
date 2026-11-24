@@ -23,6 +23,8 @@ export type RideKind =
 	| 'minecart'
 	/** On Scoop Cruises, the lifeboat, out of the engine rooms. */
 	| 'lifeboat'
+	/** In Halloween Town, the coffin, down the hill into the vampire's crypt. */
+	| 'coffin'
 	/** Pogo Sticks' pogo stick, in the minigame: everyone's on one. */
 	| 'pogoStick'
 
@@ -151,9 +153,11 @@ export const COLLECTABLE_NAMES = {
 	'ride:mole': 'Mole',
 	'ride:minecart': 'Mine cart',
 	'ride:lifeboat': 'Lifeboat',
+	'ride:coffin': 'Coffin',
 	'ride:bloodCell': 'Red blood cell',
 	'ride:skateboard': 'Skateboard',
-	'ride:spaceBuddy': 'Space buddy',
+	'ride:spaceBuggy': 'Space buggy',
+	'ride:toilet': 'Toilet on wheels',
 	'ride:pogoStick': 'Pogo stick',
 	pumpkin: 'Pumpkin',
 	'hat:miner': "Miner's helmet",
@@ -284,9 +288,11 @@ export const PICKUP_WORD = {
 	'ride:mole': 'Dig dig!',
 	'ride:minecart': 'All aboard!',
 	'ride:lifeboat': 'Abandon ship!',
+	'ride:coffin': 'Rest in peace!',
 	'ride:bloodCell': 'Go with the flow!',
 	'ride:skateboard': 'Skate!',
-	'ride:spaceBuddy': 'Blast off!',
+	'ride:spaceBuggy': 'Blast off!',
+	'ride:toilet': 'Flush!',
 	'ride:pogoStick': 'Boing!',
 	'ride:goat': 'G.O.A.T.!',
 	'ride:skis': 'Skis on!',
@@ -433,8 +439,7 @@ export const COLLECTABLE_ABOUT = {
 	'ride:bactrian': 'A rare two-humped camel: one race in ten.',
 	'ride:deer': 'A deer, barking for a rider. They really do.',
 	'ride:unicorn': 'A unicorn, sparkling.',
-	'ride:horse':
-		"A horse of the Royal Guard's, saddled, waiting in the old town's streets.",
+	'ride:horse': "A Royal Guard's horse, saddled, in the old town.",
 	'ride:glider': 'A hang glider, parked along the top of the cliff.',
 	'ride:goat': 'A mountain goat, sure-footed, for the climb.',
 	'ride:skis': 'A pair of skis, stood up in the snow at the top.',
@@ -446,13 +451,15 @@ export const COLLECTABLE_ABOUT = {
 	'ride:mole': 'A mole, squeaking for a rider.',
 	'ride:minecart': 'A mine cart, heaped with ore, waiting on the rails.',
 	'ride:lifeboat': 'A lifeboat, bobbing under the engine rooms.',
+	'ride:coffin':
+		'A coffin, lying open on the brow of a hill, waiting for its next occupant.',
 	'ride:bloodCell': 'A red blood cell, bobbing in the bloodstream.',
 	'ride:skateboard': 'A skateboard, left on the road on Södermalm.',
-	'ride:spaceBuddy':
-		'A space buddy, a little round alien, bounding about its low-gravity planet.',
+	'ride:spaceBuggy':
+		'A little moon buggy, bounding about a low-gravity planet.',
+	'ride:toilet': 'A toilet bolted to a go-kart, down in the sewers.',
 	pumpkin: 'A carved pumpkin, worn on your head.',
-	'ride:pogoStick':
-		'A red pogo stick, in an empty car park. Harder to stay on than it looks.',
+	'ride:pogoStick': 'A red pogo stick, harder to stay on than it looks.',
 	'hat:miner': 'Its lamp lit, in a secret gallery reached by mine cart.',
 	'hat:skiHelmet': 'Safety first, on the slopes.',
 	'hat:pharaoh': 'From the tomb under the Sphinx.',
@@ -470,7 +477,7 @@ export const COLLECTABLE_ABOUT = {
 	'hat:bobbleHat': 'Up the mountain: get to it on a goat.',
 	'hat:headMirror': "A doctor's head mirror, high in the lungs.",
 	'hat:discoBall':
-		'A disco ball, over your whole head, up on the rock band’s speakers, or worn for Night Bus Rave at Lollapascoopza.',
+		'A disco ball over your whole head, off the rock band’s speakers.',
 	'hat:jazzHat':
 		'The Spirit of Jazz’s own top hat, on fire. Find him again, once he’s yours, and take it.',
 	'hat:snorkel':
@@ -481,10 +488,8 @@ export const COLLECTABLE_ABOUT = {
 		'A skullcap with a long sword sticking straight up out of it. Mind the ceiling.',
 	'hat:paintbrush':
 		'The top of a paintbrush, loaded with paint in your own colour, for painting a warehouse wall.',
-	'hat:crabHat':
-		'A crab, sat on your head, a claw out to each side, for playing Mr Claws on a sea stack.',
-	'hat:punkCap':
-		"A punk's black leather cap, spiked and studded, for playing the Anthem at Lollapascoopza.",
+	'hat:crabHat': 'A crab on your head, a claw out each side, for Mr Claws.',
+	'hat:punkCap': "A punk's spiked leather cap, for playing the Anthem.",
 	'hat:frogBomb':
 		'A papier-mache frog, over your whole head, its fuse lit. Ribbit, then boom.',
 	'hat:owlBomb':
@@ -494,38 +499,29 @@ export const COLLECTABLE_ABOUT = {
 		'A papier-mache fox, its fuse lit. Pass it on before it outfoxes you.',
 	'hat:ladybirdBomb':
 		'A papier-mache ladybird, spots and all, its fuse lit. Fly away home!',
-	'hat:hedgehogBomb':
-		'A papier-mache hedgehog, prickles and all, its fuse lit. Nobody wants to hold it.',
+	'hat:hedgehogBomb': 'A papier-mache hedgehog, its fuse lit. Prickly.',
 	'hat:catBomb':
 		'A papier-mache cat, its fuse lit. It has nine lives; you have one.',
 	'hat:octopusBomb':
 		'A papier-mache octopus, its fuse lit. Eight arms, and none of them will take it.',
 	'hat:llamaBomb': 'A papier-mache llama, its fuse lit. It hums as it burns.',
-	'hat:mountainGoatBomb':
-		'A papier-mache mountain goat, horns and all, its fuse lit. Sure-footed; you, less so.',
-	'hat:axolotlBomb':
-		'A papier-mache axolotl, frills and a grin, its fuse lit. It grins right up to the bang.',
-	'hat:redTeamHat': 'A tall red top hat worn by proud team members.',
-	'hat:blueTeamHat': 'A large blue bowler worn by proud team members.',
+	'hat:mountainGoatBomb': 'A papier-mache mountain goat, its fuse lit.',
+	'hat:axolotlBomb': 'A papier-mache axolotl, its fuse lit. Still grinning.',
+	'hat:redTeamHat': 'A tall red top hat, for the red team.',
+	'hat:blueTeamHat': 'A big blue bowler, for the blue team.',
 	barcode: "Floating just before every parkrun's finish. Don't forget it!",
 } satisfies Record<Collectable, string>
 
 /** How each Ride goes, once you're on: see `collectableBehaviour`. */
 const RIDE_BEHAVIOUR = {
-	corgi:
-		'Jump on to ride it over everything. Jump again to leap; duck to get off.',
-	llama:
-		'Jump on to ride it over everything. Jump again to leap; duck to get off.',
-	camel:
-		'Jump on to ride it over everything. Jump again to leap; duck to get off.',
-	bactrian:
-		'Jump on to ride it over everything. Jump again to leap; duck to get off.',
-	deer: 'Jump on to ride it over everything. Jump again to leap; duck to get off.',
-	unicorn:
-		'Jump on to ride it over everything. Jump again to leap; duck to get off.',
-	goat: 'Jump on to ride it over everything. Jump again to leap; duck to get off.',
-	horse:
-		'Jump on to ride it over everything. Jump again to leap; duck to get off.',
+	corgi: 'Jump on and ride. Jump to leap; duck to get off.',
+	llama: 'Jump on and ride. Jump to leap; duck to get off.',
+	camel: 'Jump on and ride. Jump to leap; duck to get off.',
+	bactrian: 'Jump on and ride. Jump to leap; duck to get off.',
+	deer: 'Jump on and ride. Jump to leap; duck to get off.',
+	unicorn: 'Jump on and ride. Jump to leap; duck to get off.',
+	goat: 'Jump on and ride. Jump to leap; duck to get off.',
+	horse: 'Jump on and ride. Jump to leap; duck to get off.',
 	glider:
 		"Run into it to fly out to sea. Steer up and down; don't touch the water.",
 	skis: 'Yours all the way down. Tuck to speed up, do tricks off kickers, grind rails.',
@@ -536,15 +532,15 @@ const RIDE_BEHAVIOUR = {
 	pterodactyl: 'Jump into it to be carried over everything for a while.',
 	mole: 'Run into it. It hops along by itself, digging through rock.',
 	minecart: 'Run into it and hold on to the end of the line.',
-	lifeboat: 'Drop into it through the hole and hold on. Jump to hop the waves.',
+	lifeboat:
+		'Drop into it through the hole and hold → to go. Jump to hop the waves.',
+	coffin: 'Jump into it and slide down the hill. Where does it go?',
 	bloodCell:
 		'Jump on and go with the flow, faster than running. Duck to get off.',
-	skateboard:
-		'Run onto it and roll, faster than running. Jump to kickflip; duck to get off.',
-	spaceBuddy:
-		'Jump on to bound over everything in low gravity. Jump again to leap; duck to get off.',
-	pogoStick:
-		'Bounces by itself. Lean the other way as you tip to stay on; hold jump as you land to go high.',
+	skateboard: 'Run onto it. Jump to kickflip; duck to get off.',
+	spaceBuggy: 'Jump on and bound along. Duck to get off.',
+	toilet: 'Jump on and roll. Jump to hop; duck to get off.',
+	pogoStick: 'Lean to stay on; hold jump on landing to go high.',
 } satisfies Record<RideKind, string>
 
 /** What a hat does while it's on, from its rules: nothing, if it just looks good. */
@@ -578,12 +574,8 @@ export function collectableBehaviour(id: Collectable): string[] {
 	if (id === 'hat:swordHat') return ['Catch fruit on its point.']
 	if (id === 'hat:paintbrush') return ['Paints the wall behind you.']
 	if (isBombHat(id))
-		return [
-			'Heavy: you’re a little slower.',
-			'Touch someone to pass it on, before it goes off.',
-		]
-	if (id === 'hat:crabHat')
-		return ['Up to Pinch, down to Guard, and carry whoever you grab.']
+		return ['Heavy, so a bit slower.', 'Tag someone to pass it on!']
+	if (id === 'hat:crabHat') return ['Up to Pinch, down to Guard.']
 	if (id === 'hat:redTeamHat' || id === 'hat:blueTeamHat')
 		return ['Shows which team you’re on.']
 	if (id.startsWith('hat:'))
@@ -634,6 +626,7 @@ export function courseCollectables(course: Course): Collectable[] {
 	if (course.leap) there.add('ride:condor')
 	if (course.mine) there.add('ride:minecart')
 	if (course.secret?.lifeboat) there.add('ride:lifeboat')
+	if (course.secret?.coffin) there.add('ride:coffin')
 	return COLLECTABLES.filter((c) => there.has(c))
 }
 

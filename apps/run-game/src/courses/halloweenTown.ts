@@ -24,6 +24,14 @@ import {
 	sunkStone,
 } from './kit/graveyard'
 import {
+	CRYPT_MOUTH,
+	DRAPES,
+	ORGAN,
+	SARCOPHAGUS,
+	UPRIGHT_COFFIN,
+	VAMPIRE,
+} from './kit/halloweenCrypt'
+import {
 	BANISTER,
 	BOOKCASE,
 	CHANDELIER,
@@ -57,6 +65,8 @@ import type {
 	Obstacle,
 	PlatformDefinition,
 	Scenery,
+	Secret,
+	SecretProp,
 	SkyFlyer,
 } from './types'
 
@@ -126,6 +136,51 @@ const GRAVE = WINDOW + 300
 /** Down the hill again, from here to here. */
 const HILL_DOWN = { from: WINDOW + 450, to: WINDOW + 1350 }
 
+// --- The coffin hill, and the vampire's crypt under it --------------------------
+
+/**
+ * Up a hill in the graveyard to its brow, a coffin lying open on it; down
+ * its far side onto high ground, the crypt under it; and off that, a drop
+ * back down to the graveyard, the crypt's cave mouth at its foot.
+ */
+const CRYPT_UP = 5000
+/** Its brow, flat, from and to: the coffin at its far end, ready to tip over. */
+const BROW = { from: 6000, to: 6200 }
+/** The bottom of its far side, where the coffin sinks into the ground. */
+const SINK = 6750
+/** The drop, back down to the graveyard. */
+const DROP = 7900
+
+/** The graveyard's own rolling ground, before the hill's put on it. */
+const rolling = createTerrain(heights, STEP_M, DISTANCE_M)
+
+/** The graveyard at the foot of the drop: the crypt's floor's level with it. */
+const CRYPT_FLOOR_Y = Math.round(rolling.groundY(DROP))
+/** How high the high ground over the crypt is over that, and the brow over that. */
+const PLATEAU = CRYPT_FLOOR_Y - 170
+const BROW_TOP = PLATEAU - 90
+
+/** The coffin hill's Ground, where it is: up it, over its brow, down onto the high ground. */
+function cryptGround(x: number): number | undefined {
+	if (x < CRYPT_UP || x >= DROP) return undefined
+	if (x < BROW.from)
+		return mix(
+			rolling.groundY(x),
+			BROW_TOP,
+			ease((x - CRYPT_UP) / (BROW.from - CRYPT_UP)),
+		)
+	if (x < BROW.to) return BROW_TOP
+	if (x < SINK)
+		return mix(BROW_TOP, PLATEAU, ease((x - BROW.to) / (SINK - BROW.to)))
+	return PLATEAU
+}
+/** On the coffin hill, up it or down it. */
+const onCryptHill = (x: number) =>
+	(x >= CRYPT_UP && x < BROW.from) || (x >= BROW.to && x < SINK)
+/** On the coffin hill or the high ground, or near it, `room` either side. */
+const nearCrypt = (x: number, room = 240) =>
+	x > CRYPT_UP - room && x < DROP + room
+
 /** The hilltop, and the ground floor; and the upper floor. */
 const G0 = 300
 const G1 = G0 - 120
@@ -153,11 +208,10 @@ const ease = (t: number) => {
 }
 const mix = (a: number, b: number, t: number) => a + (b - a) * t
 
-/** The graveyard's own rolling ground, before the hill's put on it. */
-const rolling = createTerrain(heights, STEP_M, DISTANCE_M)
-
 /** The Ground: the graveyard's, and up the hill, and through the house on it. */
 function groundY(x: number) {
+	const crypt = cryptGround(x)
+	if (crypt !== undefined) return crypt
 	if (x < HILL_UP || x >= HILL_DOWN.to) return rolling.groundY(x)
 	if (x < DOOR)
 		return mix(rolling.groundY(x), G0, ease((x - HILL_UP) / (DOOR - HILL_UP)))
@@ -180,7 +234,9 @@ const steepness = (x: number) => (groundY(x + 4) - groundY(x - 4)) / 8
 const onStairs = (x: number) => x >= STAIRS.from && x < STAIRS.to
 /** Up and down the hill: steep to look at, but no harder going than the graveyard. */
 const onHill = (x: number) =>
-	(x >= HILL_UP && x < DOOR) || (x >= HILL_DOWN.from && x < HILL_DOWN.to)
+	(x >= HILL_UP && x < DOOR) ||
+	(x >= HILL_DOWN.from && x < HILL_DOWN.to) ||
+	onCryptHill(x)
 
 /**
  * Open graves, but none on the hill, or near it: bar one at its foot, past
@@ -189,7 +245,10 @@ const onHill = (x: number) =>
  */
 const graves = [
 	...digGraves().filter(
-		(g) => g.to < HILL_UP - 600 || g.from > HILL_DOWN.to + 600,
+		(g) =>
+			(g.to < HILL_UP - 600 || g.from > HILL_DOWN.to + 600) &&
+			!nearCrypt(g.from, 600) &&
+			!nearCrypt(g.to, 600),
 	),
 	{ from: HILL_DOWN.to + 360, to: HILL_DOWN.to + 490 },
 ].sort((a, b) => a.from - b.from)
@@ -203,17 +262,59 @@ const terrain = withGaps(
 		slope: (x) =>
 			onStairs(x)
 				? -0.05
-				: Math.abs(x - WINDOW) < 6
+				: Math.abs(x - WINDOW) < 6 || Math.abs(x - DROP) < 6
 					? 0
 					: onHill(x)
 						? steepness(x) * 0.7
 						: steepness(x),
 		tilt: (x) =>
-			onStairs(x) ? -0.1 : Math.abs(x - WINDOW) < 6 ? 0 : steepness(x),
+			onStairs(x)
+				? -0.1
+				: Math.abs(x - WINDOW) < 6 || Math.abs(x - DROP) < 6
+					? 0
+					: steepness(x),
 	},
 	graves,
-	[WINDOW],
+	// Off the window's sill; and off the high ground over the crypt.
+	[DROP, WINDOW],
 )
+
+/**
+ * The vampire's crypt, under the high ground past the coffin hill (see
+ * `SecretCoffin`): down into it in the coffin, sunk into the ground at the
+ * bottom of the hill; along its vaults, by candlelight, past its organ
+ * and its coffins; and at its far end, in its cave mouth at the foot of
+ * the drop, the vampire, who bites you as you go, out into the graveyard.
+ * No way in but the coffin: running back at it, the drop's in the way.
+ */
+const CRYPT: Secret = {
+	gap: { from: SINK - 30, to: SINK + 50 },
+	from: SINK - 80,
+	to: DROP + 24,
+	floor: CRYPT_FLOOR_Y,
+	// Right up under the high ground.
+	room: CRYPT_FLOOR_Y - PLATEAU - PATH_FRONT - 6,
+	launch: DROP - 46,
+	peak: 50,
+	land: DROP + 150,
+	outByMouth: true,
+	thrownSays: 'Bitten!',
+	coffin: { at: BROW.to - 30, sink: SINK },
+	greets: {
+		near: 260,
+		sound: 'bats',
+		says: ['I vant to bite you!', 'Velcome!', 'Bleh bleh!'],
+		toSelf: 'Death becomes you',
+	},
+}
+
+/** A candelabra in the crypt, flickering, lighting the wall round it. */
+const CRYPT_CANDLES: SecretProp = {
+	frames: [candelabra],
+	width: 32,
+	height: 56,
+	glow: { x: 0, y: 48, reach: 80, colour: '#ffb04a', flicker: true },
+}
 
 /** Room left clear either side of a grave, to jump it from and land past it. */
 const GRAVE_ROOM = 240
@@ -587,7 +688,7 @@ function layOut(): Pick<Course, 'obstacles' | 'boosts' | 'scenery'> {
 
 	// Nothing of the graveyard's up the hill, or in the house.
 	const outside = <T extends { x: number }>(all: T[]) =>
-		all.filter((o) => !nearHouse(o.x))
+		all.filter((o) => !nearHouse(o.x) && !nearCrypt(o.x))
 	const laidOut = {
 		obstacles: [...outside(obstacles), ...HOUSE_OBSTACLES].sort(
 			(a, b) => a.x - b.x,
@@ -624,6 +725,8 @@ function layOut(): Pick<Course, 'obstacles' | 'boosts' | 'scenery'> {
 		// None in the house, nor in the way of the grave past it.
 		const x = Math.round(at)
 		if ((x > DOOR - 60 && x < WINDOW + 60) || Math.abs(x - GRAVE) < 60) continue
+		// Nor in the way of the crypt's cave mouth, at the foot of the drop.
+		if (x > DROP - 140 && x < DROP + 80) continue
 		scenery.push({ x, ...piece })
 	}
 	return {
@@ -654,6 +757,7 @@ function moreGraveyard(): Course['scenery'] {
 		const x = Math.round(at)
 		if ((x > DOOR - 160 && x < WINDOW + 160) || Math.abs(x - GRAVE) < 120)
 			continue
+		if (x > DROP - 160 && x < DROP + 100) continue
 		const piece =
 			n++ % 14 === 7
 				? { asset: mausoleum, filter: 'brightness(0.75)' }
@@ -699,6 +803,7 @@ export const halloweenTown: CourseDefinition = {
 	terrain,
 	cave: house,
 	platforms: HOUSE_PLATFORMS,
+	secret: CRYPT,
 	haunted: HAUNTED,
 	// Up into the haunted house's attic, killed by what's up there, and
 	// back up out of a grave as a ghost. And with that, the Skeleton's
@@ -813,6 +918,22 @@ export const halloweenTown: CourseDefinition = {
 		// Gold doesn't show on its orange: black, as on the website.
 		signInk: '#1a1208',
 		bus: { spooky: true },
+		// The vampire's crypt, under the high ground past the coffin hill.
+		secret: {
+			walls: 'crypt',
+			launcher: VAMPIRE,
+			mouth: { ...CRYPT_MOUTH, x: DROP, cover: '#2c3427' },
+			furnishings: [
+				{ x: SINK + 120, prop: CRYPT_CANDLES },
+				{ x: SINK + 260, prop: UPRIGHT_COFFIN },
+				{ x: SINK + 420, prop: DRAPES },
+				{ x: SINK + 560, prop: CRYPT_CANDLES },
+				{ x: SINK + 700, prop: SARCOPHAGUS },
+				{ x: SINK + 860, prop: ORGAN },
+				{ x: DROP - 200, prop: CRYPT_CANDLES },
+				{ x: DROP - 140, prop: UPRIGHT_COFFIN },
+			],
+		},
 	},
 	...layOut(),
 }

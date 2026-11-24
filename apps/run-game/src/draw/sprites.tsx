@@ -1,4 +1,3 @@
-import tombstoneAsset from '@/assets/halloween/tombstone.png'
 import { type RunnerName, runners, strideFrameInterval } from '@/data/runners'
 import { imageSize } from '@/utils/imageSize'
 import {
@@ -41,6 +40,7 @@ import { GERM_SIZE, germHeight } from '../game/body'
 import { cartOf } from '../game/carts'
 import { inTunnel } from '../game/cave'
 import { seatOf } from '../game/coaster'
+import { sunkIn } from '../game/coffin'
 import {
 	BARCODE_TALL,
 	BARCODE_WIDTH,
@@ -70,6 +70,7 @@ import { type PlatformAt, platformAt, platformOut } from '../game/platforms'
 import { heldLook, pacerShrunk } from '../game/portals'
 import { inRiver } from '../game/river'
 import { brokenHalf, sagOf } from '../game/ropeBridge'
+import { floorUnder } from '../game/secret'
 import { sharkSwim } from '../game/sharks'
 import {
 	BALLOON_HEIGHT,
@@ -197,6 +198,7 @@ import {
 	SKATEBOARD_WIDTH,
 	skateboardPicture,
 } from './art/skateboard'
+import { TOMBSTONE, TOMBSTONE_SINK } from './art/tombstone'
 
 /** How far down off their feet a skateboard's kicked, kickflipping, in Skate Jam: a cell or two. */
 const KICKED_DOWN = 4
@@ -300,6 +302,8 @@ import {
 	isGeyser,
 	paintGeyser,
 } from './space'
+import { STAR_TRAIL_REACH, paintStarTrail } from './starTrail'
+import { paintXray, xrayed } from './xray'
 
 /**
  * Everything in the game is drawn by one of these: engine controllers, the
@@ -417,6 +421,8 @@ export function createPlayer(world: World, racer: Racer = world.racers[0]) {
 	let wasDancing = false
 	/** On skis or a snowboard: which, if so. `body` isn't a signal: reading the tick keeps this up to date. */
 	const board = createMemo(() => (world.ticks() >= 0 ? body.board : 0))
+	/** Where they were when last drawn: how fast they're going, for a trail behind them. */
+	let trailFrom: number | undefined
 	/** Crouched on them: curled up in a trick, or in a heap, wiped out. */
 	const crouched = (b: Body) => curled(b) || b.wipeout > 0
 	// Sat down, ducking or riding a corgi; or crouched on skis. `body` isn't
@@ -646,11 +652,54 @@ export function createPlayer(world: World, racer: Racer = world.racers[0]) {
 				right: Math.max(0, (SKATEBOARD_WIDTH - runSize.width) / 2),
 				bottom: SKATEBOARD_SADDLE + KICKED_DOWN,
 			},
+			// A trail streaming out behind them, if they've one.
+			sprite.trail ? STAR_TRAIL_REACH : {},
 		),
 		draw({ ctx, drawDefault, image, $, $currentFrame }) {
+			// Stars streaming out behind them, on skis or a board: behind them,
+			// so under their picture. Going as fast as they went since last drawn.
+			const speed = Math.abs(body.x - (trailFrom ?? body.x))
+			trailFrom = body.x
+			if (sprite.trail === 'stars' && board() > 0 && !xrayed(world))
+				paintStarTrail(ctx, {
+					width: $.width(),
+					height: $.height(),
+					speed,
+					now: world.ticks(),
+				})
+			// Lit up by lightning, in a storm: seen through to their bones.
+			if (xrayed(world) && racer.out !== 'scooped') {
+				const frames = $.frames?.() ?? []
+				// Only what's above the ground, sinking into it, as they are.
+				const under = buriedDepth(racer) || sunkIn(world, body)
+				ctx.save()
+				if (under) {
+					ctx.beginPath()
+					ctx.rect(
+						-$.width(),
+						-$.height() * 2,
+						$.width() * 3,
+						$.height() * 3 - under,
+					)
+					ctx.clip()
+				}
+				paintXray(ctx, image, {
+					frame: frames[$currentFrame] ?? frames[0],
+					width: $.width(),
+					height: $.height(),
+					running: body.grounded && Math.abs(body.vx) >= STILL_SPEED,
+					// Sat in a coffin, on a Ride, or ducking: sat down, its bones too.
+					sitting: ducking() || !!body.coffin || !!body.lifeboat,
+					now: world.ticks(),
+				})
+				ctx.restore()
+				return
+			}
 			// Knocked into the ground, in Potato Rain: only what's above it
-			// shows, a heap of earth round them where they went in.
-			const sunk = buriedDepth(racer)
+			// shows, a heap of earth round them where they went in. Or sinking
+			// into it in a coffin, with no heap.
+			const buried = buriedDepth(racer)
+			const sunk = buried || sunkIn(world, body)
 			if (sunk) {
 				const ground = $.height() - sunk
 				ctx.save()
@@ -664,15 +713,16 @@ export function createPlayer(world: World, racer: Racer = world.racers[0]) {
 				ctx.clip()
 				drawDefault()
 				ctx.restore()
-				paintPicture(
-					ctx,
-					image,
-					MOUND,
-					Math.round(($.width() - MOUND_WIDTH) / 2),
-					ground - MOUND_HEIGHT + 4,
-					MOUND_WIDTH,
-					MOUND_HEIGHT,
-				)
+				if (buried)
+					paintPicture(
+						ctx,
+						image,
+						MOUND,
+						Math.round(($.width() - MOUND_WIDTH) / 2),
+						ground - MOUND_HEIGHT + 4,
+						MOUND_WIDTH,
+						MOUND_HEIGHT,
+					)
 			} else drawDefault()
 			// Their skis or snowboard under their feet, and their hat on their head.
 			const paintWorn = () => {
@@ -797,7 +847,8 @@ export function createPlayer(world: World, racer: Racer = world.racers[0]) {
 						paintSkewered(ctx, image, body.skewered ?? [], x + art.middle, y)
 				})
 			}
-			paintWorn()
+			// Not once their head's gone under, sinking in a coffin.
+			if (sunk < $.height() - 16) paintWorn()
 			// Baby Mode's bubble round them; waiting in a Portal, saying so.
 			const width = $.width()
 			const height = $.height()
@@ -1017,7 +1068,8 @@ export function createPlayer(world: World, racer: Racer = world.racers[0]) {
 			} else setWaitWord(undefined)
 			// Baby Mode's bubble: forming round them, or just popped.
 			const tick = now()
-			if (body.bubble) {
+			// A rescuer's carrying them, not a bubble: see `createRescue`.
+			if (body.bubble && !body.bubble.rescue) {
 				bubbledAt ??= tick
 				poppedAt = undefined
 				setSoap({ grow: Math.min(1, (tick - bubbledAt) / SOAP_FORM) })
@@ -1361,7 +1413,20 @@ function createPacer(world: World, p: Pacer) {
 			...createObjectSignal(-1, 'xScale'),
 		}),
 		// Their skis or snowboard, under their feet.
-		draw({ ctx, drawDefault, image, $ }) {
+		draw({ ctx, drawDefault, image, $, $currentFrame }) {
+			// Lit up by lightning, in a storm: seen through to their bones.
+			if (xrayed(world) && !p.scooped) {
+				const frames = $.frames?.() ?? []
+				paintXray(ctx, image, {
+					frame: frames[$currentFrame] ?? frames[0],
+					width: $.width(),
+					height: $.height(),
+					running: p.grounded && Math.abs(p.vx) >= STILL_SPEED,
+					sitting: ducked(),
+					now: world.ticks(),
+				})
+				return
+			}
 			drawDefault()
 			const on = board()
 			const now = world.ticks()
@@ -1909,7 +1974,9 @@ function createCorgi(world: World, c: Corgi) {
 			setBarking(c.barking && world.ticks() % 50 < 30)
 			/** Up off the ground: leaping, with someone on its back, or coming down after. */
 			const floor =
-				world.terrain.groundY(c.x) - (c.state === 'waiting' ? (c.up ?? 0) : 0)
+				c.state === 'waiting'
+					? world.terrain.groundY(c.x) - (c.up ?? 0)
+					: floorUnder(world, c.x, c.feetY)
 			const dropping = c.feetY - was > 2
 			was = c.feetY
 			// Spent once it's down: on the ground or a Platform, it doesn't look
@@ -1930,7 +1997,7 @@ function createCorgi(world: World, c: Corgi) {
 			setPose(
 				c.state === 'scooped' || airborne
 					? 'leap'
-					: c.state === 'ridden'
+					: c.state === 'ridden' && !ride.rolls
 						? // Galloping.
 							Math.floor(world.ticks() / 6) % 2
 							? 'leap'
@@ -4095,20 +4162,20 @@ export function createObstacle(world: World, state: ObstacleState, i: number) {
 				id,
 				type: 'hazard',
 				x: o.x,
-				sink: 4,
-				width: 40,
-				height: 67,
+				sink: TOMBSTONE_SINK,
+				width: TOMBSTONE.width,
+				height: TOMBSTONE.height,
 				world,
 				state,
 				draw: ({ ctx, image }) => {
-					const tombstone = image(tombstoneAsset)
-					if (!tombstone) return
-					ctx.drawImage(
-						tombstone.image,
+					paintPicture(
+						ctx,
+						image,
+						TOMBSTONE.asset,
 						0,
 						0,
-						tombstone.width,
-						tombstone.height,
+						TOMBSTONE.width,
+						TOMBSTONE.height,
 					)
 				},
 			})

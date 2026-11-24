@@ -8,6 +8,7 @@ import { comingAtLaunch, secretRoof } from '../game/secret'
 import type { World } from '../game/world'
 import { bubbleReach, paintBubble } from './Bubble'
 import { cachedArt } from './canvasArt'
+import { createCryptCover, cryptBounds, paintCrypt } from './crypt'
 import {
 	createEngineDoor,
 	createFirelight,
@@ -15,6 +16,7 @@ import {
 	paintEngineRoom,
 } from './engineRoom'
 import { rectFiller } from './paint/snappedRect'
+import { createSludge, paintSewer, sewerBounds } from './sewerUnder'
 
 /**
  * A Secret (see `Secret`), drawn: the shaft down to it, and the cavern
@@ -141,18 +143,33 @@ export function createSecret(world: World) {
 	// goes after someone down it, and on either side; its shafts are drawn
 	// as they're used.
 	const ice = art.walls === 'ice'
+	// A crypt, only under the course up to its cave mouth: past it, the
+	// course's own, out in the open.
+	const crypt = art.walls === 'crypt'
 	// Below decks, only the ship's own insides, up to the highest deck over
 	// them, and down to the sea, through the hole in its side.
 	const engine = art.walls === 'engine'
 	// A mine's rock goes all the way out either side, as a cellar's earth.
-	const left = ice || engine ? secret.from - 60 : secret.from - UNDER_REACH
-	const right = ice || engine ? secret.to + 60 : secret.to + UNDER_REACH
-	const top = ice
-		? Math.round(groundY(gap.from)) + 100
-		: engine
-			? engineRoomTop(world)
-			: Math.min(VIEW_HEIGHT, roof - 60)
-	const bottom = engine ? (secret.lifeboat?.water ?? floor) + 24 : floor + DEEP
+	const bounds = crypt
+		? cryptBounds(secret, art, roof)
+		: art.walls === 'sewer'
+			? sewerBounds(secret, roof)
+			: undefined
+	const left =
+		bounds?.left ??
+		(ice || engine ? secret.from - 60 : secret.from - UNDER_REACH)
+	const right =
+		bounds?.right ?? (ice || engine ? secret.to + 60 : secret.to + UNDER_REACH)
+	const top =
+		bounds?.top ??
+		(ice
+			? Math.round(groundY(gap.from)) + 100
+			: engine
+				? engineRoomTop(world)
+				: Math.min(VIEW_HEIGHT, roof - 60))
+	const bottom =
+		bounds?.bottom ??
+		(engine ? (secret.lifeboat?.water ?? floor) + 24 : floor + DEEP)
 	const at = (x: number) => Math.round(x - left)
 	const y = (value: number) => Math.round(value - top)
 
@@ -187,6 +204,8 @@ export function createSecret(world: World) {
 	if (art.walls === 'ice') paintIce(painting)
 	else if (art.walls === 'mine') paintMine(painting)
 	else if (art.walls === 'engine') paintEngineRoom(painting, art)
+	else if (crypt) paintCrypt(painting, art)
+	else if (art.walls === 'sewer') paintSewer(painting)
 	else paintVaults(painting, art)
 
 	// A rug in front of whatever has one; and the lights' glow.
@@ -388,6 +407,8 @@ export function createSecret(world: World) {
 		...createManhole(world, secret, art),
 		...createDuct(world, secret, art),
 		...createEngineDoor(world, secret, art),
+		...createCryptCover(world, secret, art),
+		...createSludge(world, secret, art),
 	]
 }
 
@@ -416,7 +437,8 @@ function createGreeting(
 		createController({
 			init: () => ({
 				id: 'secret-greeting',
-				type: 'secret-prop',
+				// Out in front of a cave mouth's arch, if it has one, not behind its stones.
+				type: world.course.look?.secret?.mouth ? 'banner-front' : 'secret-prop',
 				x: () => at.x,
 				y: () => at.top,
 				width: () => at.width,

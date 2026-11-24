@@ -30,6 +30,7 @@ import { createBigScreen } from './bigScreen'
 import { createBoars } from './boars'
 import { createBombHat } from './bombHat'
 import { createCoaster } from './coaster'
+import { createCoffinRide } from './crypt'
 import { debugMenuOpen } from './debugOpen'
 import { createDeepWater } from './deepWater'
 import { createDiplodocus } from './diplodocus'
@@ -68,10 +69,12 @@ import { createPogoSticks } from './pogoSticks'
 import { createPortalFx } from './portalFx'
 import { createPotatoRain } from './potatoRain'
 import { createRedLightGreenLight } from './redLightGreenLight'
+import { createRescue } from './rescue'
 import { createRiver, createRiverFront } from './river'
 import { createRocket } from './rocketLaunch'
 import { ScreenWashes, pictureStyle } from './screenFilters'
 import { createSecret } from './secret'
+import { createToiletSpray } from './sewerUnder'
 import { createSkateJam } from './skateJam'
 import { BossBar, createSpaceFx } from './space'
 import {
@@ -105,6 +108,7 @@ import {
 	createWarnings,
 } from './sprites'
 import { createStairs } from './stairs'
+import { createWreck } from './wreck'
 
 /** The debug menu (see `DebugMenu`), on the dev server only: left out of a build altogether. */
 const DebugMenu = import.meta.env.DEV
@@ -276,6 +280,14 @@ export function createRaceScene(world: World, step?: (world: World) => void) {
 				...createSecret(world),
 				// A lifeboat to ride, out of a ship's engine rooms, and its wave.
 				...createLifeboatRide(world),
+				// A coffin to ride, down a hill and into the ground.
+				...createCoffinRide(world),
+				// A shipwreck out at sea, and its pirate.
+				...createWreck(world),
+				// A course's rescuer, carrying whoever's fallen on over it.
+				...createRescue(world),
+				// A toilet on wheels, throwing up the sewage as it goes.
+				...createToiletSpray(world),
 				...createStairs(world),
 				...createCoaster(world),
 				...createMoleTrails(world),

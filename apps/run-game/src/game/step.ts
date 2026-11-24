@@ -21,6 +21,7 @@ import {
 import { boardCarts, rideCart, stepCarts } from './carts'
 import { ceilingAt, inTunnel, rockOver } from './cave'
 import { cheats } from './cheats'
+import { intoCoffin, rideCoffin, stepCoffin } from './coffin'
 import { PICKUP_WORD, courseHat } from './collectables'
 import {
 	AIR_STEER,
@@ -132,6 +133,7 @@ import {
 	rideLifeboat,
 	stepLifeboat,
 } from './lifeboat'
+import { stepLightning } from './lightning'
 import { callOut, landLongJump, longJumpTakeOff, sandDrag } from './longJump'
 import { beastCamera, beastHolding, stepBeast } from './manBearPig'
 import { MOLE_HOP, burrowing, onMole } from './moles'
@@ -155,6 +157,7 @@ import {
 import { brokenHalf, sagOf, stepRopeBridges } from './ropeBridge'
 import {
 	atLaunch,
+	climbLadder,
 	comingAtLaunch,
 	dropsIn,
 	dropsThrough,
@@ -162,7 +165,9 @@ import {
 	flyOut,
 	goingIn,
 	inPit,
+	inSludge,
 	keepIn,
+	ontoLadder,
 	secretCeiling,
 	secretRoof,
 	underground,
@@ -227,6 +232,7 @@ import {
 	bodyHeight,
 	isCaught,
 } from './world'
+import { heldOnWreck, landOnWreck } from './wreck'
 import { wakeZombies, zombieAt } from './zombies'
 
 /** How far into a spider's head or back someone can come down, a tick, and still bounce off it. */
@@ -313,10 +319,12 @@ export function stepWorld(world: World) {
 		boardCarts(world)
 		stepCarts(world)
 		stepLifeboat(world)
+		stepCoffin(world)
 		stepFootball(world)
 		stepFollowers(world)
 		stepSharks(world)
 		soundEruption(world)
+		stepLightning(world)
 		soundSplashes(world)
 		stepHarvester(world)
 		stepFlyers(world)
@@ -705,6 +713,31 @@ function stepRunner(world: World, racer: Racer) {
 	/** On a mole: hopping along, and digging on through any rock in the way. */
 	const mole = onMole(world, b)
 
+	// Jumped into a Secret's coffin, coming down into it from over it.
+	if (racing && !b.grounded && intoCoffin(world, racer, b.feetY - b.vy)) {
+		b.wasUp = up
+		return
+	}
+	// Onto a ladder up out of a Secret, holding up, off the floor or jumped
+	// into it, and up it.
+	if (racing && ontoLadder(world, b, up)) {
+		b.wasUp = up
+		return
+	}
+	if (b.ladder !== undefined) {
+		if (climbLadder(world, b, up)) {
+			world.popup('Out!', b.x, b.feetY - 80)
+			play('jump')
+		}
+		b.wasUp = up
+		return
+	}
+	if (b.coffin) {
+		// In the coffin: sat up in it, down the hill, and into the ground.
+		rideCoffin(world, racer)
+		b.wasUp = up
+		return
+	}
 	// Down out of the hole in a Secret's floor: into its lifeboat, if it's
 	// still there; if it's gone, into the sea.
 	if (racing && !b.lifeboat && dropOut(world, racer)) {
@@ -713,8 +746,9 @@ function stepRunner(world: World, racer: Racer) {
 		return
 	}
 	if (b.lifeboat) {
-		// In the lifeboat: along the water, holding on, or hopping a wave.
-		rideLifeboat(world, racer, up && !b.wasUp)
+		// In the lifeboat: along the water as whoever's at the tiller holds
+		// right, or hopping a wave.
+		rideLifeboat(world, racer, up && !b.wasUp, right)
 		b.wasUp = up
 		return
 	}
@@ -791,6 +825,12 @@ function stepRunner(world: World, racer: Racer) {
 		b.feetY += b.vy
 		// Let go: falling from here, not still rising.
 		if (b.carried === 0) b.vy = Math.max(0, b.vy)
+		b.wasUp = up
+		return
+	}
+	if (heldOnWreck(world, racer) || (racing && landOnWreck(world, racer))) {
+		// Down on a shipwreck's deck, gliding low over it: held there by its
+		// pirate, till he throws them back up into the air.
 		b.wasUp = up
 		return
 	}
@@ -901,7 +941,7 @@ function stepRunner(world: World, racer: Racer) {
 			// Bogged down in mud, or wading a River, or a minigame's flood.
 			const slowTo = b.muddy
 				? MUD_TOP_SPEED
-				: wading(world, b)
+				: wading(world, b) || inSludge(world, b)
 					? WADE_TOP_SPEED
 					: b.wadeTop
 			b.wadeTop = undefined
@@ -1604,6 +1644,7 @@ function fall(world: World, racer: Racer) {
 	// away. Over a ship's side, too, out of a Secret's hole, its lifeboat gone.
 	const wet = atSea(world, racer.body.x) || overSide(world, racer.body)
 	const sound = wet ? 'splash' : 'fallen'
+	if (rescued(world, racer)) return
 	if (world.baby) return respawn(world, racer, sound)
 	const b = racer.body
 	const crashed = b.gliding
@@ -1643,7 +1684,8 @@ function thrownOut(world: World, racer: Racer) {
 	b.foundSecret = true
 	play('whoosh')
 	world.popup(
-		world.course.secret?.duct ? 'Whoosh!' : 'Wheee!',
+		world.course.secret?.thrownSays ??
+			(world.course.secret?.duct ? 'Whoosh!' : 'Wheee!'),
 		b.x,
 		b.feetY - 90,
 	)
@@ -1783,7 +1825,12 @@ const RESPAWN_GLIDE_UP = 0.5
  * to just past the Gap they fell down, on their feet; or, crashed into the
  * sea off a glider, back up on it, halfway up the sky, where they were.
  */
-function respawn(world: World, racer: Racer, sound: 'fallen' | 'splash') {
+function respawn(
+	world: World,
+	racer: Racer,
+	sound: 'fallen' | 'splash' | 'whoosh',
+	rescue = false,
+) {
 	const b = racer.body
 	const { terrain } = world
 	const { sea, sky } = world.course
@@ -1808,9 +1855,31 @@ function respawn(world: World, racer: Racer, sound: 'fallen' | 'splash') {
 		if (pit && world.course.secret)
 			to = { x: pit[1] + RESPAWN_PAST, y: world.course.secret.floor }
 	}
-	floatTo(world, racer, from, to, glide)
+	floatTo(world, racer, from, to, glide, rescue)
 	play(sound)
-	world.popup(`${racer.runner.name} fell!`, b.x, Math.min(b.feetY, to.y) - 80)
+	if (!rescue)
+		world.popup(`${racer.runner.name} fell!`, b.x, Math.min(b.feetY, to.y) - 80)
+}
+
+/**
+ * The first fall of a run on your own, on a course with a rescuer (see
+ * `Course['rescuer']`): carried on over it by them, slowly, as Baby Mode's
+ * bubble does, rather than out. Never in a Round, nor a preview. The
+ * first time ever, they're yours to run as. Whether they were.
+ */
+function rescued(world: World, racer: Racer) {
+	const rescuer = world.course.rescuer && bonusRunner(world.course.rescuer)
+	if (!rescuer || world.rescued || world.round || world.preview) return false
+	world.rescued = true
+	const b = racer.body
+	respawn(world, racer, 'whoosh', true)
+	world.popup(`${rescuer.name} to the rescue!`, b.x, b.feetY - 120)
+	if (unlockRunner(rescuer.id)) {
+		b.unlocked = rescuer.id
+		play('cheer')
+		world.popup(`${rescuer.name} unlocked!`, b.x, b.feetY - 150)
+	}
+	return true
 }
 
 /**
@@ -1823,6 +1892,7 @@ function floatTo(
 	from: { x: number; y: number },
 	to: { x: number; y: number },
 	glide = false,
+	rescue = false,
 ) {
 	const b = racer.body
 	// Out of a cart, if they were in one: it goes on down the line without
@@ -1851,14 +1921,18 @@ function floatTo(
 	b.bed = undefined
 	b.combo = 0
 	const far = Math.hypot(to.x - from.x, to.y - from.y)
+	const ticks = Math.max(
+		BUBBLE_FEWEST,
+		Math.min(BUBBLE_MOST, BUBBLE_FORM + far / 4),
+	)
 	b.bubble = {
 		from,
 		to,
 		at: world.ticks(),
-		ticks: Math.round(
-			Math.max(BUBBLE_FEWEST, Math.min(BUBBLE_MOST, BUBBLE_FORM + far / 4)),
-		),
+		// Carried by a rescuer: slower, flapping all the way.
+		ticks: Math.round(rescue ? ticks * RESCUE_SLOWER : ticks),
 		glide,
+		rescue,
 	}
 }
 
@@ -1907,6 +1981,7 @@ function rescueLost(world: World) {
 		b.secret = undefined
 		b.swimming = false
 		b.lifeboat = false
+		b.ladder = undefined
 		b.climbing = undefined
 		b.hanging = undefined
 		b.held = 0
@@ -1924,6 +1999,8 @@ function rescueLost(world: World) {
 const BUBBLE_FEWEST = 70
 const BUBBLE_MOST = 170
 const BUBBLE_FORM = 24
+/** How much slower a rescuer carries someone back than a bubble floats them. */
+const RESCUE_SLOWER = 1.15
 /** How far over where they're put back it pops, for them to drop the last of the way. */
 export const BUBBLE_POP_OVER = 18
 
@@ -1978,6 +2055,12 @@ function floatBack(world: World, racer: Racer) {
 	b.facing = 1
 	b.stumble = RESPAWN_STUMBLE
 	if (bubble.glide) b.vy = 1
+	// Let go of, by a rescuer: off you go. Or the bubble, popped.
+	if (bubble.rescue) {
+		play('whoosh')
+		world.popup('Off you go!', b.x, b.feetY - 90)
+		return
+	}
 	play('pop')
 	world.popup('Pop!', b.x, b.feetY - 90)
 }
@@ -2218,7 +2301,11 @@ function collide(world: World, racer: Racer) {
 	b.wading = wet
 	/** On a corgi, over rocks, under branches and through the mud. Or carried over them, or in a cart. */
 	const riding =
-		b.mount > 0 || b.carried > 0 || b.cart !== undefined || !!b.lifeboat
+		b.mount > 0 ||
+		b.carried > 0 ||
+		b.cart !== undefined ||
+		!!b.lifeboat ||
+		!!b.coffin
 	/**
 	 * Not yet had its go at them. A rock, a branch, a pothole, mud and the
 	 * children are there for everyone, once each; a hurdle only for whoever

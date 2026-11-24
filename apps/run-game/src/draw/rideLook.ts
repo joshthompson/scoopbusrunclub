@@ -99,14 +99,23 @@ import {
 	stoodBoardPicture,
 } from './art/skis'
 import {
-	SPACE_BUDDY_BACK,
-	SPACE_BUDDY_HEIGHT,
-	SPACE_BUDDY_OUTLINE,
-	SPACE_BUDDY_SADDLE,
-	SPACE_BUDDY_WIDTH,
-	SpaceBuddyArt,
-	spaceBuddyPicture,
-} from './art/spaceBuddy'
+	SPACE_BUGGY_BACK,
+	SPACE_BUGGY_HEIGHT,
+	SPACE_BUGGY_OUTLINE,
+	SPACE_BUGGY_SADDLE,
+	SPACE_BUGGY_WIDTH,
+	SpaceBuggyArt,
+	spaceBuggyPicture,
+} from './art/spaceBuggy'
+import {
+	TOILET_BACK,
+	TOILET_HEIGHT,
+	TOILET_OUTLINE,
+	TOILET_SADDLE,
+	TOILET_WIDTH,
+	ToiletArt,
+	toiletPicture,
+} from './art/toilet'
 import {
 	UNICORN_BACK,
 	UNICORN_HEIGHT,
@@ -162,6 +171,11 @@ export interface RideLook {
 	 * skateboard's kickflip; `word`, what pops up as it goes.
 	 */
 	trick?: { frames: string[]; ticks: number; word: string }
+	/**
+	 * Rolling along on wheels, ridden, rather than galloping: sat as it waits,
+	 * only up in its leap when it's off the ground. The toilet on wheels.
+	 */
+	rolls?: boolean
 	/**
 	 * A rarer one, occasionally one of them, `share` of the time: its own
 	 * look, and its own Collectable, ridden the same.
@@ -383,23 +397,46 @@ const SKATEBOARD: RideLook = {
 }
 
 /**
- * A space buddy, on Rocket Launch's planet: a little round alien, bounding
- * along in the low gravity, a good long way, a little faster than running.
+ * A space buggy, on Rocket Launch's planet: a little moon buggy, bounding
+ * along on its springy wheels in the low gravity, a good long way, a little
+ * faster than running.
  */
-const SPACE_BUDDY: RideLook = {
-	width: SPACE_BUDDY_WIDTH,
-	height: SPACE_BUDDY_HEIGHT,
-	back: SPACE_BUDDY_BACK,
-	saddle: SPACE_BUDDY_SADDLE,
-	Art: SpaceBuddyArt,
-	picture: spaceBuddyPicture,
-	shadow: SPACE_BUDDY_OUTLINE,
+const SPACE_BUGGY: RideLook = {
+	width: SPACE_BUGGY_WIDTH,
+	height: SPACE_BUGGY_HEIGHT,
+	back: SPACE_BUGGY_BACK,
+	saddle: SPACE_BUGGY_SADDLE,
+	Art: SpaceBuggyArt,
+	picture: spaceBuggyPicture,
+	shadow: SPACE_BUGGY_OUTLINE,
 	call: 'Bleep!',
 	sound: 'furby',
-	rides: 'Space buddy rides',
-	spent: { kind: 'droop', from: 16, droop: 3, face: [17, 10] },
+	rides: 'Space buggy rides',
+	spent: { kind: 'droop', from: 20, droop: 3, face: [28, 13] },
 	speed: 7.5,
 	ticks: 320,
+}
+
+/**
+ * A toilet on wheels, in The Sewers: bolted to a go-kart plank, its lid
+ * up, rattling along over the brick floors with you sat on it, faster
+ * than running.
+ */
+const TOILET: RideLook = {
+	width: TOILET_WIDTH,
+	height: TOILET_HEIGHT,
+	back: TOILET_BACK,
+	saddle: TOILET_SADDLE,
+	Art: ToiletArt,
+	picture: toiletPicture,
+	shadow: TOILET_OUTLINE,
+	call: 'Flush!',
+	sound: 'splash',
+	rides: 'Toilet rides',
+	speed: 8,
+	ticks: 300,
+	// On wheels: rolling, not galloping.
+	rolls: true,
 }
 
 const RIDES = {
@@ -415,7 +452,8 @@ const RIDES = {
 	skis: SKIS,
 	bloodCell: BLOOD_CELL,
 	skateboard: SKATEBOARD,
-	spaceBuddy: SPACE_BUDDY,
+	spaceBuggy: SPACE_BUGGY,
+	toilet: TOILET,
 }
 
 export const rideLook = (course: Pick<Course, 'ride'>) =>

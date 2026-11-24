@@ -887,7 +887,10 @@ function bounceOffHeads(world: World, racer: Racer) {
 			o.stomped > 0 ||
 			o.mount > 0 ||
 			o.carried > 0 ||
-			o.bubble
+			o.bubble ||
+			// Sat in a lifeboat or a coffin: landed beside them, in it, not on them.
+			!!o.lifeboat ||
+			!!o.coffin
 		)
 			continue
 		if (Math.abs(b.x - o.x) > HEAD_REACH) continue

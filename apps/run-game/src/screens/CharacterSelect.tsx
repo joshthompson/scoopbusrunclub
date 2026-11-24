@@ -316,6 +316,7 @@ export function CharacterSelect(props: {
 				ref={(el) => {
 					frame = el
 				}}
+				class="bare-scrollbar"
 				style={styles.gridFrame}
 			>
 				<For each={sections()}>
@@ -616,7 +617,11 @@ const styles = {
 		overflow: 'hidden auto',
 		// 4 px under the last row: the selected card's ring and shadow, less
 		// its lift, reach 3 px below it. Any more and five rows don't fit.
-		padding: '4px 8px',
+		// At the sides, 5 px either side of the cards: the 612 px inside the
+		// border, less the 14 px bar (`bare-scrollbar`, flush to the right
+		// edge) and nine columns' 588 px, halved. That's room for the ring
+		// and shadow (3 px left, 5 px right).
+		padding: '4px 5px',
 		display: 'flex',
 		'flex-direction': 'column',
 		gap: '4px',

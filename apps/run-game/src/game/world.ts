@@ -11,6 +11,7 @@ import type { Avatar } from '../runners/looks'
 import type { Playable } from '../runners/playable'
 import { dressed } from '../runners/raceShirts'
 import { createCarts } from './carts'
+import { createCoffin } from './coffin'
 import {
 	BUS_START_X,
 	DUCK_HEIGHT,
@@ -98,6 +99,8 @@ export interface FloatBack {
 	at: number
 	ticks: number
 	glide: boolean
+	/** Carried by the course's rescuer (see `Course['rescuer']`), not a bubble: slower. */
+	rescue?: boolean
 }
 
 export interface Body {
@@ -142,6 +145,16 @@ export interface Body {
 	cart?: number
 	/** In the lifeboat, along the water, out of a Secret's hole (see `lifeboat.ts`). */
 	lifeboat?: boolean
+	/** In the coffin, down its hill, into a Secret (see `coffin.ts`). */
+	coffin?: boolean
+	/** On one of a Secret's ladders, by where it is along: climbing up out of it (see `Secret['ladders']`). */
+	ladder?: number
+	/**
+	 * Caught on a shipwreck's deck, gliding low over it: ticks left till its
+	 * pirate throws them back up, and none, once he has (see `wreck.ts`).
+	 */
+	wreck?: number
+
 	/**
 	 * On a glider, out over the sea, steering it up and down, until it comes
 	 * down on the island.
@@ -235,6 +248,8 @@ export interface Body {
 	germsPopped?: number
 	/** Dropped the cage the prisoner was in, setting them free: Rocket Launch's special goal. */
 	freedPrisoner?: boolean
+	/** Waited in the lifeboat for its captain, and saved him: Scoop Cruises' special goal. */
+	savedCaptain?: boolean
 	/**
 	 * Shaken off whatever they were up on by the boss's stomp: down through
 	 * every Platform in the way, to the floor.
@@ -914,6 +929,8 @@ export function createWorld(
 		carts: createCarts({ course, terrain }),
 		/** Its Secret's lifeboat, if it has one: see `SecretLifeboat`. Plain state, like the body. */
 		lifeboat: createLifeboat(course),
+		/** Its Secret's coffin, if it has one: see `SecretCoffin`. Plain state, like the body. */
+		coffin: createCoffin(course),
 		/** Its football, if it has one: see `Football`. Plain state, like the body. */
 		ball: createFootball({
 			football: course.football,
@@ -945,6 +962,11 @@ export function createWorld(
 		 * race. Plain state.
 		 */
 		foundHatStolen: false,
+		/**
+		 * Whether the course's rescuer has carried anyone over a fall yet this
+		 * run (see `Course['rescuer']`): only the once. Plain state.
+		 */
+		rescued: false,
 		/** The course's Portals that have gone off, and let everyone through, by index. */
 		portalsDone: new Set<number>(),
 		/** Rocket Launch's plasma bolts, its cage and its boss: see `space.ts`. */

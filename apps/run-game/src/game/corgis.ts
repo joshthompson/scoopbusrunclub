@@ -17,6 +17,7 @@ import { grabGlider, grabPacerGlider, pacerRider } from './gliders'
 import { SCOOP_HEARD } from './pack'
 import { platformAt } from './platforms'
 import { sagOf } from './ropeBridge'
+import { floorUnder } from './secret'
 import { grabBoard, grabPacerBoard } from './skis'
 import { scored } from './step'
 import type { Racer, World } from './world'
@@ -67,6 +68,10 @@ function perchAt(world: World, x: number, feetY: number) {
 	})
 	return best
 }
+
+/** Whether a Ride's down in the course's Secret, under its Ground (see `floorUnder`). */
+const underFloor = (world: World, c: { x: number; feetY: number }) =>
+	floorUnder(world, c.x, c.feetY) !== world.terrain.groundY(c.x)
 
 export function stepCorgis(world: World) {
 	const { corgis, terrain } = world
@@ -134,8 +139,13 @@ export function stepCorgis(world: World) {
 		// Got off on a Platform (a rope bridge over a Gap, a terrace): it
 		// stays there, riderless, rather than going down with the ground.
 		const perch = c.state === 'tired' ? perchAt(world, c.x, c.feetY) : undefined
-		// Got off over a Gap: down it, and gone.
-		if (c.state === 'tired' && perch === undefined && terrain.inGap(c.x)) {
+		// Got off over a Gap: down it, and gone. Not down in a Secret, under it.
+		if (
+			c.state === 'tired' &&
+			perch === undefined &&
+			terrain.inGap(c.x) &&
+			!underFloor(world, c)
+		) {
 			c.state = 'scooped'
 			c.vx = 1
 			c.vy = Math.max(0, c.vy)
@@ -145,9 +155,11 @@ export function stepCorgis(world: World) {
 		// The highest of what's under it: the Platform, or the Ground, if it's not a Gap.
 		const ground = Math.min(
 			perch ?? Number.POSITIVE_INFINITY,
-			c.state === 'tired' && terrain.inGap(c.x)
+			c.state === 'tired' && terrain.inGap(c.x) && !underFloor(world, c)
 				? Number.POSITIVE_INFINITY
-				: terrain.groundY(c.x),
+				: c.state === 'tired'
+					? floorUnder(world, c.x, c.feetY)
+					: terrain.groundY(c.x),
 		)
 		// Got off in the air: down, onto its feet.
 		if (c.state === 'tired' && c.feetY < ground) {

@@ -588,7 +588,9 @@ const BELOW: Secret = {
 	peak: 130,
 	land: RAMP + 520,
 	stairs: true,
-	lifeboat: { hole: HOLE, water: WATERLINE },
+	// Its captain, panicking between the engines till someone's in the
+	// lifeboat: wait in it for him, and he's saved.
+	lifeboat: { hole: HOLE, water: WATERLINE, captain: HOLE.from - 260 },
 }
 
 /** Where the main engines' middles are, in the tall hall under the sun deck. */
@@ -1160,6 +1162,11 @@ export const scoopLine: CourseDefinition = {
 	cave: ferry,
 	platforms: PLATFORMS,
 	secret: BELOW,
+	// Down in the engine rooms, wait in the lifeboat for its captain.
+	special: {
+		goal: 'Save the Cowardly Captain',
+		done: (run) => !!run.savedCaptain,
+	},
 	runDirectors: ['eline', 'anna'],
 	cheerers: CHEERERS,
 	look: {

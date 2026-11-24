@@ -135,6 +135,18 @@ textarea {
 	border-width: 0 0 0 4px;
 }
 
+/*
+ * Just the bar, against the panel's edge, no clear gap either side: the
+ * panel's own padding is the gap on its left.
+ */
+.bare-scrollbar::-webkit-scrollbar {
+	width: 14px;
+}
+.bare-scrollbar::-webkit-scrollbar-track,
+.bare-scrollbar::-webkit-scrollbar-thumb {
+	border-width: 0;
+}
+
 /* Firefox has no `::-webkit-scrollbar`: the same colours, at least. */
 @supports not selector(::-webkit-scrollbar) {
 	* {

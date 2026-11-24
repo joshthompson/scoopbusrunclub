@@ -6,6 +6,7 @@ import sunAsset from '@/assets/misc/sun.png'
 import type { BridgeLook, CourseLook } from '../courses/types'
 import { TICK_MS, VIEW_HEIGHT, VIEW_WIDTH } from '../game/constants'
 import { DRAWN_FROM } from '../game/groundColumns'
+import { flashAt, strikeAcross } from '../game/lightning'
 import type { World } from '../game/world'
 import {
 	CLOUDS,
@@ -134,7 +135,7 @@ export function createBackdropPainter(world: World, resolve: Resolve) {
 			)
 		}
 
-		if (look.lightning) paintLightning(ctx, image, seconds, height, width)
+		if (look.lightning) paintLightning(ctx, image, world, height, width)
 
 		for (const { flyer, items } of flyers) {
 			const strip = image(flyer.asset)
@@ -363,45 +364,32 @@ function paintScattered(
 	ctx.restore()
 }
 
-/** Lightning: two strikes, each a flash over the sky and a bolt out of it, on a beat of its own. */
+/** Lightning: a flash over the sky and a bolt out of it, as the storm strikes (see `game/lightning.ts`). */
 function paintLightning(
 	ctx: CanvasRenderingContext2D,
 	image: ImageOf,
-	seconds: number,
+	world: Pick<World, 'course' | 'ticks'>,
 	height: number,
 	width: number,
 ) {
-	const FLASH: [number, number][] = [
-		[0, 0],
-		[0.93, 0],
-		[0.94, 0.75],
-		[0.95, 0.1],
-		[0.965, 0.6],
-		[0.98, 0],
-		[1, 0],
-	]
-	for (const [beat, delay, x] of [
-		[9, 2, 300],
-		[13, 6.5, 1400],
-	]) {
-		const progress = cycle(seconds, beat, delay)
-		if (progress === undefined) continue
-		const opacity = keyframed(FLASH, progress)
-		if (opacity <= 0) continue
-		ctx.save()
-		ctx.globalAlpha *= opacity
-		ctx.fillStyle = '#f4ecff'
-		ctx.fillRect(0, 0, width, height)
-		ctx.scale(1.6, 1.6)
-		paintTiled(
-			ctx,
-			image,
-			lightningAsset,
-			{ left: 0, top: 0, width: VIEW_WIDTH, height: 150 },
-			{ x: -x, down: true },
-		)
-		ctx.restore()
-	}
+	// By the storm's own schedule, so its thunder and everyone's bones
+	// showing are at the same moment (see `game/lightning.ts`).
+	const tick = world.ticks()
+	const opacity = flashAt(world, tick) * 0.75
+	if (opacity <= 0) return
+	ctx.save()
+	ctx.globalAlpha *= opacity
+	ctx.fillStyle = '#f4ecff'
+	ctx.fillRect(0, 0, width, height)
+	ctx.scale(1.6, 1.6)
+	paintTiled(
+		ctx,
+		image,
+		lightningAsset,
+		{ left: 0, top: 0, width: VIEW_WIDTH, height: 150 },
+		{ x: -Math.round(strikeAcross(tick) * 1600), down: true },
+	)
+	ctx.restore()
 }
 
 /**

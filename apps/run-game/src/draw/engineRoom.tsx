@@ -1,10 +1,12 @@
 import { createController, createObjectSignal } from 'scoopjs'
+import type { JSX } from 'solid-js'
 import type { Secret, SecretLook } from '../courses/types'
-import { PATH_BACK, PATH_FRONT, TICK_MS } from '../game/constants'
+import { PATH_BACK, PATH_FRONT, RUNNER_SCALE, TICK_MS } from '../game/constants'
 import { DRAWN_FROM } from '../game/groundColumns'
-import { rampRise } from '../game/lifeboat'
+import { type CaptainState, rampRise } from '../game/lifeboat'
 import { underground, underside } from '../game/secret'
 import type { World } from '../game/world'
+import { CAPTAIN, CAPTAIN_PANIC } from '../runners/bonus'
 import { COVER_FADE_MS } from './Backdrop'
 import {
 	LIFEBOAT_DRAUGHT,
@@ -646,5 +648,71 @@ export function createLifeboatRide(world: World) {
 			if (picture) ctx.drawImage(picture.image, 0, 0, RAMP_WIDTH, RAMP_TALL)
 		},
 	})
-	return [ramp, sprite]
+	return [ramp, sprite, ...createCaptain(world)]
+}
+
+/** The captain's frames: his run, panicking, and sat. */
+const CAPTAIN_FRAMES = [
+	...CAPTAIN.sprite.run,
+	...CAPTAIN_PANIC,
+	CAPTAIN.sprite.sit ?? CAPTAIN.sprite.run[0],
+]
+const CAPTAIN_PANIC_AT = CAPTAIN.sprite.run.length
+const CAPTAIN_SIT_AT = CAPTAIN_FRAMES.length - 1
+const CAPTAIN_WIDTH = CAPTAIN.sprite.width * RUNNER_SCALE
+const CAPTAIN_HEIGHT = CAPTAIN.sprite.height * RUNNER_SCALE
+/** How many ticks each frame of his run is up, and of his panic. */
+const CAPTAIN_RUN_TICKS = 4
+const CAPTAIN_PANIC_TICKS = 7
+
+/**
+ * The lifeboat's captain (see `SecretLifeboat['captain']`): panicking in
+ * the engine room, arms flung up; running for the hole; leaping down it;
+ * sat at the lifeboat's bow, saved. In the engine room, he's in it, behind
+ * the hull till its door's open; out of it, down the hole or in the boat,
+ * he's over the water, behind the boat's side. So, two of him: whichever's
+ * where he is, shown.
+ */
+function createCaptain(world: World) {
+	const captain = world.lifeboat?.captain
+	if (!captain) return []
+	const inRoom = (state: CaptainState) =>
+		state === 'panicking' || state === 'running' || state === 'left'
+	const frame = () => {
+		const now = Math.max(0, world.ticks())
+		if (captain.state === 'aboard') return CAPTAIN_SIT_AT
+		if (captain.state === 'running')
+			return Math.floor(now / CAPTAIN_RUN_TICKS) % CAPTAIN.sprite.run.length
+		if (captain.state === 'leaping') return 1
+		return CAPTAIN_PANIC_AT + (Math.floor(now / CAPTAIN_PANIC_TICKS) % 2)
+	}
+	const one = (where: 'room' | 'boat') =>
+		createController({
+			frames: CAPTAIN_FRAMES,
+			init: () => ({
+				id: `ship-captain-${where}`,
+				type: where === 'room' ? 'secret-prop' : 'pacer',
+				...createObjectSignal(captain.x - CAPTAIN_WIDTH / 2, 'x'),
+				...createObjectSignal(captain.feetY - CAPTAIN_HEIGHT, 'y'),
+				width: () => CAPTAIN_WIDTH,
+				height: () => CAPTAIN_HEIGHT,
+				// Drawn facing left: turned round, facing right.
+				...createObjectSignal(-1, 'xScale'),
+				...createObjectSignal(0 as number | undefined, 'frame'),
+				...createObjectSignal('pause' as 'play' | 'pause', 'state'),
+				...createObjectSignal({} as JSX.CSSProperties, 'style'),
+			}),
+			onEnterFrame({ $ }) {
+				const here =
+					captain.state !== 'overboard' &&
+					inRoom(captain.state) === (where === 'room')
+				$.setStyle({ visibility: here ? 'visible' : 'hidden' })
+				if (!here) return
+				$.setX(Math.round(captain.x - CAPTAIN_WIDTH / 2))
+				$.setY(Math.round(captain.feetY - CAPTAIN_HEIGHT))
+				$.setXScale(captain.facing === 1 ? -1 : 1)
+				$.setFrame(frame())
+			},
+		})
+	return [one('room'), one('boat')]
 }

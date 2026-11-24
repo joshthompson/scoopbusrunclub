@@ -17,11 +17,18 @@ const LIP = 40
 /** How near its far end someone gets before they're thrown. */
 const REACH = 14
 
-/** Where the Secret's shaft is: its Gap, from its lip down to the cavern's roof. */
-const inShaft = (world: World, x: number) => {
-	const gap = world.course.secret?.gap
-	return !!gap && x > gap.from && x < gap.to
+/** Every way down into the Secret: its Gap, and any more it has (see `Secret['gaps']`). */
+const waysIn = (secret: NonNullable<World['course']['secret']>) =>
+	secret.gaps ?? [secret.gap]
+
+/** Which of the Secret's ways in `x` is over, if any. */
+const shaftAt = (world: World, x: number) => {
+	const secret = world.course.secret
+	return secret && waysIn(secret).find((g) => x > g.from && x < g.to)
 }
+
+/** Where the Secret's shaft is: its Gap, from its lip down to the cavern's roof. */
+const inShaft = (world: World, x: number) => !!shaftAt(world, x)
 
 /** The cavern's roof, over its floor. */
 export const secretRoof = (world: World) => {
@@ -70,9 +77,10 @@ export function keepIn(world: World, b: Body, height: number) {
 	if (!secret) return
 	// Under stairs, its "shaft" is just the room under them: along it,
 	// however high up under them.
+	const shaft = shaftAt(world, b.x) ?? secret.gap
 	const [left, right] =
-		b.feetY - height < secretRoof(world) && !secret.stairs
-			? [secret.gap.from, secret.gap.to]
+		b.feetY - height < secretRoof(world) && !secret.stairs && !b.ladder
+			? [shaft.from, shaft.to]
 			: [secret.from, secret.to]
 	// Down a pit in its floor, or out of a hole in it: between its walls.
 	const pit = pitOf(world)
@@ -167,7 +175,10 @@ export function fling(world: World, b: Body) {
 	const secret = world.course.secret
 	if (!secret) return
 	const { groundY } = world.terrain
-	const top = Math.min(groundY(b.x), groundY(secret.land)) - secret.peak
+	// Out of a cave mouth, low, over its floor; or up over the course.
+	const top = secret.outByMouth
+		? secret.floor - secret.peak
+		: Math.min(groundY(b.x), groundY(secret.land)) - secret.peak
 	const up = Math.sqrt(2 * GRAVITY * (b.feetY - top))
 	const down = Math.sqrt((2 * (groundY(secret.land) - top)) / GRAVITY)
 	b.secret = 'flung'
@@ -226,4 +237,78 @@ function pitOf(world: World): [number, number] | undefined {
 export function inPit(world: World, x: number) {
 	const pit = pitOf(world)
 	return !!pit && x > pit[0] && x < pit[1]
+}
+
+/**
+ * In a Secret with sludge on its floor (see `Secret['sludge']`), stood in
+ * it: wading, slowed right down.
+ */
+export const inSludge = (world: World, b: Body) =>
+	b.secret === 'in' &&
+	!!world.course.secret?.sludge &&
+	b.grounded &&
+	b.ladder === undefined
+
+/** How near a ladder someone has to be, along, to climb it; and how fast they climb. */
+const LADDER_REACH = 18
+const CLIMB_SPEED = 3.2
+
+/**
+ * At one of the Secret's ladders (see `Secret['ladders']`), holding up,
+ * stood at its foot or jumped into it: onto it, to climb. Whether they are.
+ */
+export function ontoLadder(world: World, b: Body, up: boolean) {
+	const ladders = world.course.secret?.ladders
+	if (!ladders || b.secret !== 'in' || !up || b.ladder !== undefined)
+		return false
+	const ladder = ladders.find((x) => Math.abs(b.x - x) < LADDER_REACH)
+	if (ladder === undefined) return false
+	b.ladder = ladder
+	b.grounded = false
+	b.jumping = false
+	b.ducking = false
+	b.vx = 0
+	b.vy = 0
+	return true
+}
+
+/**
+ * Up a ladder, a tick: up it, as long as up's held, to the top, and out
+ * onto the course over the Secret, stood on it. Whether they're out.
+ */
+export function climbLadder(world: World, b: Body, up: boolean) {
+	const x = b.ladder
+	if (x === undefined) return false
+	b.x = x
+	b.vx = 0
+	b.vy = up ? -CLIMB_SPEED : 0
+	b.feetY += b.vy
+	b.facing = 1
+	const top = world.terrain.groundY(x)
+	if (b.feetY > top) return false
+	// Out, onto the floor over it.
+	b.feetY = top
+	b.floor = top
+	b.ladder = undefined
+	b.secret = undefined
+	b.grounded = true
+	b.vy = 0
+	return true
+}
+
+/**
+ * The floor under something at `x`, its feet at `feetY`: the Secret's, if
+ * it's down in it (a Ride left in the proper sewers, a toilet on wheels),
+ * or the Ground.
+ */
+export function floorUnder(
+	world: Pick<World, 'course' | 'terrain'>,
+	x: number,
+	feetY: number,
+) {
+	const secret = world.course.secret
+	const ground = world.terrain.groundY(x)
+	if (secret && x >= secret.from && x <= secret.to && feetY > ground + LIP)
+		return secret.floor
+	return ground
 }

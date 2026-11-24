@@ -1,5 +1,6 @@
 import { type JSX, Show, createSignal, onMount } from 'solid-js'
 import barcodeAsset from '../../assets/boosts/barcode.png'
+import { COFFIN } from '../../courses/kit/halloweenCrypt'
 import {
 	BOMB_HATS,
 	type BombHat,
@@ -29,7 +30,8 @@ import { POGO_STICK, POGO_STICK_HEIGHT, POGO_STICK_WIDTH } from './pogoStick'
 import { PterodactylArt } from './pterodactyl'
 import { SkateboardArt } from './skateboard'
 import { StoodBoardArt } from './skis'
-import { SpaceBuddyArt } from './spaceBuddy'
+import { SpaceBuggyArt } from './spaceBuggy'
+import { ToiletArt } from './toilet'
 import { UnicornArt } from './unicorn'
 
 const isFika = (id: Collectable): id is `fika:${FikaItem}` =>
@@ -104,6 +106,15 @@ export function CollectableArt(props: { id: Collectable }): JSX.Element {
 			return <MoleArt pose="sit" />
 		case 'ride:minecart':
 			return <MineCartArt />
+		case 'ride:coffin':
+			return (
+				<img
+					src={COFFIN.asset}
+					alt=""
+					class="pixelated"
+					style={{ display: 'block', width: '80px' }}
+				/>
+			)
 		case 'ride:lifeboat':
 			return (
 				<div style={{ transform: 'scale(0.6)' }}>
@@ -114,8 +125,10 @@ export function CollectableArt(props: { id: Collectable }): JSX.Element {
 			return <BloodCellArt pose="sit" />
 		case 'ride:skateboard':
 			return <SkateboardArt pose="sit" />
-		case 'ride:spaceBuddy':
-			return <SpaceBuddyArt pose="sit" />
+		case 'ride:toilet':
+			return <ToiletArt pose="sit" />
+		case 'ride:spaceBuggy':
+			return <SpaceBuggyArt pose="sit" />
 		case 'ride:pogoStick':
 			return (
 				<img

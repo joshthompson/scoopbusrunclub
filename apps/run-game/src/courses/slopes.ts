@@ -3,6 +3,7 @@ import { BOARDS } from '../game/boards'
 import { GROUND_Y, PATH_BACK, PATH_FRONT, START_X } from '../game/constants'
 import { SLOPES_FIKA } from '../game/fika'
 import { type Gap, type Terrain, withGaps } from '../game/terrain'
+import { EDDIE } from '../runners/bonus'
 import { burningGoat } from './kit/gavleGoat'
 import { nearGap, scatter } from './kit/scatter'
 import { seeded } from './kit/seeded'
@@ -727,6 +728,9 @@ export const slopes: CourseDefinition = {
 	ride: 'skis',
 	rails,
 	skiJump: { takeoff: START_X + TAKEOFF, k: K_POINT },
+	// The first fall down a creek, in a run on your own: Eddie the Eagle,
+	// carrying you over it, slowly (see `Course['rescuer']`).
+	rescuer: EDDIE.id,
 	// On skis too, it gains on you down the steep bits.
 	busDownhill: 2.6,
 	// Its ski jumps need full speed, in a Round too.

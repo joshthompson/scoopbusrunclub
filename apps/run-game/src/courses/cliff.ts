@@ -14,6 +14,7 @@ import {
 import { CLIFF_FIKA } from '../game/fika'
 import { RING_ROOM } from '../game/sky'
 import { withGaps } from '../game/terrain'
+import { FISH_BEARD } from '../runners/bonus'
 import {
 	SANDCASTLE,
 	SEA_FAR,
@@ -67,6 +68,14 @@ const ISLAND = START_X + 4500 * PX_PER_M
 const BEACH = SEA - 34
 /** How high a glider can go: its rider's feet, well over the cliff top. */
 const SKY = CLIFF_TOP - 260
+
+/**
+ * The shipwreck, out at sea halfway (see `Course['wreck']`): glide down low
+ * over it, and Fish Beard throws you back up. Nothing low in the way round
+ * it, for this far either side.
+ */
+const WRECK_X = START_X + 2300 * PX_PER_M
+const WRECK_ROOM = 360
 
 /** The gliders, parked along the cliff top: more than a Room's 8 Players. */
 const GLIDERS = Array.from({ length: 10 }, (_, i) => CLIFF - 60 - i * 56).sort(
@@ -257,7 +266,8 @@ function layOut(): Pick<Course, 'obstacles' | 'boosts' | 'scenery'> {
 	const random = seeded(4500)
 	const sky = skyLayOut(random)
 	const obstacles: Obstacle[] = [
-		...sky.obstacles,
+		// Clear of the wreck, for a way down onto it.
+		...sky.obstacles.filter((o) => Math.abs(o.x - WRECK_X) > WRECK_ROOM),
 		// Along the beach: rocks, and gulls on the sand.
 		{ kind: 'rock', x: ISLAND + 520 },
 		{ kind: 'geese', x: ISLAND + 900, count: 3 },
@@ -320,6 +330,8 @@ function outAtSea(): Course['scenery'] {
 	let n = 0
 	for (let x = CLIFF + 500; x < ISLAND - 400; x += 500 + random() * 700) {
 		const asset = sea[n++ % sea.length]
+		// Not in front of the wreck.
+		if (Math.abs(x - WRECK_X) < WRECK_ROOM) continue
 		out.push({
 			x: Math.round(x),
 			asset,
@@ -376,6 +388,8 @@ export const cliff: CourseDefinition = {
 	// The bus crosses it as fast as a glider held flat out: hold right, and
 	// take the Rings, to stay ahead of it.
 	sea: { from: CLIFF, to: ISLAND, level: SEA, busSpeed: 8.6 },
+	// A shipwreck halfway out, and its pirate, Fish Beard.
+	wreck: { x: WRECK_X, runner: FISH_BEARD.id },
 	sky: SKY,
 	runDirectors: ['rick', 'eline'],
 	cheerers: CHEERERS,
