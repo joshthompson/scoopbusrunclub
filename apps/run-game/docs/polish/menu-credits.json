@@ -1,0 +1,73 @@
+{
+  "kind": "menu",
+  "id": "credits",
+  "name": "Credits",
+  "reviewed": "2026-11-25",
+  "commit": "44ede93",
+  "summary": "The Credits screen is small and tidy: a title, the maker, six play testers in two columns, a Buy me a coffee link and Back, over the moving backdrop. It fits a phone held sideways and nothing is clipped. The one real problem is that the coffee link and Back are both bright yellow, so it looks as if two things are picked at once, and the coffee link can't be reached with the keyboard arrows at all. The maker's name could also stand out a little more.",
+  "overview": [
+    { "file": "credits.png", "caption": "Credits as it opens" },
+    { "file": "credits-later.png", "caption": "Five seconds on: the backdrop has moved on, the panel is still" },
+    { "file": "phone-sideways.png", "caption": "On a phone held sideways: fits, nothing clipped" }
+  ],
+  "changes": [
+    {
+      "id": "menu-credits-1",
+      "title": "Make the coffee link a real menu item",
+      "priority": "medium",
+      "area": "consistency",
+      "effort": "medium",
+      "status": "todo",
+      "simple": "The Buy me a coffee button and the Back button are both bright yellow, the colour every other menu uses to mean 'this one is picked', so it looks like two things are picked at once. Also, pressing up and down on the keyboard (or a pad) never reaches the coffee button; only the mouse, or Tab, does. After the change the coffee button is an ordinary item in the list: plain when it isn't picked, yellow with the cup when it is, and up and down move between it and Back like in every other menu.",
+      "shots": [
+        { "file": "credits.png", "caption": "Both buttons are yellow; Back is the only one the keyboard controls", "box": [350, 393, 262, 90] },
+        { "file": "coffee-tabbed.png", "caption": "Only Tab reaches the coffee link, and it gets a browser outline", "box": [350, 393, 262, 90] }
+      ],
+      "where": [
+        { "file": "src/screens/CreditsScreen.tsx", "line": 47, "match": "<div style={styles.buttons}>", "note": "the wrapper holding CoffeeLink and the one-item Menu" },
+        { "file": "src/ui/Menu.tsx", "line": 28, "match": "export interface MenuItem {", "note": "MenuItem, which needs an icon field" },
+        { "file": "src/ui/Menu.tsx", "line": 128, "match": "...styles.cursor,", "note": "the cursor span in each item, where the icon would go" },
+        { "file": "src/ui/CoffeeLink.tsx", "line": 16, "match": "const CUP = letterArt(", "note": "the cup art, to export" },
+        { "file": "src/ui/CoffeeLink.tsx", "line": 50, "match": "export function CoffeeLink() {", "note": "the link component, to be dropped or reduced to the URL" }
+      ],
+      "steps": [
+        "In `src/ui/CoffeeLink.tsx` export what the menu needs: `export const CUP` (line 16) and `export const COFFEE_LINK = LINK` (or export `LINK` itself). Delete the `CoffeeLink` component and its `styles` once nothing uses it (it is only used by CreditsScreen).",
+        "In `src/ui/Menu.tsx`, add `/** A pixel image (a data URL) shown in the cursor slot, in place of the arrow. */ icon?: string` to `MenuItem` (line 28). In the cursor `<span>` (line 128) render `<Show when={item.icon} fallback={'→'}><img src={item.icon} alt=\"\" width={18} height={24} class=\"pixelated\" draggable={false} style={{ display: 'block', margin: '0 auto' }} /></Show>`. Keep `visibility: isSelected() ? 'visible' : 'hidden'` so the cup only shows when picked, as the arrow does. This touches the shared Menu: no other menu sets `icon`, so nothing else changes.",
+        "In `src/screens/CreditsScreen.tsx`, replace the `<div style={styles.buttons}>` block (lines 47 to 53) with one `<Menu items={[{ label: 'Buy me a coffee', icon: CUP, choose: () => window.open(COFFEE_LINK, '_blank', 'noopener,noreferrer') }, { label: 'Back', choose: props.onBack }]} onBack={props.onBack} />`, inside a `<div style={{ 'min-width': '260px', 'margin-top': '6px' }}>` so the two stay as wide as now. Delete the now unused `buttons` style (line 66) and the `CoffeeLink` import (line 2).",
+        "Start the menu on Back (`initial={1}`) only if the owner wants Enter to still mean Back; otherwise leave it on the coffee item. Suggest `initial={1}` so a quick Enter doesn't open a new browser tab."
+      ],
+      "check": "Run the `credits` recipe again. Only one button is yellow. Pressing ArrowUp from Back picks Buy me a coffee (yellow, cup in the arrow's place) and the other turns plain white text. Enter on it opens buymeacoffee.com in a new tab."
+    },
+    {
+      "id": "menu-credits-2",
+      "title": "Make the maker's name stand out",
+      "priority": "low",
+      "area": "layout",
+      "effort": "small",
+      "status": "todo",
+      "simple": "Josh's name and the six play testers' names are all the same size, and the small 'Made by' and 'Play testing' labels are a little faint on the dark panel. After the change the maker's name is a step bigger and the labels are slightly brighter, so the screen reads in order: who made it, then who helped.",
+      "shots": [
+        { "file": "credits.png", "caption": "Made by and the maker's name are the same weight as the testers", "box": [215, 125, 530, 100] }
+      ],
+      "where": [
+        { "file": "src/screens/CreditsScreen.tsx", "line": 6, "match": "{ role: 'Made by', names: ['Josh Thompson'] },", "note": "the first credit, to get a size" },
+        { "file": "src/screens/CreditsScreen.tsx", "line": 40, "match": "{(name) => <div style={styles.name}>{name}</div>}", "note": "each name's div" },
+        { "file": "src/screens/CreditsScreen.tsx", "line": 80, "match": "role: {", "note": "the role label's style: 16px, opacity 0.75" }
+      ],
+      "steps": [
+        "Add `big?: boolean` to the credit type on line 5 and set `big: true` on the 'Made by' entry (line 6).",
+        "On line 40 make the name `<div style={{ ...styles.name, ...(credit.big ? { 'font-size': '36px' } : {}) }}>{name}</div>`.",
+        "In `styles.role` (line 80) change `opacity: 0.75` to `opacity: 0.9`.",
+        "The panel grows by about 8 px; there is room (the panel is 480 px tall of 540, shown in the shot) but check a phone held sideways at 844 x 390 and 667 x 375 still fits without clipping."
+      ],
+      "check": "Run the `credits` recipe again and the sideways phone: Josh Thompson is visibly larger than the testers, the labels are a touch brighter, and Back is still fully on screen at 667 x 375."
+    }
+  ],
+  "fine": [
+    "Names: two columns of three fit the panel with no clipping, and the text shadow reads well on the dark panel.",
+    "The panel, title and buttons use the game's pixel font and menu look.",
+    "The backdrop moves behind the panel (credits-later) and the panel stays put.",
+    "Phone held sideways (844 x 390 and 667 x 375): the whole panel fits and nothing is clipped.",
+    "Escape and Back both go back; the screen throws no errors."
+  ]
+}

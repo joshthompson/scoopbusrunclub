@@ -1,0 +1,165 @@
+{
+  "kind": "course",
+  "id": "gamla-stan",
+  "name": "Gamla Stan",
+  "reviewed": "2026-11-25",
+  "commit": "44ede93",
+  "summary": "Gamla Stan is in very good shape: the start gantry and crowd, the bridges over the water, the Riksdag, five kilometres of coloured gabled houses with café tables, flower tubs and lamps, the gold bridge at the end, and a lovely brick tavern under the street all read clearly, and nothing threw an error. Two things hold it back. A street flower tub is placed right on top of the open manhole that leads down to the tavern, hiding the course's best secret behind clutter. And the whole old town, from Stallbron to Guldbron, is the same row of houses with the same street furniture, so the named stretches (Västerlånggatan, Stortorget, the lanes, Skeppsbron) all look alike and the 30 percent mark, where the well stands, has no square to go with it.",
+  "overview": [
+    {
+      "file": "start-screen.png",
+      "caption": "The start screen: the gantry, the crowd, the bus and the instructions card"
+    },
+    {
+      "file": "x500-riksbron.png",
+      "caption": "Riksbron and the Riksdag: granite bridge, water, tourists and a lively crowd"
+    },
+    {
+      "file": "x10500-old-town.png",
+      "caption": "Mid course in the old town: gabled houses, lamps, a café table, a vent grate and a tourist group"
+    },
+    {
+      "file": "tavern-bar.png",
+      "caption": "Under the street: the tavern, the bar sign and the Viking waiting with his ale"
+    },
+    {
+      "file": "x18500-guldbron.png",
+      "caption": "Guldbron near the end: gold bridge, water and cyclists coming the other way"
+    }
+  ],
+  "changes": [
+    {
+      "id": "course-gamla-stan-1",
+      "title": "Keep street clutter off the open manhole",
+      "priority": "medium",
+      "area": "bug",
+      "effort": "small",
+      "status": "todo",
+      "simple": "The open manhole in Stortorget is the way down to the tavern, but a flower tub is set down right on top of its ladder, so the ladder and the dark hole look like part of a tub or a bike rack. It is easy to miss the one thing the street is meant to point at. After the fix the manhole always has clear pavement round it, so the black hole and the ladder poking out of it stand out and the secret is easier to spot.",
+      "shots": [
+        {
+          "file": "x6800-manhole.png",
+          "caption": "A flower tub sits on the manhole's ladder, so the open hole is half hidden",
+          "box": [
+            208,
+            418,
+            70,
+            72
+          ]
+        }
+      ],
+      "where": [
+        {
+          "file": "src/courses/gamlaStan.ts",
+          "line": 275,
+          "match": "function streetLife(): Course['scenery'] {",
+          "note": "streetLife: scatters café tables, tubs and bikes along the old town with its own seed, and knows nothing about the manhole"
+        },
+        {
+          "file": "src/courses/gamlaStan.ts",
+          "line": 485,
+          "match": "const { manhole: MANHOLE_AT } = TAVERN_AT",
+          "note": "MANHOLE_AT, the manhole's x, only known after the street is laid out"
+        },
+        {
+          "file": "src/courses/gamlaStan.ts",
+          "line": 615,
+          "match": "...laidOut,",
+          "note": "the object spread into withHat() in the gamlaStan definition: its scenery is what goes to the course"
+        }
+      ],
+      "steps": [
+        "Do not change `streetLife` or its seed (1523): that would move every prop after the first one it drops.",
+        "Add a constant after line 485 (`const { manhole: MANHOLE_AT } = TAVERN_AT`): `/** How far either side of the manhole stays clear of street props, so its hole and ladder stand out. */` then `const MANHOLE_CLEAR = 90`.",
+        "In the `withHat(...)` call at line 615, replace `...laidOut,` with `...laidOut,` followed by `scenery: laidOut.scenery.filter((piece) => ![cafeTable, flowerTub, leaningBike].includes(piece.asset) || Math.abs(piece.x - MANHOLE_AT) > MANHOLE_CLEAR),`. `cafeTable`, `flowerTub` and `leaningBike` are already imported at the top of the file (line 34). Lamps, houses and the well are untouched.",
+        "This only removes street props within 90 px of the manhole's middle (the hole is 48 px wide); nothing else in the course moves, since the obstacles and the tavern are laid out before this filter."
+      ],
+      "check": "Re-take the tour frame at x6800 (`npx tsx .claude/skills/course-art-pass/tour.mts gamla-stan <s> --as polish 6800`): the open manhole and its ladder should stand on clear cobbles with no tub, table or bike over them."
+    },
+    {
+      "id": "course-gamla-stan-2",
+      "title": "Give Stortorget a real square",
+      "priority": "medium",
+      "area": "art",
+      "effort": "large",
+      "status": "todo",
+      "simple": "From Stallbron to Guldbron, about four kilometres, the street is one unbroken row of gabled houses, and the four stretches the code names (the tourist street, Stortorget, the lanes, the quay) look the same on screen. The only sign you have reached Stortorget is a small well, and the manhole into the tavern lies there too. After this change the houses open into a square at Stortorget, with the old Stock Exchange building behind the well, so the middle of the run has a landmark to remember and the course changes character part way.",
+      "shots": [
+        {
+          "file": "x4500-old-town.png",
+          "caption": "Start of Stortorget: the same row of houses as everywhere else",
+          "box": [
+            0,
+            160,
+            960,
+            280
+          ]
+        },
+        {
+          "file": "x10500-old-town.png",
+          "caption": "Lanes stretch: still the same row, nothing marks the change",
+          "box": [
+            0,
+            160,
+            960,
+            280
+          ]
+        },
+        {
+          "file": "x14500-old-town.png",
+          "caption": "Skeppsbron: the same again",
+          "box": [
+            0,
+            160,
+            960,
+            280
+          ]
+        }
+      ],
+      "where": [
+        {
+          "file": "src/courses/gamlaStan.ts",
+          "line": 133,
+          "match": "const oldTownStreet = () => {",
+          "note": "oldTownStreet: lays the houses side by side from Stallbron to the bridge, with no gaps"
+        },
+        {
+          "file": "src/courses/gamlaStan.ts",
+          "line": 267,
+          "match": "const WELL = Math.round(STALLBRON_END + (BRIDGE - STALLBRON_END) * 0.3)",
+          "note": "WELL: the well's x, the middle of Stortorget; the square goes round it"
+        },
+        {
+          "file": "src/courses/gamlaStan.ts",
+          "line": 370,
+          "match": "scenery.push(...streetLife())",
+          "note": "layOut: where the street's scenery is added; add the new building after it"
+        },
+        {
+          "file": "src/courses/kit/gamlaStanScenery.ts",
+          "line": 257,
+          "match": "export const ROSENBAD_WIDTH = ROSENBAD_W",
+          "note": "where the big landmark buildings (Rosenbad, the Riksdag) are drawn and exported, to add the new one beside them"
+        }
+      ],
+      "steps": [
+        "In `src/courses/kit/gamlaStanScenery.ts`, add and export `borshuset` (the Stock Exchange on Stortorget): about 110 cells wide by 80 tall, drawn at scale 2 like the Riksdag. A pale ochre plaster building with a white stone base, a steep slate roof in `#6b6f73`, a row of tall arched windows in two storeys, and a small gilded cupola at the left. Use the same warm palette as the houses (`#e0c38a` plaster, `#c9a96a` shade) and draw it with the `pixel-art` skill. Export its width as `BORSHUSET_WIDTH` as `ROSENBAD_WIDTH` is.",
+        "In `src/courses/gamlaStan.ts`, add after the WELL line 267: `/** How wide the open square round the well is; no houses stand in it, only the Stock Exchange behind. */` `const SQUARE_HALF = 380`.",
+        "In `oldTownStreet` (line 133), as the first statement inside the loop body (above `const alley: boolean = ...` on line 138, so no `random()` call is skipped or added for houses before the square), add: `if (left + 40 > WELL - SQUARE_HALF && left < WELL + SQUARE_HALF) { left = WELL + SQUARE_HALF; alleyBefore = true; continue }`. This leaves a gap about 760 px wide for the horizon to show through, and `alleyBefore = true` stops an alley right at its edge. Houses after the gap are laid out from the same seed, so they differ from today's, which is fine.",
+        "In `layOut` (line 370), after `scenery.push(...streetLife())`, add `scenery.push({ x: WELL, asset: borshuset, scale: 2, footing: true })` and import `borshuset` with the other scenery imports (line 23). The well (`stortorgetWell`) and the streetLife props around it (they skip within 80 px of the well) already stand in front of it.",
+        "Check the clear rules: the manhole is found with `clearFrom(START_X + 6500, 120)` and the well is at about x 6900, so the manhole falls in the gap too; that is intended. Nothing about obstacles changes.",
+        "This changes only the course's own scenery; no shared drawing code is touched."
+      ],
+      "check": "Re-take the tour frames at x6200, x6900 and x7600: Stortorget should open into a square with the Stock Exchange behind the well and no houses in the 760 px gap, and the houses should pick up again on either side."
+    }
+  ],
+  "fine": [
+    "The start screen, countdown, running, pause, finished and scooped screens read cleanly, with nothing clipped",
+    "Riksbron and Stallbron: granite decks, water below, the Riksdag, Rosenbad and the fox at the start",
+    "The old town's houses, lamps, café tables and flower tubs along the street, and the churches' spires on the horizon",
+    "Guldbron, the gold underside, the cyclists shuttling over it, and Katarinahissen at Slussen with its walkway running on",
+    "The tavern: arched brick vaults, barrels, hearth, shield, bar and KROGEN sign, the Viking on his keg saying Skål!, and the duct at the far end",
+    "Tourists, pigeons, steam vents and the horses have clear room and are spaced fairly along the stretches",
+    "No errors thrown in the page across the recipe or the tour"
+  ]
+}

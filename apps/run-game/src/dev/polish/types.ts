@@ -28,7 +28,10 @@ export const AREAS = [
 ] as const
 /** About how long it'd take: `small` is minutes, `large` is an afternoon or more. */
 export const EFFORTS = ['small', 'medium', 'large'] as const
-/** `todo` till someone makes it (`done`) or decides against it (`skipped`). */
+/**
+ * `todo` till someone makes it (`done`) or decides against it (`skipped`).
+ * A change the owner rejected, and Claude closed, is `skipped`.
+ */
 export const STATUSES = ['todo', 'done', 'skipped'] as const
 
 export type Priority = (typeof PRIORITIES)[number]
@@ -85,6 +88,73 @@ export interface Change {
 	steps: string[]
 	/** How to see it's done: which shot to take again, and what it should show. */
 	check: string
+	/**
+	 * The talk about this change, oldest first, like a pull request's: the
+	 * owner's comments from /run/dev/polish, and Claude's answers from the
+	 * `polish-reply` skill. Left out till someone says something.
+	 */
+	thread?: Entry[]
+}
+
+/**
+ * What a thread entry is.
+ *
+ * The owner's: a `comment`; a `reject`, saying the change is wrong because
+ * the thing is that way on purpose, and why; or an `accept` or `decline` of
+ * Claude's `proposal`.
+ *
+ * Claude's: an `answer` to the owner, or a `proposal` to close or update
+ * this change because of something the owner said on another one.
+ */
+export const ENTRY_KINDS = [
+	'comment',
+	'reject',
+	'accept',
+	'decline',
+	'answer',
+	'proposal',
+] as const
+export type EntryKind = (typeof ENTRY_KINDS)[number]
+
+export interface Entry {
+	by: 'owner' | 'claude'
+	kind: EntryKind
+	/** Markdown. */
+	text: string
+	/** When it was said: `YYYY-MM-DDTHH:MM`, local time. */
+	at: string
+	/** The status this entry set the change to, if it set one (an answer that closes it, an accepted close). */
+	status?: Status
+	/** An answer only: true when Claude needs the owner to say more before it can go on. */
+	asks?: boolean
+	/** A proposal only: what Claude offers to do to this change. */
+	action?: 'close' | 'update'
+	/** A proposal only: the change whose talk led to it. */
+	from?: string
+}
+
+/**
+ * The owner has said something on this change that Claude hasn't answered
+ * yet: a comment or a reject after Claude's last entry.
+ */
+export function needsClaude(change: Change) {
+	const thread = change.thread ?? []
+	const last = thread.findLastIndex((e) => e.by === 'claude')
+	return thread
+		.slice(last + 1)
+		.some((e) => e.kind === 'comment' || e.kind === 'reject')
+}
+
+/**
+ * Claude's waiting on the owner: its last word is a proposal, or an answer
+ * that asks something, and the owner hasn't said anything since.
+ */
+export function awaitsOwner(change: Change) {
+	const last = change.thread?.at(-1)
+	return (
+		last?.by === 'claude' &&
+		(last.kind === 'proposal' || (last.kind === 'answer' && !!last.asks))
+	)
 }
 
 export interface CodeRef {

@@ -1,0 +1,404 @@
+{
+	"kind": "menu",
+	"id": "runner-editor",
+	"name": "Runner editor",
+	"reviewed": "2026-11-25",
+	"commit": "44ede93",
+	"summary": "The runner editor is clear and fun: a live running preview on the left, a name, and a tidy list of looks with arrows and colour dots on the right, all steered by the keyboard. The big problem is that only eight of up to thirteen rows are visible, one cut in half, and nothing says the rest are there. Saving with no name only wobbles the box, and Escape or Cancel throws away your work with no question. On a phone the key instructions are still shown and the arrows and colour dots are too small to tap.",
+	"overview": [
+		{
+			"file": "new-runner.png",
+			"caption": "A new runner as it opens: preview left, rows right, the ninth row cut off"
+		},
+		{
+			"file": "changed-skin.png",
+			"caption": "After a few key presses"
+		},
+		{
+			"file": "bottom-rows.png",
+			"caption": "Scrolled to the end of the list: bottoms, socks and shoes"
+		},
+		{
+			"file": "delete-question.png",
+			"caption": "Editing an existing runner and asking to delete"
+		},
+		{
+			"file": "phone.png",
+			"caption": "On a phone held sideways (844 x 390)"
+		}
+	],
+	"changes": [
+		{
+			"id": "menu-runner-editor-1",
+			"title": "Show there are more rows below the list",
+			"priority": "high",
+			"area": "feedback",
+			"effort": "small",
+			"status": "todo",
+			"simple": "The list of things to change holds thirteen rows, but only about eight fit. The ninth is cut in half at the bottom edge and nothing says the list scrolls, so a player may never find Bottoms, Socks or Shoes. After the change a small bobbing arrow and 'more' sits at the bottom of the list whenever there is more underneath, and goes away at the end. That way nobody finishes a runner without knowing there were more choices.",
+			"shots": [
+				{
+					"file": "new-runner.png",
+					"caption": "The Neck row is sliced in half at the bottom edge, with no sign the list scrolls",
+					"box": [
+						332,
+						386,
+						590,
+						22
+					]
+				},
+				{
+					"file": "bottom-rows.png",
+					"caption": "Scrolled to the end: Socks and Shoes were hidden until now",
+					"box": [
+						332,
+						325,
+						610,
+						152
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/RunnerEditor.tsx",
+					"line": 258,
+					"match": "<div style={styles.rows}>",
+					"note": "The scrolling list of rows, inside the form Panel"
+				},
+				{
+					"file": "src/screens/RunnerEditor.tsx",
+					"line": 562,
+					"match": "rows: {",
+					"note": "styles.rows: overflow 'hidden auto' list"
+				},
+				{
+					"file": "src/screens/RunnerEditor.tsx",
+					"line": 88,
+					"match": "// The selected row going",
+					"note": "where the signals and effects start, to add the scroll tracking"
+				}
+			],
+			"steps": [
+				"Add `const [moreBelow, setMoreBelow] = createSignal(false)` and `let rowList: HTMLDivElement | undefined` next to `rowElements` (line 86).",
+				"Add `const checkMore = () => setMoreBelow(!!rowList && rowList.scrollTop + rowList.clientHeight < rowList.scrollHeight - 4)`.",
+				"On the `<div style={styles.rows}>` (line 258) add `ref={rowList}` and `onScroll={checkMore}`. Also call `checkMore()` from the existing `createEffect` at line 106 (after `scrollIntoView`, inside `queueMicrotask`) and from a new `createEffect(() => { rows(); queueMicrotask(checkMore) })` so it updates when rows come and go.",
+				"Wrap that div and a new cue in `<div style={{ position: 'relative', flex: 1, 'min-height': 0, display: 'flex', 'flex-direction': 'column' }}>`; move `flex: 1; min-height: 0` from `styles.rows` into the wrapper and leave `styles.rows` with `flex: 1`.",
+				"After the rows div add `<Show when={moreBelow()}><div style={styles.more}>\u25bc More \u25bc</div></Show>`.",
+				"Add to `styles`: `more: { position: 'absolute', left: 0, right: '6px', bottom: 0, height: '22px', 'text-align': 'center', 'font-size': '14px', 'line-height': '22px', background: 'linear-gradient(to top, #1b2a36 40%, transparent)', 'pointer-events': 'none', animation: 'cursor-bob 0.6s ease-in-out infinite alternate' }`. Use the panel's real background colour for `#1b2a36` (see `Panel` in src/ui/Menu.tsx)."
+			],
+			"check": "Run the runner-editor recipe: `editor-new` should show a bobbing 'More' strip over the cut-off Neck row. Scroll to Shoes: the strip is gone."
+		},
+		{
+			"id": "menu-runner-editor-2",
+			"title": "Say why Save did nothing when there is no name",
+			"priority": "medium",
+			"area": "feedback",
+			"effort": "small",
+			"status": "todo",
+			"simple": "If you press Save without typing a name, the name box wobbles for a moment and nothing else happens. If you looked away, or the wobble is too quick to catch, it seems the button is broken. After the change a line of yellow text appears by the name ('Give your runner a name first') and goes when you start typing.",
+			"shots": [
+				{
+					"file": "empty-name.png",
+					"caption": "Save pressed with an empty name: only the box wobbles, the name row is already selected so nothing else changes",
+					"box": [
+						332,
+						100,
+						582,
+						36
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/RunnerEditor.tsx",
+					"line": 142,
+					"match": "const save = () => {",
+					"note": "save(): the empty-name branch (lines 144 to 152)"
+				},
+				{
+					"file": "src/screens/RunnerEditor.tsx",
+					"line": 257,
+					"match": "<Panel style={styles.form}>",
+					"note": "where the message goes, above the rows"
+				}
+			],
+			"steps": [
+				"Add `const [problem, setProblem] = createSignal<string>()` near line 68.",
+				"In the empty-name branch of `save` (line 144) add `setProblem('Give your runner a name first')` before the `return`.",
+				"In the name input's `onInput` (line 296) add `setProblem(undefined)`.",
+				"Show it: after the rows block and before the actions div (line 332) add `<Show when={problem()}><div style={styles.problem}>{problem()}</div></Show>`, with `problem: { 'text-align': 'center', color: '#ffd23f', 'font-size': '16px' }` in `styles` (same as `styles.problem` in IdentityEditor.tsx line 333)."
+			],
+			"check": "Open the editor, press Enter with the name empty: the yellow line shows under the rows. Type a letter: it goes."
+		},
+		{
+			"id": "menu-runner-editor-3",
+			"title": "Ask before throwing away a runner you've been making",
+			"priority": "medium",
+			"area": "feedback",
+			"effort": "medium",
+			"status": "todo",
+			"simple": "Pressing Escape, Cancel or the back button throws away everything you've picked with no question, and Escape is also the key people press to 'close' things. Ten minutes on hair and socks can vanish. After the change, if anything's been changed, the game asks 'Throw this away?' with 'No, keep going' and 'Yes, throw it away', like the one already used for deleting. Leaving with nothing changed stays instant.",
+			"shots": [
+				{
+					"file": "changed-skin.png",
+					"caption": "Cancel, the back arrow and Esc all leave at once, whatever's been changed",
+					"box": [
+						565,
+						430,
+						113,
+						46
+					]
+				},
+				{
+					"file": "delete-question.png",
+					"caption": "The question the game already uses for Delete: the same panel can be used",
+					"box": [
+						612,
+						76,
+						222,
+						118
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/RunnerEditor.tsx",
+					"line": 163,
+					"match": "const cancel = () => {",
+					"note": "cancel(): called by the back button, Cancel and Esc"
+				},
+				{
+					"file": "src/screens/RunnerEditor.tsx",
+					"line": 68,
+					"match": "const [confirming, setConfirming] = createSignal(false)",
+					"note": "the delete question's signal"
+				},
+				{
+					"file": "src/screens/RunnerEditor.tsx",
+					"line": 366,
+					"match": "<Show when={confirming() && props.runner}>",
+					"note": "the delete question's JSX, which only shows for existing runners"
+				}
+			],
+			"steps": [
+				"Change `confirming` (line 68) to `createSignal<false | 'delete' | 'discard'>(false)`, and update `setConfirming(true)` (line 172) to `setConfirming('delete')`, and the `confirming()` test in `onKey` stays as it is.",
+				"Add `const startName = name(); const startAvatar = JSON.stringify(avatar())` after the signals, and `const dirty = () => name() !== startName || JSON.stringify(avatar()) !== startAvatar`.",
+				"In `cancel` (line 163): `if (dirty()) { play('select'); setConfirming('discard'); return }` before `play('back'); props.onCancel()`. Move the old body into `const leave = () => { play('back'); props.onCancel() }`.",
+				"Change the `<Show when={confirming() && props.runner}>` (line 366) into `<Show when={confirming()}>`. Inside, title is `confirming() === 'delete' ? 'Delete them?' : 'Throw this away?'`. For 'delete' the body is unchanged and needs `props.runner`; for 'discard' the text is `Your changes will be lost.` and the items are `{ label: 'No, keep going', choose: () => setConfirming(false) }` and `{ label: 'Yes, throw it away', choose: leave }`.",
+				"Also fixes the same drop in IdentityEditor.tsx, which opens this editor with `onCancel={() => setMaking(false)}` (line 158): no change needed there."
+			],
+			"check": "Open a new runner, change Skin, press Esc: the question shows. 'No' keeps editing. With no changes, Esc leaves at once."
+		},
+		{
+			"id": "menu-runner-editor-4",
+			"title": "Make the keyboard hint and the save tag fit a phone",
+			"priority": "medium",
+			"area": "phone",
+			"effort": "small",
+			"status": "todo",
+			"simple": "On a phone the line at the bottom still says 'up and down to pick, Enter to save, Esc to go back', and the big yellow tag says 'Enter to save!': there is no Enter or Esc on a phone. The tag also looks like a button but isn't one. After the change, on a touchscreen the line says what to tap, and the tag reads 'Tap to save!' and really saves when tapped, as the other screens do.",
+			"shots": [
+				{
+					"file": "phone.png",
+					"caption": "On a phone held sideways: key instructions along the bottom and an 'Enter to save!' tag that can't be pressed",
+					"box": [
+						203,
+						358,
+						440,
+						20
+					]
+				},
+				{
+					"file": "phone.png",
+					"caption": "The tag",
+					"box": [
+						122,
+						303,
+						138,
+						34
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/RunnerEditor.tsx",
+					"line": 361,
+					"match": "<div style={styles.hint}>",
+					"note": "the key hint under the form"
+				},
+				{
+					"file": "src/screens/RunnerEditor.tsx",
+					"line": 254,
+					"match": "<div style={styles.go}>Enter to save!</div>",
+					"note": "the blinking yellow tag in the preview panel"
+				},
+				{
+					"file": "src/screens/RunnerEditor.tsx",
+					"line": 542,
+					"match": "go: {",
+					"note": "styles.go"
+				},
+				{
+					"file": "src/input.ts",
+					"line": 190,
+					"match": "export const touchScreen",
+					"note": "how touch is told elsewhere (the one used by CharacterSelect.tsx line 434)"
+				}
+			],
+			"steps": [
+				"Import `touchScreen` from '../input' in RunnerEditor.tsx.",
+				"Line 361-364: replace the hint text with `{touchScreen() ? 'Tap \u25c0 \u25b6 or a colour to change \u00b7 tap Save when you are done' : '\u2191\u2193 to pick \u00b7 \u2190\u2192 to change \u00b7 R for random \u00b7 Enter to save \u00b7 Esc to go back'}` (keep the existing keyboard text exactly).",
+				"Line 254: change `<div style={styles.go}>Enter to save!</div>` to `<button type=\"button\" style={styles.go} onClick={save}>{touchScreen() ? 'Tap to save!' : 'Enter to save!'}</button>`, and add `border: 'none', 'font-family': 'inherit', cursor: 'pointer'` to `styles.go` (line 542)."
+			],
+			"check": "Run the recipe with the phone step: the hint and tag use the tap wording, and tapping the tag saves. Desktop shots keep 'Enter to save!'."
+		},
+		{
+			"id": "menu-runner-editor-5",
+			"title": "Bigger tap targets for the arrows and colours on a phone",
+			"priority": "medium",
+			"area": "phone",
+			"effort": "medium",
+			"status": "todo",
+			"simple": "On a phone the little arrows either side of each choice, and the colour dots, shrink to about 14 pixels wide, much smaller than a finger. After the change, on a touchscreen the arrows and colour dots are bigger and padded, and the list scrolls to the rest, so each change is one confident tap.",
+			"shots": [
+				{
+					"file": "phone.png",
+					"caption": "The colour dots and the \u25c0 \u25b6 arrows are tiny on a phone",
+					"box": [
+						470,
+						152,
+						200,
+						24
+					]
+				},
+				{
+					"file": "phone.png",
+					"caption": "Arrows beside Skin and Hair",
+					"box": [
+						470,
+						100,
+						150,
+						45
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/RunnerEditor.tsx",
+					"line": 617,
+					"match": "arrow: {",
+					"note": "styles.arrow: padding '2px 4px 0', font-size 14px"
+				},
+				{
+					"file": "src/screens/RunnerEditor.tsx",
+					"line": 651,
+					"match": "swatch: {",
+					"note": "styles.swatch: width/height 20px"
+				},
+				{
+					"file": "src/screens/RunnerEditor.tsx",
+					"line": 486,
+					"match": "const ROW_HEIGHT = 32",
+					"note": "row height"
+				}
+			],
+			"steps": [
+				"Import `touchScreen` (as in the previous change).",
+				"In `ChoiceRow` (line 411 and 420) and `ColourRow`, add a `big` flag: `const big = touchScreen()`. When true: arrow style gets `padding: '8px 14px 4px'` and `'font-size': '20px'`; swatch (and the Any colour swatch) gets `width: '28px', height: '28px'`; and the `row` height `38px`.",
+				"Keep desktop values (`padding: 2px 4px 0`, 20px swatches, `ROW_HEIGHT = 32`) unchanged. Check the longest colour row (Socks: 15 dots + Any colour) still fits at 28px: if not, drop the swatch gap `gap: '3px'` (line 447) to `2px` and the size to `26px`.",
+				"Fewer rows fit at 38px, so this relies on the 'more rows' cue from the first change."
+			],
+			"check": "Run the phone step (`editor-phone`): arrows and dots read as finger-sized and no row overflows the form's right edge."
+		},
+		{
+			"id": "menu-runner-editor-6",
+			"title": "Give the runner a little bounce when a choice changes",
+			"priority": "low",
+			"area": "feel",
+			"effort": "small",
+			"status": "todo",
+			"simple": "Change someone's skin, hair or top and the picture swaps with no reaction at all, so the screen feels flat. After the change the runner gives a small hop each time something changes, so every press seems to do something.",
+			"shots": [
+				{
+					"file": "changed-skin.png",
+					"caption": "The preview runner just swaps skin colour, nothing moves",
+					"box": [
+						44,
+						104,
+						230,
+						190
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/RunnerEditor.tsx",
+					"line": 233,
+					"match": "<Panel style={styles.preview}>",
+					"note": "the preview panel with the RunnerStage and RunStrip"
+				},
+				{
+					"file": "src/screens/RunnerEditor.tsx",
+					"line": 83,
+					"match": "const frames = createMemo(() => createRunnerFrames(avatar()))",
+					"note": "avatar change point"
+				}
+			],
+			"steps": [
+				"Add `let stageEl: HTMLDivElement | undefined` and wrap the `<RunnerStage>` (line 234) in `<div ref={stageEl} style={{ width: '100%' }}>`.",
+				"Add `createEffect(on(avatar, () => stageEl?.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.06)' }, { transform: 'scale(1)' }], { duration: 180, easing: 'steps(3)' }), { defer: true }))`, importing `on` from solid-js. `defer: true` stops it firing on open.",
+				"Do not touch the existing `animate` shake used for the name."
+			],
+			"check": "Change Skin with ArrowRight: the preview pops 6 percent bigger for a moment and settles. Opening the editor does not pop."
+		},
+		{
+			"id": "menu-runner-editor-7",
+			"title": "Make Delete look like the dangerous button",
+			"priority": "low",
+			"area": "consistency",
+			"effort": "small",
+			"status": "todo",
+			"simple": "Delete sits at the far right looking just like Save and Cancel, so it's easy to hit by accident when moving left and right along the buttons. After the change its text and border are red, which tells you what it does before you press it.",
+			"shots": [
+				{
+					"file": "edit-delete-selected.png",
+					"caption": "Delete is a plain white button, the same as the safe ones",
+					"box": [
+						806,
+						428,
+						116,
+						38
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/RunnerEditor.tsx",
+					"line": 703,
+					"match": "actionDelete: {",
+					"note": "styles.actionDelete: only 'margin-left: auto' so far"
+				},
+				{
+					"file": "src/screens/RunnerEditor.tsx",
+					"line": 342,
+					"match": "...(which === 'delete' ? styles.actionDelete : {}),",
+					"note": "where it's applied"
+				}
+			],
+			"steps": [
+				"Add to `styles.actionDelete`: `color: '#ff6b5e', 'border-color': '#ff6b5e'`. Keep `actionSelected` unchanged so a selected Delete is still the yellow block (its `color`/`border` rules must come later in the spread, as they do on line 343).",
+				"Nothing else uses `actionDelete`."
+			],
+			"check": "Open an existing runner: Delete is red when not selected, yellow when selected."
+		}
+	],
+	"fine": [
+		"The two-panel layout, title animation and the preview runner on the Haga stage read well at 960 x 540.",
+		"Names up to 12 letters fit the preview, shrinking in steps through nameSize.",
+		"The 'Hair colour' row hides when Bald is picked and 'Socks' when Trousers are picked, and the selection moves up sensibly.",
+		"Labels, including 'Bottoms colour', fit the 172 px label column, and the longest swatch rows (Socks, Shoes) fit inside the highlighted row.",
+		"Enter saves from any row, as the hint says.",
+		"The delete question is clear ('Delete them?', 'No, keep them' first) and works on touch.",
+		"Saving goes back to the runner picker with the new runner picked."
+	]
+}

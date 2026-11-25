@@ -1,0 +1,423 @@
+{
+	"kind": "menu",
+	"id": "race-screens",
+	"name": "Race screens (start, HUD, pause, summary)",
+	"reviewed": "2026-11-25",
+	"commit": "44ede93",
+	"summary": "The race screens are in good shape on a computer: the start panel, the in-world 3-2-1-Go bubble, the pause menu and the summary all read clearly and match each other. The biggest gap is that nothing says how far there is to go, so a player running a 5 km course only sees points and the bus. The rest is mostly the phone: the pause button and the summary buttons are small to tap once the game is shrunk to fit, and keyboard hints (\"Esc or P to resume\", a return arrow on the picked button) still show on a touch screen. A few small text and polish bits round it off. No errors were thrown in the page.",
+	"overview": [
+		{
+			"file": "start-screen.png",
+			"caption": "The start screen on a computer"
+		},
+		{
+			"file": "hud.png",
+			"caption": "Running: points and the bus warning, nothing about the finish"
+		},
+		{
+			"file": "pause.png",
+			"caption": "Paused, on a computer"
+		},
+		{
+			"file": "summary-finished.png",
+			"caption": "Finished: the summary"
+		},
+		{
+			"file": "summary-phone.png",
+			"caption": "The summary on a phone held sideways (844 x 390)"
+		}
+	],
+	"changes": [
+		{
+			"id": "menu-race-screens-1",
+			"title": "Show how far is left to the finish in the HUD",
+			"priority": "high",
+			"area": "feedback",
+			"effort": "small",
+			"status": "todo",
+			"simple": "While running, the top left shows only the course name and points, and a warning when the bus is behind. Nothing tells you how much of the course is left, so on a 5 km run you can't tell whether to save your energy or sprint. A small line under the points saying how many metres are left (for example \"3,420 m to go\") gives every run a sense of where it is, and ends on the finish line.",
+			"shots": [
+				{
+					"file": "hud.png",
+					"caption": "Under \"170 pts\" there is nothing about how far the finish is",
+					"box": [
+						12,
+						14,
+						150,
+						52
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/Game.tsx",
+					"line": 741,
+					"match": "<div style={styles.score}>{points(world.score())}</div>",
+					"note": "The score line in `Hud`, inside `styles.topLeft`"
+				},
+				{
+					"file": "src/screens/Game.tsx",
+					"line": 930,
+					"match": "score: {",
+					"note": "`styles.score`, where the new line's style goes beside"
+				}
+			],
+			"steps": [
+				"In `Hud` (`Game.tsx`), straight after line 741 (`<div style={styles.score}>{points(world.score())}</div>`), add: `<Show when={world.phase() === 'running' && world.terrain.finishX > world.playerX()}><div style={styles.toGo}>{metres(world.terrain.finishX - world.playerX())} to go</div></Show>`. `metres` (line 117) already turns pixels into whole metres and `world.terrain.finishX` is the finish line's x.",
+				"In `styles`, beside `score`, add `toGo: { 'margin-top': '6px', 'font-size': '16px', opacity: 0.8 }`. It sits in `topLeft`, so it takes the course's own HUD ink and shadow.",
+				"`Hud` is only used by `Game.tsx`, so no other screen changes. In Endless it shows the distance to the current course's finish, which is what it should say."
+			],
+			"check": "Run `npx tsx .claude/skills/polish/app.mts race-screens <scratchpad>/check`. In `hud.png` a \"... m to go\" line should sit under the points, and it should not show on `start.png`, `finished.png` or `scooped.png`."
+		},
+		{
+			"id": "menu-race-screens-2",
+			"title": "Make the summary buttons big enough to tap on a phone",
+			"priority": "high",
+			"area": "phone",
+			"effort": "small",
+			"status": "todo",
+			"simple": "On a phone the whole game is shrunk to fit the screen, which makes the summary's buttons (Run again, Change course, Menu, Send high score) only about 20 pixels tall. They are easy to miss with a thumb, and the next thing every phone player does after a run is press one of them. On a touch screen they get taller, so each is a proper tap target, while on a computer nothing changes.",
+			"shots": [
+				{
+					"file": "summary-phone.png",
+					"caption": "The three small buttons and Send high score are about 20 px tall on a phone",
+					"box": [
+						296,
+						230,
+						244,
+						92
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/Summary.tsx",
+					"line": 194,
+					"match": "const button = (",
+					"note": "The `button` helper in `Summary`, which styles every button"
+				},
+				{
+					"file": "src/screens/Summary.tsx",
+					"line": 723,
+					"match": "primary: {",
+					"note": "`styles.primary`, the big button"
+				},
+				{
+					"file": "src/screens/Summary.tsx",
+					"line": 739,
+					"match": "link: {",
+					"note": "`styles.link`, the small buttons"
+				},
+				{
+					"file": "src/screens/Summary.tsx",
+					"line": 707,
+					"match": "send: {",
+					"note": "`styles.send`, Send high score"
+				}
+			],
+			"steps": [
+				"Import `touchScreen` in `Summary.tsx`: add `import { touchScreen } from '../input'` among the imports (line 12 to 15).",
+				"Add a style `touchTarget: { 'min-height': '56px' }` and `touchTargetBig: { 'min-height': '64px' }` to `styles`, beside `link`.",
+				"In `button`, change `style={{ ...style, ...(i === props.picked ? picked : {}) }}` to `style={{ ...style, ...(touchScreen() ? (style === styles.primary ? styles.touchTargetBig : styles.touchTarget) : {}), ...(i === props.picked ? picked : {}) }}`. At the phone's scale (about 0.72) 56 and 64 come out at 40 and 46 screen pixels.",
+				"Also give the small buttons more room across: in `styles.link` the `padding` stays `'3px 8px'`, but on touch add `padding: '3px 14px'` in `touchTarget`.",
+				"The panel grows by about 80 px on a touch screen (it is 500 px wide and caps at the screen's height less 40 px, then scrolls). Check the phone summary still fits without scrolling. The Endless summary uses the same `Summary`, so its buttons grow the same way."
+			],
+			"check": "Run the recipe again (`app.mts race-screens`). In the phone summary the three small buttons and Send high score should be about 40 screen pixels tall, the panel should still fit with no scrollbar, and `finished.png` on a computer should look as it does now."
+		},
+		{
+			"id": "menu-race-screens-3",
+			"title": "Make the pause button bigger on a phone",
+			"priority": "medium",
+			"area": "phone",
+			"effort": "small",
+			"status": "todo",
+			"simple": "The pause button in the top right of a phone's screen is a small square, about 29 pixels once the game is shrunk to fit. It is hard to hit, and missing it costs a lost run because there is no other way to pause on a phone. A bigger button is easy to hit and still sits clear of the scenery.",
+			"shots": [
+				{
+					"file": "pause-phone.png",
+					"caption": "The pause button (top right) is about 29 px square on a phone",
+					"box": [
+						722,
+						10,
+						36,
+						34
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/Game.tsx",
+					"line": 943,
+					"match": "pauseButton: {",
+					"note": "`styles.pauseButton`"
+				}
+			],
+			"steps": [
+				"In `styles.pauseButton`, change `width` from `'40px'` to `'60px'`, `height` from `'40px'` to `'60px'`, `'font-size'` from `'18px'` to `'24px'`, and `padding` from `'4px 0 0'` to `'6px 0 0'`.",
+				"It is only shown on touch screens (line 745), so the computer view is unchanged. Nothing else uses `styles.pauseButton`. The \"← bus\" warning is at `top: 230px`, far from it, so they cannot touch."
+			],
+			"check": "Run the recipe again. In `hud-phone.png` the button should be about 43 screen pixels square, still inside the top right corner."
+		},
+		{
+			"id": "menu-race-screens-4",
+			"title": "Stop saying \"Esc or P to resume\" on a touch screen",
+			"priority": "medium",
+			"area": "text",
+			"effort": "small",
+			"status": "todo",
+			"simple": "Under the pause menu it says \"Esc or P to resume\", even on a phone, which has no Esc or P key. On a touch screen it should say how to carry on there, which is to tap Resume.",
+			"shots": [
+				{
+					"file": "pause-phone.png",
+					"caption": "A phone's pause menu still tells you to press Esc or P",
+					"box": [
+						370,
+						297,
+						104,
+						16
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/PauseMenu.tsx",
+					"line": 117,
+					"match": "{props.hint ?? 'Esc or P to resume'}",
+					"note": "The hint under the pause menu, in `PauseMenu`"
+				},
+				{
+					"file": "src/screens/PauseMenu.tsx",
+					"line": 1,
+					"match": "import { For, type JSX, Show, createSignal, onCleanup } from 'solid-js'",
+					"note": "Where `touchScreen` is imported"
+				}
+			],
+			"steps": [
+				"Add `import { touchScreen } from '../input'` after line 2 of `PauseMenu.tsx`.",
+				"On line 117 change `props.hint ?? 'Esc or P to resume'` to `props.hint ?? (touchScreen() ? 'Tap Resume to carry on' : 'Esc or P to resume')`.",
+				"`PauseMenu` is shared: the same pause menus in `multiplayer/Round.tsx` and `multiplayer/Joined.tsx` get the same wording on a touch screen, which is right for them too. Menus that pass their own `hint` (Joined's \"Menu\") are unchanged."
+			],
+			"check": "Run the recipe again. `pause-moved.png` on a computer still says \"Esc or P to resume\". On a phone (touch on), the pause menu says \"Tap Resume to carry on\"."
+		},
+		{
+			"id": "menu-race-screens-5",
+			"title": "Leave the return arrow off the picked button on a touch screen",
+			"priority": "medium",
+			"area": "consistency",
+			"effort": "small",
+			"status": "todo",
+			"simple": "On the summary the picked button gets a return arrow after its name (\"Run again\" then an arrow), meaning \"press Enter\". A phone has no Enter key, so the arrow is just clutter on the small button. It should only show with a keyboard.",
+			"shots": [
+				{
+					"file": "summary-phone.png",
+					"caption": "The picked button reads \"Run again\" and an Enter arrow on a phone",
+					"box": [
+						308,
+						296,
+						84,
+						22
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/Summary.tsx",
+					"line": 209,
+					"match": "{i === props.picked ? ' ↵' : ''}",
+					"note": "The suffix in `button`"
+				}
+			],
+			"steps": [
+				"Import `touchScreen` from `'../input'` in `Summary.tsx` (the same import as change 2, if that is made too).",
+				"On line 209 change `{i === props.picked ? ' ↵' : ''}` to `{i === props.picked && !touchScreen() ? ' ↵' : ''}`."
+			],
+			"check": "Run the recipe again. `finished.png` on a computer still shows the arrow on the picked button; on a phone the picked button has none."
+		},
+		{
+			"id": "menu-race-screens-6",
+			"title": "Hide the arrow buttons once the run is over",
+			"priority": "low",
+			"area": "phone",
+			"effort": "small",
+			"status": "todo",
+			"simple": "On a phone, the four arrow buttons stay on screen under the finished and scooped summaries, where they do nothing, and they look like they could be pressed. Taking them away once the run is over leaves only buttons that do something.",
+			"shots": [
+				{
+					"file": "summary-phone.png",
+					"caption": "The left, right, down and up buttons are still showing under the summary",
+					"box": [
+						86,
+						320,
+						128,
+						58
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/Game.tsx",
+					"line": 835,
+					"match": "<Show when={props.buttons}>",
+					"note": "The `TouchControls` in `Hud`"
+				}
+			],
+			"steps": [
+				"On line 835 change `<Show when={props.buttons}>` to `<Show when={props.buttons && !world.result()}>`.",
+				"The pause menu covers them with its own backdrop already, so only the result needs handling. A phone held upright draws its pad under the race (`ArrowPad`), which is not changed."
+			],
+			"check": "Run the recipe again. In a phone summary (`app.mts` `race-screens`, phone steps) the arrow buttons should be gone, and back when you press Run again."
+		},
+		{
+			"id": "menu-race-screens-7",
+			"title": "Dim the race behind the pause menu",
+			"priority": "low",
+			"area": "consistency",
+			"effort": "small",
+			"status": "todo",
+			"simple": "The start screen and the summary both darken the race behind them so their panel stands out. The pause menu does not, so it sits on top of bright scenery and the running pack, and it is less clear that everything has stopped. Darkening it the same way makes it match.",
+			"shots": [
+				{
+					"file": "pause.png",
+					"caption": "The pause menu over a fully bright race",
+					"box": [
+						335,
+						93,
+						290,
+						352
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/PauseMenu.tsx",
+					"line": 124,
+					"match": "backdrop: {",
+					"note": "`styles.backdrop`"
+				},
+				{
+					"file": "src/screens/Game.tsx",
+					"line": 625,
+					"match": "<PauseMenu",
+					"note": "The single player pause menu"
+				}
+			],
+			"steps": [
+				"Add an optional `dim?: boolean` prop to `PauseMenu`, and spread `...(props.dim ? { background: 'var(--overlay-black-50)' } : {})` into the backdrop's `style` (line 354).",
+				"In `Game.tsx` at line 625 add `dim` to this `<PauseMenu`. Do not set it in `multiplayer/Joined.tsx`'s \"Menu\", which says \"the race goes on\" and must stay bright."
+			],
+			"check": "Run the recipe again. `pause.png` should be darkened like `start.png`."
+		},
+		{
+			"id": "menu-race-screens-8",
+			"title": "Say something better than \"0.00 km\" when you never got going",
+			"priority": "low",
+			"area": "text",
+			"effort": "small",
+			"status": "todo",
+			"simple": "If you stand still and get scooped, the summary says \"Adam made it 0.00 km round Haga\", which reads oddly, since they didn't make it anywhere. When you got less than 50 metres it should say they never left the start.",
+			"shots": [
+				{
+					"file": "summary-scooped.png",
+					"caption": "\"Adam made it 0.00 km round Haga\"",
+					"box": [
+						336,
+						150,
+						288,
+						18
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/Summary.tsx",
+					"line": 247,
+					"match": "fallback={`${world.runner.name} made it ${km(props.result.distance)} km round ${world.course.name}`}",
+					"note": "The subtitle when you did not finish"
+				}
+			],
+			"steps": [
+				"Change the `fallback` on line 247 to `props.result.distance / PX_PER_M < 50 ? `${world.runner.name} never left the start` : `${world.runner.name} made it ${km(props.result.distance)} km round ${world.course.name}``. `PX_PER_M` is already imported."
+			],
+			"check": "Run the recipe again. `scooped.png` should say \"Adam never left the start\"; a run that gets further still says the km."
+		},
+		{
+			"id": "menu-race-screens-9",
+			"title": "Make thousands readable in the summary's small numbers",
+			"priority": "low",
+			"area": "text",
+			"effort": "small",
+			"status": "todo",
+			"simple": "In the summary's small print, a distance of five thousand is shown as \"5,000\", but in the game's pixel font the comma is so tiny that it looks like a full stop, so it reads as \"5.000\", and \"+6,544\" as \"+6.544\". Next to \"0.00 km\" it's easy to read it as a decimal. Using a space (\"5 000\") for the thousands in those small numbers makes them clear.",
+			"shots": [
+				{
+					"file": "summary-finished.png",
+					"caption": "\"5,000\" and \"+6,544\" look like decimals",
+					"box": [
+						425,
+						248,
+						280,
+						18
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/Summary.tsx",
+					"line": 342,
+					"match": "{line.label === 'Distance'",
+					"note": "The points column in `Summary`"
+				}
+			],
+			"steps": [
+				"In `Summary.tsx` add, beside `number` (line 99): `const spaced = (n: number) => number(n).replace(/,/g, ' ')`.",
+				"On lines 342 to 344, use `spaced` in place of `number` in both branches: `number(line.points)` to `spaced(line.points)` and `number(Math.abs(line.points))` to `spaced(Math.abs(line.points))`. Leave the 20 px total and the medal targets as they are: they are bigger and read fine.",
+				"This only changes the small point lines, so the HUD, high scores and the total keep commas."
+			],
+			"check": "Run the recipe again. In `finished.png` the Distance row should read \"5 000\" and speed \"+6 544\"."
+		},
+		{
+			"id": "menu-race-screens-10",
+			"title": "Make the start screen's small control words bigger on a phone",
+			"priority": "low",
+			"area": "phone",
+			"effort": "small",
+			"status": "todo",
+			"simple": "On the start screen the little words under Run, Jump and Duck (\"hold it down\", \"hold for higher\", \"slide under things\") are tiny on a phone, about 9 pixels, which is too small to read. A slightly bigger size keeps them readable and still fits the panel.",
+			"shots": [
+				{
+					"file": "start-phone.png",
+					"caption": "The three small lines under Run, Jump and Duck are about 9 px tall",
+					"box": [
+						275,
+						218,
+						290,
+						16
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/ui/RaceStart.tsx",
+					"line": 274,
+					"match": "detail: { 'font-size': '13px', opacity: 0.75 },",
+					"note": "`styles.detail`, in `ControlKeys`"
+				}
+			],
+			"steps": [
+				"Change `'font-size'` in `styles.detail` from `'13px'` to `'16px'`, and `opacity` from `0.75` to `0.85`.",
+				"`ControlKeys` is also used by other race start screens (Multi Player rounds), so they get the same size. The three columns fit: the widest line, \"slide under things\", goes from about 130 to 160 px and the panel has room."
+			],
+			"check": "Run the recipe again. `start.png` and `start-phone.png` should show larger small words with nothing clipped and the panel still centred."
+		}
+	],
+	"fine": [
+		"The start screen: panel, title, key caps and the blinking \"Press any key to start\" are clear and fit on a computer",
+		"The 3, 2, 1 and Go! bubble by the run director, in the world, is easy to see on a computer",
+		"The pause menu's layout, groups, selected row and dividers on a computer",
+		"The \"← Bus 192 m\" warning, red when the bus is close",
+		"The summary on a computer: heading, medal, points rows, totals, online line and buttons line up, and Next is picked first",
+		"The scooped summary keeps its height so the buttons do not jump when the online line answers",
+		"Run again goes straight into the next run with no start screen",
+		"No errors were thrown in the page"
+	]
+}

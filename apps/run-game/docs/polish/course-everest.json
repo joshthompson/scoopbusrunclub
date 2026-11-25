@@ -1,0 +1,238 @@
+{
+	"kind": "course",
+	"id": "everest",
+	"name": "Everest",
+	"reviewed": "2026-11-25",
+	"commit": "44ede93",
+	"summary": "Everest is in good shape: a green trek with terraces, chortens and yaks, a bare moraine, then the Icefall, the camps, the Yellow Band, the ridge and a finish on the summit, with the weather and the sky changing on the way up, and nothing threw an error. What most needs doing is the ground below the path: from the moraine on it fills the lower half of the screen with a big flat slab of grey or pale snow that is very nearly empty, so for most of the course half the picture is bare. After that it's smaller things: the rock slab is the same few stamps over and over, the Yellow Band looks like a pile of planks, the camp signs' heights are hard to read, and the summit itself is a bit quiet. I could not capture the Yeti's den under the Icefall in a shot (see the report), so it isn't reviewed here.",
+	"overview": [
+		{
+			"file": "start-screen.png",
+			"caption": "The start card, over the terraced trek"
+		},
+		{
+			"file": "x1500-trek.png",
+			"caption": "The trek: pines, a lodge, a yak, a goat to ride"
+		},
+		{
+			"file": "x9050-icefall-crevasse.png",
+			"caption": "The Icefall: a crevasse to jump, seracs, the frozen valley behind"
+		},
+		{
+			"file": "x13500-lhotse-face.png",
+			"caption": "The Lhotse Face: near enough straight up, in pale snow"
+		},
+		{
+			"file": "x20150-summit.png",
+			"caption": "The finish on the summit, its flags and snow dome"
+		}
+	],
+	"changes": [
+		{
+			"id": "course-everest-1",
+			"title": "Give the snow below the path some shape",
+			"priority": "high",
+			"area": "art",
+			"effort": "small",
+			"status": "todo",
+			"simple": "From the rocky moraine to the summit, the whole lower half of the screen is one big smooth slab of pale snow or grey rock, with only a few tiny marks on it. The player looks at it for most of the course, and it makes the mountain feel like a flat backdrop rather than a huge slope. The slab should darken more the further it falls away below the path, so it reads as a great face dropping down into shadow, and the path stands out against it.",
+			"shots": [
+				{
+					"file": "x12380-camp-2.png",
+					"caption": "Camp 2: the lower half of the screen is almost blank snow",
+					"box": [0, 300, 960, 240]
+				},
+				{
+					"file": "x20150-summit.png",
+					"caption": "Summit: the same, a wide pale slab under the finish",
+					"box": [0, 330, 960, 210]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/everest.ts",
+					"line": 688,
+					"match": "[PATH_FRONT + 80, 'rgba(20, 34, 64, 0.06)', true],",
+					"note": "first of three depth bands in `look.ground`"
+				},
+				{
+					"file": "src/courses/everest.ts",
+					"line": 689,
+					"match": "[PATH_FRONT + 190, 'rgba(20, 34, 64, 0.07)', true],",
+					"note": "second depth band"
+				},
+				{
+					"file": "src/courses/everest.ts",
+					"line": 690,
+					"match": "[PATH_FRONT + 330, 'rgba(20, 34, 64, 0.08)', true],",
+					"note": "third depth band"
+				}
+			],
+			"steps": [
+				"In `look.ground` in `src/courses/everest.ts`, change line 688's colour from `'rgba(20, 34, 64, 0.06)'` to `'rgba(20, 34, 64, 0.10)'`.",
+				"Line 689: `'rgba(20, 34, 64, 0.07)'` to `'rgba(20, 34, 64, 0.15)'`.",
+				"Line 690: `'rgba(20, 34, 64, 0.08)'` to `'rgba(20, 34, 64, 0.22)'`.",
+				"These bands go on every zone, so the trek's grass and the moraine's rock get darker lower down too. Check x1500 and x5500 still read well (the grass should stay clearly green); if the trek goes too dark, wrap the three bands in the same `only(...)` helper used on line 672 so they only apply `inSnow`, and leave the old values for the trek and moraine.",
+				"If it still feels empty, add a fourth band `[PATH_FRONT + 480, 'rgba(20, 34, 64, 0.28)', true]`."
+			],
+			"check": "Run `npx tsx .claude/skills/course-art-pass/tour.mts everest <s> --as after 5500 7500 12380 13500 20150`. The lower third of each frame should be a clearly darker blue-grey than the snow around the path, and the path edge should stand out; the trek frame x1500 should still look green."
+		},
+		{
+			"id": "course-everest-2",
+			"title": "Break up the rock slab on the moraine and at Base Camp",
+			"priority": "medium",
+			"area": "art",
+			"effort": "small",
+			"status": "todo",
+			"simple": "On the moraine and at Base Camp the ground under the path is a dark grey slab dotted with the same small step shapes, which repeat so much you can pick them out. It looks stamped. More, and more varied, rock shapes would make it read as a rough scree slope rather than a patterned floor.",
+			"shots": [
+				{
+					"file": "x7500-base-camp.png",
+					"caption": "Base Camp: a big grey slab with the same stamp over and over",
+					"box": [0, 260, 960, 280]
+				},
+				{
+					"file": "x5500-moraine.png",
+					"caption": "Moraine: the same few step shapes dotted about",
+					"box": [0, 300, 960, 240]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/kit/everestScenery.ts",
+					"line": 395,
+					"match": "for (let i = 0; i < 16; i++) {",
+					"note": "EVEREST_FACE: the stepped rock outcrops"
+				},
+				{
+					"file": "src/courses/kit/everestScenery.ts",
+					"line": 414,
+					"match": "for (let i = 0; i < 40; i++) {",
+					"note": "EVEREST_FACE: the scattered stones"
+				}
+			],
+			"steps": [
+				"In `EVEREST_FACE` (everestScenery.ts line 395) change the outcrops loop from `i < 16` to `i < 30`.",
+				"In the same loop, vary the width more: change `const w = snap(24 + random() * 60)` to `const w = snap(16 + random() * 96)`, so there are small ones and long ones.",
+				"Line 414, the stones: `i < 40` to `i < 90`, and make some of them bigger: change `random() < 0.5 ? 4 : 8` to `random() < 0.6 ? 4 : random() < 0.5 ? 8 : 12`.",
+				"This pattern is the face of the trek and the moraine (`everest-face`, laid `belowSnow` on line 672 of everest.ts), so it also shows through the green hill on the trek: check x1500 still looks like grass, and if it gets too busy, drop the outcrops to `i < 24`."
+			],
+			"check": "Tour `everest` at x1500, x5500 and x7500 again. The grey slab should show a mix of small and long rock ledges, and no single shape should stand out as repeated."
+		},
+		{
+			"id": "course-everest-3",
+			"title": "Make the Yellow Band look like rock, not planks",
+			"priority": "medium",
+			"area": "art",
+			"effort": "small",
+			"status": "todo",
+			"simple": "The Yellow Band is meant to be a layer of golden rock across the mountain, but on screen it is a heap of short tan boards lying loose on the snow, with white gaps between them. Making each layer longer, with smaller gaps, will make it read as one band of rock running across the face.",
+			"shots": [
+				{
+					"file": "x15700-yellow-band.png",
+					"caption": "The Yellow Band: short tan boards stacked on the snow",
+					"box": [590, 200, 370, 120]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/kit/everestGround.ts",
+					"line": 203,
+					"match": "const h = Math.min(8 + Math.floor(random() * 3) * 2, top + depth - y)",
+					"note": "EVEREST_YELLOW_BAND: how tall each layer is"
+				},
+				{
+					"file": "src/courses/kit/everestGround.ts",
+					"line": 210,
+					"match": "const long = even(30 + random() * 90)",
+					"note": "how long each outcrop is"
+				},
+				{
+					"file": "src/courses/kit/everestGround.ts",
+					"line": 211,
+					"match": "const gap = even(16 + random() * 60)",
+					"note": "how much snow lies between outcrops"
+				}
+			],
+			"steps": [
+				"In `EVEREST_YELLOW_BAND` (everestGround.ts), line 210, change `even(30 + random() * 90)` to `even(70 + random() * 170)`.",
+				"Line 211: `even(16 + random() * 60)` to `even(4 + random() * 24)`.",
+				"Line 203: change the layer height `8 + Math.floor(random() * 3) * 2` to `12 + Math.floor(random() * 4) * 2`, so there are fewer, thicker layers.",
+				"The band is only drawn `within(YELLOW_BAND)` (x 15350 to 16450, everest.ts line 214), so nothing else changes."
+			],
+			"check": "Tour `everest` at x15700 and x16200. The ochre should read as a few thick, long layers across the face, with ragged ends where it peters out, and not as separate boards."
+		},
+		{
+			"id": "course-everest-4",
+			"title": "Make the camp signs' heights readable",
+			"priority": "medium",
+			"area": "text",
+			"effort": "small",
+			"status": "todo",
+			"simple": "Each camp sign has its name in cream and its height underneath in dark brown on a mid-brown board, and the height is hard to read: on the summit sign, 8849 looks like 8549. Printing the height in a light colour too (a pale yellow so it's still a different line from the name) makes the numbers clear.",
+			"shots": [
+				{
+					"file": "x20150-summit.png",
+					"caption": "Summit sign: the dark height line is hard to read, 8849 looks like 8549",
+					"box": [155, 125, 90, 90]
+				},
+				{
+					"file": "x12380-camp-2.png",
+					"caption": "Camp 2 sign: its height in dark brown on brown",
+					"box": [0, 143, 62, 90]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/kit/everestScenery.ts",
+					"line": 650,
+					"match": "'#2b1a0c',",
+					"note": "campSign: the colour of the height line"
+				}
+			],
+			"steps": [
+				"In `campSign` (everestScenery.ts line 650), change the height line's colour from `'#2b1a0c'` to `'#ffe9a8'`.",
+				"The name line above it stays `'#fff6e0'`. If the two now look the same, darken the board (line 637, `#b07a42` to `#8f5f30`) so the pale text has even more contrast."
+			],
+			"check": "Tour `everest` at x12380 and x20150. The sign's height, such as `6400 M` and `8849 M`, should read at a glance, and 8849 should clearly show two eights."
+		},
+		{
+			"id": "course-everest-5",
+			"title": "Make the summit dome bigger",
+			"priority": "low",
+			"area": "art",
+			"effort": "small",
+			"status": "todo",
+			"simple": "The top of the world is the point of the whole course, but the summit is a small snow dome that sits behind the finish gate and is easy to miss, with the same snow and sky as the last two kilometres. A bigger dome, heaped with its flags, gives the finish a landmark to run at.",
+			"shots": [
+				{
+					"file": "x20150-summit.png",
+					"caption": "The summit dome behind the finish: small, and half hidden",
+					"box": [555, 150, 110, 60]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/everest.ts",
+					"line": 583,
+					"match": "out.push({ x: top, asset: summitMound, scale: 2, setBack: 4 })",
+					"note": "scenery(): the summit dome, just past the finish"
+				}
+			],
+			"steps": [
+				"In `scenery()` (everest.ts line 583) change `scale: 2` to `scale: 3` on the summit mound, so it's 168 by 84 px instead of 112 by 56.",
+				"Move it a little further from the gate: line 580, `const top = START_X + LENGTH + 150` to `START_X + LENGTH + 220`, so the larger dome clears the gate's right post. The prayer-flag strings at `LENGTH - 120` and `LENGTH + 320` stay where they are."
+			],
+			"check": "Tour `everest` at x20150 and x20300. The dome should be clearly the biggest thing in view behind the finish gate, and not overlap the flag string to its right."
+		}
+	],
+	"fine": [
+		"Start card: Run, Jump and Duck are right for Everest, which is run on foot and goat",
+		"Countdown, pause menu and the scooped card look right",
+		"The trek: terraces, pines, chortens, yaks and prayer flags all read well and the goat's speech bubble is clear",
+		"The Icefall crevasses and seracs are clear and easy to see coming",
+		"The horizon changing from green hills to the frozen valley to clouds as it climbs reads well",
+		"Camp tents, the Camp 3 and South Col wreckage, the Hillary Step ladder and the finish gate are all drawn and placed fine",
+		"No errors were thrown in the page"
+	]
+}

@@ -1,0 +1,141 @@
+{
+	"kind": "menu",
+	"id": "lobby",
+	"name": "Multi Player lobby",
+	"reviewed": "2026-11-25",
+	"commit": "44ede93",
+	"summary": "The lobby looks good once players are in: cards with a runner, a name and a Ready button, and a neat row of three choices underneath. The trouble is the first few seconds. A new Room shows eight empty boxes and nothing says how to join on the keyboard: that is in small print at the bottom left, and it wraps badly. The Pick and Choose choice is cut off by its own box. And the line at the bottom just says 'Waiting for everyone to be ready' without saying who. Small things: the Cancel button during the countdown knocks the countdown text off-centre, and the keys that leave your seat or stop the countdown are never mentioned.",
+	"overview": [
+		{ "file": "empty-room.png", "caption": "A new Room: eight empty boxes, the Room Code and QR code, the three choices" },
+		{ "file": "two-players.png", "caption": "Two on the keyboard: P1 the Starter, P2 ready" },
+		{ "file": "phone-joined.png", "caption": "Phone joined, with the three choices changed (Pick and Choose is cut off)" },
+		{ "file": "five-players.png", "caption": "Five Players, three of them on phones, two still picking" },
+		{ "file": "countdown.png", "caption": "The countdown, with its Cancel button" },
+		{ "file": "phone-starter.png", "caption": "A phone is the Starter, so the choices say 'P1 picks'" }
+	],
+	"changes": [
+		{
+			"id": "menu-lobby-1",
+			"title": "Say how to join inside the first empty box",
+			"priority": "high",
+			"area": "feedback",
+			"effort": "small",
+			"status": "todo",
+			"simple": "When you make a Room, the screen is eight empty boxes labelled P1 to P8, and nothing in them says what to do. The way to join on the keyboard is in tiny writing in the corner. After this, the first empty box also says 'Press W or ↑ to join', so anyone looking at the screen knows how to get a runner.",
+			"shots": [
+				{ "file": "empty-room.png", "caption": "Nothing in the empty boxes says how to join", "box": [248, 66, 166, 172] }
+			],
+			"where": [
+				{ "file": "src/multiplayer/Lobby.tsx", "line": 298, "match": "fallback={<div style={styles.emptySlot}>P{i + 1}</div>}", "note": "the empty slot in LobbyView's slot grid" },
+				{ "file": "src/multiplayer/Lobby.tsx", "line": 833, "match": "emptySlot: {", "note": "emptySlot style" },
+				{ "file": "src/multiplayer/Lobby.tsx", "line": 230, "match": "export function LobbyView(props: {", "note": "LobbyView's props, to add `canJoinHere`" },
+				{ "file": "src/multiplayer/Lobby.tsx", "line": 131, "match": "<LobbyView", "note": "the Host's own use of LobbyView in `Lobby`" }
+			],
+			"steps": [
+				"Add an optional prop to `LobbyView`: `/** Whether someone can join from this screen's keyboard: the Host, not a computer that's already joined. */ canJoinHere?: boolean`.",
+				"In `Lobby`, pass `canJoinHere` on the `<LobbyView` at line 131. Do not pass it in src/multiplayer/Joined.tsx (line 646), which uses the same component: a computer that has joined can't add seats from its keyboard.",
+				"Change the fallback at line 298 to: `<div style={styles.emptySlot}>P{i + 1}<Show when={props.canJoinHere && i === props.seats.length}><div style={styles.joinSlotHint}>Press <b>W</b> or <b>↑</b> to join</div></Show></div>`.",
+				"`emptySlot` (line 833) is a centred grid: change `'place-items': 'center'` to `'place-items': 'center', 'align-content': 'center', gap: '8px'` so the hint sits under the number.",
+				"Add `joinSlotHint: { 'font-size': '13px', 'text-align': 'center', color: 'white', padding: '0 8px', 'line-height': 1.3 }` to `styles`, next to `emptySlot`.",
+				"Only the next free box gets the hint, so with one player in, P2's box reads 'Press W or ↑ to join' as well: nothing hides when the keys it names are the ones already taken (W taken: show only '↑' by checking `props.seats.some(s => s.id === 'wasd')` and `props.seats.some(s => s.id === 'arrows')`, and say 'Press ↑ to join' / 'Press W to join' / 'Press W or ↑ to join' accordingly)."
+			],
+			"check": "Run the `lobby` recipe: `lobby-empty` should show 'Press W or ↑ to join' in P1's box. After W is pressed, the P2 box should say 'Press ↑ to join'. Open the Join Game flow on another computer: its lobby must show no hint."
+		},
+		{
+			"id": "menu-lobby-2",
+			"title": "Stop 'Pick and Choose' being cut off",
+			"priority": "medium",
+			"area": "layout",
+			"effort": "small",
+			"status": "todo",
+			"simple": "When the length is set to Pick and Choose, its little caption is cut off at both ends and reads 'NYONE PICKS: TURNS AT RANDO'. It is too long for the box. After this, a shorter caption fits and reads in full.",
+			"shots": [
+				{ "file": "phone-joined.png", "caption": "The caption under 'Pick and Choose' is clipped", "box": [488, 438, 220, 56] }
+			],
+			"where": [
+				{ "file": "src/multiplayer/roomModes.ts", "line": 57, "match": "note: 'Anyone picks: turns at random',", "note": "Pick and Choose's `note`, shown under its label on the big screen" }
+			],
+			"steps": [
+				"Change `note: 'Anyone picks: turns at random'` to `note: 'A random Player picks'`. That is 21 characters, the same length as 'As long as you can go', which fits.",
+				"Only the lobby shows `note` (Lobby.tsx line 478); the phone shows `about`, which is unchanged."
+			],
+			"check": "Run `lobby`, press M until Pick and Choose is on (`lobby-modes` and `lobby-phone` should show it): the caption should show in full with space at both ends."
+		},
+		{
+			"id": "menu-lobby-3",
+			"title": "Name who the lobby is waiting for",
+			"priority": "medium",
+			"area": "feedback",
+			"effort": "small",
+			"status": "todo",
+			"simple": "The line at the bottom says 'Waiting for everyone to be ready…', which doesn't tell a table of players who is holding things up. After this it says 'Waiting for P2 and P3 to be ready…', so the person who hasn't pressed yet knows it is them.",
+			"shots": [
+				{ "file": "five-players.png", "caption": "'Waiting for everyone to be ready' while P2 is ready and others are still picking", "box": [385, 505, 420, 30] }
+			],
+			"where": [
+				{ "file": "src/multiplayer/Party.tsx", "line": 360, "match": "return 'Waiting for everyone to be ready…'", "note": "the last return of `waitingFor`" },
+				{ "file": "src/multiplayer/Party.tsx", "line": 351, "match": "if (starter && !starter.character) return `Waiting for P${number} to pick…`", "note": "the neighbouring case that already names a Player" }
+			],
+			"steps": [
+				"Just before the last return in `waitingFor`, add: `const notReady = room.seats.map((s, i) => ({ s, n: i + 1 })).filter(({ s }) => s !== starter && !s.lostAt && !s.ready).map(({ n }) => `P${n}`)`.",
+				"Then replace the last line with: `if (notReady.length === 0 || notReady.length > 3) return 'Waiting for everyone to be ready…'` and `return `Waiting for ${notReady.length === 1 ? notReady[0] : `${notReady.slice(0, -1).join(', ')} and ${notReady[notReady.length - 1]}`} to be ready…``.",
+				"`waitingFor` is also sent to phones and computers that have joined (`room.setLobby` why, and `setScreenView`), so they get the same text for free. Check the Starter's phone shows it in `pad-lobby` (menu `pad`)."
+			],
+			"check": "Run `lobby`: in `lobby-two` (P2 not yet ready) the bottom line should read 'Waiting for P2 to be ready…'. In the five-player case it should name the ones who haven't readied, or fall back to 'everyone' with more than three."
+		},
+		{
+			"id": "menu-lobby-4",
+			"title": "Make the join and leave help readable, and add the keys that leave",
+			"priority": "medium",
+			"area": "text",
+			"effort": "small",
+			"status": "todo",
+			"simple": "The help in the corner is in very small print, and it breaks in the middle of 'Multi Player' ('MULTI / PLAYER, THEN JOIN GAME'). It also never says that pressing down leaves your seat and Esc backs out. After this it's two short, bigger lines that wrap in the right places, plus a line for leaving.",
+			"shots": [
+				{ "file": "empty-room.png", "caption": "Tiny help text, wrapping 'Multi / Player'", "box": [40, 388, 180, 78] }
+			],
+			"where": [
+				{ "file": "src/multiplayer/Lobby.tsx", "line": 177, "match": "<div style={styles.keysHint}>", "note": "the two keysHint lines in Lobby's side Panel" },
+				{ "file": "src/multiplayer/Lobby.tsx", "line": 803, "match": "keysHint: {", "note": "keysHint style: 12px, opacity 0.8" }
+			],
+			"steps": [
+				"Replace the first hint (lines 177-179) with `<div style={styles.keysHint}>Another computer:<br />Multi Player › Join Game</div>`.",
+				"Replace the second (lines 180-183) with `<div style={styles.keysHint}>Join here: <b>W</b>, <b>↑</b> or <b>A</b> on a gamepad<br /><b>↓</b> leaves your seat</div>`.",
+				"In `keysHint` (line 803) change `'font-size': '12px'` to `'font-size': '13px'` and `opacity: 0.8` to `opacity: 0.9`. The panel is `SIDE_PANEL` (210 px wide, 12 px padding), so check each line still fits on one or two lines.",
+				"Space and Enter also join (see localPlayers.ts line 140), but the cards already say 'Jump: ready', so they don't need listing here."
+			],
+			"check": "Run `lobby`: the text at the bottom of the side panel should read as the new lines, none broken mid-word, and the side panel should not grow past the bottom of the screen (the panel ends at y 530 in 540)."
+		},
+		{
+			"id": "menu-lobby-5",
+			"title": "Keep the countdown text centred when Cancel shows",
+			"priority": "low",
+			"area": "layout",
+			"effort": "small",
+			"status": "todo",
+			"simple": "While the countdown runs, 'Starting in 2…' sits to the left of the Cancel button, so it is no longer under the middle of the screen like every other line there. After this the text stays in the same place and the Cancel button is beside it.",
+			"shots": [
+				{ "file": "countdown.png", "caption": "'Starting in 2…' pushed left by the Cancel button", "box": [435, 500, 315, 38] }
+			],
+			"where": [
+				{ "file": "src/multiplayer/Lobby.tsx", "line": 355, "match": "Starting in {props.startingIn}…", "note": "the status line's countdown text, with the Cancel button after it" },
+				{ "file": "src/multiplayer/Lobby.tsx", "line": 953, "match": "cancel: {", "note": "cancel button style, `margin-left: 12px`" },
+				{ "file": "src/multiplayer/Lobby.tsx", "line": 964, "match": "status: {", "note": "status line style" }
+			],
+			"steps": [
+				"Wrap the text: `<span>Starting in {props.startingIn}…</span>` and give `status` (line 964) `position: 'relative'`.",
+				"In `cancel` (line 953) replace `'margin-left': '12px'` with `position: 'absolute', left: 'calc(50% + 110px)', top: '-4px', 'margin-left': 0`, so the button is placed from the middle of the line instead of pushing the text.",
+				"The countdown text at 22 px is about 170 px wide, so 110 px right of centre clears it for single digits; check the Starting-in text with 5 and 3 seconds."
+			],
+			"check": "Run the `lobby` recipe, press W then W again to start: in the countdown shot, 'Starting in 2…' should sit in the centre where 'P1: jump to start' did, with Cancel to its right."
+		}
+	],
+	"fine": [
+		"The cards: the Starter and You badges, the runner's name, the pencil to rename, the ready button and the gold border when ready all read clearly (two-players, five-players)",
+		"The name dialog and its long-name handling: the name saved fine and the card shortens large names",
+		"Phone seats: 'On their own screen', 'Picking…' and the phone's own Starter state ('P1 picks' on the choices, no arrows) are clear",
+		"The three choices row with pips and key badges, once its caption fits",
+		"Eight seats: five cards laid out without overlap (five-players)",
+		"The backdrop and panel: matched to the other menus"
+	]
+}

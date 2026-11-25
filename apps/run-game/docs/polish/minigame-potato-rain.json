@@ -1,0 +1,97 @@
+{
+  "kind": "minigame",
+  "id": "potato-rain",
+  "name": "Potato Rain",
+  "reviewed": "2026-11-25",
+  "commit": "44ede93",
+  "summary": "Potato Rain looks lovely and plays clearly: a tulip field, tulips growing up to be picked, giant potatoes that smash with a splat and steam, and a bonus round for the last one up. The one thing that most needs doing is the warning shadow: it is small and faint on the brown path, and it is the only warning a player gets. After that, the scoreboard badge reads '6 out' for a player who picked six tulips and was buried, which is confusing, and the speed streaks on a falling potato are hard to see and do not join onto it.",
+  "overview": [
+    { "file": "start-screen.png", "caption": "The start card" },
+    { "file": "early-hud.png", "caption": "A few seconds in: smashed potatoes on the path, the scoreboard top right" },
+    { "file": "tulips-ready.png", "caption": "Tulips in flower along the path, buried runners in the dirt" },
+    { "file": "result-card.png", "caption": "The result card" }
+  ],
+  "changes": [
+    {
+      "id": "minigame-potato-rain-1",
+      "title": "Make the potato shadow easier to see",
+      "priority": "high",
+      "area": "gameplay",
+      "effort": "small",
+      "status": "todo",
+      "simple": "The shadow on the path is the only warning that a potato is about to land, but it starts as a tiny faint smudge and even just before the potato lands it is thin and pale against the brown dirt. Players can easily miss it and get buried with no idea it was coming. Making the shadow start a little darker and bigger, and end properly dark, makes the warning fair and easy to read, so being hit feels like your mistake rather than a surprise.",
+      "shots": [
+        { "file": "shadows-faint.png", "caption": "Two shadows on the path: both are faint, thin smudges", "box": [150, 478, 70, 20] },
+        { "file": "shadows-faint.png", "caption": "The bigger shadow, close to landing, is still pale", "box": [620, 476, 90, 24] },
+        { "file": "potato-falling.png", "caption": "A shadow with a potato about to land, hardly darker than the dirt", "box": [410, 478, 70, 20] }
+      ],
+      "where": [
+        { "file": "src/draw/potatoRain.ts", "line": 113, "match": "POTATO_WIDTH * (0.35 + 0.75 * near),", "note": "createPotatoRain(): shadow width passed to paintShadow" },
+        { "file": "src/draw/potatoRain.ts", "line": 114, "match": "6 + 8 * near,", "note": "shadow height" },
+        { "file": "src/draw/potatoRain.ts", "line": 115, "match": "0.1 + 0.5 * near * near,", "note": "shadow darkness (alpha)" },
+        { "file": "src/draw/potatoRain.ts", "line": 197, "match": "[1, alpha * 0.6],", "note": "paintShadow(): the outer oval's strength" }
+      ],
+      "steps": [
+        "Line 113: change `POTATO_WIDTH * (0.35 + 0.75 * near)` to `POTATO_WIDTH * (0.5 + 0.65 * near)` so it starts wider and ends at the same full width.",
+        "Line 114: change `6 + 8 * near` to `8 + 10 * near` so the oval is taller (rows are 2 px each, so 8 to 18 px).",
+        "Line 115: change `0.1 + 0.5 * near * near` to `0.22 + 0.7 * near * near`.",
+        "Line 197: change `[1, alpha * 0.6]` to `[1, alpha * 0.7]` and leave line 198 (`[0.65, alpha * 0.6]`) as it is, so the middle still reads darker than the edge. At the end the outer oval is about 0.64 and the middle (both layered) about 0.9 strength, from about 0.15 and 0.27 at the start.",
+        "Shared code: `paintShadow` is only used here (line 109), so nothing else changes. The shadow still sits at `ground - 1` and the oval is 18 px tall at most, which stays on the path strip."
+      ],
+      "check": "Run `npx tsx .claude/skills/minigame/play.mts shot potato-rain <s> --players 2 --at 100 138 --as warn` and look at the shadows: the oval should be easy to see on the dirt at tick 100, and clearly dark by 138, just before the potato lands."
+    },
+    {
+      "id": "minigame-potato-rain-2",
+      "title": "Say what the 'Out' badge means",
+      "priority": "medium",
+      "area": "text",
+      "effort": "small",
+      "status": "todo",
+      "simple": "Once a player is buried, their badge on the scoreboard and result card reads like '6 OUT' next to their name. It looks like '6 out of something', when it really means 'picked 6 tulips, and is out'. Putting a dot between the two, '6 · Out', makes it read as two separate facts.",
+      "shots": [
+        { "file": "result-card.png", "caption": "'6 OUT', '4 OUT', '3 OUT' on the scoreboard: tulips and out run together", "box": [660, 205, 60, 100] },
+        { "file": "early-hud.png", "caption": "The scoreboard in play: a number alone for runners up, '0 OUT' for the buried one", "box": [885, 30, 60, 55] }
+      ],
+      "where": [
+        { "file": "src/minigames/potatoRain.ts", "line": 299, "match": "buried(racer) ? `${tulipsOf(racer)} Out` : `${tulipsOf(racer)}`,", "note": "potatoRain run: the chip function (badge beside each name)" }
+      ],
+      "steps": [
+        "Line 299: change the template `${tulipsOf(racer)} Out` to `${tulipsOf(racer)} · Out` (a space, a middle dot, a space). The middle dot is already used in this file's `note` and `timeNote`.",
+        "Check the longest chip, `12 · Out`, still fits the scoreboard's badge column. If it is clipped, use `${tulipsOf(racer)}·Out` instead."
+      ],
+      "check": "Run `npx tsx .claude/skills/polish/app.mts minigame:potato-rain <s>/app` and look at `result.png`: each buried player's badge should read like '6 · OUT' and not touch the name."
+    },
+    {
+      "id": "minigame-potato-rain-3",
+      "title": "Join the speed streaks onto the falling potato",
+      "priority": "low",
+      "area": "art",
+      "effort": "small",
+      "status": "todo",
+      "simple": "The thin white streaks above a falling potato are meant to show it is coming down fast. Right now they stop short of the potato, with a gap, and they are thin and pale against the white flowers behind, so they look like stray lines. Making them reach down behind the potato and a little brighter makes them read as speed lines trailing off it.",
+      "shots": [
+        { "file": "potato-falling.png", "caption": "Three thin lines above the potato, not touching it", "box": [190, 285, 75, 125] }
+      ],
+      "where": [
+        { "file": "src/draw/potatoRain.ts", "line": 160, "match": "ctx.fillStyle = 'rgba(255, 255, 255, 0.55)'", "note": "the `front` layer: streak colour" },
+        { "file": "src/draw/potatoRain.ts", "line": 170, "match": "long - 6,", "note": "streak height in the fillRect call" }
+      ],
+      "steps": [
+        "Line 170: change `long - 6` to `long + 8`. The streak starts at `top - long` and so now ends 8 px below the potato's top, and the potato is painted after it (line 172), so it covers the end.",
+        "Line 160: change `0.55` to `0.75` so they show over the white flowers.",
+        "Nothing else uses these streaks."
+      ],
+      "check": "Run `npx tsx .claude/skills/minigame/play.mts shot potato-rain <s> --players 2 --at 138 --as warn`: the streaks should run into the top of the potato with no gap."
+    }
+  ],
+  "fine": [
+    "Start card: name, blurb and 'press any key' are clear and fit the panel.",
+    "Countdown and the 1:00 timer show correctly.",
+    "Potatoes landing: the squash, splat, steam and fade away look good, and tulips under a landing potato are squashed.",
+    "Buried runners are sunk to the waist with a 'Bonk!' popup, and in solo it says 'Lasted'.",
+    "Tulips grow from a shoot to a flower with a glint when ready to pick.",
+    "Result card: placing, tulip count and 'Lasted' time match what happened.",
+    "Games in sim end in about 5 to 20 seconds with the right winner and no errors: 1, 4 and 8 players all end cleanly.",
+    "No errors thrown in the page."
+  ]
+}

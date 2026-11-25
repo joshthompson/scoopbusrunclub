@@ -1,0 +1,120 @@
+{
+	"kind": "menu",
+	"id": "instructions",
+	"name": "Instructions",
+	"reviewed": "2026-11-25",
+	"commit": "44ede93",
+	"summary": "The How to play screen is clear and its keys match the real controls. What it lacks is the phone: it says nothing about the on-screen arrow buttons, even though the same screen is shown on phones. The picture column is also uneven: the rides are tiny, the runner is much bigger than the rest, and the pictures sit at different heights from their text. One line, about bouncing on runners' heads, is unclear, and the small note under the controls is hard to read.",
+	"overview": [
+		{ "file": "instructions.png", "caption": "How to play on a computer: controls on the left, what's on a course on the right" },
+		{ "file": "instructions-phone.png", "caption": "The same screen on a phone held sideways" }
+	],
+	"changes": [
+		{
+			"id": "menu-instructions-1",
+			"title": "Say how to play on a phone",
+			"priority": "medium",
+			"area": "text",
+			"effort": "small",
+			"status": "todo",
+			"simple": "The screen lists keys and a gamepad but never mentions touch. Someone on a phone sees keys they do not have and no hint about the arrow buttons that appear on screen. After the change, the note under the controls also says what the phone's buttons do.",
+			"shots": [
+				{ "file": "instructions-phone.png", "caption": "On a phone the controls listed are all keys; the note only mentions a gamepad", "box": [124, 100, 245, 205] }
+			],
+			"where": [
+				{ "file": "src/screens/InstructionsScreen.tsx", "line": 129, "match": "Or a gamepad: stick to run, A to jump, B to duck.", "note": "the styles.note div under the controls list in InstructionsScreen" }
+			],
+			"steps": [
+				"Change the note's text from `Or a gamepad: stick to run, A to jump, B to duck.` to `On a phone, use the arrow buttons on screen. Or a gamepad: stick to run, A to jump, B to duck.`",
+				"The note wraps to two or three lines in its 340 px column: that is fine, the left column has room below (the right column is taller)."
+			],
+			"check": "Run the `instructions` recipe again: the note should mention the phone's arrow buttons and not touch the Back button on either shot."
+		},
+		{
+			"id": "menu-instructions-2",
+			"title": "Make the picture column even: bigger rides, a smaller runner",
+			"priority": "medium",
+			"area": "art",
+			"effort": "small",
+			"status": "todo",
+			"simple": "The pictures beside each line vary a lot in size. The three rides are tiny and hard to tell apart, while the runner is the tallest thing on the screen. After the change the pictures are closer in size, so each is easy to read and the rows look level.",
+			"shots": [
+				{ "file": "instructions.png", "caption": "Rides are about 30 px tall, the runner about 45 px", "box": [436, 320, 120, 90] }
+			],
+			"where": [
+				{ "file": "src/screens/InstructionsScreen.tsx", "line": 91, "match": "zoom={0.6}", "note": "the Rides entry's Pictures call in the course list" },
+				{ "file": "src/screens/InstructionsScreen.tsx", "line": 101, "match": "scale={1.4}", "note": "the RunStrip for the Runners entry (a few lines below the `height={member.sprite.height}` line)" }
+			],
+			"steps": [
+				"On the Rides entry, change `zoom={0.6}` to `zoom={0.75}`. Three rides at 0.75 are about 100 px wide, inside the 120 px icon column; if one clips, drop it to `0.7`.",
+				"On the Runners entry, change `scale={1.4}` to `scale={1}`.",
+				"`Examples` and `Pictures` are used only in this file, so nothing else changes."
+			],
+			"check": "Run the `instructions` recipe again: the three rides should be easy to name and no taller than the obstacles row, and the runner should be no taller than the bus."
+		},
+		{
+			"id": "menu-instructions-3",
+			"title": "Explain bouncing on runners' heads",
+			"priority": "low",
+			"area": "text",
+			"effort": "small",
+			"status": "todo",
+			"simple": "\"Runners: bounce on their heads.\" does not say whose heads or why. After the change it says that landing on another runner's head bounces you up, so a new player knows it is safe, and useful.",
+			"shots": [
+				{ "file": "instructions.png", "caption": "The last line, next to the lone runner", "box": [572, 372, 330, 24] }
+			],
+			"where": [
+				{ "file": "src/screens/InstructionsScreen.tsx", "line": 106, "match": "Runners: bounce on their heads.", "note": "the text of the last entry in the course list" }
+			],
+			"steps": [
+				"Change `'Runners: bounce on their heads.'` to `'Other runners: land on their heads to bounce off them.'`"
+			],
+			"check": "Run the `instructions` recipe again: the line should fit on one or two lines beside the runner."
+		},
+		{
+			"id": "menu-instructions-4",
+			"title": "Make the gamepad note easier to read",
+			"priority": "low",
+			"area": "layout",
+			"effort": "small",
+			"status": "todo",
+			"simple": "The note about the gamepad is small and faded, much harder to read than the lines above it. After the change it is the same size as the rest of the text and a little less faded.",
+			"shots": [
+				{ "file": "instructions.png", "caption": "The note at 14 px and 75% opacity", "box": [68, 398, 290, 20] }
+			],
+			"where": [
+				{ "file": "src/screens/InstructionsScreen.tsx", "line": 202, "match": "note: {", "note": "styles.note: font-size 14px, opacity 0.75" }
+			],
+			"steps": [
+				"In `styles.note`, change `'font-size': '14px'` to `'font-size': '16px'` and `opacity: 0.75` to `opacity: 0.85`.",
+				"This matches `styles.row`'s 16px; nothing else uses `styles.note`."
+			],
+			"check": "Run the `instructions` recipe again: the note should read as easily as the rows above it, with no change to the Back button."
+		},
+		{
+			"id": "menu-instructions-5",
+			"title": "Tighten the gap between the keys and what they do",
+			"priority": "low",
+			"area": "layout",
+			"effort": "small",
+			"status": "todo",
+			"simple": "Each key sits far from its action: for 'Run' there is a wide empty gap, so the eye has to jump across. After the change the actions sit closer to their keys.",
+			"shots": [
+				{ "file": "instructions.png", "caption": "Run and Pause sit about 100 px from their keys", "box": [68, 180, 340, 215] }
+			],
+			"where": [
+				{ "file": "src/screens/InstructionsScreen.tsx", "line": 189, "match": "width: '150px'", "note": "styles.keys: the fixed width of the keys column; the widest row (↑ W Space) is about 130 px" }
+			],
+			"steps": [
+				"In `styles.keys`, change `width: '150px'` to `width: '136px'`. The Space row must still fit: if it wraps, use `'140px'`."
+			],
+			"check": "Run the `instructions` recipe again: the actions should line up in one column closer to the keys, and the Space row should not wrap."
+		}
+	],
+	"fine": [
+		"Every key listed (arrows and WASD, Space, Esc and P to pause) matches input.ts and Game.tsx's PAUSE_KEYS.",
+		"The terms Obstacles, Boosts, Rides and the Scoop Bus match GLOSSARY.md.",
+		"The screen fits a phone held sideways with nothing clipped, and the Back button is reachable.",
+		"The Back button and the heading follow the other menus' style."
+	]
+}

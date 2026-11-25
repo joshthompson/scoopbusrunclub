@@ -20,7 +20,10 @@
 			<select id="status">
 				<option value="todo">To do</option>
 				<option value="done">Done</option>
-				<option value="skipped">Skipped</option>
+				<option value="skipped">Skipped or closed</option>
+				<option value="you">Waiting for you</option>
+				<option value="claude">Waiting for Claude</option>
+				<option value="talked">Talked about</option>
 				<option value="all">Everything</option>
 			</select>
 		</label>
@@ -40,6 +43,7 @@
 	</div>
 </main>
 <dialog id="zoom" aria-label="Screenshot, full size"><figure></figure><p>Click anywhere or press Esc to close</p></dialog>
+<div id="review" class="review" aria-live="polite" hidden></div>
 <div id="toast" role="status"></div>
 <script type="module" src="/src/dev/polish/page.ts"></script>
 </body>

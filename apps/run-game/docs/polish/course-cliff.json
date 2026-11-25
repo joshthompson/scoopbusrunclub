@@ -1,0 +1,325 @@
+{
+	"kind": "course",
+	"id": "cliff",
+	"name": "The Cliff",
+	"reviewed": "2026-11-25",
+	"commit": "44ede93",
+	"summary": "The Cliff is in good shape: a field, a drop, a long glide through rings, balloons, turbines, storms and whales, a shipwreck halfway, and a beach to finish on, and nothing threw an error. The sky and sea read well. What most needs doing is the start card, which tells everyone to Run, Jump and Duck when the whole course is flown with Up and Down. After that it's the details at the far end: the beach is a bare strip with the same palm over and over, its edge has a hard seam, and a few hits (storm, turbine) sound like any other stumble.",
+	"overview": [
+		{
+			"file": "start-screen.png",
+			"caption": "The start card, over the cliff top, its lighthouse and the gliders"
+		},
+		{
+			"file": "off-the-cliff.png",
+			"caption": "Just off the cliff: gliders, rings and the sea"
+		},
+		{
+			"file": "x9400-wreck.png",
+			"caption": "Halfway: the shipwreck, a balloon pair, a ring"
+		},
+		{
+			"file": "x14500-storm.png",
+			"caption": "The storm zone: a bolt, gulls, a skerry"
+		},
+		{
+			"file": "x19500-beach.png",
+			"caption": "The island beach, a few hundred metres from the finish"
+		}
+	],
+	"changes": [
+		{
+			"id": "course-cliff-1",
+			"title": "Start card: show the glider controls",
+			"priority": "high",
+			"area": "text",
+			"effort": "small",
+			"status": "todo",
+			"simple": "The card before the race says Run, Jump and Duck. But nearly all of The Cliff is flown on a glider, where up climbs, down dives and right and left speed you up or slow you down. Nothing ever tells the player that, so they find out by crashing. On this course the card should say what the keys do up there (and that the bus is chasing, so hold right).",
+			"shots": [
+				{
+					"file": "start-screen.png",
+					"caption": "Run / Jump / Duck, on a course flown on a glider",
+					"box": [
+						270,
+						235,
+						430,
+						95
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/ui/RaceStart.tsx",
+					"line": 175,
+					"match": "export function ControlKeys() {",
+					"note": "ControlKeys: the three controls on every start card"
+				},
+				{
+					"file": "src/ui/RaceStart.tsx",
+					"line": 200,
+					"match": "'Jump', 'hold for higher'",
+					"note": "the Jump control"
+				},
+				{
+					"file": "src/ui/RaceStart.tsx",
+					"line": 201,
+					"match": "'Duck', 'slide under things'",
+					"note": "the Duck control"
+				},
+				{
+					"file": "src/screens/Game.tsx",
+					"line": 622,
+					"match": "<ControlKeys />",
+					"note": "where the start card is made, with props.course in reach"
+				}
+			],
+			"steps": [
+				"In `ControlKeys` (RaceStart.tsx line 175) take a prop: `export function ControlKeys(props: { glider?: boolean })`.",
+				"Line 199, the Run control: when `props.glider`, change the detail from `'hold it down'` to `'faster, and the bus is behind'` (keep the keys `['→', 'D']`, or `['→']` on touch). Check it fits the card: the three columns are `white-space: nowrap`, so keep it under about 24 characters; if it's too wide use `'stay ahead of the bus'` (21).",
+				"Line 200, the Jump control: when `props.glider`, change the action `'Jump'` to `'Climb'` and the detail `'hold for higher'` to `'on a glider'`. Keys stay `['↑', 'W', 'Space']` (`['↑']` on touch): Space is `up` in `src/input.ts` line 25, so it climbs too.",
+				"Line 201, the Duck control: when `props.glider`, change `'Duck'` to `'Dive'` and `'slide under things'` to `'on a glider'`. Keys stay `['↓', 'S']`.",
+				"In Game.tsx line 622 change `<ControlKeys />` to `<ControlKeys glider={props.course.ride === 'glider'} />`.",
+				"Shared code: `ControlKeys` is also used by the start card of every course and, if you grep, nothing else outside Game.tsx; with `glider` left off nothing changes anywhere else. Skis (`ride === 'skis'`) steer differently too but are not part of this change."
+			],
+			"check": "Run `npx tsx .claude/skills/polish/app.mts course:cliff <s>/app` and open start.png: the three columns should read Run, Climb, Dive, with the new details, still fitting the panel on one row. Also take Haga's start card to see it's unchanged."
+		},
+		{
+			"id": "course-cliff-2",
+			"title": "Give the storm and the turbine their own hit sounds",
+			"priority": "low",
+			"area": "feel",
+			"effort": "small",
+			"status": "todo",
+			"simple": "Flying into a Storm Cloud's bolt (\"Zap!\") or a wind turbine (\"Clang!\") makes the same dull knock as tripping over a rock. A zap should sound like one, and a turbine should clang. The sounds already exist in the game, so it's a one-line addition each.",
+			"shots": [
+				{
+					"file": "x14500-storm.png",
+					"caption": "A bolt out of a Storm Cloud, the ring in its way",
+					"box": [
+						190,
+						0,
+						60,
+						500
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/game/step.ts",
+					"line": 2640,
+					"match": "stumble('Zap!')",
+					"note": "the 'storm' case: a bolt hits a glider"
+				},
+				{
+					"file": "src/game/step.ts",
+					"line": 2651,
+					"match": "stumble('Clang!')",
+					"note": "the 'turbine' case: a glider hits the blades or the tower"
+				}
+			],
+			"steps": [
+				"Line 2640, in the `'storm'` case: add `play('zap')` on the line before `stumble('Zap!')`, as the `'whale'` case does with `play('squelch')` (line 2667). `zap` is in `src/sfx.ts` (line 254), a rising three-note blip into a long buzz.",
+				"Line 2651, in the `'turbine'` case: add `play('clash')` on the line before `stumble('Clang!')`. `clash` (sfx.ts line 556) is a hard metal clack, made for Mr Claws; if it's too small a sound for a turbine, add a new `clang` to `src/sfx.ts`'s `SoundName` and table instead: a `'square'` note at 220 Hz, 0.25 s, volume 0.08, `slide: 0.4`.",
+				"Note `stumble()` (line 2278) already plays the generic `'stumble'` sound first, so the new one lands on top of it: listen to both together, and if it's muddy, make `stumble` take an optional sound and skip its own.",
+				"Leave the balloon (`'Bump!'`, line 2624) as it is: a soft bump suits it.",
+				"Other courses using `'storm'` or `'turbine'` obstacles: none (they're The Cliff's), so nothing else changes."
+			],
+			"check": "Fly into a storm's bolt and a turbine on the Cliff (play it; the browser's muted in the driver, so listen in a real browser): each should have its own sound, not just the stumble knock."
+		},
+		{
+			"id": "course-cliff-3",
+			"title": "Fix the hard edges where the sea meets the island",
+			"priority": "low",
+			"area": "art",
+			"effort": "small",
+			"status": "todo",
+			"simple": "Where the island's beach starts, the darker strip of water in front of the horizon stops dead in a straight vertical line, and the lighter sandy path starts the same way, with a straight wall, instead of both following the slope of the sand. It reads as two flat shapes bumping together. They should slope with the beach.",
+			"shots": [
+				{
+					"file": "x18200-shore.png",
+					"caption": "The dark water strip ending in a wall at the beach, and the path starting as a step",
+					"box": [
+						215,
+						405,
+						150,
+						95
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/draw/Sea.tsx",
+					"line": 67,
+					"match": "x < sea.to - SHORE ? level - PATH_BACK - 4 : level + 2,",
+					"note": "SeaGround `parts.water`: where the water's top jumps from the strip's top to the sea level, at the beach's foot"
+				},
+				{
+					"file": "src/draw/Sea.tsx",
+					"line": 76,
+					"match": "path: columns(left, sea.to, right, (x) => [",
+					"note": "SeaGround `parts.path`: the island's path, starting at the shore with a vertical edge"
+				}
+			],
+			"steps": [
+				"Line 67: replace the whole ternary with `level - PATH_BACK - 4`, so the water's top is always the strip's top. The sand (drawn after the water, `parts.sand`) covers it over the island and up the beach slope, so the strip now runs into the slope diagonally instead of ending in a wall. The line's value `level + 2` is no longer used there.",
+				"Line 76: start the path at `sea.to - SHORE` instead of `sea.to`, and give it a top that follows the slope: `x < sea.to ? beach(x) + VERGE : groundY(x) - PATH_BACK`, clamped so it's never below `level + 2` (use `Math.min(level + 2, …)`). Its bottom stays `groundY(x) + PATH_FRONT`, and for `x < sea.to` use `level + PATH_FRONT` (groundY is the sea level out there). This is a first try: look at the result, and if the path starts to look like a ramp into the sea, instead keep `sea.to` as the start and only soften its first column.",
+				"`SeaGround` is only used by courses with `look.sea`; The Cliff is the only one, so nothing else changes."
+			],
+			"check": "Tour `--as after 18200 18400`: the water strip should run up under the beach slope with no vertical edge, and the path should climb the slope with the sand."
+		},
+		{
+			"id": "course-cliff-4",
+			"title": "Dress the island: more than one palm and a place to finish",
+			"priority": "medium",
+			"area": "art",
+			"effort": "large",
+			"status": "todo",
+			"simple": "The last 800 metres are a flat strip of sand, with the same palm tree over and over (borrowed from Dino Island and the Pyramids) and three beach props in a fixed order. Most of the course is a joy to look at and the finish is the plainest bit. A couple of new palms, a beach hut or a boat pulled up on the sand, and some beach grass would make it a place you land on, and not just a floor.",
+			"shots": [
+				{
+					"file": "x19500-beach.png",
+					"caption": "Beach: one palm repeated, a bare sand slab",
+					"box": [
+						260,
+						310,
+						640,
+						150
+					]
+				},
+				{
+					"file": "x18200-shore.png",
+					"caption": "Landing: a single palm, then nothing",
+					"box": [
+						240,
+						320,
+						720,
+						175
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/cliff.ts",
+					"line": 2,
+					"match": "import palm from '../assets/scenery/palm.png'",
+					"note": "the shared palm, also Dino Island's and the Pyramids'"
+				},
+				{
+					"file": "src/courses/cliff.ts",
+					"line": 307,
+					"match": "const beach = [palm, umbrella, palm, sandcastle, palm, deckchair, palm]",
+					"note": "scenery(): the beach's pieces, in a fixed order"
+				},
+				{
+					"file": "src/courses/kit/cliffScenery.ts",
+					"line": 149,
+					"match": "export const deckchair = pixelArt(20, 18, [",
+					"note": "the last beach prop: new ones go after it"
+				}
+			],
+			"steps": [
+				"Draw four new pieces with the `pixel-art` skill, as `pixelArt(w, h, rows)` exports in `src/courses/kit/cliffScenery.ts` after `deckchair`, previewed with `.claude/skills/pixel-art/sheet.mts`: (1) `palmLeaning`, 40 by 70 cells, a palm bent out over the sea, fronds blown the way the windsock points; (2) `palmShort`, 28 by 44, a young palm with coconuts; (3) `beachHut`, 36 by 30, a striped wooden changing hut, a flag on its roof, as the skerry's hut's red-and-white; (4) `dunegrass`, 14 by 12, sea oats leaning with the wind, like `lymeGrass` but sandy-green.",
+				"Keep them on the 2 px grid, in the beach's own colours (sand `#f1d9a0`, `#e2c487`, the wet `#c9a96a`).",
+				"In `cliff.ts` import them and change line 307 to `const beach = [palm, umbrella, palmLeaning, sandcastle, palmShort, beachHut, palm, deckchair, dunegrass]`; the loop at line 309 uses `n++ % beach.length`, so nothing else needs to change. Give `palmLeaning` and `palmShort` `setBack: 4` like `palm` (the ternary at line 314 is `asset === palm`; change it to `[palm, palmLeaning, palmShort].includes(asset)`), and `scale: 2` is applied to the rest, so draw the hut and grass at half the size you want on screen.",
+				"Optionally add a hut or boat by the FINISH, at `FINISH - 600`, as its own `pieces.push`, so the finish has a landmark.",
+				"Shared code: none. The existing `palm.png` stays for Dino Island and the Pyramids."
+			],
+			"check": "Tour `--as after 18400 19000 19500 20000`: no two neighbouring props the same, palms not all alike, and a landmark near the finish."
+		},
+		{
+			"id": "course-cliff-5",
+			"title": "Say where the bus caught you, not \"round The Cliff\"",
+			"priority": "low",
+			"area": "text",
+			"effort": "small",
+			"status": "todo",
+			"simple": "Scooped on The Cliff, the card says \"Adam made it 1.32 km round The Cliff\". But there's no round: it's a one-way glide out to an island. Saying \"1.32 km out over the sea\" (or just \"1.32 km of The Cliff\") fits.",
+			"shots": [
+				{
+					"file": "scooped-summary.png",
+					"caption": "\"made it 1.32 km round The Cliff\"",
+					"box": [
+						320,
+						138,
+						320,
+						18
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/Summary.tsx",
+					"line": 247,
+					"match": "made it ${km(props.result.distance)} km round ${world.course.name}",
+					"note": "the Summary's subtitle when you're scooped"
+				}
+			],
+			"steps": [
+				"Line 247: change `km round ${world.course.name}` to `km of ${world.course.name}` (so \"Adam made it 1.32 km of The Cliff\"). This is the one shared fallback every course's scooped card uses, so it changes everywhere: \"made it 3.1 km of Haga\" reads fine, but check it against the other courses' names (\"Scoop Cruises\", \"The Caves\") before settling; the other option is to read the Cliff's `sea` at `world.course.sea` and say `km out over the sea` only for it."
+			],
+			"check": "Get scooped on The Cliff and on Haga: the subtitle should read sensibly on both."
+		},
+		{
+			"id": "course-cliff-6",
+			"title": "Vary the far islands on the horizon",
+			"priority": "low",
+			"area": "art",
+			"effort": "small",
+			"status": "todo",
+			"simple": "The little hazy islands on the horizon are one picture, repeated, so the same two peaks come round every few seconds. A wider picture with different islands would make the horizon feel like a real coast going by.",
+			"shots": [
+				{
+					"file": "x16500-open-sea.png",
+					"caption": "The same pair of peaks, a screen apart",
+					"box": [
+						0,
+						215,
+						960,
+						35
+					]
+				},
+				{
+					"file": "x18200-shore.png",
+					"caption": "And again off the island",
+					"box": [
+						0,
+						215,
+						960,
+						35
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/kit/cliffScenery.ts",
+					"line": 17,
+					"match": "export const seaFar = svgUrl(",
+					"note": "the far band, 320 by 160, tiled"
+				},
+				{
+					"file": "src/courses/kit/cliffScenery.ts",
+					"line": 22,
+					"match": "<polygon points=\"18,128 34,118 52,114 70,120 84,128\"",
+					"note": "the first of three islands"
+				}
+			],
+			"steps": [
+				"Make `seaFar` 640 wide: change `320` on line 18 to `640`, the `width=\"320\"` of the sea rect (line 26) to `640`, and add three more islands in the right half with different shapes and heights (for example `<polygon points=\"360,128 380,122 392,108 410,104 432,114 448,128\" fill=\"#8fb3c9\"/>`, a long low one `\"480,128 500,124 540,120 580,125 600,128\"`, and one with a little lighthouse mark), colours from the same three greys `#8fb3c9`, `#9dbdd0`, `#87abc2`.",
+				"Move the two whitecap rects (lines 27-28) so one is in each half, and check the CSS that tiles it (`horizon.far` in `src/draw/Backdrop.tsx`) uses the image's own width, not a fixed 320: grep `horizon` there. If it's fixed, change it to read the width.",
+				"The Cliff is the only user of `seaFar`."
+			],
+			"check": "Tour `--as after 16500 18200`: the islands across the screen shouldn't repeat within one screen."
+		}
+	],
+	"fine": [
+		"Start screen: the cliff top, lighthouse, windsock, gliders parked along the edge and the cheering runners all read clearly.",
+		"Countdown, pause menu and the finish summary card: nothing clipped, medals and the Rings goal readable.",
+		"The glide: rings, gulls, balloons, turbines, whales and storm clouds all read, and the Bus gap label keeps clear of the action.",
+		"The shipwreck halfway: well drawn and clear of obstacles on both sides.",
+		"Km signs on buoys, skerries with huts, and seals add variety out at sea.",
+		"The cliff face: textured, shaded down, with a ragged crag at the foot and surf.",
+		"Being scooped: the bus floating on balloons, the Scooped card and the Run Again button.",
+		"No errors thrown in the page across the recipe, the glide or the tour."
+	]
+}

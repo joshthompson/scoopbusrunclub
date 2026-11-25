@@ -1,0 +1,340 @@
+{
+	"kind": "course",
+	"id": "sewers",
+	"name": "The Sewers",
+	"reviewed": "2026-11-25",
+	"commit": "44ede93",
+	"summary": "The Sewers has a strong idea (a bright street, a manhole, a whole town gone underground, a Giant Vent out) and everything works: the recipe screens are clean, nothing threw an error, and the tunnels, catwalks, Swamp Men and Giant Vent all read. What lets it down is that it is one colour. Every wall, ceiling and floor is the same red-brown brick, so the big caverns are half a screen of empty brick above a few small pieces of clutter, the thin teal catwalks float in the air on nothing, and the first and last stretches of street sit on a blank slab of brick. Small things: the ROAD CLOSED lettering is too wide for its panel, the sewer floor is the street's tarmac and kerb, and a Swamp Man can stand right in front of a market stall. Not captured: the Swamp Men and Sewage Drains in action, and the secret ride under the channels.",
+	"overview": [
+		{
+			"file": "street-start-x500.png",
+			"caption": "The start: Haga's houses on the street, and a plain slab of brick under it"
+		},
+		{
+			"file": "manhole-x1300.png",
+			"caption": "The manhole, and the road block on its far side"
+		},
+		{
+			"file": "duck-tunnel-x3500.png",
+			"caption": "A Tunnel to slide through, with its DUCK! sign"
+		},
+		{
+			"file": "catwalks-x14500.png",
+			"caption": "The second cavern: the shack, the girders on cables, the way up"
+		},
+		{
+			"file": "giant-vent-x17500.png",
+			"caption": "The Giant Vent, a steel shaft up to the street"
+		}
+	],
+	"changes": [
+		{
+			"id": "course-sewers-1",
+			"title": "Give the caverns' back wall some detail of its own",
+			"priority": "high",
+			"area": "art",
+			"effort": "large",
+			"status": "todo",
+			"simple": "In both big caverns, more than half of what you see is the same flat brick wall, in a dark brown, with a few small things on the floor. Over nearly 10 000 steps of running it never changes, and nothing tells you that you are in a building site first and a town second. Giving the wall its own picture (a run of big pipes along it, some arched vents, damp streaks and lamp glows) fills the empty top of the screen and makes the underground feel like a place.",
+			"shots": [
+				{
+					"file": "cavern-x15500.png",
+					"caption": "The town cavern: the top half of the screen is empty brick",
+					"box": [
+						0,
+						0,
+						820,
+						370
+					]
+				},
+				{
+					"file": "cavern-x8500.png",
+					"caption": "The building site cavern: the same blank wall",
+					"box": [
+						0,
+						0,
+						790,
+						330
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/sewers.ts",
+					"line": 755,
+					"match": "cave: {",
+					"note": "look.cave: the brick look; `tiles` goes next to `bricks: true`"
+				},
+				{
+					"file": "src/courses/sewers.ts",
+					"line": 761,
+					"match": "wall: '#4a2c20',",
+					"note": "look.cave.wall: the plain colour the back wall has now"
+				},
+				{
+					"file": "src/courses/kit/caveScenery.ts",
+					"line": 138,
+					"match": "export const CAVE_TILES",
+					"note": "how the Caves build their tiles; copy the approach (the `tile()` helper from pixelArt.ts) in a new kit file"
+				}
+			],
+			"steps": [
+				"Add `src/courses/kit/sewerTiles.ts` and export `SEWER_TILES: CaveTiles`, built with `tile()` from `./pixelArt` the way `caveScenery.ts` builds `CAVE_TILES` (draw it with the `pixel-art` skill).",
+				"`SEWER_TILES.wall`: a tile 192 by 144 px (96 by 72 cells), the back wall's current look (brick `#4a2c20` with mortar a shade darker, 2 px bricks) with, in it: a pair of pipes (`#3e4246` body, `#5a5e62` lit top, 6 px thick) running across at y 40 and y 52, with a flange every 48 px; one arched vent (24 by 28 px, black inside, `#5a5e62` rim) at x 120, y 84; two damp streaks (`rgba(30, 36, 18, 0.28)`, 6 px wide, 40 px tall, ending in a moss tuft) at x 32 and x 160. Keep the bright pixels few so the wall stays darker than the floor clutter. It repeats every 192 px, so keep the pipes level at both edges.",
+				"`SEWER_TILES.rock` and `.front` (required): the bricks the course has now, so nothing else changes: 24 by 16 px, `BRICK` `#7a4a36`, `MORTAR` `#3b2a22`, `BRICK_LIT` `#93604a` along the top edges (the `brick()` pattern in `sewerScenery.ts` line 63 is the same shape). `front` is dealt with in change 3.",
+				"In `look.cave` in `sewers.ts`, after `bricks: true,` (line 756) add `tiles: SEWER_TILES,`. Leave `rock`, `seam`, `edge` as they are: they are still used outside the tiles.",
+				"With `tiles` set, the `#cave-rock` pattern is no longer defined, so `look.ground`'s last band (line 753) must change from `url(#cave-rock)` to `url(#cave-tile-front)` in the same edit, or the street's underside and the floor's brick strip go blank.",
+				"Optional, to tell the two caverns apart: add `zones: [{ from: CAVERN_B.from - CAVERN_RAMP, tiles: TOWN_TILES }]` with a second wall tile (stone block wall, no pipes, a few painted house numbers). Not needed for the first pass."
+			],
+			"check": "Run `npx tsx .claude/skills/course-art-pass/tour.mts sewers <s> --as polish 8500 15500 4500 19500`. The cavern frames should show pipes and vents across their top half and the wall still reading darker than the floor and the catwalks. The street frame at 19500 must still show brick under the road, not a flat colour."
+		},
+		{
+			"id": "course-sewers-2",
+			"title": "Give the catwalks legs and a thicker edge so they do not float",
+			"priority": "medium",
+			"area": "art",
+			"effort": "medium",
+			"status": "todo",
+			"simple": "The walkways in the caverns are thin teal lines hanging in front of the wall, some of them 600 steps long with nothing under them. They look like lines drawn on the screen rather than something you could stand on. Making their edge thicker, with a criss-cross girder pattern, and giving the long ones a post every so often down to the one below or to the floor makes them look built.",
+			"shots": [
+				{
+					"file": "catwalks-x14500.png",
+					"caption": "Long girders in mid-air: only the little ones on cables have anything holding them",
+					"box": [
+						0,
+						245,
+						960,
+						95
+					]
+				},
+				{
+					"file": "catwalks-x6500.png",
+					"caption": "Five catwalks, one over another, held up by nothing",
+					"box": [
+						0,
+						85,
+						960,
+						340
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/sewers.ts",
+					"line": 794,
+					"match": "platform: {",
+					"note": "look.platform: the girders' colours"
+				},
+				{
+					"file": "src/courses/sewers.ts",
+					"line": 796,
+					"match": "face: 'repeating-linear-gradient(90deg, #3f7d7a 0 14px, #2a5654 14px 16px)',",
+					"note": "look.platform.face: vertical stripes only"
+				},
+				{
+					"file": "src/courses/sewers.ts",
+					"line": 798,
+					"match": "depth: 14,",
+					"note": "look.platform.depth: how deep the face is drawn, 14 px"
+				},
+				{
+					"file": "src/courses/sewers.ts",
+					"line": 298,
+					"match": "const catwalk = (",
+					"note": "catwalk(): the fixed catwalks (not girders or lifts)"
+				}
+			],
+			"steps": [
+				"`look.platform.depth` from `14` to `24`. This is shared by every platform in the course, girders and lifts too, which is wanted: they are the same steel.",
+				"`look.platform.face` from the stripes to a truss: `'repeating-linear-gradient(45deg, transparent 0 6px, #2a5654 6px 8px), repeating-linear-gradient(-45deg, transparent 0 6px, #2a5654 6px 8px), #3f7d7a'`.",
+				"Legs: for each catwalk 400 px or wider in `PLATFORMS`, add a scenery piece every 360 px along it, a new `catwalkLeg` pixel art in `sewerScenery.ts` (6 cells wide, as tall as `LEVEL` 80 px = 40 cells, `#3f7d7a` post with `#173634` shadow side and a foot plate), drawn behind the runner at that platform's height. Scenery stands on the floor only (`onFloor`), so a leg is built from the floor up to the catwalk: use one tall `catwalkLeg_n` per level (1 to 5 levels = 40 to 200 px) and pick by `p.height / LEVEL`. Skip any leg that would land inside a scaffolding or shack piece.",
+				"This changes only the Sewers: the platform look and `catwalk()` are the course's own."
+			],
+			"check": "Tour 6500 and 14500 again. The girders should look thicker with a criss-cross, and every long catwalk should have a post to the floor at about 360 px apart, none through a shack or stall."
+		},
+		{
+			"id": "course-sewers-3",
+			"title": "Put something in the brick slab under the street",
+			"priority": "medium",
+			"area": "art",
+			"effort": "medium",
+			"status": "todo",
+			"simple": "At the start and the finish you run along a bright street, and under it the lower half of the screen is a plain wall of brick with nothing in it. It is also the very first and the very last thing you see, so it sets the tone. Putting buried pipes, a cable run and an old drain cover into this slab says there is a whole other world under the road, which is the point of the course.",
+			"shots": [
+				{
+					"file": "street-start-x500.png",
+					"caption": "The start: half the screen under the road is blank brick",
+					"box": [
+						0,
+						250,
+						960,
+						290
+					]
+				},
+				{
+					"file": "street-finish-x19500.png",
+					"caption": "The finish: the same blank slab",
+					"box": [
+						0,
+						250,
+						960,
+						290
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/sewers.ts",
+					"line": 753,
+					"match": "[PATH_FRONT + 4, 'url(#cave-rock)'],",
+					"note": "look.ground: the sewer's bricks laid under the street too"
+				}
+			],
+			"steps": [
+				"This needs the tiles from change 1: it is the `front` tile of `SEWER_TILES`, which the ground uses once `look.ground`'s last band is `url(#cave-tile-front)`.",
+				"`SEWER_TILES.front`: 192 by 144 px, the same bricks as `rock`, with, 60 px down from the top, a pipe `#3e4246`, 12 px thick with a `#5a5e62` lit top, running across the tile, and a thinner cable bundle (three 2 px lines, `#262626`, `#6b2a22`, `#2a3a6b`) 90 px down. Both level, and ending at the tile's edges so the tile repeats.",
+				"The same tile also fills the brick strip under the sewer floor (the floor's front edge), where only a 4 px band shows, so there is no extra work there."
+			],
+			"check": "Tour 500 and 19500 again. The slab under the road should show a pipe and a cable run across, and the brick under the sewer floor in the cavern frames should look unchanged."
+		},
+		{
+			"id": "course-sewers-4",
+			"title": "Make ROAD CLOSED fit on its panel",
+			"priority": "low",
+			"area": "text",
+			"effort": "small",
+			"status": "todo",
+			"simple": "The road block across the street, the first thing you see after you drop, says ROAD CLOSED, but the letters are wider than the white panel behind them: the last D runs off the edge. Making the panel a little wider and the letters a little smaller makes it read cleanly.",
+			"shots": [
+				{
+					"file": "manhole-x1300.png",
+					"caption": "The road block: the D touches the panel's edge",
+					"box": [
+						665,
+						188,
+						85,
+						34
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/kit/sewerScenery.ts",
+					"line": 59,
+					"match": "<rect x=\"14\" y=\"16\" width=\"52\" height=\"14\" fill=\"#f4f4f4\"/>",
+					"note": "roadBlock: the white panel under the board"
+				},
+				{
+					"file": "src/courses/kit/sewerScenery.ts",
+					"line": 60,
+					"match": "<rect x=\"14\" y=\"16\" width=\"52\" height=\"2\" fill=\"#d22b2b\"/>",
+					"note": "roadBlock: the red bar along the panel's top"
+				},
+				{
+					"file": "src/courses/kit/sewerScenery.ts",
+					"line": 61,
+					"match": "font-size=\"9\"",
+					"note": "roadBlock: the ROAD CLOSED text, 11 characters in 52 px"
+				}
+			],
+			"steps": [
+				"Line 59: `x=\"14\"` to `x=\"8\"` and `width=\"52\"` to `width=\"64\"`.",
+				"Line 60: `x=\"14\"` to `x=\"8\"` and `width=\"52\"` to `width=\"64\"`.",
+				"Line 61: `font-size=\"9\"` to `font-size=\"8\"`; keep `x=\"40\"`, which is still the middle of the panel (8 + 64 / 2 = 40).",
+				"Only the road block uses `roadBlock`; the asset stays 80 by 40, so `ROAD_BLOCK_WIDTH` and `ROAD_BLOCK_HEIGHT` do not change."
+			],
+			"check": "Tour 1300 again: the text should sit inside the panel with a pixel or two to spare either side."
+		},
+		{
+			"id": "course-sewers-5",
+			"title": "Make the sewer floor look wet, not like the street",
+			"priority": "low",
+			"area": "art",
+			"effort": "medium",
+			"status": "todo",
+			"simple": "Down in the sewer, the floor you run on is the same grey tarmac with a pale kerb line as the street above. It looks like a road that has been put in a cellar. A runnel of green water along the back of the floor and some wet patches would make it look like a sewer.",
+			"shots": [
+				{
+					"file": "tunnel-floor-x2500.png",
+					"caption": "The sewer floor: street tarmac and a kerb line",
+					"box": [
+						0,
+						470,
+						960,
+						45
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/sewers.ts",
+					"line": 747,
+					"match": "ground: [",
+					"note": "look.ground: the same bands for the street and the floor; they cannot differ by x"
+				},
+				{
+					"file": "src/courses/sewers.ts",
+					"line": 693,
+					"match": "// Nor behind a km sign, hidden by it.",
+					"note": "scenery(): the loop that scatters the sewer's pieces; add the runnel here"
+				}
+			],
+			"steps": [
+				"Ground bands cannot change by x, so leave `look.ground` alone and lay a runnel as scenery instead.",
+				"Add `gutter` to `sewerScenery.ts`: a pixel art 48 cells wide by 3 high, a dark `#1f2c0e` channel with a `#6f9a2a` flow line and a `#7fae34` glint, with a 1 cell `#17181b` lip along the top.",
+				"In `scenery()`, after the loop that scatters the pieces (line 696), add: `for (let x = MOUTH + 200; x < SEWER_END - 200; x += 300) if (!CHANNELS.some((g) => x > g.from - 100 && x < g.to + 100) && sectionAt(x)?.kind !== 'slide') pieces.push({ x, asset: gutter, scale: 2, setBack: PATH_BACK - 6, onFloor: true })`. `setBack` puts it at the floor's back edge, behind the runners and the clutter, and the `CHANNELS` test keeps it out of the sludge gaps.",
+				"Skip any `x` within 150 px of a `swampman` or `sewage` obstacle, so the runnel does not run under a Swamp Man's puddle."
+			],
+			"check": "Tour 2500 and 6500 again. A green runnel should show along the back edge of the floor, clear of the channels."
+		},
+		{
+			"id": "course-sewers-6",
+			"title": "Keep stalls and Swamp Men from standing in each other",
+			"priority": "low",
+			"area": "art",
+			"effort": "small",
+			"status": "todo",
+			"simple": "In the town cavern, a Swamp Man can rise out of the sludge right in front of a market stall, so the two pictures overlap and look like one muddle. Keeping the scenery a little way clear of every Swamp Man and drain gives each one a clear shape to read.",
+			"shots": [
+				{
+					"file": "cavern-x15500.png",
+					"caption": "A Swamp Man in front of a stall, and another beside a shack",
+					"box": [
+						10,
+						415,
+						115,
+						85
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/sewers.ts",
+					"line": 693,
+					"match": "// Nor behind a km sign, hidden by it.",
+					"note": "scenery(): the checks that keep a piece off something; add one for hazards"
+				},
+				{
+					"file": "src/courses/sewers.ts",
+					"line": 412,
+					"match": "const SWAMP_MEN = [",
+					"note": "the Swamp Men's positions; DRAINS follows at line 416"
+				}
+			],
+			"steps": [
+				"In `scenery()`, above `below(x, pick[n++ % pick.length])` (line 695) add: `// Nor where a Swamp Man or a Sewage Drain stands, drawn over it.` and `if ([...SWAMP_MEN, ...DRAINS].some((m) => Math.abs(x - m) < 90)) continue`.",
+				"`layOut()` calls `scenery(random)` after the scattered Swamp Men are added to `obstacles`, so for the randomly scattered ones (`pick` in `layOut`) use `obstacles.filter((o) => o.kind === 'swampman' || o.kind === 'sewage')`: pass that list into `scenery(random, hazards)` and test against its `x`s instead of the two constants.",
+				"This moves every later scenery piece in the loop (the `n` counter does not advance on a skip), so the whole sewer's clutter order changes a little. Look at the tours again."
+			],
+			"check": "Tour 15500 again: the Swamp Men's tiles should have clear floor around them, no stall or shack behind them."
+		}
+	],
+	"fine": [
+		"The start, countdown, pause, finished and scooped screens are all clean and match the rest of the game.",
+		"The manhole drop: the shaft, its ladder and the landing are clear, and the bus digging down is a good touch.",
+		"The Tunnels: the DUCK! sign and its hazard stripes warn clearly, and the slide through reads well.",
+		"The Giant Vent: the shaft, its arrows and its steam grate read as the way out.",
+		"The km signs, scaffolding, shacks and stalls are well drawn and sit on the floor properly.",
+		"No errors in the page during the recipe or the tours."
+	]
+}

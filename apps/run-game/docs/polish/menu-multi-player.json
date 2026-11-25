@@ -1,0 +1,289 @@
+{
+	"kind": "menu",
+	"id": "multi-player",
+	"name": "Multi Player menu and joining from a computer",
+	"reviewed": "2026-11-25",
+	"commit": "44ede93",
+	"summary": "The Multi Player menu and the Join Game page are clean and match the rest of the menus, and no errors were thrown in the page. The weak spots are all on the Join Game side: the empty code box gives no hint that the code is four letters, pressing Enter on a short code does nothing visible, the small hint line is jammed between the panel and the bus, and while looking for the Room the page just sits on \"Finding the big screen.\" for twenty seconds with nothing moving. The menu's hint sentence is clumsy and talks about a phone even on a phone, where it is too small to read, and the page that phones get is called \"Join a Room\" while this one is \"Join Game\".",
+	"overview": [
+		{
+			"file": "multi-menu.png",
+			"caption": "The Multi Player menu on a computer"
+		},
+		{
+			"file": "join-empty.png",
+			"caption": "Join Game, before typing: an empty white box"
+		},
+		{
+			"file": "join-typed.png",
+			"caption": "A full code typed in, Join lit up"
+		},
+		{
+			"file": "joining-waiting.png",
+			"caption": "Looking for the Room, 12 seconds in"
+		},
+		{
+			"file": "joining-failed.png",
+			"caption": "Can't find the Room, after 20 seconds"
+		}
+	],
+	"changes": [
+		{
+			"id": "menu-multi-player-1",
+			"status": "todo",
+			"title": "Say the Room Code is four letters, and answer a short code",
+			"priority": "high",
+			"area": "feedback",
+			"effort": "small",
+			"simple": "On Join Game the code box is a blank white rectangle. Nothing says how long the code is, the Join button just looks greyed out, and pressing Enter on a half-typed code does nothing you can see (only a quiet sound). After the change the page says the code is four letters, shows four faint dashes in the empty box that fill in as you type, and a too-short Enter makes the box give a quick shake so you know why nothing happened.",
+			"shots": [
+				{
+					"file": "join-empty.png",
+					"caption": "Empty box, no hint about the length",
+					"box": [
+						366,
+						212,
+						226,
+						98
+					]
+				},
+				{
+					"file": "join-short-code.png",
+					"caption": "Two letters typed and Enter pressed: no feedback",
+					"box": [
+						366,
+						212,
+						226,
+						98
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/multiplayer/Joined.tsx",
+					"line": 138,
+					"match": "Type the Room Code from the big screen",
+					"note": "`CodeEntry`, the line of copy in the panel"
+				},
+				{
+					"file": "src/multiplayer/Joined.tsx",
+					"line": 120,
+					"match": "if (typed().length !== CODE_LENGTH) return play('back')",
+					"note": "`join` in `CodeEntry`, the too-short case"
+				},
+				{
+					"file": "src/multiplayer/Joined.tsx",
+					"line": 791,
+					"match": "codeInput: {",
+					"note": "The code box style"
+				}
+			],
+			"steps": [
+				"In `CodeEntry`, change the copy at line 138 from `Type the Room Code from the big screen` to `Type the 4-letter Room Code from the big screen`. Build the number from `CODE_LENGTH` (already imported) so it can't drift: `` `Type the ${CODE_LENGTH}-letter Room Code from the big screen` ``.",
+				"Show dashes for letters not yet typed: render a `<div>` absolutely positioned over the input is overkill, so instead set `placeholder=\"····\"` on the `<input>` at line 140 and add a one-off rule in `src/index.css` (or wherever `--font-pixel` globals live): `input::placeholder { color: rgba(15, 31, 41, 0.25); }`. The placeholder vanishes at the first letter, which is fine.",
+				"Add a `const [shaking, setShaking] = createSignal(false)` in `CodeEntry`. In `join`, replace `return play('back')` with `{ play('back'); setShaking(true); setTimeout(() => setShaking(false), 300); return }`.",
+				"Merge `...(shaking() ? { animation: 'shake 0.3s' } : {})` into the input's `style` at line 142. If there is no `shake` keyframe yet, add `@keyframes shake { 25% { transform: translateX(-6px) } 75% { transform: translateX(6px) } }` next to the existing `blink` keyframes (grep `@keyframes blink`)."
+			],
+			"check": "Run the `multi-player` recipe again: `join` should show faint dashes in the box and the 4-letter copy. Use a steps file that types `AB`, presses Enter and shoots right away: the box should be mid-shake."
+		},
+		{
+			"id": "menu-multi-player-2",
+			"status": "todo",
+			"title": "Move the \"On a phone?\" line into the panel, off the bus",
+			"priority": "medium",
+			"area": "layout",
+			"effort": "small",
+			"simple": "On Join Game the small \"On a phone? Scan the QR code...\" line sits right under the panel and its left end runs over the nose of the bus, with the Back button hard up beneath it. After the change the line is inside the dark panel, under the Join button, in smaller dimmer text, so it reads clearly and the page has a clean title, panel, Back stack.",
+			"shots": [
+				{
+					"file": "join-typed.png",
+					"caption": "The hint text overlaps the bus nose and touches the panel",
+					"box": [
+						100,
+						470,
+						380,
+						26
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/multiplayer/Joined.tsx",
+					"line": 164,
+					"match": "<div style={styles.hint}>",
+					"note": "`CodeEntry`, the hint under the panel"
+				},
+				{
+					"file": "src/multiplayer/Joined.tsx",
+					"line": 136,
+					"match": "<Panel style={styles.codePanel}>",
+					"note": "The panel it moves into"
+				}
+			],
+			"steps": [
+				"In `CodeEntry`, cut the `<div style={styles.hint}>On a phone? Scan the QR code on the big screen instead.</div>` block (lines 164 to 166).",
+				"Paste it inside the `<Panel>`, directly after the `</button>` of the Join button (line 162), as `<div style={styles.panelHint}>On a phone? Scan the QR code on the big screen instead.</div>`.",
+				"Add to `styles`: `panelHint: { 'font-size': '14px', opacity: 0.75, 'max-width': '320px' }`.",
+				"Widen `codePanel` at line 785 from `width: '380px'` to `width: '420px'` so the line wraps to two lines at most. `styles.hint` stays in use by `Message` (line 750), so don't delete it."
+			],
+			"check": "Run the `multi-player` recipe: `join-typed` should show the phone line inside the panel and nothing overlapping the bus; Back stays centred below."
+		},
+		{
+			"id": "menu-multi-player-3",
+			"status": "todo",
+			"title": "Make the Joining page show it is still looking",
+			"priority": "medium",
+			"area": "animation",
+			"effort": "small",
+			"simple": "After you type a code, the page says \"Joining ABCD...\" and \"Finding the big screen.\" and then nothing moves for twenty seconds before it gives up. It looks frozen. After the change the dots after the code cycle one, two, three, so you can see it is still trying.",
+			"shots": [
+				{
+					"file": "joining-waiting.png",
+					"caption": "Twelve seconds in: identical to the first second, nothing moves",
+					"box": [
+						290,
+						360,
+						380,
+						70
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/multiplayer/guest.ts",
+					"line": 141,
+					"match": "return {",
+					"note": "`joiningMessage`, the not-failed result"
+				},
+				{
+					"file": "src/multiplayer/Joined.tsx",
+					"line": 515,
+					"match": "<Message title={joining().title} text={joining().text}>",
+					"note": "The waiting page"
+				}
+			],
+			"steps": [
+				"In `joiningMessage` (guest.ts line 143) change the title from `` `Joining ${code}…` `` to `` `Joining ${code}` `` (no ellipsis), so the dots can be drawn separately.",
+				"In `Joined.tsx` add a small component above `Message`: `function Dots() { const [n, setN] = createSignal(1); const t = setInterval(() => setN((n() % 3) + 1), 400); onCleanup(() => clearInterval(t)); return <>{'.'.repeat(n())}</> }`. Keep the three dots' width stable by wrapping in `<span style={{ display: 'inline-block', width: '3ch', 'text-align': 'left' }}>`.",
+				"`Message` takes a string `title`. Change its prop type to `title: JSX.Element | string` and, at line 515, pass `title={<>{joining().title}<Show when={!joining().failed}><Dots /></Show></>}`."
+			],
+			"check": "Take `joining` shots 1 s apart with a steps file: the dots should differ between them. The failed page (`joining-failed.png`) must show no dots."
+		},
+		{
+			"id": "menu-multi-player-4",
+			"status": "todo",
+			"title": "Tidy the Multi Player hint sentence",
+			"priority": "low",
+			"area": "text",
+			"effort": "small",
+			"simple": "The line under the menu reads \"Create one on the big screen, and join it from another computer, or with a phone as your controller.\" It has two stray commas and \"create one\" doesn't say what \"one\" is. After the change it names the Room and the choices plainly, using the game's own words.",
+			"shots": [
+				{
+					"file": "multi-menu.png",
+					"caption": "The hint under the menu",
+					"box": [
+						250,
+						356,
+						470,
+						80
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/MultiPlayerScreen.tsx",
+					"line": 36,
+					"match": "Create one on the big screen, and join it from another computer, or with",
+					"note": "The `hint` div in `MultiPlayerScreen` (the text spans lines 36 to 38)"
+				}
+			],
+			"steps": [
+				"Replace the whole text (lines 36 to 38) `Create one on the big screen, and join it from another computer, or with a phone as your controller.` with `Create Game starts a Room on this screen. Others join it from another computer, or use a phone as their controller.`",
+				"Keep the `max-width: 520px` hint style; the new text wraps to two lines."
+			],
+			"check": "Run the `multi-player` recipe: `multi` shows the new sentence on two lines, no clipping."
+		},
+		{
+			"id": "menu-multi-player-5",
+			"status": "todo",
+			"title": "Call it Join Game on the phone page too",
+			"priority": "low",
+			"area": "consistency",
+			"effort": "small",
+			"simple": "The computer's menu says \"Join Game\" but the page a phone gets after it says \"Join a Room\", and the lobby tells people to pick \"Join Game\". After the change the phone's heading says the same thing, so people see one name for one job.",
+			"shots": [
+				{
+					"file": "join-empty.png",
+					"caption": "The computer calls this page Join Game",
+					"box": [
+						366,
+						56,
+						230,
+						50
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/multiplayer/Pad.tsx",
+					"line": 178,
+					"match": "<div style={styles.heading}>Join a Room</div>",
+					"note": "The phone's join page heading"
+				}
+			],
+			"steps": [
+				"In `src/multiplayer/Pad.tsx` line 178 change `Join a Room` to `Join Game`.",
+				"Only this heading changes; the page is the `pad` target's, so re-run its recipe for the check."
+			],
+			"check": "Run the `pad` recipe: its first shot should say Join Game."
+		},
+		{
+			"id": "menu-multi-player-6",
+			"status": "todo",
+			"title": "Make the Multi Player menu readable on a phone",
+			"priority": "medium",
+			"area": "phone",
+			"effort": "medium",
+			"simple": "On a phone held sideways, the whole Multi Player page shrinks to fit: the menu items are about a thumb-nail tall and the hint under them is too small to read. After the change the hint is larger and the menu is easier to tap, so someone who opens the game on their phone to join a friend can find Join Game.",
+			"shots": [
+				{
+					"file": "multi-phone.png",
+					"caption": "Multi Player on a phone, 844 x 390: tiny items and hint",
+					"box": [
+						150,
+						195,
+						180,
+						95
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/MultiPlayerScreen.tsx",
+					"line": 19,
+					"match": "<Panel style={{ width: '420px', padding: '14px 18px' }}>",
+					"note": "The menu panel"
+				},
+				{
+					"file": "src/screens/MultiPlayerScreen.tsx",
+					"line": 56,
+					"match": "'font-size': '18px',",
+					"note": "`styles.hint`"
+				}
+			],
+			"steps": [
+				"`ON_COMPUTER` is already imported. In the hint at line 56, use a larger size off a computer: replace `'font-size': '18px'` with `'font-size': ON_COMPUTER ? '18px' : '28px'` (move `hint` out of the module-level `styles` or compute it in the component).",
+				"On a phone, widen the panel: `width: ON_COMPUTER ? '420px' : '560px'` and give the menu the bigger rows by passing the `size` the `Menu` supports, if it has one, otherwise set padding `'22px 28px'` on the panel.",
+				"On a phone, replace the hint text with `Join Game: scan the Room's QR code, or type its code.` since the phone cannot be the big screen.",
+				"Shared code: only `MultiPlayerScreen` changes; `Menu` is untouched."
+			],
+			"check": "Run a one-off steps file with `await d.size(844, 390, true)`, goto, click Multi Player and shoot: the hint should be about 11 px tall on the phone shot and mention scanning."
+		}
+	],
+	"fine": [
+		"The title, panel and menu on a computer: aligned, on the 2 px grid, in the game's colours.",
+		"The typed code (`join-typed`): big, centred, and the Join button turns yellow when it is complete.",
+		"The \"Can't find ABCD\" page: clear copy, with Try again, Try another code and Cancel.",
+		"The picked item moves with the arrow keys and the selected row is clearly lit."
+	]
+}

@@ -1,0 +1,278 @@
+{
+	"kind": "menu",
+	"id": "course-select",
+	"name": "Course select",
+	"reviewed": "2026-11-25",
+	"commit": "44ede93",
+	"summary": "The course select works well: the list, the big preview, the goals and top scores all line up, long names fit, and it works with the keyboard and a tap on a phone. What's left is mostly about wording and signals. Minigames are told 'Enter to run!' while the hint line says 'Enter to play'. Pressing Enter on a locked course just clicks, with nothing to say why. The pictures of medals and hats you haven't won yet are almost invisible on the dark panel, and the minigame bot buttons are too small to tap. Endless always shows Haga's scenery.",
+	"overview": [
+		{
+			"file": "endless-picked.png",
+			"caption": "The first look: Endless picked, with the Haga scenery as its preview"
+		},
+		{
+			"file": "caves-picked.png",
+			"caption": "A course picked part way down the list"
+		},
+		{
+			"file": "minigame-picked.png",
+			"caption": "A minigame picked, with its blurb and the bots buttons"
+		},
+		{
+			"file": "phone.png",
+			"caption": "On a phone held sideways (844 x 390)"
+		}
+	],
+	"changes": [
+		{
+			"id": "menu-course-select-1",
+			"title": "Say 'play', not 'run', on a minigame's button",
+			"priority": "medium",
+			"area": "text",
+			"effort": "small",
+			"status": "todo",
+			"simple": "When a minigame is picked, the big yellow button says 'Enter to run!' but the line at the bottom of the screen says 'Enter to play'. You don't run in a minigame, and the game's own word list keeps 'run' for Endless. The button will say 'Enter to play!' for minigames (and 'Play' on a phone), so the button and the line agree.",
+			"shots": [
+				{
+					"file": "minigame-picked.png",
+					"caption": "The button says 'Enter to run!' for a minigame; the line below says 'Enter to play'",
+					"box": [660, 220, 254, 66]
+				},
+				{
+					"file": "minigame-picked.png",
+					"caption": "The bottom hint, which says 'play'",
+					"box": [230, 498, 500, 24]
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/CourseSelect.tsx",
+					"line": 380,
+					"match": "{touchScreen() ? 'Run ▶' : 'Enter to run!'}",
+					"note": "The label of the yellow `styles.go` button in the preview"
+				},
+				{
+					"file": "src/screens/CourseSelect.tsx",
+					"line": 542,
+					"match": "? '↑ ↓ to pick · ← → bots · Enter to play · Esc to change runner'",
+					"note": "The bottom hint for a minigame (already says play)"
+				},
+				{
+					"file": "src/screens/CourseSelect.tsx",
+					"line": 540,
+					"match": "? 'Tap a run to see it · tap Run ▶ to start'",
+					"note": "The touch hint, the same for everything"
+				}
+			],
+			"steps": [
+				"Line 380: change `{touchScreen() ? 'Run ▶' : 'Enter to run!'}` to `{touchScreen() ? (pickedGame() ? 'Play ▶' : 'Run ▶') : pickedGame() ? 'Enter to play!' : 'Enter to run!'}`.",
+				"Line 540: change `'Tap a run to see it · tap Run ▶ to start'` to `'Tap one to see it · tap Run ▶ or Play ▶ to start'`, so it fits both. Check it still fits in one line at 960 px (it is about 40 characters at 15 px).",
+				"Nothing else uses these strings: `Menu.tsx` and other screens are not touched."
+			],
+			"check": "Run `npx tsx .claude/skills/polish/app.mts course-select <scratchpad>/check`. In `courses-minigame.png` the button should say 'ENTER TO PLAY!' and in `courses-middle.png` still 'ENTER TO RUN!'. In `courses-phone.png` (touch) the button should say PLAY."
+		},
+		{
+			"id": "menu-course-select-2",
+			"title": "Make the locked course answer Enter",
+			"priority": "medium",
+			"area": "feedback",
+			"effort": "small",
+			"status": "todo",
+			"simple": "On a locked course the screen says 'Locked' and which course to finish first, but the line at the bottom still says 'Enter to run', and pressing Enter only plays a small click with nothing moving. It will give the Locked box a quick shake when you press Enter or tap Run, and the bottom line will say what's needed, so it's clear the key was heard and why it didn't work.",
+			"shots": [
+				{
+					"file": "locked-course.png",
+					"caption": "A locked course: the box says Locked, the bottom line still says 'Enter to run'",
+					"box": [372, 104, 544, 200]
+				},
+				{
+					"file": "locked-course.png",
+					"caption": "The bottom hint, the same as for an open course",
+					"box": [280, 498, 400, 24]
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/CourseSelect.tsx",
+					"line": 109,
+					"match": "if (!open(choice)) return play('back')",
+					"note": "`choose`: what happens when a locked row is chosen"
+				},
+				{
+					"file": "src/screens/CourseSelect.tsx",
+					"line": 366,
+					"match": "<div style={styles.lock}>",
+					"note": "The 'Locked' box that covers the preview"
+				},
+				{
+					"file": "src/screens/CourseSelect.tsx",
+					"line": 538,
+					"match": "<div style={styles.hint}>",
+					"note": "The bottom hint line"
+				},
+				{
+					"file": "src/styles.css",
+					"line": 298,
+					"match": "@keyframes go-pulse {",
+					"note": "Where the screen's keyframes live: add the shake beside it"
+				}
+			],
+			"steps": [
+				"In `src/styles.css`, after `go-pulse`, add `@keyframes shake { 0%, 100% { transform: translateX(0) } 25% { transform: translateX(-6px) } 75% { transform: translateX(6px) } }`. First check no `shake` keyframes exist already with `grep -n 'keyframes shake' src/styles.css`; if one does, use it.",
+				"In `CourseSelect`, add `const [shake, setShake] = createSignal(0)` near `windowHeight` (line 91).",
+				"Line 109: change `if (!open(choice)) return play('back')` to `if (!open(choice)) { setShake(shake() + 1); return play('back') }`.",
+				"Line 366: make the box restart its animation each press by keying on `shake()`: wrap it as `<Show when={shake() >= 0 && shake()} keyed fallback={...}>`, or simpler, set `style={{ ...styles.lock, animation: shake() ? 'shake 0.25s' : undefined }}` and in `choose` reset with `setShake(0); requestAnimationFrame(() => setShake(1))` so a second press shakes again.",
+				"Line 541 to 543 (the keyboard hint): when `!open(props.selected)` and the pick is not Endless or a minigame, show `'↑ ↓ to pick · Locked: finish ' + before(picked() as Course) + ' first · Esc to change runner'` instead of 'Enter to run'. `picked()` is only defined for courses, so test `picked() && !open(props.selected)` first.",
+				"`styles.lock` is used only here, so nothing else changes."
+			],
+			"check": "Run a one-off steps file: `window.lockAll()`, reload, go to the course select, ArrowDown twice, take a shot, press Enter, shot again 100 ms later. The bottom line should mention the locked course, and the Locked box should be offset sideways in the second shot."
+		},
+		{
+			"id": "menu-course-select-3",
+			"title": "Make the not-yet-won medals and hats visible",
+			"priority": "medium",
+			"area": "art",
+			"effort": "small",
+			"status": "todo",
+			"simple": "Next to each goal there's a little picture of the prize (a medal, the course's hat). Until you win it, it's drawn as a black shadow that is almost the same colour as the dark panel behind it, so on the Endless and course goals you can barely see there is a prize at all. They'll be drawn as a pale grey shadow on the dark panel so you can see what you're working towards. The shadows in the pale list rows on the left stay dark, as they read well there.",
+			"shots": [
+				{
+					"file": "endless-picked.png",
+					"caption": "The three medals beside Endless's goals are nearly invisible against the panel",
+					"box": [650, 388, 30, 70]
+				}
+			],
+			"where": [
+				{
+					"file": "src/draw/art/medal.tsx",
+					"line": 61,
+					"match": "filter: props.medal ? undefined : 'brightness(0) opacity(0.35)',",
+					"note": "`MedalArt`: the 'not got yet' shadow, black at 35 percent"
+				},
+				{
+					"file": "src/screens/CourseSelect.tsx",
+					"line": 988,
+					"match": "filter: props.done ? undefined : 'brightness(0) opacity(0.35)',",
+					"note": "`GoalHat`: the same shadow for a course's hat"
+				},
+				{
+					"file": "src/draw/art/goals.tsx",
+					"line": 635,
+					"match": "filter: props.done ? undefined : 'brightness(0) opacity(0.35)',",
+					"note": "`GoalIconArt`: the same shadow for a special goal's picture"
+				}
+			],
+			"steps": [
+				"In `medal.tsx`, give `MedalArt` an optional `onDark?: boolean` prop. Change line 61 to `filter: props.medal ? undefined : props.onDark ? 'brightness(0) invert(1) opacity(0.3)' : 'brightness(0) opacity(0.35)'`. `brightness(0) invert(1)` turns the art white, `opacity(0.3)` makes it a pale shadow.",
+				"In `CourseSelect.tsx`, pass `onDark` to the three `MedalArt`s inside the right-hand panel: the Endless goals (line 427, `scale={1}`) and the course's medal goal (line 454, `scale={1}`). Leave the two in the list rows (lines 266 and 300) as they are.",
+				"In `goals.tsx` line 635, in `GoalIconArt`, add an optional `onDark` prop and the same ternary, and in `CourseSelect.tsx` line 988 (`GoalHat`) use the same ternary. Pass `onDark` from the `GoalHat` and `SpecialGoalArt` calls in the panel (lines 464 and 478).",
+				"`MedalArt` is also used on the Summary and in the pause menu: not passing `onDark` leaves those as they are. Check `grep -rn 'MedalArt' src` to be sure."
+			],
+			"check": "Run `npx tsx .claude/skills/polish/app.mts course-select <scratchpad>/check`. In `courses-new.png` the three medals beside Endless's goals, and in `courses-middle.png` the medal and hat icons, should show as pale shapes on the dark panel. The rows on the left should look as before."
+		},
+		{
+			"id": "menu-course-select-4",
+			"title": "Make the minigame bots buttons big enough to tap",
+			"priority": "medium",
+			"area": "phone",
+			"effort": "small",
+			"status": "todo",
+			"simple": "To change how many bots you play against, you tap two small arrow buttons that are only about 26 pixels tall and 30 wide, smaller than a fingertip, so on a phone it's easy to miss. They'll be bigger, about the size of a thumb tip, with more room between them.",
+			"shots": [
+				{
+					"file": "phone.png",
+					"caption": "The small arrow buttons either side of the bots count",
+					"box": [420, 308, 72, 26]
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/CourseSelect.tsx",
+					"line": 801,
+					"match": "botsButton: {",
+					"note": "Style of the two arrow buttons"
+				},
+				{
+					"file": "src/screens/CourseSelect.tsx",
+					"line": 795,
+					"match": "bots: {",
+					"note": "The row they sit in, `gap: '8px'`"
+				}
+			],
+			"steps": [
+				"In `styles.botsButton`, change `padding: '0 8px'` (line 802) to `padding: '0 14px'`, `'font-size': '14px'` (line 806) to `'font-size': '16px'`, and `'line-height': '22px'` (line 807) to `'line-height': '30px'`.",
+				"In `styles.bots`, change `gap: '8px'` (line 797) to `gap: '10px'`.",
+				"The bots row sits under the blurb in the panel's lower part, which is as tall as what's in it, so the preview above loses about 8 px of height: check the minigame preview still looks right."
+			],
+			"check": "Run the recipe and look at `courses-minigame.png` and `courses-phone.png`: the arrows should be about 30 px tall, and the preview should still show the whole arena."
+		},
+		{
+			"id": "menu-course-select-5",
+			"title": "Give Endless its own preview",
+			"priority": "low",
+			"area": "art",
+			"effort": "medium",
+			"status": "todo",
+			"simple": "The first thing everyone sees, Endless, shows the same fields scenery as Haga, so it looks like Haga is picked. It would be better to show something that says 'every course': for example the preview slowly changing from one course to the next every few seconds.",
+			"shots": [
+				{
+					"file": "endless-picked.png",
+					"caption": "Endless picked, but the preview is Haga's",
+					"box": [372, 102, 545, 202]
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/CourseSelect.tsx",
+					"line": 340,
+					"match": "open(props.selected) && !pickedGame() && (picked() ?? COURSES[0])",
+					"note": "The preview's course: Endless falls back to the first course"
+				}
+			],
+			"steps": [
+				"Add `const [tour, setTour] = createSignal(0)` and an effect that, while `props.selected === 'endless'`, runs `const t = setInterval(() => setTour((n) => (n + 1) % COURSES.length), 3000)` and clears it in `onCleanup`.",
+				"Change line 340 to `open(props.selected) && !pickedGame() && (picked() ?? COURSES[tour()])`. The `keyed` Show then rebuilds `CoursePreview` for each course.",
+				"Only courses that are unlocked should come up: use `COURSES.filter((_, i) => isUnlocked(i))[tour() % unlockedCount]`, so a new player isn't shown courses they can't see yet (the locked box hides them for a reason).",
+				"Simpler option if that's too much: leave Haga but draw a small 'Every course in turn' caption over the corner."
+			],
+			"check": "Open the course select with Endless picked and wait 7 seconds with `d.wait(7000)` between two shots: the preview should differ."
+		},
+		{
+			"id": "menu-course-select-6",
+			"title": "Make the small grey line under each name easier to read",
+			"priority": "low",
+			"area": "layout",
+			"effort": "small",
+			"status": "todo",
+			"simple": "Under each course name is a small line ('No runs yet', 'Best 6,200 pts', 'Locked'). It is only 12 pixels tall and a bit faded, and is the only place a score shows in the list. It'll be a little larger and less faded.",
+			"shots": [
+				{
+					"file": "endless-picked.png",
+					"caption": "The 12 px detail lines under each row's name",
+					"box": [36, 205, 276, 54]
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/CourseSelect.tsx",
+					"line": 816,
+					"match": "rowDetail: {",
+					"note": "Style of the line under each name"
+				}
+			],
+			"steps": [
+				"In `styles.rowDetail`, change `'font-size': '12px'` (line 818) to `'font-size': '13px'` and `opacity: 0.75` (line 819) to `opacity: 0.85`.",
+				"Rows are 52 px tall (`styles.row.height`) with a 20 px name and a 3 px gap, and a 13 px line fits with the 6 px padding. Check Endless's 64 px row and the minigames' taglines ('Skewer the flying fruit') still fit on one line in the 300 px list."
+			],
+			"check": "Run the recipe: in `courses-new.png` the lines under names should look larger and none should wrap or be cut off, including the minigame taglines in `courses-minigame.png`."
+		}
+	],
+	"fine": [
+		"The list: rows line up, the number squares, medals and the star are the same width on every row, and long names such as Great Wall of China shrink to fit.",
+		"The picked row's yellow and red outline reads clearly, and scrolls into view with the keyboard.",
+		"The preview for courses and minigames fills its box at any height, and shows the real art.",
+		"The goals and top-scores panel: its three score rows are always kept, so nothing jumps between courses, and a long runner name is cut with an ellipsis.",
+		"The locked box hides the preview, as meant, and names the course to finish first.",
+		"Escape and the Runners button go back, and the screen works with the keyboard, with a mouse hover and with a tap on a phone."
+	]
+}

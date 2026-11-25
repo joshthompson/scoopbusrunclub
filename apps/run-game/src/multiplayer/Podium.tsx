@@ -143,8 +143,7 @@ export function Podium(props: {
 
 			<div style={styles.title}>Finished!</div>
 			<div style={styles.subtitle}>
-				{props.title} ·{props.rounds} Round{props.rounds === 1 ? '' : 's'}
-				{props.controlsFor ? ' · Run about, and jump on the podium!' : ''}
+				{props.title} · {props.rounds} Round{props.rounds === 1 ? '' : 's'}
 			</div>
 
 			<div style={styles.podium} ref={podium}>
@@ -197,11 +196,6 @@ export function Podium(props: {
 			</div>
 
 			<div style={styles.footer}>
-				<span style={styles.next}>
-					{props.onLobby
-						? 'Stay as long as you like'
-						: 'Back to the lobby when P1’s ready'}
-				</span>
 				<For each={buttons}>
 					{(button, i) => (
 						<button

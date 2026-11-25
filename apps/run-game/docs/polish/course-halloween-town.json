@@ -1,0 +1,163 @@
+{
+	"kind": "course",
+	"id": "halloween-town",
+	"name": "Halloween Town",
+	"reviewed": "2026-11-25",
+	"commit": "44ede93",
+	"summary": "Halloween Town is in good shape and full of character: a blood moon over a graveyard of named tombstones, open graves with fire in them, Zombies and skeletons, a coffin hill with a hidden crypt, and the haunted house with its rooms, stairs and attic. No errors were thrown in the page, the signs and sounds are all there, and the house reads clearly. What holds it back is the ground. Under the path the whole bottom third to half of the screen is one flat dark green, and on every slope there is also a hard straight line across the screen behind the path where the hill band ends in a slightly lighter green than the field below it. The house's outside wall is a grid of identical lit windows too. The race finish and the end card look right. The player's real finish and the end card were checked; the toFinish shortcut moves the camera strangely, so the house wall behind the end card in the recipe's finished shot is not a game problem.",
+	"overview": [
+		{
+			"file": "start-screen.png",
+			"caption": "The start: blood moon, graveyard, Spook Bus and the controls card"
+		},
+		{
+			"file": "x6100-coffin-hill.png",
+			"caption": "The coffin hill: the whole lower half is flat dark green"
+		},
+		{
+			"file": "x7500-crypt-drop.png",
+			"caption": "The drop off the high ground, the vampire in the crypt mouth"
+		},
+		{
+			"file": "x14500-house-upper-floor.png",
+			"caption": "Inside the haunted house, upper floor, over a flat dark slab"
+		},
+		{
+			"file": "x16500-slope-seam.png",
+			"caption": "Past the house: a hillside with the hard line behind the path"
+		},
+		{
+			"file": "x19800-finish.png",
+			"caption": "The finish gate, in the graveyard"
+		}
+	],
+	"changes": [
+		{
+			"id": "course-halloween-town-1",
+			"title": "Give the ground under the path a graveyard-turf texture",
+			"priority": "high",
+			"area": "art",
+			"effort": "medium",
+			"status": "todo",
+			"simple": "Under the path, the bottom third to half of nearly every screen is one flat dark green, with nothing on it. It is biggest on the hills, and under the haunted house it is a plain slab. It makes the course look unfinished next to the detailed graves and trees above it. Giving that ground a faint texture of mottled turf, dead grass tufts and a few pale flecks, never busier than the runners, will make the graveyard feel like a place instead of a stage.",
+			"shots": [
+				{
+					"file": "x6100-coffin-hill.png",
+					"caption": "The coffin hill: a huge flat green slab under the path",
+					"box": [0, 250, 960, 290]
+				},
+				{
+					"file": "x12500-hill-slab.png",
+					"caption": "Up the hill to the house: the same flat slab",
+					"box": [0, 330, 960, 210]
+				},
+				{
+					"file": "x14500-house-upper-floor.png",
+					"caption": "Under the house too, below its stone footing",
+					"box": [0, 395, 960, 145]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/halloweenTown.ts",
+					"line": 906,
+					"match": "[PATH_FRONT + 2, '#2c3427'],",
+					"note": "look.ground: the last layer, the flat fill from just under the path down. This is the slab."
+				},
+				{
+					"file": "src/courses/halloweenTown.ts",
+					"line": 907,
+					"match": "],",
+					"note": "end of look.ground: add look.groundDefs next to it"
+				}
+			],
+			"steps": [
+				"Make a new file `src/courses/kit/graveTurf.ts`, modelled on `src/courses/kit/sand.ts` (`SAND_RIPPLES`, built by `rippled(...)` and ending `.pattern('sand-ripples')`). Draw it with the `pixel-art` skill. Export `GRAVE_TURF`: a 240 by 60 cell pattern with the id `'grave-turf'`.",
+				"What is in it: a fully opaque base of `#2c3427` (the colour of the old flat fill, so nothing else shifts); mottled patches of `rgba(32, 39, 28, 0.5)` (the course's `--grass-dark-green` `#20271c`), about 9 across the tile, 20 to 50 cells wide and 6 to 10 tall; 30 or so single-cell flecks of `rgba(94, 110, 84, 0.25)`; and 5 to 7 little dead-grass tufts, 3 cells wide and 4 tall, drawn in `#12170f` (`--grass-darker-green`). Make the pattern repeat without a visible seam at its left and right edges.",
+				"In `src/courses/halloweenTown.ts`, import `GRAVE_TURF` from `./kit/graveTurf`.",
+				"In `look.ground` (line 906), keep `[PATH_FRONT + 2, '#2c3427']` as it is and add a layer straight after it: `[PATH_FRONT + 2, 'url(#grave-turf)']`. Pyramids does the same thing, a flat fill then a `url(#...)` pattern on top, at lines 595-596 of `src/courses/pyramids.ts`.",
+				"Right after the `ground: [...]` array add `groundDefs: GRAVE_TURF,`. Pyramids has it at line 598 as `groundDefs: SAND_RIPPLES + SAND_TRACK,`.",
+				"Only `halloweenTown.ts` changes in behaviour: `groundDefs` and `ground` are this course's own. The kit file is new."
+			],
+			"check": "Run `npx tsx .claude/skills/course-art-pass/tour.mts halloween-town <s> --as after 6100 12500 14500 16500`. Under the path in each frame there should be a faint mottled turf with a few tufts, still much quieter than the runner and the tombstones, and under the house too."
+		},
+		{
+			"id": "course-halloween-town-2",
+			"title": "Remove the hard line behind the path on slopes",
+			"priority": "medium",
+			"area": "art",
+			"effort": "small",
+			"status": "todo",
+			"simple": "On hills there is a ruler-straight horizontal line across the whole screen, behind the path, where the near hills stop and the flat field colour starts. The field is a darker green than the hill, so the line is plain, and it cuts straight through fences and tombstones standing there. Matching the two greens will make the field flow into the hills.",
+			"shots": [
+				{
+					"file": "x16500-slope-seam.png",
+					"caption": "A straight line at the same height all the way across, over the sloping path",
+					"box": [300, 345, 660, 40]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/halloweenTown.ts",
+					"line": 837,
+					"match": "'brightness(0.42) saturate(0.45)',",
+					"note": "look.hills, the third filter: the nearest hill band, whose lowest row sits against the flat `--grass-green` fill drawn below it by `src/draw/Backdrop.tsx` (about line 568)"
+				}
+			],
+			"steps": [
+				"In `look.hills` (line 837) change the third filter from `'brightness(0.42) saturate(0.45)'` to `'brightness(0.33) saturate(0.45)'`. In the shot the band's bottom row is rgb(56, 64, 52) and the fill under it is rgb(44, 52, 39) (`#2c3427`): scaling by 44 / 56 is brightness 0.42 times 0.79, about 0.33.",
+				"Re-take x16500 and read the pixels either side of the join, about y 365. Nudge the brightness until the two rows are within 2 of each other in every channel.",
+				"The hills filter only touches this course. Its other two filters, on the far hills, are not part of the join."
+			],
+			"check": "Tour x16500 and x5500 again: there should be no visible straight line behind the path. The hills' tops will be a touch darker, which suits the night."
+		},
+		{
+			"id": "course-halloween-town-3",
+			"title": "Vary the windows on the house's outside wall",
+			"priority": "low",
+			"area": "art",
+			"effort": "medium",
+			"status": "todo",
+			"simple": "From the road, the haunted house's front is a grid of identical lit windows, three rows of them all the same, so it looks like a wallpaper pattern rather than a house. If every other window were dark, shuttered or with a different curtain, the house would look older and more lived-in, and the lit ones would read as someone watching.",
+			"shots": [
+				{
+					"file": "x13100-house-front.png",
+					"caption": "The house's front wall: every window the same, lit",
+					"box": [337, 0, 623, 320]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/kit/hauntedHouse.ts",
+					"line": 33,
+					"match": "function sidingTile() {",
+					"note": "sidingTile: draws one 96 wide tile with one window, repeated across the whole outside wall as SIDING_TILE"
+				},
+				{
+					"file": "src/courses/kit/hauntedHouse.ts",
+					"line": 34,
+					"match": "const t = tile(96, 120)",
+					"note": "the tile's size"
+				}
+			],
+			"steps": [
+				"In `sidingTile()` change `tile(96, 120)` to `tile(192, 120)`, the clapboard loop's `t.rect(0, y, 96, 2, SIDING_LIT)` and `t.rect(0, y + 6, 96, 2, SIDING_SHADE)` and the fill `t.rect(0, 0, 96, 120, SIDING)` to a width of 192, and the returned `{ asset: t.url(), width: 96, height: 120 }` to width 192.",
+				"Keep the current window as the left half (frame at x 32). In the right half draw a dark one: the same frame at x 128, four panes in `PANE_DARK` `#9c6a1e` darkened to `#2a2230` with no `PANE_LIT` strip, and a pair of shutters, `FRAME`-coloured, 6 cells wide and 70 tall, either side of it at x 122 and x 164.",
+				"The siding tile is used for `rock` in HALL_TILES, PARLOUR_TILES, STAIRWELL_TILES and UPPER_TILES (lines 176-195), so the interior walls' outside view changes the same way. Check whether `src/draw/Backdrop.tsx` assumes tiles are 96 wide for the siding (search for where `rock.width` is read), and that the clapboard lines still meet at the seam of the 192 wide tile.",
+				"Draw the new bits with the `pixel-art` skill's palette: the house's greys and purples at the top of the file."
+			],
+			"check": "Tour x12600, x13100 and x14500: the front wall should alternate a lit window with a shuttered dark one, and the clapboards should line up at every join."
+		}
+	],
+	"fine": [
+		"The start screen: controls card, Spook Bus, the pumpkin plough and the runners at the gate read well.",
+		"The pause menu and the Scooped card read well and match the other courses.",
+		"The summary card's Become a ghost goal row, medals and score all fit and match Haga's layout.",
+		"Open graves with fire in them: clear against the dark ground and each has its dirt rim.",
+		"The finish gate, with the FINISH banner, stands clear of the scenery.",
+		"The haunted house rooms: the green hall, red parlour, stairwell, bedroom and attic read as different rooms with their own furniture and ghosts, and the door's KEEP OUT sign is readable.",
+		"The crypt drop and the vampire in the cave mouth.",
+		"Sounds: bats, roar, groan and smash are all wired to the house, the coffin and the crypt (src/game/haunted.ts, src/game/coffin.ts).",
+		"No errors were thrown in the page in the recipe, the tour or the finish check."
+	]
+}

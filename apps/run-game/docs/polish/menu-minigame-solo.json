@@ -1,0 +1,310 @@
+{
+	"kind": "menu",
+	"id": "minigame-solo",
+	"name": "Minigame on your own (start and result cards)",
+	"reviewed": "2026-11-25",
+	"commit": "44ede93",
+	"summary": "A minigame played from Single Player works well: the start card says what to do, the countdown is clear, the leaderboard stays in the corner and the result card shows where you came with the board beside it, and Play again goes straight into a fresh game. Fruit Kebab, Pogo Sticks and Beach Volleyball all played through with no errors. What's left is mostly phone polish: the start card talks about keys, the result buttons and pause button are small, and the touch arrows sit behind the card. A few small things on the card itself: a leftover clock, a return-key symbol and no Main menu.",
+	"overview": [
+		{
+			"file": "start-card.png",
+			"caption": "The start card: what it is, how it's won, and what to press"
+		},
+		{
+			"file": "playing-hud.png",
+			"caption": "Playing: the clock at the top, the leaderboard in the corner"
+		},
+		{
+			"file": "result-card.png",
+			"caption": "Over: where you came and the leaderboard as it ended"
+		},
+		{
+			"file": "pause-menu.png",
+			"caption": "Paused part-way through a game"
+		},
+		{
+			"file": "phone-result-card.png",
+			"caption": "On a phone held sideways: the result card"
+		}
+	],
+	"changes": [
+		{
+			"id": "menu-minigame-solo-1",
+			"title": "Say 'tap' instead of 'press any key' on a phone",
+			"priority": "medium",
+			"area": "text",
+			"effort": "small",
+			"status": "todo",
+			"simple": "On a phone, a minigame's opening card says 'ADAM: PRESS ANY KEY TO START'. A phone has no keys, so a new player may wonder what to do. After the change it says 'ADAM: TAP A BUTTON TO START' on a touch screen, and keeps the key wording on a computer.",
+			"shots": [
+				{
+					"file": "phone-start-card.png",
+					"caption": "Phone: the start card asks for a key",
+					"box": [
+						290,
+						266,
+						265,
+						28
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/multiplayer/Round.tsx",
+					"line": 190,
+					"match": "press any key to start",
+					"note": "The `prompt` given to RaceStartOverlay, inside Round's JSX"
+				}
+			],
+			"steps": [
+				"`touchScreen` is already imported at the top of the file (line 34). In the `prompt` ternary, change the template string at line 190 from `${props.starter.name || `P${props.starter.number}`}: press any key to start` to `${props.starter.name || `P${props.starter.number}`}: ${touchScreen() ? 'tap a button' : 'press any key'} to start`.",
+				"Leave the `'Press Enter to start'` fallback on line 191 alone (it is only used with no starter).",
+				"Round is shared with Multi Player rounds, so a phone host or a tablet in a Room sees the same wording. That is right too: the starter there also uses the on-screen buttons."
+			],
+			"check": "Run the `minigame-solo` recipe with a touch viewport (`d.size(844, 390, true)`): the start card's last line should read 'ADAM: TAP A BUTTON TO START'. On a desktop it should still read 'press any key'."
+		},
+		{
+			"id": "menu-minigame-solo-2",
+			"title": "Bigger result buttons on a phone",
+			"priority": "medium",
+			"area": "phone",
+			"effort": "small",
+			"status": "todo",
+			"simple": "The 'Play again' and 'Choose another' buttons on the result card are about 32 pixels tall on a phone, smaller than a thumb can hit comfortably. They should grow on a touch screen so they are easy to tap, and stay as they are on a computer.",
+			"shots": [
+				{
+					"file": "phone-result-card.png",
+					"caption": "Phone: the two result buttons are small",
+					"box": [
+						290,
+						264,
+						264,
+						38
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/SoloMinigame.tsx",
+					"line": 292,
+					"match": "padding: '6px 14px'",
+					"note": "`styles.button` in SoloMinigame.tsx"
+				},
+				{
+					"file": "src/screens/SoloMinigame.tsx",
+					"line": 297,
+					"match": "'font-size': '18px'",
+					"note": "`styles.button`, its font size"
+				},
+				{
+					"file": "src/screens/SoloMinigame.tsx",
+					"line": 233,
+					"match": "style={{",
+					"note": "The `<button>` in Result's `For` where `styles.button` is spread"
+				}
+			],
+			"steps": [
+				"Import `touchScreen` from `'../input'` (line 3 already imports `anyControls` and `setTouch` from there).",
+				"In the button's style at line 234, after `...styles.button,` add `...(touchScreen() ? { padding: '12px 20px', 'font-size': '22px' } : {}),` (before the picked-colours spread).",
+				"In `styles.buttons` (line 290) leave `gap: '12px'`. On a touch screen the two buttons at 22px type are about 330 px wide together, which fits in the card's 360 px minimum.",
+				"Only this card changes: `styles.button` is local to SoloMinigame.tsx."
+			],
+			"check": "Phone result shot: each button should be at least 44 px tall in the 844 x 390 PNG and the card should still fit between the clock and the touch arrows."
+		},
+		{
+			"id": "menu-minigame-solo-3",
+			"title": "Hide the Enter symbol on touch screens",
+			"priority": "low",
+			"area": "consistency",
+			"effort": "small",
+			"status": "todo",
+			"simple": "The picked button on the result card shows a little 'return key' arrow. On a phone there is no return key, so the symbol means nothing. It should only show where there is a keyboard.",
+			"shots": [
+				{
+					"file": "phone-result-card.png",
+					"caption": "Phone: 'Play again' still shows the return-key arrow",
+					"box": [
+						292,
+						266,
+						116,
+						32
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/SoloMinigame.tsx",
+					"line": 243,
+					"match": "{i() === picked() ? ' ↵' : ''}",
+					"note": "The picked button's label suffix in Result"
+				}
+			],
+			"steps": [
+				"Change line 243 to `{i() === picked() && !touchScreen() ? ' ↵' : ''}` (touchScreen is imported by change 2; if that change is skipped, import it from `'../input'`).",
+				"Summary.tsx line 209 does the same thing (`i === props.picked ? ' ↵' : ''`). Make the same edit there if you want the race summary to match; that is not part of this plan."
+			],
+			"check": "Phone result shot: 'PLAY AGAIN' has no arrow. Desktop result shot: it still does."
+		},
+		{
+			"id": "menu-minigame-solo-4",
+			"title": "Take the clock off the result card's screen",
+			"priority": "low",
+			"area": "feedback",
+			"effort": "small",
+			"status": "todo",
+			"simple": "When a minigame is over, the big clock above the result card stays on screen frozen at the time that was left, such as 0:48 over '4th of 4, Lasted 0:03', or 1:36 over a 0-3 loss. It looks like it is still meant to mean something, and it clashes with the time on the card. Once the card is up the clock should go away.",
+			"shots": [
+				{
+					"file": "pogo-result.png",
+					"caption": "Pogo Sticks: a 0:48 clock over 'Lasted 0:03'",
+					"box": [
+						420,
+						10,
+						120,
+						60
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/multiplayer/Round.tsx",
+					"line": 379,
+					"match": "<Show when={world.minigame}>",
+					"note": "The minigame clock block in RoundHud"
+				}
+			],
+			"steps": [
+				"Change line 379 to `<Show when={world.minigame && !(props.solo && roundOver(world))}>`, so only the solo result card hides it. `roundOver` is already imported and used at line 392. Leave the Room version alone, where the Podium follows.",
+				"The `timeLeft`/`stoppedAt` code just above (line 342 on) still serves the pause and decided moments, so keep it."
+			],
+			"check": "Result shot of a minigame played on your own: no clock above the card. During play and the 150-tick wait after it is decided the clock still shows."
+		},
+		{
+			"id": "menu-minigame-solo-5",
+			"title": "Bigger pause button on a phone",
+			"priority": "low",
+			"area": "phone",
+			"effort": "small",
+			"status": "todo",
+			"simple": "The pause button in the top corner is about 29 pixels square on a phone. That is hard to hit, and it sits just above the leaderboard. Making it larger helps players on a phone get to the menu.",
+			"shots": [
+				{
+					"file": "phone-result-card.png",
+					"caption": "Phone: the small pause button, top right",
+					"box": [
+						722,
+						10,
+						38,
+						38
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/multiplayer/Round.tsx",
+					"line": 602,
+					"match": "pauseButton: {",
+					"note": "`styles.pauseButton` in Round.tsx: width and height 40px, font-size 18px"
+				},
+				{
+					"file": "src/multiplayer/Round.tsx",
+					"line": 396,
+					"match": "top={props.onPause && touchScreen() ? 68 : 14}",
+					"note": "The leaderboard's top offset that makes room for the button"
+				}
+			],
+			"steps": [
+				"In `styles.pauseButton` change `width: '40px'` and `height: '40px'` (lines 604-605) to `'52px'` and `font-size: '18px'` (line 610) to `'22px'`.",
+				"Change the offset at line 396 from `68` to `80` so the board still clears the bigger button.",
+				"RoundHud is shared with Multi Player rounds on a phone, so they get the larger button too."
+			],
+			"check": "Phone playing and result shots: the pause button is about 40 px square on screen and the leaderboard sits below it."
+		},
+		{
+			"id": "menu-minigame-solo-6",
+			"title": "Add a Main menu button to the result card",
+			"priority": "low",
+			"area": "consistency",
+			"effort": "small",
+			"status": "todo",
+			"simple": "The pause menu offers Choose another and Main menu, but the result card only offers Play again and Choose another. A player who wants to leave has to go back a screen first. Adding Main menu makes the two menus offer the same ways out.",
+			"shots": [
+				{
+					"file": "result-card.png",
+					"caption": "Result card: only two ways on",
+					"box": [
+						300,
+						334,
+						360,
+						44
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/SoloMinigame.tsx",
+					"line": 172,
+					"match": "const buttons = [",
+					"note": "Result's `buttons`, the two entries Play again and Choose another"
+				},
+				{
+					"file": "src/screens/SoloMinigame.tsx",
+					"line": 200,
+					"match": "if (event.key === 'Escape') buttons[1].choose()",
+					"note": "Esc picks Choose another, by index"
+				}
+			],
+			"steps": [
+				"Give Result a third prop `onMenu: () => void` and pass `onMenu={props.onMenu}` where it is used (line 144).",
+				"Add a third entry after Choose another: `{ label: 'Main menu', choose: () => { play('back'); props.onMenu() } }`.",
+				"Keep Esc on `buttons[1]` (Choose another), which is the one it points to now.",
+				"At phone size three buttons at 22px type (change 2) will not fit one row, so also set `flex-wrap: 'wrap'` and `'justify-content': 'center'` in `styles.buttons` (line 290)."
+			],
+			"check": "Result shot: three buttons, Main menu last, Arrow keys move through all three, Esc still goes to Choose another."
+		},
+		{
+			"id": "menu-minigame-solo-7",
+			"title": "Hide the touch arrows when the result card is up",
+			"priority": "low",
+			"area": "phone",
+			"effort": "small",
+			"status": "todo",
+			"simple": "On a phone the four arrow buttons stay on screen, dimmed, behind the result card. They do nothing there and crowd the bottom of the card. They should go once the game is over and only come back for the next game.",
+			"shots": [
+				{
+					"file": "phone-result-card.png",
+					"caption": "Phone: the arrows still sit under the result card",
+					"box": [
+						86,
+						320,
+						672,
+						70
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/SoloMinigame.tsx",
+					"line": 136,
+					"match": "<TouchControls />",
+					"note": "The buttons, always drawn in `over`"
+				}
+			],
+			"steps": [
+				"Wrap line 136 in `<Show when={!result()}><TouchControls /></Show>` (`Show` and `result` already exist in the file).",
+				"The Result card is rendered only when `result()` is set, so the buttons are swapped for the card with no gap."
+			],
+			"check": "Phone result shot: no arrow buttons at the bottom."
+		}
+	],
+	"fine": [
+		"The countdown's big 3, 2, 1, Go! reads clearly over the game.",
+		"The start card's name, kicker, how-to-win blurb and prompt are laid out evenly and fit at 960 x 540.",
+		"The result card's big 'YOU WON!' / '4th of 4', the line under it ('Kebab in 0:20', 'Lasted 0:03', 'Lost 0-3') and the leaderboard beside it all fit, and the card pops in with the panel animation.",
+		"Team games show a team result ('You lost', 'Lost 0-3') with both teams listed on the board.",
+		"Bots are marked with a robot icon on the board and over their heads, so you can tell which row is you.",
+		"The pause menu lists Resume, Restart, sound toggles, Choose another and Main menu, with a 'Escape or P to resume' hint.",
+		"Play again starts a whole new game, with its own start card.",
+		"No errors were thrown in the page in any of the runs."
+	]
+}

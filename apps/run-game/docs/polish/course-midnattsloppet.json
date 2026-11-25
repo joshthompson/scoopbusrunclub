@@ -1,0 +1,98 @@
+{
+	"kind": "course",
+	"id": "midnattsloppet",
+	"name": "Midnattsloppet",
+	"reviewed": "2026-11-25",
+	"commit": "44ede93",
+	"summary": "Midnattsloppet is one of the most finished courses: a night city with its own buildings, a rock band stage, a lit-up church with a choir, showers and a banana stand, and the music and lights change along the way. Three things hold it back. The city simply stops at the finish line, so the screen past it is empty sky. The park's hill is a huge flat slab of dark green, and the pavement under every street repeats the same little marks in a visible grid. Nothing is broken or throwing errors.",
+	"overview": [
+		{ "file": "start-screen.png", "caption": "The start: bus, crowd, fire cannons and the how-to-play card." },
+		{ "file": "x6500-band-stage.png", "caption": "The docks: the rock band's stage, speaker wall and disco ball over the water." },
+		{ "file": "x11250-church-choir.png", "caption": "Sofiakyrkan lit up, its choir on the steps." },
+		{ "file": "x17000-banana-stand.png", "caption": "The banana stand and its dancing supporters on the way to Hornsgatan." },
+		{ "file": "finished-summary.png", "caption": "The finish summary card." }
+	],
+	"changes": [
+		{
+			"id": "course-midnattsloppet-1",
+			"title": "Keep the city going past the finish line",
+			"priority": "high",
+			"area": "art",
+			"effort": "small",
+			"status": "todo",
+			"simple": "Every runner crosses the finish line, and right past it the buildings stop dead and the rest of the screen is empty sky and ground. Running on past the banner shows a bare, unfinished edge to the world. Carrying the street on for another few hundred pixels makes the last thing you see the same busy Södermalm street, not a cut-off.",
+			"shots": [
+				{ "file": "x20100-past-the-finish.png", "caption": "The last building ends at the finish banner and nothing is behind or beyond it.", "box": [260, 130, 700, 340] }
+			],
+			"where": [
+				{ "file": "src/courses/midnattsloppet.ts", "line": 563, "match": "blocks(PARK_OUT[0] + 120, HORNSGATAN + 2400, 13, [", "note": "scenery(): the block of buildings through central Södermalm, which ends at HORNSGATAN + 2400 = 20200, the same x as the finish line (FINISH = START_X + 5000 * 4 = 20200)" }
+			],
+			"steps": [
+				"In `scenery()` change the second argument of the `blocks(PARK_OUT[0] + 120, HORNSGATAN + 2400, 13, [...])` call from `HORNSGATAN + 2400` to `FINISH + 900`. The camera shows about 790 px to the right of the runner, so 900 px keeps the street going to the screen edge for a runner stood at the line.",
+				"Nothing else in the call changes: the `skip` list (`DRINKS + 120`, `KIOSK`, `BANANAS + 60`, the supporters) is all well before the finish.",
+				"The same seed (13) means every block before the old end stays exactly as it is; only the new ones are added."
+			],
+			"check": "Tour `midnattsloppet` at x 19950, 20100 and 20200 (`npx tsx .claude/skills/course-art-pass/tour.mts midnattsloppet <s> --as after 19950 20100 20200`): buildings should fill the screen to the right of the FINISH banner, with the crowd barriers in front."
+		},
+		{
+			"id": "course-midnattsloppet-2",
+			"title": "Give the park's grass some texture",
+			"priority": "medium",
+			"area": "art",
+			"effort": "medium",
+			"status": "todo",
+			"simple": "Climbing to the church and running down the other side, nearly half the screen is one flat dark green colour with nothing in it, while the road and pavement everywhere else have little marks. Adding a faint scatter of grass tufts and darker patches, like the street already has, makes the hill read as a park at night instead of a green slab.",
+			"shots": [
+				{ "file": "x12500-park-downhill.png", "caption": "Below the path is a big flat dark green slab.", "box": [0, 300, 960, 240] },
+				{ "file": "x10500-climb.png", "caption": "The same flat green under the climb to the church.", "box": [0, 150, 960, 120] }
+			],
+			"where": [
+				{ "file": "src/courses/kit/midnattsloppetStreet.ts", "line": 504, "match": "export const PAVEMENT = (() => {", "note": "add a new export `GRASS_TURF` after PAVEMENT, built the same way (tile + pattern)" },
+				{ "file": "src/courses/midnattsloppet.ts", "line": 808, "match": "groundDefs: ASPHALT + PAVEMENT,", "note": "look.groundDefs: add the new pattern to the string" },
+				{ "file": "src/courses/midnattsloppet.ts", "line": 794, "match": "[-PATH_BACK - VERGE, 'url(#midnatt-verge)'],", "note": "look.ground, back verge: add a turf layer straight after it" },
+				{ "file": "src/courses/midnattsloppet.ts", "line": 800, "match": "[PATH_FRONT + 4, 'url(#midnatt-verge)'],", "note": "look.ground, front verge: add a turf layer straight after it" },
+				{ "file": "src/courses/midnattsloppet.ts", "line": 693, "match": "const OUT_OF_SIGHT = 1000", "note": "next to roadOff: add the opposite, `parkOnly`" }
+			],
+			"steps": [
+				"In `kit/midnattsloppetStreet.ts` add `export const GRASS_TURF` after `PAVEMENT`, copying its shape: `W = 128`, `H = 24` cells (`CELL` is 2), `const t = tile(W * CELL, H * CELL)`, a wrapping `cell()` helper like PAVEMENT's, `return t.pattern('midnatt-turf')`. Draw it see-through, like the others: about 40 tufts, each 1 cell wide and 2 to 3 cells tall, in `'rgba(70, 110, 78, 0.22)'` (a lighter blade) placed from `seeded(1611)`; about 14 darker patches, each 6 to 12 cells wide and 2 tall, `'rgba(6, 12, 8, 0.28)'`; and a few 1-cell flecks of `'rgba(200, 230, 190, 0.06)'`.",
+				"In `midnattsloppet.ts` import `GRASS_TURF` from `./kit/midnattsloppetStreet` alongside `ASPHALT` and `PAVEMENT`, and change `groundDefs: ASPHALT + PAVEMENT` to `groundDefs: ASPHALT + PAVEMENT + GRASS_TURF`.",
+				"Next to `roadOff` (line 694) add `const parkOnly = (x: number) => (x > PARK_IN[1] && x < PARK_OUT[0] ? 0 : OUT_OF_SIGHT)`: the opposite of `roadOff`, so the turf only shows from where the grass is fully in (PARK + 40) to where it starts to fade out (CENTRAL - 450).",
+				"In `look.ground`, add `[-PATH_BACK - VERGE, 'url(#midnatt-turf)', false, parkOnly],` straight after the `'url(#midnatt-pavement)'` back layer, and `[PATH_FRONT + 4, 'url(#midnatt-turf)', false, parkOnly],` after the front one. Keep each after its verge layer so it paints over the green.",
+				"This only touches Midnattsloppet's own ground: no shared code changes."
+			],
+			"check": "Tour at x 9500, 10500 and 12500: the green below the path should have a faint scatter of tufts and darker patches, and the street at x 13500 should be unchanged."
+		},
+		{
+			"id": "course-midnattsloppet-3",
+			"title": "Break up the pavement's repeating marks",
+			"priority": "low",
+			"area": "art",
+			"effort": "small",
+			"status": "todo",
+			"simple": "The pavement under the road fills the bottom quarter of every street screen, and its little slab marks line up in neat rows and columns, so it looks like wallpaper. Making the repeat bigger and the marks less regular will make it read as old stone slabs, not a grid.",
+			"shots": [
+				{ "file": "x15300-showers.png", "caption": "The marks on the pavement sit in an even grid.", "box": [0, 425, 960, 115] }
+			],
+			"where": [
+				{ "file": "src/courses/kit/midnattsloppetStreet.ts", "line": 504, "match": "export const PAVEMENT = (() => {", "note": "PAVEMENT's tile: `W = 128`, `H = 12`, `ROW = 6`, 3 slab corners per row" }
+			],
+			"steps": [
+				"Change `W` from `128` to `192` and `H` from `12` to `24` (the tile goes from 256 x 24 px to 384 x 48 px). `ROW` stays `6`, so there are 4 rows.",
+				"Change the inner loop's `i < 3` to `i < 4`, and the `x` line to `Math.round(((i + random() * 0.7) * W) / 4 + row * 17)` so each row is shifted along from the one above, as laid slabs are.",
+				"Leave `shade`, `glint` and the pattern id alone. Only the Midnattsloppet course uses PAVEMENT, so nothing else changes."
+			],
+			"check": "Tour at x 15300 and 17000: the pavement's marks should no longer line up in columns."
+		}
+	],
+	"fine": [
+		"Start screen, countdown, pause menu and scooped screen: the card is readable and the fire cannons and crowd set the scene.",
+		"Finish summary card: the rows, medal and buttons line up and nothing is clipped.",
+		"The docks and band stage: stage, speaker wall, disco ball, boats and water all read well.",
+		"Sofiakyrkan, its choir and the marschall-lit climb.",
+		"Drinks station, showers and the korv kiosk: each is recognisable and the pickups are easy to see.",
+		"The banana stand and its dancing supporters.",
+		"Hornsgatan's crowds and barriers up to the finish.",
+		"Obstacle and pickup spacing, from reading the layout code: the climb and church are left clear on purpose and the set pieces are not crowded.",
+		"The tunes: rock at the docks, choir up the old street, the main tune from central Södermalm."
+	]
+}

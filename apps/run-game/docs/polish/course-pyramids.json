@@ -1,0 +1,234 @@
+{
+	"kind": "course",
+	"id": "pyramids",
+	"name": "Pyramids",
+	"reviewed": "2026-11-25",
+	"commit": "44ede93",
+	"summary": "The Pyramids runs cleanly (no errors in the page): across the Nile on the crocodiles, over the dunes, up and over three stepped pyramids with fika on top, through the Sphinx's tomb, and out to the finish. The sand, sky and the Sphinx's head and flank look good. What most needs doing is the Sphinx's tomb, the course's big set piece, which is a flat dark-brown void with a sarcophagus in it and nothing on its walls. Next the pyramids' own bases, which end in a slanted line with a visible step in it, then the way out of the tomb, which just stops in a hard dark rectangle with no doorway. The long open stretches of desert are also a little samey (one palm drawing, over and over).",
+	"overview": [
+		{
+			"file": "start-screen.png",
+			"caption": "The start card over the desert, the bus behind"
+		},
+		{
+			"file": "x1500-nile.png",
+			"caption": "In the Nile, on the crocodiles"
+		},
+		{
+			"file": "x3400-first-pyramid-top.png",
+			"caption": "On top of the first pyramid, with its fika"
+		},
+		{
+			"file": "x11900-sphinx-flank.png",
+			"caption": "Down the slope beside the Sphinx, into the tomb"
+		},
+		{
+			"file": "x12500-tomb.png",
+			"caption": "Inside the Sphinx's tomb: mummies, the sarcophagus, the pharaoh's headdress"
+		}
+	],
+	"changes": [
+		{
+			"id": "course-pyramids-1",
+			"title": "Dress the Sphinx's tomb walls",
+			"priority": "high",
+			"area": "art",
+			"effort": "medium",
+			"status": "todo",
+			"simple": "The tomb inside the Sphinx is the course's big moment, but the whole room is one flat dark-brown shape. There's a sarcophagus and two mummies standing in front of it, and that's all. It should look like a tomb: carved wall panels with hieroglyphs and a few painted bands, so it reads as an Egyptian burial chamber rather than a hole. Everyone who goes through the Sphinx sees it, and it's the best place to make the course feel finished.",
+			"shots": [
+				{
+					"file": "x12500-tomb.png",
+					"caption": "The tomb: a flat dark void behind the runner",
+					"box": [
+						0,
+						280,
+						740,
+						190
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/pyramids.ts",
+					"line": 618,
+					"match": "cave: {",
+					"note": "look.cave: the Sphinx's colours; `wall: '#3f2c1a'` is the flat colour behind the tomb (line 622)"
+				},
+				{
+					"file": "src/courses/types.ts",
+					"line": 816,
+					"match": "tiles?: CaveTiles",
+					"note": "CourseLook cave.tiles: tiled pictures in place of the colours; its `wall` is the back wall"
+				},
+				{
+					"file": "src/courses/kit/caveScenery.ts",
+					"line": 138,
+					"match": "export const CAVE_TILES: CaveTiles = {",
+					"note": "an existing tiles example (`wall: { asset, width: 128, height: 96 }`) to follow"
+				}
+			],
+			"steps": [
+				"Add `src/courses/kit/sphinxTomb.ts` exporting `SPHINX_TOMB_TILES: CaveTiles`, modelled on `CAVE_TILES` in `kit/caveScenery.ts`. Use the `pixel-art` skill and `pixelArt` from `kit/pixelArt.ts`.",
+				"Its `wall` tile is 128 by 96 px (64 by 48 cells at 2 px) in the tomb's own browns, darker than the Sphinx's sandstone: a dark base `#3f2c1a` (today's `wall`), a lighter band `#5a3f1c` across the top fifth and a thin gold line `#e6c24a` under it, and below the band a row of hieroglyph-like marks (2 by 4 cell strokes in `#7d5a2a`, in groups of three or four) repeated across it. Keep the lower two thirds mostly plain so mummies and the sarcophagus still stand out.",
+				"Its `rock` tile must be the sandstone the Sphinx already is, or the Sphinx's body changes: reuse `look.cave.rock` `#c99b55`, `seam` `#a87b3c` and `edge` `#e2bd7a` by drawing a 96 by 72 px tile of sandstone blocks in those three colours (a block row every 12 px, mortar `#a87b3c`).",
+				"In `pyramids.ts` `look.cave` (line 618) add `tiles: SPHINX_TOMB_TILES`, importing it at the top. Keep `rock`, `seam`, `edge`, `wall` and `grass` as they are (they're still used where tiles aren't).",
+				"Optionally add a torch at each end of the tomb: a `scenery` entry in `layOut()` (line ~490), `{ x: TOMB_FROM + 120, asset: torch, scale: 2, setBack: 0, onFloor: true }` and the same at `TOMB_TO - 120`, with a new `torch` export (6 by 20 cells, a wooden stick and a flame in `#f2a23a` / `#ffd36a`) in `sphinxTomb.ts`.",
+				"This only affects the Pyramids: `look.cave.tiles` is read per course. Check Backdrop's tiled-cave draw once on another tiled course (Caves) for no change."
+			],
+			"check": "Run `npx tsx .claude/skills/course-art-pass/tour.mts pyramids <s> --as sets 12500 12900`: the tomb wall should show carved bands and hieroglyphs behind the runner, still readable with the mummies and the sarcophagus in front, and the Sphinx's outside rock unchanged at 11900."
+		},
+		{
+			"id": "course-pyramids-2",
+			"title": "Level each pyramid's base",
+			"priority": "high",
+			"area": "art",
+			"effort": "small",
+			"status": "todo",
+			"simple": "Each pyramid's brick face ends in a long slanted line at the bottom with a little step half way along it, so the bottom of the pyramid looks like a torn-off edge sitting in the sand rather than something standing on it. It should end in one level base. Three pyramids, all of them on the main route, and every player runs over each.",
+			"shots": [
+				{
+					"file": "x3400-first-pyramid-top.png",
+					"caption": "The first pyramid's base: a slanted bottom edge with a notch half way",
+					"box": [
+						130,
+						420,
+						470,
+						70
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/draw/Backdrop.tsx",
+					"line": 1129,
+					"match": "const pyramidFace = (left: number, right: number) => {",
+					"note": "pyramidFace: the path of a pyramid's brick face, foot to foot"
+				},
+				{
+					"file": "src/draw/Backdrop.tsx",
+					"line": 1134,
+					"match": "let d = `M${from * STEP},${foot(left)}`",
+					"note": "starts at the left foot"
+				},
+				{
+					"file": "src/draw/Backdrop.tsx",
+					"line": 1139,
+					"match": "return `${d} V${foot(right)} Z`",
+					"note": "ends at the right foot, then Z closes back to the left one: that closing line is the slant"
+				}
+			],
+			"steps": [
+				"In `pyramidFace` (Backdrop.tsx line 1133, after `const foot = ...`) add `const base = Math.max(foot(left), foot(right))`.",
+				"Line 1134: change `M${from * STEP},${foot(left)}` to `M${from * STEP},${base}`.",
+				"Line 1139: change `${d} V${foot(right)} Z` to `${d} V${base} Z`, so the face closes along a level line, at the lower foot.",
+				"Only the Pyramids course sets `look.pyramids`, so no other course changes. The notch halfway along the old slant is probably where the face meets a ripple tile of the sand drawn above it: if it's still there after the level base, draw the face after the front sand layer (move the `<Show when={props.world.course.look?.pyramids}>` block, Backdrop.tsx line 1516, to after the ground layers) rather than before it."
+			],
+			"check": "Re-run `tour.mts pyramids <s> --as sets 3400 9200 15200`: each pyramid's bricks should end in one level line along the sand, with no slant and no step."
+		},
+		{
+			"id": "course-pyramids-3",
+			"title": "Give the way out of the tomb a doorway",
+			"priority": "medium",
+			"area": "art",
+			"effort": "medium",
+			"status": "todo",
+			"simple": "Coming out of the tomb, the passage just ends in a hard-edged dark rectangle cut into the Sphinx's flat back. The way in has a proper stone porch with a carved front. The way out should have a doorway too, so it reads as a place you leave rather than where the art runs out.",
+			"shots": [
+				{
+					"file": "x13300-passage-out.png",
+					"caption": "The passage climbing out: the dark band stops in a vertical cut",
+					"box": [
+						300,
+						195,
+						220,
+						100
+					]
+				},
+				{
+					"file": "x13600-way-out.png",
+					"caption": "From the sand beyond, the way out: a dark block, no frame",
+					"box": [
+						160,
+						190,
+						60,
+						75
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/pyramids.ts",
+					"line": 354,
+					"match": "asset: sphinxEntrance,",
+					"note": "the porch feature drawn over the way in; the way out has no feature"
+				},
+				{
+					"file": "src/courses/pyramids.ts",
+					"line": 169,
+					"match": "const SPHINX_END = SPHINX + SLOT + SLIDE_DOWN + TOMB + SLIDE_UP + SLOT",
+					"note": "where the way out is (SPHINX_END, 13,480 along the course)"
+				},
+				{
+					"file": "src/courses/kit/sphinxArt.ts",
+					"line": 1,
+					"match": "import { type PixelRect, pixelArt } from './pixelArt'",
+					"note": "where the Sphinx art is drawn: add the doorway here"
+				}
+			],
+			"steps": [
+				"In `kit/sphinxArt.ts` add and export `sphinxExit` (and `SPHINX_EXIT_WIDTH = 60`, `SPHINX_EXIT_HEIGHT = 90`, px, 2 px cells, so 30 by 45 cells): a stone doorframe in the Sphinx's own tones (`STONE` there: `W` lit, `L`, `S`, `M`, `D` shade), a lintel across the top, two jambs 6 px wide, and the dark `X` `#3a2812` opening between. Draw with the `pixel-art` skill, lit from the upper left like the rest.",
+				"Import it in `pyramids.ts` and add to `sphinx.features` (after the `sphinxEntrance` entry, line ~360): `{ asset: sphinxExit, x: SPHINX_END - SPHINX_EXIT_WIDTH / 2, width: SPHINX_EXIT_WIDTH, height: SPHINX_EXIT_HEIGHT, sink: 0, on: 'path' }`. Tune `x` so the frame's right jamb meets the end of the dark opening (SPHINX_END, 13,480 along the course).",
+				"Keep it clear of the runner: the passage is only `EXIT_ROOM` 68 px high at the end, so the frame must be drawn on the path, not in front of the runner."
+			],
+			"check": "Re-run `tour.mts pyramids <s> --as sets 13300 13600`: the way out should have a stone doorframe round the dark opening, the runner passing in front of it."
+		},
+		{
+			"id": "course-pyramids-4",
+			"title": "Vary the palms across the desert",
+			"priority": "low",
+			"area": "art",
+			"effort": "medium",
+			"status": "todo",
+			"simple": "Every palm tree along the 5 km is the same drawing, same height and same lean, so the long open stretch between the first and second pyramid reads as a row of copies. A second and third palm (a shorter one, one with a coconut cluster) would break it up, and a few more things to look at in the empty middle would help too.",
+			"shots": [
+				{
+					"file": "x7500-open-desert.png",
+					"caption": "Two identical palms, in a stretch with little else",
+					"box": [
+						205,
+						240,
+						600,
+						140
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/pyramids.ts",
+					"line": 481,
+					"match": "for (let at = -300; at < terrain.finishX + 900; at += 300 + random() * 700)",
+					"note": "layOut(): the palms loop"
+				},
+				{
+					"file": "src/courses/pyramids.ts",
+					"line": 487,
+					"match": "scenery.push({ x: Math.round(at), asset: palm })",
+					"note": "every palm is the one `palm` asset"
+				}
+			],
+			"steps": [
+				"Add two palm variants to `src/courses/kit/nileScenery.ts` (or a new `kit/desertPalms.ts`) as `palmShort` (about 70% the height of `palm.png`, a bent trunk) and `palmDates` (the same height with a dark-orange date cluster `#a8541e` under the crown), drawn with the `pixel-art` skill in the same greens as `src/assets/scenery/palm.png`.",
+				"In `layOut()` change line 487 to pick from `[palm, palmShort, palm, palmDates]` by `Math.floor(random() * 4)`. This draws one more `random()` per palm and moves everything laid out after it in `layOut()` (the Nile banks and ruins use their own seeds, but `ruins()` runs after, with its own `seeded(5301)`, so it won't move): put the pick on `seeded(7001)` instead of `random` to leave every other piece where it is."
+			],
+			"check": "Re-run the tour at 6500 and 7500: the palms should differ in height and shape; no obstacle, fika or pickup should have moved."
+		}
+	],
+	"fine": [
+		"The start card, countdown, HUD, pause menu, Finished and Scooped screens all read well and match the other courses.",
+		"The Nile: the water, the crocodiles to bounce across, the reeds and papyrus on its banks, and the way up its banks.",
+		"The Sphinx from outside: its head, flank, porch, DUCK! sign and the climb up its dune.",
+		"The first, second and third pyramids as a climb: stepped faces, flat summit, fika on top, and the camels before the first two.",
+		"Quicksand, rocks, ruins, obelisks and the kilometre signs."
+	]
+}

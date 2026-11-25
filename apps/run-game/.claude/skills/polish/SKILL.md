@@ -27,7 +27,7 @@ Read the code that makes the target:
 - **Minigame:** `src/minigames/<camelId>.ts` and `src/draw/<camelId>.ts`.
 - **Menu:** the `files` of its entry in `src/dev/polish/menus.ts`.
 
-If `docs/polish/<kind>-<id>.json` already exists, this is a **re-review**. Keep every change's `id` and `status`. Mark a `todo` change `done` if the code now does what it asked, and refresh the `line` of each one that's still to do. Number new changes after the highest id. Leave out anything in the plan's `fine` list unless it has got worse.
+If `docs/polish/<kind>-<id>.json` already exists, this is a **re-review**. Keep every change's `id`, `status` and `thread` (the owner's talk with Claude about it, from `/run/dev/polish`). Don't raise again a change the owner rejected, or one closed after talk, and treat their reasons as on purpose for this part. Mark a `todo` change `done` if the code now does what it asked, and refresh the `line` of each one that's still to do. Number new changes after the highest id. Leave out anything in the plan's `fine` list unless it has got worse.
 
 **Done when** you can say what the part is for, what the player does there, and which file draws each thing on screen.
 
@@ -107,7 +107,7 @@ These are the owner's choices. They look like candidates for polish, but they're
 
 - **The purple parkrun sign at the start of every course** (`createParkrunSign` in `src/draw/sprites.tsx`, `src/assets/signs/purple-sign.png`). It's the real parkrun sign, and it's the same on every course on purpose. Don't suggest a course its own sign, a recolour, or a restyle of it.
 
-When the owner says something a review raised is on purpose, add it here, and add a pattern for it to `ON_PURPOSE` in `check.mts` so a plan that raises it fails the check.
+The owner says so on `/run/dev/polish`, by rejecting a change as on purpose, and the `polish-reply` skill notes it. When the owner says something a review raised is on purpose, add it here, and add a pattern for it to `ON_PURPOSE` in `check.mts` so a plan that raises it fails the check.
 
 ## Many parts at once
 

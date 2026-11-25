@@ -1,0 +1,147 @@
+{
+	"kind": "minigame",
+	"id": "fruit-kebab",
+	"name": "Fruit Kebab",
+	"reviewed": "2026-11-25",
+	"commit": "44ede93",
+	"summary": "Fruit Kebab is a lovely little game: the beach looks great, the cannons kick and puff, the kebab grows on the sword, and bots finish whole games at every player count. Three things hold it back. The start card never says how to catch the fruit (run under it, or jump up into it). Fruit that lands is left lying around whole, as if it could still be picked up, so by the end the bottom of the screen is a clutter of perfect fruit that never looks squashed, even though there is a squelch sound. And the bots all chase the same piece of fruit, so they bunch up and their name tags pile on top of each other until names cannot be read. Fix the instructions first, then the lying fruit, then the bots.",
+	"overview": [
+		{
+			"file": "start-card.png",
+			"caption": "The start card on your own: the game's name, a two-line blurb, and the press-any-key line."
+		},
+		{
+			"file": "early-play.png",
+			"caption": "Ten seconds in: four runners with swords up, fruit in the air, a few pieces on the sand."
+		},
+		{
+			"file": "middle-cluster.png",
+			"caption": "Twenty seconds in: three runners bunched together under one piece of fruit, their name tags stacked."
+		},
+		{
+			"file": "late-pile.png",
+			"caption": "Fifty seconds in: a long row of whole fruit lying along the bottom of the screen."
+		},
+		{
+			"file": "result-card.png",
+			"caption": "The result card, \"4th of 4\" with \"1 fruit\", over the beach."
+		}
+	],
+	"changes": [
+		{
+			"id": "minigame-fruit-kebab-1",
+			"title": "Tell players how to catch the fruit",
+			"priority": "high",
+			"area": "text",
+			"effort": "small",
+			"status": "todo",
+			"simple": "The start card says the fruit is caught \"on the sword on your head\" but never says what to do about it. A new player has to guess that they run left and right to get under the fruit, and jump to reach it higher up. After the change the card says so in plain words, so nobody wastes the first ten seconds of a one-minute game working it out.",
+			"shots": [
+				{
+					"file": "start-card.png",
+					"caption": "The two-line blurb says what the sword is for, not what to press.",
+					"box": [270, 272, 420, 52]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/fruitKebab.ts",
+					"line": 122,
+					"match": "'Cannons fire fruit into the air: catch it on the sword on your head. First to four wins!',",
+					"note": "fruitKebab.blurb, shown on the start card"
+				},
+				{
+					"file": "src/minigames/fruitKebab.ts",
+					"line": 129,
+					"match": "'Catch fruit on your sword. First to four wins!',",
+					"note": "the tagline argument of arenaCourse, the course's own intro text"
+				}
+			],
+			"steps": [
+				"In `fruitKebab.blurb`, change `'Cannons fire fruit into the air: catch it on the sword on your head. First to four wins!'` to `'Cannons fire fruit into the air. Run under it, or jump up into it, to catch it on your sword. First to four wins!'`.",
+				"In the `arenaCourse(...)` call, change `'Catch fruit on your sword. First to four wins!'` to `'Run under fruit, or jump into it, to catch it on your sword. First to four wins!'` so the two texts agree.",
+				"Check the start card still fits: the blurb goes from two lines to three at the card's width. Other minigames have three-line blurbs, so no layout change is needed.",
+				"No shared code changes: both strings belong to this minigame only."
+			],
+			"check": "Run `npx tsx .claude/skills/polish/app.mts minigame:fruit-kebab <s>/app` again: start.png should show the new blurb in three lines, not clipped, above the \"press any key\" line."
+		},
+		{
+			"id": "minigame-fruit-kebab-2",
+			"title": "Splat fruit properly when it lands",
+			"priority": "high",
+			"area": "art",
+			"effort": "medium",
+			"status": "todo",
+			"simple": "When fruit hits the sand for the second time it makes a squelch sound, but what you see is the same whole, perfect piece of fruit lying there. Up to eighty of these pile up in a row along the bottom, and they look like something you could still catch, which is confusing in a game about catching fruit. After the change each landed piece turns into a flat, coloured splat of juice, so it clearly reads as finished, and the pile looks like a mess made by the game, not a row of items.",
+			"shots": [
+				{
+					"file": "late-pile.png",
+					"caption": "Whole fruit lying along the sand, including right beside both cannons.",
+					"box": [0, 462, 960, 40]
+				}
+			],
+			"where": [
+				{
+					"file": "src/draw/fruitKebab.ts",
+					"line": 138,
+					"match": "for (const list of [show.lying, show.fruit])",
+					"note": "the `splats` controller's draw: paints each landed piece as its whole fruit art, rotated in quarter turns"
+				},
+				{
+					"file": "src/draw/art/fruit.ts",
+					"line": 119,
+					"match": "export const FRUIT_ART: Record<FruitKind, FruitArt> = {",
+					"note": "the fruit art table: add SPLAT_ART next to it"
+				}
+			],
+			"steps": [
+				"In `src/draw/art/fruit.ts`, after `FRUIT_ART`, add `export const SPLAT_ART: Record<FruitKind, FruitArt>`, built with the same `art(rows, colours)` helper. Each is 8 cells wide by 3 cells tall: a flat blob with two or three single-cell droplets either side, in the juice colour of its fruit (banana pale yellow, pineapple yellow, orange orange, strawberry red, apple red). Draw them with the `pixel-art` skill.",
+				"In `src/draw/fruitKebab.ts`, in the `splats` controller's `draw`, replace `const art = FRUIT_ART[f.kind]` with `const art = SPLAT_ART[f.kind]`, and delete the `ctx.rotate(...)` line and its two-line comment above it (a splat does not turn). Import `SPLAT_ART` in place of `FRUIT_ART` there only if `FRUIT_ART` is no longer used in that file: it still is, in the `fruit` controller, so keep both imports.",
+				"Change the y it paints at so the splat sits on the sand: use `-art.width / 2` and `-art.height / 2` as now, but translate to `Math.round(f.y + 4)` (the fruit's middle rests 8 px above the ground, a splat is 6 px tall).",
+				"Optional but wanted: for pieces in `show.lying` (not the ones still in `show.fruit`), set `ctx.globalAlpha = 0.75` before painting and restore after, so the old splats recede. The existing `ctx.save()` and `ctx.restore()` already wrap the paint.",
+				"Nothing shared changes: `show.lying` and the splat controller belong to Fruit Kebab, and `FRUIT_ART` stays for fruit in the air and on the sword."
+			],
+			"check": "Run `npx tsx .claude/skills/minigame/play.mts shot fruit-kebab <s> --players 4 --at 3000`: the bottom row should be flat coloured splats, none looking like a whole fruit, and nothing pokes up into the cannons."
+		},
+		{
+			"id": "minigame-fruit-kebab-3",
+			"title": "Stop the bots all chasing the same fruit",
+			"priority": "medium",
+			"area": "gameplay",
+			"effort": "small",
+			"status": "todo",
+			"simple": "Every bot goes for whichever piece of fruit is nearest to it, so in a game with several bots they all end up in one clump under the same piece, and their name tags stack up so you cannot read who is who. Only one of them can win the fruit, so the rest waste their time. After the change each bot leaves a piece alone if another runner is closer to it, so they spread out along the beach, catch more fruit and keep their names readable.",
+			"shots": [
+				{
+					"file": "middle-cluster.png",
+					"caption": "Three runners bunched together: OTHER JOSH's tag covers KEITH's and MIA's.",
+					"box": [445, 322, 135, 50]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/fruitKebab.ts",
+					"line": 302,
+					"match": "for (const f of fruit) {",
+					"note": "the `bot` function: the loop that picks the nearest falling piece"
+				}
+			],
+			"steps": [
+				"In `bot`, inside the `for (const f of fruit)` loop (after the existing `if (f.splatAt !== undefined || f.vy < -1) continue`), add: `if (racers.some((r) => r !== racer && !done(r) && !r.out && r.bot && Math.abs(r.body.x - f.x) < Math.abs(b.x - f.x))) continue`. This skips a piece when another bot is nearer to it.",
+				"`Racer.bot` (`src/game/world.ts` line 73) is true for a robot player, so only other bots count; drop `r.bot &&` if people should count too.",
+				"Add a fallback so a bot never idles while fruit falls: if `best` is still undefined after the loop, run the loop again without the new `continue` line. Easiest is to wrap the loop in a small local function `pick(skipTaken: boolean)` and call `pick(true) ?? pick(false)`.",
+				"Run `sim` at 1, 4 and 8 players again to make sure the bots still finish games: results should be as good or better than now (4 players: one to three full kebabs by 62 s)."
+			],
+			"check": "Run `npx tsx .claude/skills/minigame/play.mts sim fruit-kebab <s> --players 4 8` and `shot ... --players 4 --at 1800`: runners should be spread out, with name tags separate, and the sim should still end with winners."
+		}
+	],
+	"fine": [
+		"The beach: sea, island, sailboat, palms, sand texture, and the sun all look finished.",
+		"The cannons kick back and puff smoke as they fire, and the right one is turned to face in.",
+		"The kebab building up on the sword, and the dancing with a full kebab.",
+		"The countdown and the pause and result cards match other minigames.",
+		"Popups \"1/4\", \"Kebab!\", \"<name> wins!\" and the sounds (whoosh, fika, finished, squelch) all fire at the right moments.",
+		"Sim at 1, 4 and 8 players ends correctly: a full kebab ends the game once all but one are done, or at the minute.",
+		"The result card's tied 4/4 rows are ordered by who finished first, which is the rule in the code."
+	]
+}

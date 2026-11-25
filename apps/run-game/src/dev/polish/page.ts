@@ -1,7 +1,12 @@
 /**
  * /run/dev/polish: every polish plan in `docs/polish/`, part by part, with
  * every part of the game listed whether it's been gone over yet or not.
- * Saving a plan reloads the page (Vite), back at the same part.
+ * Saving a plan reloads the page (Vite), back at the same part and place.
+ *
+ * Each change has a thread, like a pull request's: the owner writes
+ * comments (or rejects a change as on purpose) as drafts, kept in this
+ * browser, then sends them all at once. `vite-polish-review.ts` writes them
+ * into the plans, and Claude answers with the `polish-reply` skill.
  */
 import { marked } from 'marked'
 import { COURSES } from '../../courses'
@@ -10,10 +15,13 @@ import { MENUS } from './menus'
 import {
 	AREAS,
 	type Change,
+	type Entry,
 	PRIORITIES,
 	type PolishKind,
 	type PolishPlan,
 	type Shot,
+	awaitsOwner,
+	needsClaude,
 } from './types'
 
 const plans = import.meta.glob<PolishPlan>('../../../docs/polish/*.json', {
@@ -68,6 +76,41 @@ const md = (text: string) => marked.parse(text, { async: false }) as string
 const inline = (text: string) =>
 	marked.parseInline(text, { async: false }) as string
 
+/** This browser's storage, when it lets us: nothing here's lost for good without it. */
+const stored = <T>(key: string, fallback: T): T => {
+	try {
+		return JSON.parse(localStorage.getItem(key) ?? 'null') ?? fallback
+	} catch {
+		return fallback
+	}
+}
+const store = (key: string, value: unknown) => {
+	try {
+		localStorage.setItem(key, JSON.stringify(value))
+	} catch {}
+}
+
+/** Comments written but not sent yet, by change id. */
+type Draft = { kind: 'comment' | 'reject'; text: string }
+const drafts: Record<string, Draft> = stored('polish-drafts', {})
+const saveDrafts = () => store('polish-drafts', drafts)
+/** A comment box's hint, for each sort of comment. */
+const HINT = {
+	comment: 'A question, a correction, what you’d rather have…',
+	reject:
+		'Why it’s meant to be this way, so Claude notes the choice and doesn’t raise it again',
+}
+
+/** How many of each change's thread entries have been read here. */
+const seen: Record<string, number> = stored('polish-seen', {})
+/** Claude's said something on this change that hasn't been read here. */
+const unread = (c: Change) =>
+	(c.thread ?? []).some((e, i) => e.by === 'claude' && i >= (seen[c.id] ?? 0))
+const markRead = (changes: Change[]) => {
+	for (const c of changes) seen[c.id] = c.thread?.length ?? 0
+	store('polish-seen', seen)
+}
+
 // The filters, remembered in this browser when it lets us.
 const filters = {
 	status: $<HTMLSelectElement>('status'),
@@ -100,7 +143,17 @@ for (const el of Object.values(filters))
 /** Whether a change gets past the filters. */
 function shown(change: Change) {
 	const { status, priority, area, search } = filters
-	if (status.value !== 'all' && change.status !== status.value) return false
+	const talk = {
+		// To do keeps a closed change in sight till Claude's answer is read.
+		todo: () => change.status === 'todo' || unread(change),
+		you: () => awaitsOwner(change) || unread(change),
+		claude: () => needsClaude(change) || !!drafts[change.id],
+		talked: () => !!change.thread?.length,
+	}[status.value]
+	if (talk) {
+		if (!talk()) return false
+	} else if (status.value !== 'all' && change.status !== status.value)
+		return false
 	if (priority.value !== 'all' && change.priority !== priority.value)
 		return false
 	if (area.value !== 'all' && change.area !== area.value) return false
@@ -113,6 +166,7 @@ function shown(change: Change) {
 		change.check,
 		...change.steps,
 		...change.where.flatMap((w) => [w.file, w.note, w.match]),
+		...(change.thread ?? []).map((e) => e.text),
 	]
 		.join(' ')
 		.toLowerCase()
@@ -135,6 +189,10 @@ function drawStats() {
 			'high priority',
 		),
 		stat(all.filter((c) => c.status === 'done').length, 'done'),
+		stat(
+			all.filter((c) => awaitsOwner(c) || unread(c)).length,
+			'waiting for you',
+		),
 	].join('')
 }
 
@@ -152,7 +210,10 @@ function drawNav(current?: string) {
 							: left.length
 								? `${high ? `<span class="h">${high}</span> · ` : ''}${left.length}`
 								: '✓'
-						return `<a href="#${p.key}" class="${p.plan ? '' : 'unreviewed'}" ${p.key === current ? 'aria-current="page"' : ''}><span>${esc(p.name)}</span><span class="count">${count}</span></a>`
+						const you = p.plan?.changes.some((c) => awaitsOwner(c) || unread(c))
+							? '<span class="you" title="Claude\'s waiting for you here">●</span> '
+							: ''
+						return `<a href="#${p.key}" class="${p.plan ? '' : 'unreviewed'}" ${p.key === current ? 'aria-current="page"' : ''}><span>${esc(p.name)}</span><span class="count">${you}${count}</span></a>`
 					})
 					.join('')}`,
 		),
@@ -205,6 +266,7 @@ function drawChange(part: Part, c: Change) {
 			${badge('plain', c.area)}
 			${badge('plain', `${c.effort} job`)}
 			${c.status === 'todo' ? '' : badge(c.status === 'done' ? 'done' : 'plain', c.status)}
+			${unread(c) ? badge('new', 'new reply') : awaitsOwner(c) ? badge('new', 'waiting for you') : needsClaude(c) ? badge('plain', 'waiting for Claude') : drafts[c.id]?.text.trim() ? badge('plain', 'draft') : ''}
 			<span class="id">${esc(c.id)}</span>
 		</div>
 		<div class="simple"><span class="label">In simple English</span>${md(c.simple)}</div>
@@ -231,7 +293,79 @@ function drawChange(part: Part, c: Change) {
 				</div>
 			</div>
 		</div>
+		${drawThread(c)}
 	</article>`
+}
+
+/** Who said it and what it did, over each thread entry. */
+function entryHead(e: Entry) {
+	const did =
+		e.status === 'skipped'
+			? 'closed it'
+			: e.status === 'todo'
+				? 'reopened it'
+				: e.status === 'done'
+					? 'marked it done'
+					: ''
+	const what = {
+		comment: '',
+		reject: 'Reject: on purpose',
+		accept: 'Yes',
+		decline: 'No',
+		answer: e.asks ? 'Asks you' : '',
+		proposal:
+			e.action === 'close' ? 'Suggests closing this' : 'Suggests updating this',
+	}[e.kind]
+	const from = e.from
+		? ` because of <a href="#${esc(e.from.replace(/-\d+$/, ''))}/${esc(e.from)}">${esc(e.from)}</a>`
+		: ''
+	return `<div class="entry-head"><b>${e.by === 'owner' ? 'You' : 'Claude'}</b>${what ? ` <span class="badge plain">${what}</span>` : ''}${did ? ` <span class="badge done">${did}</span>` : ''}${from}<span class="at">${esc(e.at.replace('T', ' '))}</span></div>`
+}
+
+/** The change's talk, the owner's draft, and what can be said next. */
+function drawThread(c: Change) {
+	const thread = c.thread ?? []
+	const draft = drafts[c.id]
+	const last = thread.at(-1)
+	const firstUnread = seen[c.id] ?? 0
+	const entries = thread
+		.map(
+			(e, i) =>
+				`<li class="entry ${e.by} ${e.kind}${e.by === 'claude' && i >= firstUnread ? ' new' : ''}">${entryHead(e)}<div class="entry-text">${md(e.text)}</div></li>`,
+		)
+		.join('')
+	const waiting = needsClaude(c)
+		? '<li class="entry waiting">Sent: waiting for Claude to answer.</li>'
+		: ''
+	const proposal =
+		last?.kind === 'proposal'
+			? `<div class="decide">
+				<button type="button" class="primary" data-proposal="${esc(c.id)}" data-accept="1">${last.action === 'close' ? 'Yes, close it' : 'Yes, update it'}</button>
+				<button type="button" data-proposal="${esc(c.id)}" data-accept="">No, keep it as it is</button>
+			</div>`
+			: ''
+	const box = draft
+		? `<div class="compose${draft.kind === 'reject' ? ' reject' : ''}">
+				<div class="kinds" role="radiogroup" aria-label="What sort of comment">
+					<label><input type="radio" name="kind-${esc(c.id)}" value="comment" data-kind="${esc(c.id)}" ${draft.kind !== 'reject' ? 'checked' : ''}> Comment</label>
+					<label><input type="radio" name="kind-${esc(c.id)}" value="reject" data-kind="${esc(c.id)}" ${draft.kind === 'reject' ? 'checked' : ''}> Reject: it's on purpose</label>
+				</div>
+				<textarea data-draft="${esc(c.id)}" rows="3" placeholder="${HINT[draft.kind]}">${esc(draft.text)}</textarea>
+				<div class="compose-foot">
+					<span class="meta">Kept in this browser till you send your comments with the bar at the bottom.</span>
+					<button type="button" data-discard="${esc(c.id)}">Discard</button>
+				</div>
+			</div>`
+		: `<div class="talk-actions">
+				<button type="button" data-compose="${esc(c.id)}" data-as="comment">Comment</button>
+				${c.status === 'todo' ? `<button type="button" data-compose="${esc(c.id)}" data-as="reject">Reject: it's on purpose</button>` : ''}
+				${unread(c) ? `<button type="button" data-read="${esc(c.id)}">Mark read</button>` : ''}
+			</div>`
+	return `<div class="talk">
+		${thread.length ? `<span class="section-label">Talk</span><ol class="thread">${entries}${waiting}</ol>` : ''}
+		${proposal}
+		${box}
+	</div>`
 }
 
 function drawPart(part: Part) {
@@ -285,13 +419,122 @@ function placeBoxes(root: ParentNode) {
 }
 
 function draw() {
-	const key = decodeURIComponent(location.hash.slice(1))
+	// `#<part>` or `#<part>/<change id>`.
+	const [key, changeId] = decodeURIComponent(location.hash.slice(1)).split('/')
 	const part = PARTS.find((p) => p.key === key)
 	drawStats()
 	drawNav(part?.key)
 	if (part) drawPart(part)
 	else drawOverview()
 	placeBoxes($('view'))
+	drawReview()
+	return changeId
+}
+
+/** Every change in every plan, for the review bar and the threads' links. */
+const allChanges = () => PARTS.flatMap((p) => p.plan?.changes ?? [])
+const changeById = (id: string) => allChanges().find((c) => c.id === id)
+
+const api = async (what: string, data?: unknown) => {
+	const res = await fetch(
+		`${import.meta.env.BASE_URL}dev/polish/api/${what}`,
+		data === undefined
+			? undefined
+			: {
+					method: 'POST',
+					headers: { 'Content-Type': 'application/json' },
+					body: JSON.stringify(data),
+				},
+	)
+	const json = await res.json()
+	if (!res.ok) throw new Error(json.error ?? res.statusText)
+	return json
+}
+
+/** What to paste to Claude Code to have it answer every comment sent. */
+const ANSWER_PROMPT =
+	'Answer my comments on the run-game polish plans: follow apps/run-game/.claude/skills/polish-reply/SKILL.md.'
+
+/** Claude's run started from this page, as the dev server last told us. */
+let claude: {
+	running: boolean
+	finished?: string
+	said?: string
+	error?: string
+} = { running: false }
+
+/** The bar along the bottom: comments to send, and Claude's answering. */
+function drawReview() {
+	const toSend = Object.values(drafts).filter((d) => d.text.trim()).length
+	const changes = allChanges()
+	const forClaude = changes.filter(needsClaude).length
+	const forYou = changes.filter((c) => awaitsOwner(c) || unread(c)).length
+	const parts: string[] = []
+	if (toSend)
+		parts.push(`<div class="review-row">
+			<span><b>${toSend}</b> comment${toSend === 1 ? '' : 's'} not sent yet</span>
+			<button type="button" class="primary" data-send>Send ${toSend === 1 ? 'it' : `all ${toSend}`}</button>
+		</div>`)
+	if (forClaude || claude.running)
+		parts.push(`<div class="review-row">
+			<span><b>${forClaude}</b> change${forClaude === 1 ? '' : 's'} waiting for Claude to answer</span>
+			<button type="button" data-copy="${esc(ANSWER_PROMPT)}" title="${esc(ANSWER_PROMPT)}">Copy for Claude Code</button>
+			<button type="button" class="primary" data-ask ${claude.running ? 'disabled' : ''}>${claude.running ? 'Claude is answering…' : 'Ask Claude now'}</button>
+		</div>`)
+	if (claude.running || claude.error || claude.finished)
+		parts.push(`<details class="review-row claude-run" ${claude.error ? 'open' : ''}>
+			<summary>${claude.running ? 'Claude is answering. The page reloads as each plan is saved.' : claude.error ? 'Claude stopped with an error' : `Claude finished answering at ${esc(claude.finished?.slice(11) ?? '')}`}</summary>
+			<div class="said">${claude.error ? `<p class="error">${esc(claude.error)}</p>` : ''}${claude.said ? md(claude.said) : ''}</div>
+		</details>`)
+	if (forYou)
+		parts.push(`<div class="review-row">
+			<span><b>${forYou}</b> change${forYou === 1 ? '' : 's'} with a reply or a question for you</span>
+			<button type="button" data-show-you>Show them</button>
+		</div>`)
+	const el = $('review')
+	// Not while a details box in it is open and being read.
+	const openDetails = el.querySelector('details[open]') !== null
+	el.innerHTML = parts.join('')
+	if (openDetails) el.querySelector('details')?.setAttribute('open', '')
+	el.hidden = !parts.length
+	document.body.classList.toggle('has-review', !el.hidden)
+}
+
+/** Sends every draft, which the dev server writes into the plans' threads. */
+async function send() {
+	const comments = Object.entries(drafts)
+		.filter(([, d]) => d.text.trim())
+		.map(([change, d]) => ({ change, kind: d.kind, text: d.text }))
+	if (!comments.length) return
+	// Cleared first: the plans' saving reloads the page, maybe before the
+	// answer's back, and the drafts mustn't come back to be sent twice.
+	const backup = { ...drafts }
+	for (const id of Object.keys(drafts)) delete drafts[id]
+	saveDrafts()
+	markRead(comments.map((c) => changeById(c.change)).filter((c) => !!c))
+	try {
+		await api('send', { comments })
+		toast(`Sent ${comments.length}`)
+		setTimeout(() => location.reload(), 300)
+	} catch (error) {
+		Object.assign(drafts, backup)
+		saveDrafts()
+		toast(`Not sent: ${(error as Error).message}`)
+		draw()
+	}
+}
+
+/** Asks the dev server how Claude's getting on, and again while it's working. */
+let polling: number | undefined
+async function pollClaude() {
+	try {
+		claude = await api('claude')
+	} catch {
+		return
+	}
+	drawReview()
+	clearTimeout(polling)
+	if (claude.running) polling = window.setTimeout(pollClaude, 3000)
 }
 
 // Clicks: open a file in the editor, copy a prompt, zoom a screenshot.
@@ -305,28 +548,102 @@ const zoom = $<HTMLDialogElement>('zoom')
 zoom.addEventListener('click', () => zoom.close())
 document.addEventListener('click', async (event) => {
 	const el = (event.target as HTMLElement).closest<HTMLElement>(
-		'[data-open], [data-copy], [data-zoom]',
+		'[data-open], [data-copy], [data-zoom], [data-compose], [data-discard], [data-read], [data-proposal], [data-send], [data-ask], [data-show-you]',
 	)
 	if (!el) return
-	if (el.dataset.open) {
+	const { dataset } = el
+	if (dataset.open) {
 		// Vite's own: opens the file at the line in the editor it was started from.
 		await fetch(
-			`${import.meta.env.BASE_URL}__open-in-editor?file=${encodeURIComponent(el.dataset.open)}`,
+			`${import.meta.env.BASE_URL}__open-in-editor?file=${encodeURIComponent(dataset.open)}`,
 		)
-		toast(`Opening ${el.dataset.open}`)
-	} else if (el.dataset.copy) {
-		await navigator.clipboard.writeText(el.dataset.copy)
+		toast(`Opening ${dataset.open}`)
+	} else if (dataset.copy) {
+		await navigator.clipboard.writeText(dataset.copy)
 		toast('Copied')
-	} else if (el.dataset.zoom && !el.classList.contains('missing')) {
+	} else if (dataset.zoom && !el.classList.contains('missing')) {
 		const figure = zoom.querySelector('figure') as HTMLElement
 		figure.innerHTML = el.innerHTML
 		figure.querySelector('img')?.removeAttribute('loading')
 		zoom.showModal()
+	} else if (dataset.compose) {
+		const as = dataset.as === 'reject' ? 'reject' : 'comment'
+		drafts[dataset.compose] = { kind: as, text: '' }
+		saveDrafts()
+		draw()
+		document
+			.querySelector<HTMLTextAreaElement>(
+				`[data-draft="${CSS.escape(dataset.compose)}"]`,
+			)
+			?.focus()
+	} else if (dataset.discard) {
+		delete drafts[dataset.discard]
+		saveDrafts()
+		draw()
+	} else if (dataset.read) {
+		const change = changeById(dataset.read)
+		if (change) markRead([change])
+		draw()
+	} else if (dataset.proposal) {
+		try {
+			await api('proposal', {
+				change: dataset.proposal,
+				accept: !!dataset.accept,
+			})
+			const change = changeById(dataset.proposal)
+			if (change) markRead([change])
+			setTimeout(() => location.reload(), 300)
+		} catch (error) {
+			toast((error as Error).message)
+		}
+	} else if ('send' in dataset) {
+		await send()
+	} else if ('ask' in dataset) {
+		try {
+			claude = await api('claude', {})
+			pollClaude()
+		} catch (error) {
+			toast((error as Error).message)
+		}
+	} else if ('showYou' in dataset) {
+		filters.status.value = 'you'
+		filters.status.dispatchEvent(new Event('input'))
 	}
 })
 
-window.addEventListener('hashchange', () => {
-	draw()
-	window.scrollTo(0, 0)
+// Typing in a comment box keeps the draft, without drawing it all again.
+document.addEventListener('input', (event) => {
+	const el = event.target as HTMLElement
+	if (el instanceof HTMLTextAreaElement && el.dataset.draft) {
+		const id = el.dataset.draft
+		drafts[id] = { kind: drafts[id]?.kind ?? 'comment', text: el.value }
+		saveDrafts()
+		drawReview()
+	} else if (el instanceof HTMLInputElement && el.dataset.kind) {
+		const id = el.dataset.kind
+		const kind = el.value === 'reject' ? 'reject' : 'comment'
+		drafts[id] = { kind, text: drafts[id]?.text ?? '' }
+		saveDrafts()
+		const box = el.closest('.compose')
+		box?.classList.toggle('reject', kind === 'reject')
+		const text = box?.querySelector('textarea')
+		if (text) text.placeholder = HINT[kind]
+	}
 })
-draw()
+
+/** Shows the change a `#<part>/<change id>` link points at, filters or not. */
+function showChange(id?: string) {
+	if (!id) return window.scrollTo(0, 0)
+	let el = document.getElementById(id)
+	if (!el && filters.status.value !== 'all') {
+		filters.status.value = 'all'
+		draw()
+		el = document.getElementById(id)
+	}
+	el?.scrollIntoView({ block: 'start' })
+}
+
+window.addEventListener('hashchange', () => showChange(draw()))
+const first = draw()
+if (first) requestAnimationFrame(() => showChange(first))
+pollClaude()

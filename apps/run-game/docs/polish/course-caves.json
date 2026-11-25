@@ -1,0 +1,318 @@
+{
+	"kind": "course",
+	"id": "caves",
+	"name": "The Caves",
+	"reviewed": "2026-11-25",
+	"commit": "44ede93",
+	"summary": "The Caves is in good shape: a long run of tunnels, chambers, a mine, a rope bridge, a mole and a way out, with a hazard warning at each tunnel mouth, signs and paintings that hint at the secret, and nothing threw an error. What holds it back is sameness. All 5 km is one brown rock tile above and one near-black back wall behind, so the first kilometre and the last look alike, and the back wall is so dim the big chambers read as black holes. Small things: the UTGÅNG sign at the way out spells UTGANG because the pixel Å has no ring, it leans on the hump it stands on, and the green line along the cave floor looks like the meadow's grass. The secret mine ride underneath was not captured in this pass.",
+	"overview": [
+		{
+			"file": "start-mouth.png",
+			"caption": "The start: meadow, then the cave mouth in the hill"
+		},
+		{
+			"file": "chamber-x2500.png",
+			"caption": "A chamber: shelves of rock, and an almost black back wall"
+		},
+		{
+			"file": "mine-x6500.png",
+			"caption": "The mine: carts waiting, rails climbing up to the secret line"
+		},
+		{
+			"file": "bridge-x9300.png",
+			"caption": "The rope bridge over the chasm, with its signpost and painting"
+		},
+		{
+			"file": "exit-x19700.png",
+			"caption": "The way out, signposted, with the finish in the meadow"
+		}
+	],
+	"changes": [
+		{
+			"id": "course-caves-1",
+			"title": "Give the rock a different look in the mine and deeper in",
+			"priority": "medium",
+			"area": "art",
+			"effort": "large",
+			"status": "todo",
+			"simple": "From the first tunnel to the last, the rock over your head is the same brown pattern, and in the tunnels it fills half the screen. After a few minutes nothing tells you that you've gone deeper, or into the old mine. Giving the mine stretch and the deep stretch their own rock (greyer and more cracked in the mine, redder further in) makes the run feel like it travels somewhere.",
+			"shots": [
+				{
+					"file": "tunnel-x4500.png",
+					"caption": "A tunnel near the start: one brown rock fills the top half",
+					"box": [0, 0, 960, 275]
+				},
+				{
+					"file": "mole-ledge-x14700.png",
+					"caption": "Four kilometres on: the very same rock",
+					"box": [397, 0, 563, 440]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/caves.ts",
+					"line": 1251,
+					"match": "tiles: CAVE_TILES,",
+					"note": "look.cave: the one tile set used for the whole course; add `zones` next to it"
+				},
+				{
+					"file": "src/courses/types.ts",
+					"line": 822,
+					"match": "zones?: { from: number; tiles: CaveTiles }[]",
+					"note": "the existing Cave look option that swaps tiles from an x on"
+				},
+				{
+					"file": "src/courses/kit/caveScenery.ts",
+					"line": 138,
+					"match": "export const CAVE_TILES: CaveTiles = {",
+					"note": "where the rock and wall tiles are built; add two more sets beside it"
+				}
+			],
+			"steps": [
+				"In `src/courses/kit/caveScenery.ts`, copy `rockTile()` and `wallTile()` into parameterised versions (a palette argument for the band, pebble and seam colours; keep the same 96 by 72 and 128 by 96 sizes and the seeded random so the layout is unchanged).",
+				"Export `MINE_TILES`: rock bands from `#4a4a50` / `#56565c` / `#3c3c42` (a grey slate), more cracks (raise the crack count from 6 to 10) and a few ore specks `#d9a441`; its wall one step darker than the cave's. Export `DEEP_TILES`: rock bands from `#6a4034` / `#7a4a3a` / `#54322a` (reddish), the wall `#2a1a17`. Draw them with the `pixel-art` skill's rules: no new colours outside these.",
+				"In `src/courses/caves.ts` `look.cave`, add `zones: [{ from: MINE_AT - 120, tiles: MINE_TILES }, { from: MINE_AT + MINE.buffers + 200, tiles: CAVE_TILES }, { from: CLIMB_AT ?? MINE_AT + 5000, tiles: DEEP_TILES }]` (`MINE_AT` is line 437, `CLIMB_AT` line 701; `zones` start from `tiles` for anything before the first). Import the two new sets at line 21.",
+				"A zone starts with a straight vertical edge through the rock, so put each `from` inside a tunnel with thick rock over it, not at a chamber's open roof. Move any `from` by up to 300 px if the seam shows.",
+				"Only this course uses `zones` with these tiles. The shared `Backdrop.tsx` already paints zones for Karolinska, Halloween Town and Rocket Launch, so nothing else changes."
+			],
+			"check": "Run `npx tsx .claude/skills/course-art-pass/tour.mts caves <s> --as after 4500 7500 14700` and compare with tunnel-x4500 and mole-ledge-x14700: the mine and the deep stretch should have visibly different rock, with no hard seam at the zone edges."
+		},
+		{
+			"id": "course-caves-2",
+			"title": "Lift the back wall out of the black",
+			"priority": "medium",
+			"area": "art",
+			"effort": "small",
+			"status": "todo",
+			"simple": "Behind the runners the cave wall is so dark that its cracks and boulders hardly show, so every big chamber looks like a flat black hole with a few floating pickups in it. Raising the wall by one step of brightness lets the rock texture read and gives the chambers some depth, while keeping it clearly darker than the ground and shelves in front.",
+			"shots": [
+				{
+					"file": "chamber-x2500.png",
+					"caption": "A chamber: the back wall is nearly flat black",
+					"box": [0, 185, 960, 285]
+				},
+				{
+					"file": "tunnel-x4500.png",
+					"caption": "A tunnel: the same black behind the shelf",
+					"box": [0, 285, 960, 105]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/kit/caveScenery.ts",
+					"line": 27,
+					"match": "export const WALL = '#221a16'",
+					"note": "the back wall's base colour, also used as the fallback colour"
+				},
+				{
+					"file": "src/courses/kit/caveScenery.ts",
+					"line": 97,
+					"match": "[10, '#261d18'],",
+					"note": "wallTile: the four strata band colours, lines 97 to 100"
+				},
+				{
+					"file": "src/courses/kit/caveScenery.ts",
+					"line": 114,
+					"match": "t.rect(x, y, w, 4, '#2a201b')",
+					"note": "wallTile: boulder body, with its lit top on line 115"
+				}
+			],
+			"steps": [
+				"Line 27: `WALL` from `#221a16` to `#2b2019`.",
+				"Lines 97 to 100, the strata colours: `#261d18` to `#33261e`, `#1e1713` to `#271d17`, `#271e19` to `#32251d`, `#1f1814` to `#261c16`.",
+				"Line 114, the boulder body, `#2a201b` to `#3a2c23`; line 115, its lit top, `#30251f` to `#46362b`. Leave the shadow (`#18120f`, line 116) and the cracks (`#15100d`, line 123) as they are, so the cracks get more contrast, not less.",
+				"The wall must stay clearly darker than `ROCK` (`#5a4639`), the shelves' face and the lamps' glow. If it flattens the glow of the lamps and glow-shrooms, step the new values halfway back."
+			],
+			"check": "Tour `caves <s> --as after 2500 4500 12500` and compare with chamber-x2500 and tunnel-x4500: the strata and boulders on the back wall should be readable, and still far darker than the shelves."
+		},
+		{
+			"id": "course-caves-3",
+			"title": "Make the exit sign say UTGÅNG",
+			"priority": "low",
+			"area": "text",
+			"effort": "small",
+			"status": "todo",
+			"simple": "The sign over the way out is meant to read UTGÅNG (Swedish for exit), but the little ring over the A is missing, so it reads UTGANG. Drawing the ring properly fixes the word here, and everywhere else the game writes an Å (the ferry's ÅBO sign, the Karolinska signs, the waffle hut's VÅFFLOR).",
+			"shots": [
+				{
+					"file": "exit-x19700.png",
+					"caption": "The sign reads UTGANG",
+					"box": [415, 385, 85, 55]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/kit/pixelArt.ts",
+					"line": 116,
+					"match": "Å: ['..#..', '.###.', '#...#', '#####', '#...#', '#...#', '#...#'],",
+					"note": "GLYPHS: the Å is an A with a pointed top and no ring"
+				},
+				{
+					"file": "src/courses/kit/caveDetails.ts",
+					"line": 558,
+					"match": "const words = 'UTGÅNG'",
+					"note": "exitSign: the word, drawn by pixelText on line 573"
+				}
+			],
+			"steps": [
+				"In `src/courses/kit/pixelArt.ts` line 116, replace the Å's rows with `['..#..', '.#.#.', '..#..', '.#.#.', '#####', '#...#', '#...#']`: a ring in the top three rows over an A. It stays 5 by 7 cells, so no sign's width changes.",
+				"This glyph is shared: it also changes ÅBO in `src/courses/kit/ferryScenery.ts` (line 968), `NÖDUTGÅNG`, `PÅ` in `karolinskaScenery.ts` (lines 1033 and 1833) and `VÅFFLOR` in `waffleHut.ts` (line 117). Look at each after, since the A inside it is now a row shorter.",
+				"Check the Ä on line 117 reads differently from the new Å; leave it alone."
+			],
+			"check": "Tour `caves <s> --as after 19700` and zoom on the sign: it should read UTGÅNG with a visible ring. Glance at the ferry's sign and the waffle hut's too."
+		},
+		{
+			"id": "course-caves-4",
+			"title": "Stand the exit sign on level ground",
+			"priority": "low",
+			"area": "art",
+			"effort": "small",
+			"status": "todo",
+			"simple": "The UTGÅNG sign stands on the little hump just before the way out, and it is tilted to follow the slope, so its board leans and its letters look smeared. Setting it a bit further back, on the flat, makes it stand up straight and easier to read.",
+			"shots": [
+				{
+					"file": "exit-x19700.png",
+					"caption": "The sign leans with the hump it stands on",
+					"box": [415, 385, 85, 55]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/caves.ts",
+					"line": 1066,
+					"match": "const x = EXIT - 260",
+					"note": "layOut: where the exit sign goes"
+				},
+				{
+					"file": "src/courses/caves.ts",
+					"line": 1067,
+					"match": "scenery.push({ ...onFloor(x, EXIT_SIGN.asset) })",
+					"note": "the sign, placed with onFloor, which skews it to the floor's slope"
+				}
+			],
+			"steps": [
+				"Line 1067: change to `scenery.push({ x, asset: EXIT_SIGN.asset, scale: 2, setBack: -2 })`, no `onFloor`, so the sign is not sheared across its width.",
+				"If its foot then floats or sinks on the hump, move line 1066 from `EXIT - 260` to `EXIT - 340`, where the last tunnel's floor is flatter, and check `room(x)` still holds at the new x.",
+				"Only the Caves uses this sign."
+			],
+			"check": "Tour `caves <s> --as after 19700`: the sign's board should be level, with its foot on the path."
+		},
+		{
+			"id": "course-caves-5",
+			"title": "Make the lift shaft in the cave floor read as a hole",
+			"priority": "low",
+			"area": "art",
+			"effort": "small",
+			"status": "todo",
+			"simple": "Before the spider chamber ends there is a spot where a plain wooden box, half off the bottom of the screen, sits under the path, like a crate someone sank in the floor. It is the top of the lift shaft that brings you back up from the secret mine. Making the shaft dark, like a hole going down, makes it read as the lift's hatch and not a stray crate.",
+			"shots": [
+				{
+					"file": "lift-hatch-x11290.png",
+					"caption": "The lift shaft's top: a brown box below the path",
+					"box": [305, 485, 78, 55]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/caves.ts",
+					"line": 1276,
+					"match": "steel: LIFT_SHAFT.timber,",
+					"note": "look.secret.duct: the shaft's fill; lit and shade are the next two lines"
+				},
+				{
+					"file": "src/draw/secret.tsx",
+					"line": 915,
+					"match": "ctx.fillStyle = duct.steel",
+					"note": "createDuct: fills the shaft from the street down, always for a lift"
+				}
+			],
+			"steps": [
+				"Lines 1276 to 1278 in caves.ts: `steel` from `LIFT_SHAFT.timber` (`#5e3e24`) to `LIFT_SHAFT.timberShade` (`#432a17`), `lit` from `LIFT_SHAFT.timberLit` to `LIFT_SHAFT.timber`, `shade` from `LIFT_SHAFT.timberShade` to `LIFT_SHAFT.seam` (`#2e1d10`).",
+				"`LIFT_SHAFT` is also used for the shaft inside the secret mine (`src/draw/secret.tsx` createDuct draws both). Only the Caves has a lift, but look at the ride out of the mine too, as the shaft is darker there.",
+				"If it still reads as a box, in `createDuct` draw a 2 px `duct.seam` line across the top edge, at `street + 4`."
+			],
+			"check": "Tour `caves <s> --as after 11290`: the area under the hatch should read as a dark shaft, not a brown crate. Ride up the lift in the real game to check the shaft there."
+		},
+		{
+			"id": "course-caves-6",
+			"title": "Take the grass colour off the cave floor",
+			"priority": "low",
+			"area": "art",
+			"effort": "small",
+			"status": "todo",
+			"simple": "A bright green line runs along the bottom of the cave path, and down the edge of the pits, as it does on the meadow. Underground it looks like grass growing in the dark. A darker, bluish moss keeps the lip but looks like it belongs in the cave.",
+			"shots": [
+				{
+					"file": "chamber-x2500.png",
+					"caption": "A green line under the path and on the pit's edge",
+					"box": [0, 504, 960, 8]
+				},
+				{
+					"file": "mole-ledge-x14700.png",
+					"caption": "The same green line along the floor",
+					"box": [0, 504, 960, 8]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/caves.ts",
+					"line": 1250,
+					"match": "grass: '#5e8d3c',",
+					"note": "look.cave.grass: the line along the floor and hill"
+				}
+			],
+			"steps": [
+				"Line 1250: `#5e8d3c` to `#3f6b4a`. This is the grass for the hill outside too, which is meant to stay green: `#3f6b4a` is a deeper green that still works on the hill, in the meadow's colours.",
+				"If the hill's grass line looks too dark in `start-mouth.png`, instead leave `grass` and add a darker colour only inside the cave by using `look.cave.zones`, as in course-caves-1."
+			],
+			"check": "Tour `caves <s> --as after 500 2500 14700`: the floor's lip in the cave should be moss, not meadow green, and the hill outside should still be grass."
+		},
+		{
+			"id": "course-caves-7",
+			"title": "Frame the cave's mouth with timbers and a lamp",
+			"priority": "low",
+			"area": "art",
+			"effort": "small",
+			"status": "todo",
+			"simple": "The way into the hill is a plain dark slot in a flat slope of rock, with nothing to mark it as the entrance. The mine has timber frames and lamps, and the way out has a sign. Putting a timber frame and a lamp at the mouth makes it look like the place you're meant to go in, and gives the first view of the cave some light.",
+			"shots": [
+				{
+					"file": "start-mouth.png",
+					"caption": "The mouth: a bare dark slot in the hill",
+					"box": [595, 370, 62, 105]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/caves.ts",
+					"line": 1130,
+					"match": "scenery.push(onFloor(at, timberFrame))",
+					"note": "layOut: where the timber frames go, along tunnels and the mine only"
+				},
+				{
+					"file": "src/courses/caves.ts",
+					"line": 1134,
+					"match": "for (let at = MOUTH + 300; at < EXIT - 200; at += 500 + random() * 500) {",
+					"note": "layOut: the lamp posts, which start 300 px in"
+				}
+			],
+			"steps": [
+				"After the lamp loop (line 1134 onward) in `layOut`, add `scenery.push(onFloor(MOUTH + 30, timberFrame)); take(MOUTH + 30, 34)` and `scenery.push(onFloor(MOUTH + 110, lampPost)); take(MOUTH + 110, 16)`. Both are already imported on lines 33 and 29.",
+				"`timberFrame` is 30 by 50 cells at scale 2, so 60 by 100 px: it fits the 120 px tunnel at the mouth. If it pokes through the rock over the mouth, use `MOUTH + 60`.",
+				"Do this after the `take`s so nothing else is placed on top, and keep it outside the `room(x)` test, which excludes the first 200 px."
+			],
+			"check": "Tour `caves <s> --as after 500 1000`: the mouth should have a frame round it and a lamp just inside, not floating above or sunk into the floor."
+		}
+	],
+	"fine": [
+		"The start screen, countdown, pause menu, finish summary and scooped screens (Caves recipe shots) read cleanly, with nothing clipped",
+		"The meadow before the mouth: trees, red cottages, the start gantry and the cheering runners",
+		"Hazard stripes at each tunnel mouth warn of stalactites and low roofs in good time",
+		"The rope bridge, its signpost and the painting that explains the drop to the mine",
+		"The mine: carts waiting, rails, trestles, timbers and lamps all sit on the floor",
+		"The mole on its ledge with its SQUEAK bubble, and the climbing stones to it",
+		"Cave paintings, toadstools, crystals and the other floor details: varied, well spaced, not hiding anything",
+		"The way out and the finish in the meadow, with the sunlight and trees",
+		"The finish card's goal line (Find the miners) and its silhouette until the secret is found"
+	]
+}

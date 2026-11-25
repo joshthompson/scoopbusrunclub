@@ -1,0 +1,263 @@
+{
+	"kind": "course",
+	"id": "slopes",
+	"name": "The Slopes",
+	"reviewed": "2026-11-25",
+	"commit": "44ede93",
+	"summary": "The Slopes is in very good shape: a long run from the top of the fell, past the waffle hut and the snow park, off a real ski jump with distance boards, down the black run and out into a village at dusk with the Gavle goat burning at the finish. Nothing threw an error and the whole run plays through. What most needs doing is the same thing as on Everest: the lower third of the screen, below the piste, is a big smooth slab of near-white snow with only a few tiny marks on it, and it is on screen from start to finish. After that it's small things: the two widest creeks on the black run and in the village show a black wedge under a flat lilac slab instead of a crevasse, the chalkboard in the waffle hut has its writing spilling off the board, and the how-to-do-tricks sign by the start is wedged between the bus and the course-name rock.",
+	"overview": [
+		{
+			"file": "start-countdown.png",
+			"caption": "The start, in the countdown: bus, trick sign, the rack of skis and the start arch"
+		},
+		{
+			"file": "running-green-run.png",
+			"caption": "Down the green run: gates, birches, the piste across the white hillside"
+		},
+		{
+			"file": "x7900-waffle-hut.png",
+			"caption": "Inside the waffle hut, halfway down"
+		},
+		{
+			"file": "x13300-ski-jump-landing.png",
+			"caption": "The ski jump's landing hill, its distance boards and the K-point"
+		},
+		{
+			"file": "x18500-village-night.png",
+			"caption": "The village, as it gets dark, under the northern lights"
+		},
+		{
+			"file": "x20100-finish-goat.png",
+			"caption": "The finish, the crowd, and the burning Gavle goat"
+		}
+	],
+	"changes": [
+		{
+			"id": "course-slopes-1",
+			"title": "Give the snow below the piste some shape",
+			"priority": "high",
+			"area": "art",
+			"effort": "small",
+			"status": "todo",
+			"simple": "For the whole run, the lower third of the screen is one smooth slab of nearly white snow with a few tiny marks on it. The player looks at it from start to finish, and it makes the mountain feel flat, like a backdrop, rather than a big slope. The snow should get darker and bluer the further it drops away below the piste, and have more little pines and bumps on it, so it reads as a great hillside falling away and the piste stands out against it.",
+			"shots": [
+				{
+					"file": "x2500-empty-snow.png",
+					"caption": "The green run: everything under the piste is almost blank white",
+					"box": [
+						0,
+						300,
+						960,
+						240
+					]
+				},
+				{
+					"file": "x18500-village-night.png",
+					"caption": "The village: the same, a wide lilac slab with a few dashes on it",
+					"box": [
+						0,
+						330,
+						960,
+						210
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/slopes.ts",
+					"line": 784,
+					"match": "[PATH_FRONT + 80, 'rgba(30, 50, 90, 0.05)', true],",
+					"note": "first of three depth bands in `look.ground`"
+				},
+				{
+					"file": "src/courses/slopes.ts",
+					"line": 785,
+					"match": "[PATH_FRONT + 190, 'rgba(30, 50, 90, 0.06)', true],",
+					"note": "second depth band"
+				},
+				{
+					"file": "src/courses/slopes.ts",
+					"line": 786,
+					"match": "[PATH_FRONT + 330, 'rgba(30, 50, 90, 0.07)', true],",
+					"note": "third depth band"
+				},
+				{
+					"file": "src/courses/kit/slopesScenery.ts",
+					"line": 411,
+					"match": "for (let i = 0; i < 6; i++) {",
+					"note": "`SLOPES_FACE`: the loop that scatters clumps of little pines over the hillside tile"
+				}
+			],
+			"steps": [
+				"In `look.ground` in `src/courses/slopes.ts`, change line 784's colour from `'rgba(30, 50, 90, 0.05)'` to `'rgba(30, 50, 90, 0.10)'`.",
+				"Line 785: `'rgba(30, 50, 90, 0.06)'` to `'rgba(30, 50, 90, 0.15)'`.",
+				"Line 786: `'rgba(30, 50, 90, 0.07)'` to `'rgba(30, 50, 90, 0.22)'`.",
+				"Add a fourth band after line 786: `[PATH_FRONT + 480, 'rgba(30, 50, 90, 0.28)', true],`. These bands lie over every zone, so the dusk and the night get a little darker lower down too: check the village still reads as lit, and ease the last two values by 0.04 if the foot of the screen goes muddy.",
+				"In `SLOPES_FACE` in `src/courses/kit/slopesScenery.ts`, change the pines loop on line 411 from `i < 6` to `i < 12`. It is the last loop in the tile, so nothing drawn before it moves, and it only adds clumps. The pattern is shared by every layer that uses `url(#slopes-face)`, which is the hillside above the piste as well, so check the hillside isn't busier than the piste for it.",
+				"If it still feels empty, change the drifts loop (`for (let i = 0; i < 14; i++)`, line 395) to `i < 22`, but this one comes before the rocks and pines so it reshuffles where they fall: look at the tile again afterwards."
+			],
+			"check": "Run `npx tsx .claude/skills/course-art-pass/tour.mts slopes <s> --as after 2500 9500 14500 18500 19500`. The bottom third of each frame should be clearly darker and bluer than the snow beside the piste, with more pines down it, and the piste edge should stand out. The village frames should still look lit by the lanterns."
+		},
+		{
+			"id": "course-slopes-2",
+			"title": "Make the wide creeks look like a drop, not a black wedge",
+			"priority": "medium",
+			"area": "art",
+			"effort": "medium",
+			"status": "todo",
+			"simple": "The two widest creeks, one on the black run and one in the village, are on a steep slope. So the hole under them is a black triangle with a diagonal top, and above that triangle there is a flat pale-lilac slab, like a frozen lake hanging in the air. It reads as a glitch rather than a deep icy crack, and it is the hazard players are meant to be watching. The creek should have clear walls on both sides and a flat dark floor, the same as the shallower creek earlier on, which looks fine.",
+			"shots": [
+				{
+					"file": "x15700-creek-wedge.png",
+					"caption": "The 560 px creek: a black wedge under a flat lilac slab",
+					"box": [
+						285,
+						195,
+						560,
+						345
+					]
+				},
+				{
+					"file": "x16900-creek-wedge.png",
+					"caption": "The 620 px creek: the same wedge, wider",
+					"box": [
+						0,
+						180,
+						960,
+						360
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/slopes.ts",
+					"line": 792,
+					"match": "pit: {",
+					"note": "`look.pit`: the walls drawn inside each creek"
+				},
+				{
+					"file": "src/courses/slopes.ts",
+					"line": 113,
+					"match": "[15100, 3920],",
+					"note": "`DESCENT`: the points that set how steeply the black run drops, around the creeks"
+				},
+				{
+					"file": "src/draw/Backdrop.tsx",
+					"line": 1377,
+					"match": "'clip-path': props.world.course.look?.pit",
+					"note": "in `Ground`: the pit's top is cut on a straight line from the near rim to the far rim, which is a long diagonal on a steep slope"
+				}
+			],
+			"steps": [
+				"The cause: a creek's top is cut diagonally from one rim to the other (`clip-path: polygon(0 near, 100% far, ...)`), and on the black run the far rim is about 200 px lower than the near one. Above the diagonal you are looking over the pit at the dusk horizon's foot colour (the `#9eacd2` strip drawn by `village()` in `src/courses/kit/slopesScenery.ts`).",
+				"Do not flatten the ground under the creeks: they are tuned to need a jump at the lip at speed (see `CREEKS` and `KICKERS`), the descent through them is about 0.35, and levelling them would force the rest of the black run well past 0.8 or push `DROP` up. Leave `DESCENT` as it is.",
+				"Instead, in `groundPits` or the `clip-path` line in `src/draw/Backdrop.tsx`, draw each pit's far wall up to the near rim: add a rect for the far bank's face from `far` up to `near` in the pit's `look.wall` colour (a width of about 12 px, ragged like the walls `pitInside` already draws), so the creek has a visible far side where now there is open air.",
+				"This is shared code. Only courses with a `look.pit` are changed (Slopes, and any other with steep gaps). Check Everest's crevasses and the Sewers still look right, and use a tour of those too.",
+				"If the shared change is unwelcome, the smaller fix is in `src/courses/slopes.ts` only: remove `pit` from `look` (line 792) so the two wide creeks fall back to the plain `gap` gradient on line 791, and look at x15700 and x16900 again. It may look better or worse, so compare before keeping it."
+			],
+			"check": "Run `npx tsx .claude/skills/course-art-pass/tour.mts slopes <s> --as after 11350 15700 16900`. Each creek should have a visible wall on both sides and nothing floating above the dark: no flat lilac slab and no long diagonal."
+		},
+		{
+			"id": "course-slopes-3",
+			"title": "Fit the waffle hut's chalkboard writing on the board",
+			"priority": "low",
+			"area": "layout",
+			"effort": "small",
+			"status": "todo",
+			"simple": "In the waffle hut the chalkboard says VAFFLOR (waffles) and 35 KR (the price). The word is wider than the board, so it runs off both ends onto the wooden wall, and the two lines sit hard against each other. The board should be a bit bigger so the writing sits inside it with a small gap between the lines.",
+			"shots": [
+				{
+					"file": "x7900-waffle-hut.png",
+					"caption": "The chalkboard: the white word spills off both ends, the price touches it",
+					"box": [
+						420,
+						132,
+						125,
+						42
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/kit/waffleHut.ts",
+					"line": 113,
+					"match": "rect(96, ceiling + 3, 36, 20, '#7a4a26')",
+					"note": "the chalkboard's wooden frame"
+				},
+				{
+					"file": "src/courses/kit/waffleHut.ts",
+					"line": 114,
+					"match": "rect(98, ceiling + 5, 32, 16, '#26332c')",
+					"note": "the chalkboard itself"
+				},
+				{
+					"file": "src/courses/kit/waffleHut.ts",
+					"line": 118,
+					"match": "98 + (32 - pixelTextWidth('VÅFFLOR', 1)) / 2,",
+					"note": "first line's x, centred on a 32-cell board"
+				},
+				{
+					"file": "src/courses/kit/waffleHut.ts",
+					"line": 127,
+					"match": "98 + (32 - pixelTextWidth('35 KR', 1)) / 2,",
+					"note": "second line's x"
+				}
+			],
+			"steps": [
+				"`VÅFFLOR` is 41 cells wide in the pixel font and the board's inside is 32, so it runs 4 or 5 cells off each side. Widen the board: line 113 `rect(96, ceiling + 3, 36, 20, '#7a4a26')` to `rect(92, ceiling + 3, 50, 24, '#7a4a26')`.",
+				"Line 114: `rect(98, ceiling + 5, 32, 16, '#26332c')` to `rect(94, ceiling + 5, 46, 20, '#26332c')`.",
+				"Line 118: `98 + (32 - pixelTextWidth('VÅFFLOR', 1)) / 2` to `94 + (46 - pixelTextWidth('VÅFFLOR', 1)) / 2`. Line 127: the same change for `'35 KR'`, `98 + (32 - ...` to `94 + (46 - ...`.",
+				"Line 128: the price's `ceiling + 13` to `ceiling + 16`, so there is a 3 cell gap under the word (its ring over the A makes it 7 tall, from `ceiling + 6`).",
+				"The board now reaches x 142, and the nearest lamp is at x 146 (the `[30, 88, 146]` loop below it). Check it clears the lamp's glow and the counter top."
+			],
+			"check": "Run the tour at `npx tsx .claude/skills/course-art-pass/tour.mts slopes <s> --as after 7900`. The word should sit wholly inside the dark board, with a clear gap above the price."
+		},
+		{
+			"id": "course-slopes-4",
+			"title": "Un-crowd the tricks sign at the start",
+			"priority": "low",
+			"area": "layout",
+			"effort": "small",
+			"status": "todo",
+			"simple": "At the start, the how-to-do-tricks sign is squeezed in between the bus's snow plough and the purple course-name rock: it touches the plough on its left and covers part of the rock's writing on its right. Moving it to just after the start line, past the rack of skis, gives it room, and it is still in view in the first few seconds of the run, when someone first reaches the kickers.",
+			"shots": [
+				{
+					"file": "start-countdown.png",
+					"caption": "The sign's ends overlap the plough and the name rock",
+					"box": [
+						250,
+						75,
+						365,
+						170
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/slopes.ts",
+					"line": 540,
+					"match": "out.push({ x: at(-340), asset: trickSign, scale: 2, setBack: 8 })",
+					"note": "the tricks sign in `scenery()`, under the comment 'In view through the countdown.'"
+				}
+			],
+			"steps": [
+				"Line 540: change `x: at(-340)` to `x: at(640)`, so it stands past the rack (which ends about `at(380)`) and the green piste sign (`at(470)`), and before the first kicker at `at(2300)`.",
+				"Update the comment above it (line 539) from `In view through the countdown.` to `Just past the rack, in view in the first seconds.`.",
+				"The sign is no longer on screen during the countdown. If the owner wants it there, the other option is to shorten the text so it fits the 172 px gap between the plough and the rock: but `FORWARD ROLL` and `BACKFLIP` are the names the on-screen popups use, so leave those alone.",
+				"The sign is 218 px wide and at `at(640)` it must not sit on a tree or a pylon: `scenery()` leaves `taken` room round pieces already pushed, and the one pushed at `at(900)` is a lift pylon, which is far enough off."
+			],
+			"check": "Run the recipe again (`npx tsx .claude/skills/polish/app.mts course:slopes <s>/after`). The countdown should show the bus, the name rock and the start arch with space between each. A tour frame at x1000 should show the sign by the piste."
+		}
+	],
+	"fine": [
+		"The start card (title, the three controls) and the PAUSED menu are the game's standard ones, and read clearly over the course.",
+		"The finished and scooped summaries: layout, the on-foot goal line, the medal row and the score table all read fine.",
+		"The HUD, the bus-distance arrow and the GATE! +25 popup read well against the white snow.",
+		"The tricks sign's four directions match the real controls (up forward roll, left backflip, right 360 spin, down grab).",
+		"The ski jump: the inrun, the lip, the landing hill, the distance boards from 80 to 200 and the red K150 board, the judges' tower and the crowd along the outrun.",
+		"The waffle hut from outside and in: the roof, the counter, the food inside and the signs; and the flags, 1KM / 2KM / 4KM signs along the way.",
+		"The village at dusk and night: lanterns, cabins, the Dala horse, the afterski, the aurora, the lit windows, and the burning goat at the finish with its crowd.",
+		"The first creek (300 px wide, before the park's last kicker) looks right: walls, ice and a dark floor.",
+		"Sounds are all there: whoosh on a kicker, jump, trick, stumble, grind on a rail, cheer, the gate's scan, and a hat/food pickup."
+	]
+}

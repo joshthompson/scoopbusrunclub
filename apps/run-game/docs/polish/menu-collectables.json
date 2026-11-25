@@ -1,0 +1,145 @@
+{
+	"kind": "menu",
+	"id": "collectables",
+	"name": "Collectables",
+	"reviewed": "2026-11-25",
+	"commit": "44ede93",
+	"summary": "The Collectables screen is in good shape: a tidy grid of cards in three groups, with a big card beside it that says what each thing is, what it does and where to find it, and shadows with \"Somewhere in ...\" hints for things not found yet. Moving about it works and every state looked right. Two things would help most: the group heading (Items, Hats, Rides) scrolls out of sight as soon as you go down the grid, so you lose track of which group you're in, and the small text, which is hard to read at 960 by 540 and small on a phone held sideways, could be a notch bigger.",
+	"overview": [
+		{
+			"file": "none-found.png",
+			"caption": "As it opens, nothing found: shadow cards, '???' labels and a hint beside"
+		},
+		{
+			"file": "found-details.png",
+			"caption": "A found item selected: its name, kind, what it is, its speed boost and where it's from"
+		},
+		{
+			"file": "rides-top.png",
+			"caption": "The Rides group, with the Back button lit"
+		},
+		{
+			"file": "phone-sideways.png",
+			"caption": "On a phone held sideways"
+		}
+	],
+	"changes": [
+		{
+			"id": "menu-collectables-1",
+			"title": "Keep the group heading in view while scrolling",
+			"priority": "medium",
+			"area": "layout",
+			"effort": "small",
+			"status": "todo",
+			"simple": "The grid is split into Items, Hats and Rides, each with a heading and a count. Going down the grid scrolls that heading out of sight, so halfway down the hats you see rows of shadows with no label, and at a group's edge you see the end of one group and the start of the next with only a thin line between. After the change the current group's heading stays pinned to the top of the grid as you scroll, and the next group's heading pushes it away, so you always know where you are.",
+			"shots": [
+				{
+					"file": "hats-no-heading.png",
+					"caption": "Deep in the Hats rows: no heading anywhere to say it's Hats",
+					"box": [
+						52,
+						126,
+						596,
+						24
+					]
+				},
+				{
+					"file": "rides-heading.png",
+					"caption": "The last Hats row and the Rides heading in the same view",
+					"box": [
+						52,
+						126,
+						596,
+						170
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/CollectablesScreen.tsx",
+					"line": 410,
+					"match": "group: {",
+					"note": "styles.group, the heading across the grid"
+				},
+				{
+					"file": "src/screens/CollectablesScreen.tsx",
+					"line": 353,
+					"match": "grid: {",
+					"note": "styles.grid, the scrolling box the headings and cards sit in"
+				}
+			],
+			"steps": [
+				"In `styles.group` add `position: 'sticky'`, `top: 0`, `'z-index': 1` and `background: '#0f1f29'` (the panel's `--ink`), so the heading covers cards scrolling up under it. Change its `padding` from `'4px 2px 0'` to `'4px 2px 2px'` so the bottom border isn't flush with the background edge.",
+				"In `styles.grid` add `'scroll-padding-top': '28px'` (the heading's height) so `scrollIntoView({ block: 'nearest' })` in the `createEffect` doesn't leave the selected card under the pinned heading when moving up.",
+				"The `createEffect` that scrolls to `headings[g]` on a group's first row can stay: with sticky headings it still pulls the heading itself into view."
+			],
+			"check": "Run the menu-collectables recipe again and hold ArrowDown through the Hats rows: the HATS heading (with '5 of 37') stays at the top of the grid; at Rides, the RIDES heading replaces it. Moving back up, the selected card is never hidden under the heading."
+		},
+		{
+			"id": "menu-collectables-2",
+			"title": "Bigger, brighter small text",
+			"priority": "medium",
+			"area": "phone",
+			"effort": "small",
+			"status": "todo",
+			"simple": "The counts under each card (x3, ???), the 'Hat · collected x1' line and the 'Found in ...' line are tiny and faded. On a phone held sideways the whole screen is shrunk to fit, which leaves them about 8 pixels tall, hard to read. After the change they're a size bigger and a little brighter, so they read at a glance on a phone and a monitor.",
+			"shots": [
+				{
+					"file": "hats-no-heading.png",
+					"caption": "Faded 11 px counts under each card, and the faded 12 px kind and 'Found in' lines",
+					"box": [
+						658,
+						300,
+						250,
+						148
+					]
+				},
+				{
+					"file": "phone-sideways.png",
+					"caption": "On a phone the card counts are a few pixels tall",
+					"box": [
+						52,
+						95,
+						490,
+						225
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/CollectablesScreen.tsx",
+					"line": 444,
+					"match": "count: {",
+					"note": "styles.count, the label under each card (11 px, 0.7 opacity)"
+				},
+				{
+					"file": "src/screens/CollectablesScreen.tsx",
+					"line": 388,
+					"match": "kind: {",
+					"note": "styles.kind, 'Hat · collected × 1' (12 px, 0.7)"
+				},
+				{
+					"file": "src/screens/CollectablesScreen.tsx",
+					"line": 404,
+					"match": "from: {",
+					"note": "styles.from, 'Found in ...' (12 px, 0.7)"
+				}
+			],
+			"steps": [
+				"`styles.count`: `'font-size'` from `'11px'` to `'13px'`, `opacity` from `0.7` to `0.9`. Check `padding: '6px 2px 4px'` on `styles.card` still gives four rows in the grid's `320px`: if the last row clips, drop `styles.art` `height` from `'40px'` to `'36px'`.",
+				"`styles.kind`: `'font-size'` from `'12px'` to `'13px'`, `opacity` from `0.7` to `0.85`.",
+				"`styles.from`: `'font-size'` from `'12px'` to `'13px'`, `opacity` from `0.7` to `0.85`. The details box is `320px` tall and scrolls, so the longest one (Red Team Hat, three lines of 'Found in ...') still has to fit: check it.",
+				"The `about` and `behaviour` styles are 13 px and stay."
+			],
+			"check": "Run the menu-collectables recipe again, plus the phone shot, and look at a found card: the counts and the kind and 'Found' lines are bigger and clearer, Red Team Hat's details still fit without a scroll bar, and four rows of cards still show."
+		}
+	],
+	"fine": [
+		"The grid, group tallies, 'N of 130 found' header and the shadow cards read clearly.",
+		"Unfound details give a '???' and a 'Somewhere in/on ...' hint, which matches what found items say ('Found in/on ...').",
+		"Big art in the details box is fitted to its room: a goat, a lifeboat and a toilet on wheels don't hang over the name.",
+		"Moving about with the arrows and WASD goes row by row across groups and down to Back, and the lit Back button reads clearly.",
+		"Found cards' art sitting over their count (camel, goat) is outlined and readable.",
+		"Phone held sideways: nothing clipped, Back reachable."
+	]
+}

@@ -15,13 +15,15 @@ import { PNG } from 'pngjs'
 import {
 	AREAS,
 	EFFORTS,
+	ENTRY_KINDS,
 	PRIORITIES,
 	STATUSES,
 } from '../../../src/dev/polish/types.ts'
 
 /**
  * Things the owner made this way on purpose (SKILL.md, "On purpose"). A change
- * whose title, code references or steps match one fails the check.
+ * whose title, code references or steps match one fails the check, unless
+ * it has a thread: then the owner's been asked, or has spoken.
  */
 const ON_PURPOSE: { what: string; pattern: RegExp }[] = [
 	{
@@ -136,13 +138,35 @@ for (const file of files) {
 			bad(`${at}.simple: has file names or code in it; keep it simple English`)
 		text(c?.check, `${at}.check`)
 		const said = JSON.stringify([c?.title, c?.where, c?.steps])
-		for (const { what, pattern } of ON_PURPOSE)
-			if (pattern.test(said))
-				bad(`${at}: ${what} is on purpose (SKILL.md, "On purpose"); drop it`)
+		// A change the owner's talked about is theirs to settle, not the check's.
+		if (!c?.thread?.length)
+			for (const { what, pattern } of ON_PURPOSE)
+				if (pattern.test(said))
+					bad(`${at}: ${what} is on purpose (SKILL.md, "On purpose"); drop it`)
 		if (!Array.isArray(c?.shots) || !c.shots.length)
 			bad(`${at}.shots: wants at least one`)
 		else
 			c.shots.forEach((s: unknown, k: number) => shot(s, `${at}.shots[${k}]`))
+		if (c?.thread !== undefined && !Array.isArray(c.thread))
+			bad(`${at}.thread: wants a list`)
+		for (const [k, e] of (Array.isArray(c?.thread) ? c.thread : []).entries()) {
+			const t = `${at}.thread[${k}]`
+			oneOf(e?.by, ['owner', 'claude'], `${t}.by`)
+			oneOf(e?.kind, ENTRY_KINDS, `${t}.kind`)
+			text(e?.text, `${t}.text`)
+			if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(e?.at ?? ''))
+				bad(`${t}.at: wants YYYY-MM-DDTHH:MM`)
+			const owners = ['comment', 'reject', 'accept', 'decline']
+			if (e?.kind && owners.includes(e.kind) !== (e.by === 'owner'))
+				bad(
+					`${t}: a ${e.kind} is ${owners.includes(e.kind) ? "the owner's" : "Claude's"}`,
+				)
+			if (e?.status !== undefined) oneOf(e.status, STATUSES, `${t}.status`)
+			if (e?.kind === 'proposal')
+				oneOf(e.action, ['close', 'update'], `${t}.action`)
+			if (e?.from !== undefined && !/^[\w-]+-\d+$/.test(e.from))
+				bad(`${t}.from: wants a change id`)
+		}
 		if (!Array.isArray(c?.steps) || !c.steps.length)
 			bad(`${at}.steps: wants at least one`)
 		if (!Array.isArray(c?.where) || !c.where.length)

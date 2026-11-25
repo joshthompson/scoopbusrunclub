@@ -14,6 +14,9 @@
 	--box: #ff2d55;
 	--simple: #fff8e1;
 	--simple-line: #f2c230;
+	--claude: #f4effa;
+	--claude-line: #8e6cc7;
+	--reject: #fdecea;
 }
 @media (prefers-color-scheme: dark) {
 	:root {
@@ -30,6 +33,9 @@
 		--done: #4cc26a;
 		--simple: #2a2516;
 		--simple-line: #8a7020;
+		--claude: #231d2c;
+		--claude-line: #a68ad8;
+		--reject: #2e1b1a;
 	}
 }
 * {
@@ -481,7 +487,7 @@ dialog p {
 #toast {
 	position: fixed;
 	right: 16px;
-	bottom: 16px;
+	top: 16px;
 	background: var(--fg);
 	color: var(--bg);
 	padding: 8px 14px;
@@ -493,4 +499,171 @@ dialog p {
 }
 #toast.on {
 	opacity: 1;
+}
+
+/* The talk on a change: a thread like a pull request's. */
+.talk {
+	margin-top: 14px;
+	padding-top: 12px;
+	border-top: 1px dashed var(--line);
+	max-width: 90ch;
+}
+.thread {
+	list-style: none;
+	padding: 0;
+	margin: 0 0 10px;
+	display: grid;
+	gap: 8px;
+}
+.entry {
+	border: 1px solid var(--line);
+	border-left-width: 4px;
+	border-radius: 6px;
+	padding: 8px 12px;
+	font-size: 14px;
+}
+.entry.claude {
+	background: var(--claude);
+	border-left-color: var(--claude-line);
+}
+.entry.owner.reject {
+	background: var(--reject);
+	border-left-color: var(--high);
+}
+.entry.new {
+	box-shadow: 0 0 0 2px var(--claude-line);
+}
+.entry.waiting {
+	color: var(--muted);
+	border-style: dashed;
+}
+.entry-head {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px 8px;
+	align-items: baseline;
+	margin-bottom: 2px;
+}
+.entry-head .at {
+	margin-left: auto;
+	color: var(--muted);
+	font-size: 12px;
+	font-variant-numeric: tabular-nums;
+}
+.entry-text p {
+	margin: 0 0 6px;
+}
+.entry-text p:last-child {
+	margin-bottom: 0;
+}
+.decide,
+.talk-actions,
+.compose-foot {
+	display: flex;
+	gap: 8px;
+	flex-wrap: wrap;
+	align-items: center;
+}
+.decide {
+	margin-bottom: 10px;
+}
+.compose {
+	border: 1px solid var(--link);
+	border-radius: 8px;
+	padding: 10px;
+	display: grid;
+	gap: 8px;
+}
+.compose.reject {
+	border-color: var(--high);
+}
+.kinds {
+	display: flex;
+	gap: 16px;
+	flex-wrap: wrap;
+	font-size: 14px;
+}
+textarea {
+	font: inherit;
+	color: var(--fg);
+	background: var(--bg);
+	border: 1px solid var(--line);
+	border-radius: 6px;
+	padding: 6px 8px;
+	width: 100%;
+	resize: vertical;
+}
+.compose-foot .meta {
+	flex: 1 1 200px;
+}
+button.primary {
+	background: var(--link);
+	border-color: var(--link);
+	color: #fff;
+}
+button:disabled {
+	opacity: 0.6;
+	cursor: default;
+}
+.badge.new {
+	color: var(--claude-line);
+	font-weight: 600;
+}
+.parts .you {
+	color: var(--claude-line);
+}
+
+/* The review bar: comments to send, and Claude answering them. */
+body.has-review {
+	padding-bottom: 180px;
+}
+.review {
+	position: fixed;
+	left: 50%;
+	bottom: 12px;
+	transform: translateX(-50%);
+	width: min(860px, calc(100vw - 32px));
+	max-height: 50vh;
+	overflow-y: auto;
+	background: var(--panel);
+	border: 1px solid var(--line);
+	border-radius: 10px;
+	box-shadow: 0 6px 24px rgba(0, 0, 0, 0.25);
+	padding: 6px 12px;
+	z-index: 3;
+	font-size: 14px;
+}
+.review[hidden] {
+	display: none;
+}
+.review-row {
+	display: flex;
+	gap: 8px;
+	flex-wrap: wrap;
+	align-items: center;
+	padding: 6px 0;
+}
+.review-row + .review-row {
+	border-top: 1px solid var(--line);
+}
+.review-row > span {
+	flex: 1 1 220px;
+}
+.claude-run {
+	display: block;
+}
+.claude-run summary {
+	cursor: pointer;
+}
+.claude-run .said {
+	font-size: 13px;
+	max-height: 30vh;
+	overflow-y: auto;
+}
+.error {
+	color: var(--high);
+	white-space: pre-wrap;
+}
+#toast {
+	z-index: 4;
 }

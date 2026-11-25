@@ -1,0 +1,495 @@
+{
+	"kind": "menu",
+	"id": "pad",
+	"name": "Phone pad",
+	"reviewed": "2026-11-25",
+	"commit": "44ede93",
+	"summary": "The phone pad is in good shape: it is clear, big and chunky, and joining, picking a runner, the lobby and the race all work. The biggest problem is a phone held sideways: on the screen between rounds, the Starter cannot reach \"Next Round now\" and the bottom row of reactions is cut off. After a round, the heading is also said twice (once in the red bar, which then grows taller, and again as a big title). The rest is smaller: the Join button looks switched off when it is not, the Starter's lower settings are hidden with no hint to scroll, and the reaction buttons only buzz, which an iPhone does not do.",
+	"overview": [
+		{
+			"file": "starter-lobby.png",
+			"caption": "The Starter's lobby: runner, where to watch, what to play, Start always in reach"
+		},
+		{
+			"file": "running-pad.png",
+			"caption": "Racing: the arrow pad in the middle, the red bar above"
+		},
+		{
+			"file": "results.png",
+			"caption": "After a round: how it went, and the reaction buttons"
+		},
+		{
+			"file": "runner-editor.png",
+			"caption": "Making your own runner on the phone"
+		}
+	],
+	"changes": [
+		{
+			"id": "menu-pad-1",
+			"title": "Make the between-rounds screen scroll when a phone is sideways",
+			"priority": "high",
+			"area": "bug",
+			"effort": "small",
+			"status": "todo",
+			"simple": "Turn a phone on its side after a round and the screen is too short for everything on it. The bottom row of reaction buttons is cut off, and the \"Next Round now\" button, which only the player who started the room can press, is off the bottom with no way to get to it. After the fix the screen scrolls, so everything can be reached.",
+			"shots": [
+				{
+					"file": "landscape-results.png",
+					"caption": "Phone on its side after a round: the second row of reactions is cut in half and the Next Round button is missing",
+					"box": [
+						212,
+						312,
+						420,
+						78
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/multiplayer/Pad.tsx",
+					"line": 1979,
+					"match": "lobby: {",
+					"note": "styles.lobby: the between-rounds container, centred with no scrolling (495 px of content in a 390 px screen)"
+				},
+				{
+					"file": "src/multiplayer/Pad.tsx",
+					"line": 800,
+					"match": "styles.lobby,",
+					"note": "the Match when={true} block that uses it, with the reactions, \"Next Round now\" and \"Finish here\""
+				}
+			],
+			"steps": [
+				"In `styles.lobby` (Pad.tsx:1979) add `'overflow-y': 'auto'` and `'min-height': 0`.",
+				"Change `'justify-content': 'center'` to `'justify-content': 'safe center'`, so it stays centred when it fits but starts at the top when it does not (plain `center` would clip the top of an overflowing column).",
+				"Add `'touch-action': 'pan-y'`, as `styles.scroll` has.",
+				"`styles.lobby` is also the container for the Podium, the lobby wrappers and the \"Starter's\" block, so check those still look the same in portrait: with room to spare, nothing should move."
+			],
+			"check": "Run the `pad` recipe, then in a phone tab call `phone.size(844, 390, true)` at the results screen: you can scroll to the second row of reactions and to \"Next Round now\". Portrait should look as it does now."
+		},
+		{
+			"id": "menu-pad-2",
+			"title": "Stop saying the result twice after a round",
+			"priority": "medium",
+			"area": "text",
+			"effort": "small",
+			"status": "todo",
+			"simple": "After a round the phone says \"Beat the bus! 1st of 1\" in the red bar and again as a big title, with nothing new under it. The long words also squash the room code onto two lines, so the red bar grows taller for this screen only and the page jumps. After the fix the bar says just \"1st of 1\", the big title says which round is done, and the bar stays the same height.",
+			"shots": [
+				{
+					"file": "results.png",
+					"caption": "The red bar wraps to two lines and grows; the title repeats it",
+					"box": [
+						0,
+						0,
+						390,
+						88
+					]
+				},
+				{
+					"file": "results.png",
+					"caption": "The big title repeats the bar",
+					"box": [
+						20,
+						268,
+						350,
+						50
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/multiplayer/status.ts",
+					"line": 42,
+					"match": "const word = view.gameMode === 'baby'",
+					"note": "statusText, the `finished` case: the long \"Beat the bus! 1st of 1\" in the bar"
+				},
+				{
+					"file": "src/multiplayer/Pad.tsx",
+					"line": 808,
+					"match": "<div style={styles.heading}>{statusText(v())}</div>",
+					"note": "the between-rounds heading, a copy of the bar"
+				},
+				{
+					"file": "src/multiplayer/Pad.tsx",
+					"line": 1454,
+					"match": "function betweenText(view: PadView)",
+					"note": "the line under that heading: points and round"
+				}
+			],
+			"steps": [
+				"In `status.ts` `case 'finished'`, when `view.stage === 'results'` return just the place: `view.place ? `${ordinal(view.place)}${of}` : word` (so \"1st of 1\", short enough for one line). Leave the in-race wording (\"Beat the bus! 1st of 3\") as it is.",
+				"At Pad.tsx:808 change the heading to the word for how they did: keep `statusText(v())` for stages other than `results`, but for `results` use `view.status === 'finished' ? (view.gameMode === 'baby' ? 'Finished!' : 'Beat the bus!') : statusText(v())`, so the title says what happened and the bar says where they came. (If that is more than wanted: simply keep the title and rely on the shorter bar.)",
+				"Leave `betweenText` as it is: \"1 pt · Round 1 of 5 done\" already says the new part."
+			],
+			"check": "Run the `pad` recipe: the `pad-results` shot has the bar at the same 66 px height as the lobby shot with \"1st of 1\" on one line, and the room code on one line."
+		},
+		{
+			"id": "menu-pad-3",
+			"title": "Show the Join button is off until the code is four letters",
+			"priority": "medium",
+			"area": "feedback",
+			"effort": "small",
+			"status": "todo",
+			"simple": "On the join screen the main button, Join, is small and looks the same whether it works or not, and the code box is a big empty white square with no hint of what goes in it. After the fix, Join is faded until the code is complete, then turns yellow and bigger, and the box shows faint \"ABCD\" so it is clear it wants four letters.",
+			"shots": [
+				{
+					"file": "join-form.png",
+					"caption": "Join looks the same switched off, and is smaller than the QR button",
+					"box": [
+						160,
+						585,
+						70,
+						44
+					]
+				},
+				{
+					"file": "join-form.png",
+					"caption": "An empty code box with no hint",
+					"box": [
+						65,
+						487,
+						260,
+						84
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/multiplayer/Pad.tsx",
+					"line": 230,
+					"match": "disabled={typed().length !== CODE_LENGTH}",
+					"note": "CodeEntry: the Join button, using `styles.smallButton`"
+				},
+				{
+					"file": "src/multiplayer/Pad.tsx",
+					"line": 212,
+					"match": "style={styles.codeInput}",
+					"note": "CodeEntry: the room code <input>"
+				},
+				{
+					"file": "src/multiplayer/Pad.tsx",
+					"line": 1638,
+					"match": "codeInput: {",
+					"note": "the code box style"
+				},
+				{
+					"file": "src/multiplayer/Pad.tsx",
+					"line": 1930,
+					"match": "smallButton: {",
+					"note": "shared small button (also Cancel the start, Leave the Room: leave it alone)"
+				},
+				{
+					"file": "src/multiplayer/Pad.tsx",
+					"line": 1663,
+					"match": "startOff: { opacity: 0.45 }",
+					"note": "the faded style the lobby's Start button already uses"
+				}
+			],
+			"steps": [
+				"On the Join button (Pad.tsx:228) change `style={styles.smallButton}` to `style={{ ...styles.bigButton, ...(typed().length === CODE_LENGTH ? styles.readyOn : styles.startOff) }}`, the same pair the lobby Start button uses.",
+				"On the code `<input>` add `placeholder=\"ABCD\"`, and in `styles.codeInput` nothing else; the placeholder gets the pad's existing `.pad-name::placeholder` look if `class=\"pad-name\"` is added (src/styles.css:433). Add that class.",
+				"Change the label `Room code` (Pad.tsx:~203) to `Room Code`, as GLOSSARY.md has it."
+			],
+			"check": "Run `app.mts --steps` with `d.tab(\"?pad\", PHONE)` and shoot the form empty and with four letters typed: Join is faded, then yellow; the box shows ABCD."
+		},
+		{
+			"id": "menu-pad-4",
+			"title": "Give reaction buttons a visible tap",
+			"priority": "medium",
+			"area": "feel",
+			"effort": "small",
+			"status": "todo",
+			"simple": "Tap a reaction and the only feedback is a buzz. An iPhone does not buzz from a web page at all, so there the button does nothing you can see, and you cannot tell if it sent. After the fix the button flashes yellow and sinks in for a moment, like the arrow buttons already do.",
+			"shots": [
+				{
+					"file": "results.png",
+					"caption": "The eight reaction buttons: no pressed look",
+					"box": [
+						14,
+						405,
+						360,
+						176
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/multiplayer/reactions.tsx",
+					"line": 388,
+					"match": "aria-label={LABELS[reaction]}",
+					"note": "ReactionBar: the button, with `style={styles.button}` and a vibrate-only onClick"
+				},
+				{
+					"file": "src/multiplayer/reactions.tsx",
+					"line": 444,
+					"match": "button: {",
+					"note": "the button style"
+				},
+				{
+					"file": "src/ui/ArrowPad.tsx",
+					"line": 108,
+					"match": "padButtonDown: {",
+					"note": "the pressed look to copy (yellow, moved 4 px, shorter shadow)"
+				}
+			],
+			"steps": [
+				"In `ReactionBar` add `const [sent, setSent] = createSignal<Reaction>()` (import `createSignal` from solid-js).",
+				"In the button's `onClick` after `props.onReact(reaction)` add `setSent(reaction); setTimeout(() => sent() === reaction && setSent(undefined), 160)`.",
+				"Make `style` `{ ...styles.button, ...(sent() === reaction ? styles.sent : {}) }` with `sent: { background: '#ffd23f', transform: 'translate(3px, 3px)' }` added to `styles`.",
+				"The Podium and the Joined (computer) screens use ReactionBar too (Pad.tsx:822, 885, 1445; Joined.tsx:414, 559, 693): they get it for free."
+			],
+			"check": "Run the `pad` recipe: tap Cheer and shoot at once: the Cheer button is yellow and moved down-right."
+		},
+		{
+			"id": "menu-pad-5",
+			"title": "Say there is more to scroll in the Starter's lobby",
+			"priority": "medium",
+			"area": "layout",
+			"effort": "medium",
+			"status": "todo",
+			"simple": "The player who starts the room has three lists of settings: what to play, how to race and how far. Only the first fits. The second's title is cut by the Start button, and the third (how far, which decides how long the whole thing lasts) is completely hidden until you happen to scroll. After the fix a \"more below\" strip sits above Start until you reach the bottom.",
+			"shots": [
+				{
+					"file": "starter-lobby.png",
+					"caption": "\"How to race?\" cut off by the footer, with nothing hinting at \"How far?\"",
+					"box": [
+						14,
+						698,
+						140,
+						36
+					]
+				},
+				{
+					"file": "lobby-scrolled.png",
+					"caption": "Scrolled to the end: How far? lives down here",
+					"box": [
+						14,
+						212,
+						362,
+						450
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/multiplayer/Pad.tsx",
+					"line": 990,
+					"match": "<div style={styles.scroll}>",
+					"note": "LobbyScreen: the scrolling area, above the footer"
+				},
+				{
+					"file": "src/multiplayer/Pad.tsx",
+					"line": 1665,
+					"match": "scroll: {",
+					"note": "its style"
+				},
+				{
+					"file": "src/multiplayer/Pad.tsx",
+					"line": 1770,
+					"match": "footer: {",
+					"note": "the footer it sits over"
+				}
+			],
+			"steps": [
+				"Wrap the `styles.scroll` div in a `position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column` div, and give `styles.scroll` an `onScroll` that sets `const [atEnd, setAtEnd] = createSignal(false)` to `el.scrollTop + el.clientHeight >= el.scrollHeight - 8` (also set it once on mount, as an observer on the content's size: lists can fit on a tall phone).",
+				"Inside the wrapper, `<Show when={!atEnd()}>` add an absolutely positioned strip: `left 0, right 0, bottom 0, height 36px, pointer-events none, background linear-gradient(to bottom, transparent, rgba(15,31,41,0.35))`, with centred text `More below ▾` at 14 px, white, `text-shadow: 2px 2px 0 var(--ink)`.",
+				"Only the Starter needs it (the others' lobby fits): show it only when `props.view.starter`."
+			],
+			"check": "Run the `pad` recipe: `pad-lobby` shows the strip; after scrolling to the end (see `x-lobby-scrolled` in the review) it is gone."
+		},
+		{
+			"id": "menu-pad-6",
+			"title": "Keep the ready player's runner visible",
+			"priority": "low",
+			"area": "art",
+			"effort": "small",
+			"status": "todo",
+			"simple": "Once you tap Ready, the whole top card is faded and turned grey, so your runner nearly disappears and the card looks broken, not \"locked in\". After the fix the card keeps your runner in full colour, and only the buttons are greyed.",
+			"shots": [
+				{
+					"file": "ready-locked.png",
+					"caption": "Ready: the runner is a ghost",
+					"box": [
+						14,
+						82,
+						362,
+						182
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/multiplayer/Pad.tsx",
+					"line": 993,
+					"match": "style={{ ...styles.youCard, ...(locked() ? styles.locked : {}) }}",
+					"note": "LobbyScreen: the card gets `styles.locked` (opacity .45, grayscale)"
+				},
+				{
+					"file": "src/multiplayer/Pad.tsx",
+					"line": 2026,
+					"match": "locked: {",
+					"note": "the fade style, also used by WatchToggle"
+				}
+			],
+			"steps": [
+				"Remove `...(locked() ? styles.locked : {})` from the `youCard` style (Pad.tsx:993) and put it on `styles.youWords` and its children instead: wrap the `youWords` div (Pad.tsx:1011) in the same spread, so the name and Change runner button fade while the runner picture stays bright.",
+				"Leave the Watch toggle faded as it is."
+			],
+			"check": "Run `app.mts --steps` with two phones (see `x-p2-ready` in this review): the ready phone shows Mia clearly, with the name and buttons faded."
+		},
+		{
+			"id": "menu-pad-7",
+			"title": "Move the arrow pad down to where thumbs are",
+			"priority": "low",
+			"area": "phone",
+			"effort": "small",
+			"status": "todo",
+			"simple": "On an upright phone the four arrows sit in the middle of the screen, with a big empty area above and below. A thumb has to stretch up to them. After the fix they sit at the bottom, where thumbs rest, and the empty space is above.",
+			"shots": [
+				{
+					"file": "running-pad.png",
+					"caption": "The pad floats mid-screen, 265 px empty above",
+					"box": [
+						0,
+						68,
+						390,
+						265
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/ui/ArrowPad.tsx",
+					"line": 76,
+					"match": "arrowRoom: {",
+					"note": "ArrowPad: the box that centres the pad (`align-items: center`). Single player's touch controls use it too."
+				}
+			],
+			"steps": [
+				"Add an optional `bottom?: boolean` to `ArrowPad`'s props, and when set use `'align-items': 'flex-end'` in `arrowRoom` and `padding: '12px 12px 28px'` for the home bar.",
+				"Pass `bottom` from the two `<ArrowPad press={press} />` uses in Pad.tsx (line 793 on the Podium, 882 in the race). Leave single player's use as it is, since it shares the screen with the game."
+			],
+			"check": "Run the `pad` recipe: `pad-running` has the pad at the bottom, the arrows clear of the home bar, and the same size. The landscape pad (390 px high) is unaffected."
+		},
+		{
+			"id": "menu-pad-8",
+			"title": "Hide \"How to race?\" when only minigames are picked",
+			"priority": "low",
+			"area": "text",
+			"effort": "small",
+			"status": "todo",
+			"simple": "When the Starter picks Minigames, the lobby still asks \"How to race?\" with Scoop Mode and Baby Mode, but minigames have no racing. That makes the Starter wonder whether it matters. After the fix the question is only shown when races are in the room: Races or Mixup.",
+			"shots": [
+				{
+					"file": "minigames-picked.png",
+					"caption": "Minigames picked, and \"How to race?\" still shown",
+					"box": [
+						14,
+						698,
+						140,
+						36
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/multiplayer/Pad.tsx",
+					"line": 1261,
+					"match": "<div style={styles.sectionTitle}>How to race?</div>",
+					"note": "Starter: the heading and the list of GAME_MODES under it, to 1286"
+				}
+			],
+			"steps": [
+				"Wrap the heading and the `modeList` div under it (Pad.tsx:1261 to 1286) in `<Show when={props.starter.roundKind !== 'minigames'}>`.",
+				"Check first that nothing in minigame rounds reads `gameMode` (the review found it is only used for racing text in `status.ts`)."
+			],
+			"check": "Run `app.mts --steps` and click \"Minigames\": \"How to race?\" is gone; click \"Mixup\": it is back."
+		},
+		{
+			"id": "menu-pad-9",
+			"title": "Make the pause button bigger",
+			"priority": "low",
+			"area": "phone",
+			"effort": "small",
+			"status": "todo",
+			"simple": "The Starter's pause button in the top bar is a small 40-pixel square, next to the words \"Run!\". It is easy to miss with a thumb that is busy on the arrows. After the fix it is a comfortable 48 pixels.",
+			"shots": [
+				{
+					"file": "running-pad.png",
+					"caption": "The small pause button",
+					"box": [
+						335,
+						10,
+						42,
+						42
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/multiplayer/Pad.tsx",
+					"line": 2048,
+					"match": "pauseButton: {",
+					"note": "its style: width and height 40 px"
+				}
+			],
+			"steps": [
+				"In `styles.pauseButton` change `width` from `'40px'` to `'48px'` and `height` from `'40px'` to `'48px'`, and `font-size` from `'18px'` to `'22px'`.",
+				"The bar is 66 px high: check it does not grow (padding is 8 px: 48 + 16 = 64, fine)."
+			],
+			"check": "Run the `pad` recipe: the bar in `pad-running` is the same height as in the lobby, with a larger pause button."
+		},
+		{
+			"id": "menu-pad-10",
+			"title": "Ask before throwing away a runner being made",
+			"priority": "low",
+			"area": "feedback",
+			"effort": "medium",
+			"status": "todo",
+			"simple": "In the runner maker, tapping \"Back\" in the top corner throws away everything you picked without asking, so a mis-tap loses the lot. After the fix, Back asks \"Leave without saving?\" if anything has changed.",
+			"shots": [
+				{
+					"file": "runner-editor.png",
+					"caption": "Back is a plain button in the corner",
+					"box": [
+						10,
+						8,
+						86,
+						40
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/multiplayer/PadRunnerEditor.tsx",
+					"line": 181,
+					"match": "onClick={props.onCancel}",
+					"note": "the Back button in the top bar"
+				},
+				{
+					"file": "src/multiplayer/PadRunnerEditor.tsx",
+					"line": 130,
+					"match": "Delete them for good?",
+					"note": "the existing \"Delete them for good?\" confirmation to copy"
+				}
+			],
+			"steps": [
+				"Remember the starting avatar and name: `const start = JSON.stringify([avatar(), name()])` right where the signals are made.",
+				"Add `const [leaving, setLeaving] = createSignal(false)`. On Back: if `JSON.stringify([avatar(), name()]) === start` call `props.onCancel()`, else `setLeaving(true)`.",
+				"While `leaving()`, replace the title text with `Leave without saving?` and the two top buttons with `Stay` (sets leaving false) and `Leave` (calls `props.onCancel()`), styled as `topButton`."
+			],
+			"check": "Run `app.mts --steps`: open \"Make your own\", tap Random then Back: the confirmation shows. Back with nothing changed just leaves."
+		}
+	],
+	"fine": [
+		"The name entry after scanning: centred, one clear box and button, a keyboard-friendly size (pad-name shot)",
+		"The runner picker: sections, \"Taken\" stamp over a runner someone has, Make your own first",
+		"The lobby for a player who is not the Starter: the ready switch, the footer note, the Starter's name in it",
+		"The Starter's Start button: faded with the reason (\"Waiting for everyone to be ready…\"), then yellow",
+		"Long names in the red bar (12 wide letters fit and shrink)",
+		"The runner maker: Back, Random, Save in reach, Save always in view, the missing-name shake",
+		"The pause sheet: Resume, sound, music, and \"Tap again to end it\"",
+		"The arrow pad pressed state, the in-race header text, and the sideways race and lobby layouts",
+		"The big screen showing a phone's reaction with its name"
+	]
+}

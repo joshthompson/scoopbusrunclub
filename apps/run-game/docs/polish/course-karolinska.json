@@ -1,0 +1,138 @@
+{
+	"kind": "course",
+	"id": "karolinska",
+	"name": "The Hospital",
+	"reviewed": "2026-11-25",
+	"commit": "44ede93",
+	"summary": "The Hospital is in very good shape: a lively plaza, a busy lobby and corridor, a shrink ray, then a giant's mouth, lungs, heart and artery, and a cheerful way out, with no errors in the page. What's left is small. The get-well banner and the cafe sign are spelled without their Swedish accents (it reads 'KRYA PA DIG'), a stray strip of pale nose floor sits in front of the slime slide, the shrunk lab bench has a huge blank grey floor under it, and a couple of pickups and props sit on top of signs and each other. None of it is urgent.",
+	"overview": [
+		{ "file": "overview-plaza.png", "caption": "The start: the plaza, car park, hospital tower and the runners lined up." },
+		{ "file": "overview-shrink-ray.png", "caption": "The lab, just before the shrink ray, with its scientist at the controls." },
+		{ "file": "overview-mouth.png", "caption": "Shrunk, up the tongue and into the scientist's mouth." },
+		{ "file": "overview-heart.png", "caption": "The heart: ridges to get over, a valve and a muscle pad." },
+		{ "file": "overview-finish.png", "caption": "Back outside to the finish, ambulance crew cheering." }
+	],
+	"changes": [
+		{
+			"id": "course-karolinska-1",
+			"title": "Show the Å in the get-well banner, and an É in Kafé",
+			"priority": "medium",
+			"area": "text",
+			"effort": "small",
+			"status": "todo",
+			"simple": "The banner over the lobby is meant to say 'Krya på dig!' (get well soon), but the little ring over the Å is missing, so it reads 'KRYA PA DIG'. The cafe sign says 'KAFE' where Swedish has an accent, 'Kafé'. After the fix both show their accents, so the Swedish is right.",
+			"shots": [
+				{ "file": "x18500-lobby-banner.png", "caption": "The banner reads KRYA PA DIG, and the cafe sign KAFE.", "box": [682, 188, 192, 26] },
+				{ "file": "x18500-lobby-banner.png", "caption": "The cafe sign.", "box": [602, 376, 110, 32] }
+			],
+			"where": [
+				{ "file": "src/courses/kit/pixelArt.ts", "line": 116, "match": "Å: ['..#..', '.###.', '#...#', '#####'", "note": "GLYPHS: the Å glyph is just a pointed A, with no ring, so it reads as a plain A. There is no É at all." },
+				{ "file": "src/courses/kit/pixelArt.ts", "line": 153, "match": "export function pixelText(", "note": "pixelText draws each glyph's rows; it needs to add the accent mark above the letter" },
+				{ "file": "src/courses/kit/karolinskaScenery.ts", "line": 957, "match": "pixelText('KAFE'", "note": "cafeCounter's sign: the text 'KAFE'" },
+				{ "file": "src/courses/kit/karolinskaScenery.ts", "line": 1833, "match": "const text = 'KRYA PÅ DIG!'", "note": "GET_WELL_BANNER's text (right in the code already; the glyph is what's wrong)" }
+			],
+			"steps": [
+				"In `GLYPHS` (pixelArt.ts line 116) change `Å` to the same rows as `A`: `['.###.', '#...#', '#...#', '#####', '#...#', '#...#', '#...#']`. Add `É` with `E`'s rows: `['#####', '#....', '#....', '####.', '#....', '#....', '#####']`.",
+				"Add above `pixelText` a map of accents: `const ACCENTS: Record<string, number[]> = { Å: [2], É: [3] }`, the column of a 1-cell mark drawn on the row above the letter (a ring's dot over the A's middle; an acute's dot over the E's right of middle).",
+				"In `pixelText`, in the `forEach` over the characters, after the rows loop add: `for (const c of ACCENTS[char] ?? []) out += `<rect x=\"${x + (i * 6 + c) * cell}\" y=\"${y - cell}\" width=\"${cell}\" height=\"${cell}\" fill=\"${fill}\"/>``. The mark sits 1 cell above the text's top, so the text's `y` must be at least `cell` from the picture's top.",
+				"karolinskaScenery.ts line 957: change `'KAFE'` to `'KAFÉ'` in both places on that line (the text and the `pixelTextWidth` call). The sign's text is at y 4 so the mark has room.",
+				"The banner's text is at y 33 over a sheet that starts at y 30, so its mark (y 32) is on the sheet: no change needed there.",
+				"Shared code: `pixelText` is used by every kit that letters signs. Anything spelled with Å or É will now gain the mark above it (Ä and Ö are unchanged). Grep for `Å` and `É` in `src/courses/kit` and check each such sign's text isn't at y 0."
+			],
+			"check": "Run the tour at x18500 again (`tour.mts karolinska <s> --as polish`): the banner should read KRYA PÅ DIG! with a dot over the Å, and the cafe sign KAFÉ with a dot over the É."
+		},
+		{
+			"id": "course-karolinska-2",
+			"title": "Take the pale stub of floor out of the artery's end",
+			"priority": "medium",
+			"area": "art",
+			"effort": "small",
+			"status": "todo",
+			"simple": "Where the artery ends and you head back up the nose, the floor suddenly turns a pale pink for a short strip, and then the green slime slide starts a few steps later. The pale strip looks like a mistake, a bit of floor that's the wrong colour. After the fix the floor turns straight to green slime where the slide begins, with no pale stub.",
+			"shots": [
+				{ "file": "x14500-artery-to-nose.png", "caption": "A pale pink strip of floor, then the slime slide starts.", "box": [537, 228, 104, 44] }
+			],
+			"where": [
+				{ "file": "src/courses/karolinska.ts", "line": 866, "match": "[ARTERY.to, 'nose'],", "note": "FLOORS: the floor goes to 'nose' at ARTERY.to (14700)" },
+				{ "file": "src/courses/karolinska.ts", "line": 867, "match": "[SLIDE.from, 'snot'],", "note": "FLOORS: and only 100 px on (SLIDE = ARTERY.to + 100) to 'snot'" }
+			],
+			"steps": [
+				"In `FLOORS` (karolinska.ts line 866) change `[ARTERY.to, 'nose']` to `[ARTERY.to, 'snot']`, and delete the next line, `[SLIDE.from, 'snot']`, which it makes redundant. The backdrop tiles (`zones`, `ARTERY.to` -> `NOSE_TILES`) stay as they are.",
+				"Only the five floor strips change colour; nothing else reads `FLOORS`."
+			],
+			"check": "Tour at x14500 again: the floor should go from the artery's red straight to the slime's green at the same place as the backdrop changes, with no pale pink strip."
+		},
+		{
+			"id": "course-karolinska-3",
+			"title": "Give the shrunk lab bench some texture underneath",
+			"priority": "medium",
+			"area": "art",
+			"effort": "small",
+			"status": "todo",
+			"simple": "When you're shrunk and running along the lab bench, more than half the screen under the runners is one flat grey-green block with nothing on it, while every other indoor stretch has tile lines and scuffs. After the fix the bench has the same tile lines, so it reads as a surface rather than an empty box.",
+			"shots": [
+				{ "file": "x6500-bench-underside.png", "caption": "The bench's underside: a flat, blank grey-green slab.", "box": [0, 270, 960, 270] }
+			],
+			"where": [
+				{ "file": "src/courses/karolinska.ts", "line": 924, "match": "const onHospitalFloor = (x: number) =>", "note": "onHospitalFloor: where the vinyl tile pattern (`k-floor`) is laid; it leaves out MICRO_FROM to EDGE, the bench" },
+				{ "file": "src/courses/karolinska.ts", "line": 926, "match": "(x >= ESCALATOR.to && x < MICRO_FROM) ||", "note": "the second clause ends at MICRO_FROM, where the bench starts" }
+			],
+			"steps": [
+				"In `onHospitalFloor` (karolinska.ts line 926) change `x < MICRO_FROM` to `x < EDGE`, so the tile pattern carries on over the bench (MICRO_FROM 6100 to EDGE 8100). The `lab` floor already runs on into `bench` in `FLOOR_COLOURS`, so the colours stay.",
+				"If the tiles look too large for a shrunk bench, instead draw a second, smaller pattern: in `HOSPITAL_FLOOR` (src/courses/kit/karolinskaScenery.ts line 150) add a `k-bench` pattern at half the tile size, and add it to `ground` beside the `k-floor` line with a `x >= MICRO_FROM && x < EDGE` test.",
+				"Only this course's floor changes."
+			],
+			"check": "Tour at x6500 and x7500: the area under the bench should have tile lines and scuffs, not a flat block, and the bench's edge at x8100 should still read as an edge."
+		},
+		{
+			"id": "course-karolinska-4",
+			"title": "Move the cinnamon bun off the Reception sign",
+			"priority": "low",
+			"area": "layout",
+			"effort": "small",
+			"status": "todo",
+			"simple": "In the lobby, a cinnamon bun to pick up floats right in front of the blue 'RECEPTION' sign, hiding the P so it reads 'ECE TION'. After the fix the bun sits a little further on, over the empty wall, so the sign can be read.",
+			"shots": [
+				{ "file": "x2500-reception.png", "caption": "The bun covers the P of RECEPTION.", "box": [0, 376, 100, 28] }
+			],
+			"where": [
+				{ "file": "src/courses/karolinska.ts", "line": 601, "match": "{ kind: 'fika', x: 2200, height: 95, item: 'kanelbulle' },", "note": "BOOSTS: the kanelbulle pickup over the reception desk" }
+			],
+			"steps": [
+				"BOOSTS, line 601: change `x: 2200` to `x: 2330`, which is clear of the desk (`receptionDesk` is at 2200) and of the waiting chairs (2450). Keep `height: 95`.",
+				"The cone at 2060 and the next cheer at 2520 are far enough away that the spacing is unaffected."
+			],
+			"check": "Tour at x2500: the whole word RECEPTION should be readable and the bun hang in clear air to the right of the sign."
+		},
+		{
+			"id": "course-karolinska-5",
+			"title": "Don't pile the parked wheelchair under the 1 km sign and the cheerer",
+			"priority": "low",
+			"area": "layout",
+			"effort": "small",
+			"status": "todo",
+			"simple": "At the end of the corridor, the 1 km sign, a parked wheelchair and a cheering club member all stand on top of each other, so none of the three reads. After the fix the wheelchair is parked a little further down the corridor, so each can be seen.",
+			"shots": [
+				{ "file": "x4500-corridor-end.png", "caption": "The 1 km sign, the wheelchair and a cheerer in one clump.", "box": [0, 150, 80, 90] }
+			],
+			"where": [
+				{ "file": "src/courses/karolinska.ts", "line": 727, "match": "[4200, parkedWheelchair],", "note": "scenery(): the corridor's props, `inside(x, asset)`" }
+			],
+			"steps": [
+				"Line 727: change `4200` to `4330`: further from the cheerer (`cheer(4220, 'eline')`) and the 1 km sign, still short of the door at 4420.",
+				"The bed shuttles through 3560 to 4520 over the floor, so the wheelchair is a backdrop prop only and moving it affects nothing in play."
+			],
+			"check": "Tour at x4500: the sign, the cheerer and the wheelchair should each be seen on their own."
+		}
+	],
+	"fine": [
+		"Start screen, countdown, HUD, pause menu and the scooped card are standard and read well; the course's title and points are legible over the plaza.",
+		"The plaza: car parks, hedges, birch trees, lampposts and ambulance read as a real hospital forecourt, and the building opening up as you enter works.",
+		"The lobby, escalators and corridor: signs, vending machine, reception desk, notice board, bed and IV stand all drawn to the same pixel scale and well placed.",
+		"The shrink ray and lab, the shrunk bench with its giant lab glassware, and the scientist's mouth and tongue read clearly.",
+		"The nose, trachea, lungs, heart and artery: distinct tints and backdrops for each, with the lungs breathing, the heart beating and ridges, valves and pads telling you what to jump. The cuts between one organ and the next are meant to read as going into a new room.",
+		"The sneeze slide, the get-well banner, balloons, guard of honour and the ambulance crew make a good way out.",
+		"Sounds: the shrink ray, sneeze, germ pops, heartbeat and cheers are all in the code (src/sfx.ts), so nothing lands silently.",
+		"No errors were thrown in the page during the recipe or the tour."
+	]
+}

@@ -1,0 +1,116 @@
+{
+	"kind": "course",
+	"id": "haga",
+	"name": "Haga",
+	"reviewed": "2026-11-25",
+	"commit": "44ede93",
+	"summary": "Haga is a pleasant, finished-looking home course: the gate and gatehouses at the start, birches and lilacs, benches and lamps, the Copper Tents and the Echo Temple, geese, a football, and no errors in the page. Two things hold it back. The bottom third of the screen is bare grass almost everywhere, so the course feels thin, and the last kilometre has nothing to look at. Also, nothing tells a player the course has a football goal until they read the summary after the finish.",
+	"overview": [
+		{ "file": "x500-gate.png", "caption": "Just past the start: the gate, gatehouses and the first few runners" },
+		{ "file": "x6500-copper-tents.png", "caption": "The Copper Tents on the hill, nearly 1.5 km in" },
+		{ "file": "x15500-echo-temple.png", "caption": "The Echo Temple, a little under 4 km in" },
+		{ "file": "finished-summary.png", "caption": "The finish summary, with the football goal still unlit" }
+	],
+	"changes": [
+		{
+			"id": "course-haga-1",
+			"title": "Tell players about the football goal before the run",
+			"priority": "medium",
+			"area": "feedback",
+			"effort": "small",
+			"status": "todo",
+			"simple": "Haga has its own goal, to dribble the football all the way over the line, but the start screen only shows the keys, and the football itself is a tiny ball lying by the 1 km sign. A player who never reads the summary card never learns the goal exists, and may run straight past the ball. After this, the start screen shows a line under the title saying what the course's goal is, so players know to look out for the ball.",
+			"shots": [
+				{ "file": "start-screen.png", "caption": "The start screen: keys and a prompt, no mention of the goal", "box": [236, 156, 488, 224] },
+				{ "file": "x4500-football.png", "caption": "The ball itself, small and easy to miss beside the 1 km sign", "box": [120, 355, 40, 40] }
+			],
+			"where": [
+				{ "file": "src/screens/Game.tsx", "line": 622, "match": "<ControlKeys />", "note": "RaceStartOverlay's children: the controls on the start screen" },
+				{ "file": "src/ui/RaceStart.tsx", "line": 152, "match": "<div style={styles.title}>{props.title}</div>", "note": "where the overlay's title and children are laid out" }
+			],
+			"steps": [
+				"In `src/screens/Game.tsx` line 622, after `<ControlKeys />` add `<Show when={props.course.special}>{(special) => <div style={{ 'font-size': '14px', color: '#ffd23f', 'margin-top': '10px' }}>{`Goal: ${special().goal}`}</div>}</Show>`, using the same pixel font and `#ffd23f` the summary uses for a done goal.",
+				"For Haga this reads `Goal: Score a goal`. Keep it out of Endless (`mode.kind === 'endless'`), where the summary hides the goal too.",
+				"This is shared start-screen code: every course with a `special` goal (Haga, Sewers, Karolinska, Pyramids, Dino Island and the rest) gets the extra line. Check the panel still fits at 960 x 540 and on a phone (844 x 390) for the longest goal text."
+			],
+			"check": "Run `npx tsx .claude/skills/polish/app.mts course:haga <s>/after`: start.png should show a yellow `Goal: Score a goal` line between the keys and `Press any key to start`, and the panel should not grow past the screen on the phone view."
+		},
+		{
+			"id": "course-haga-2",
+			"title": "Put something in the empty grass in front of the path",
+			"priority": "medium",
+			"area": "art",
+			"effort": "medium",
+			"status": "todo",
+			"simple": "Almost everywhere on Haga, the bottom third of the screen is plain grass with a few tufts, because everything sits at or behind the path. Furby Fields and Dino Island put flowers and bushes in front of the path, which makes a course feel deeper. After this, now and then a shrub, flower patch or bench stands in the grass in front of the path (not over the runners), so the lower screen has something in it.",
+			"shots": [
+				{ "file": "x7500-bare-foreground.png", "caption": "Everything is behind or on the path; the bottom third is bare", "box": [0, 380, 960, 160] },
+				{ "file": "x6500-copper-tents.png", "caption": "The same bare grass below the Copper Tents' hill", "box": [0, 280, 960, 260] }
+			],
+			"where": [
+				{ "file": "src/courses/haga.ts", "line": 165, "match": "function parkScenery(): Course['scenery'] {", "note": "the park's own scenery list, where a front-of-path pass can go" },
+				{ "file": "src/courses/furbyFields.ts", "line": 602, "match": "front: true,", "note": "the pattern to copy: `front: true` with a negative `setBack` below the path's front edge" }
+			],
+			"steps": [
+				"In `src/courses/haga.ts` add a function `foreground()` beside `parkScenery`, with its own `seeded(4417)` so nothing else on the course moves.",
+				"In it, loop `for (let at = 100; at < terrain.finishX + 600; at += 300 + random() * 500)` and push `{ x: Math.round(at), asset: pick([shrub1, shrub2, flower1, flower2, lilacBush]), scale: 2, front: true, setBack: -(PATH_BACK + PATH_FRONT + height / 2 + down) }` with `down = Math.round(random() * 60)`, and `height` the asset's pixel height times the scale, as `furbyFields.ts` line 596 to 604 does.",
+				"Skip the same ranges as `parkScenery` does: `TENTS_X`, `TEMPLE_X` and `GATE_MIDDLE`, by their ROOM constants, and skip any x within 60 of an obstacle or boost so nothing hides a rock or a branch.",
+				"Add `scenery.push(...foreground())` in `layOut` after `scenery.push(...parkScenery())` (line 95). Only Haga changes."
+			],
+			"check": "Run the tour again: `npx tsx .claude/skills/course-art-pass/tour.mts haga <s> --as after 6500 7500 12500`. The lower third should now hold an occasional shrub or flowers, none over a rock or branch."
+		},
+		{
+			"id": "course-haga-3",
+			"title": "Give the last kilometre something to look at",
+			"priority": "low",
+			"area": "art",
+			"effort": "large",
+			"status": "todo",
+			"simple": "After the Echo Temple, about 4 km in, the course is just the same trees, birches and benches for the last 1.2 km. The gate, the tents and the temple give the first 4 km landmarks, but the run-in has none, so the home straight feels like more of the same. After this, there is a landmark on the way in, such as a glimpse of Brunnsviken water with a jetty, so the finish feels like it is coming somewhere.",
+			"shots": [
+				{ "file": "x18500-last-km.png", "caption": "4.6 km: trees, benches and a rock, as at 2 km", "box": [0, 100, 960, 440] },
+				{ "file": "x19500-last-km.png", "caption": "4.8 km: the same again, no landmark", "box": [0, 100, 960, 440] }
+			],
+			"where": [
+				{ "file": "src/courses/haga.ts", "line": 94, "match": "scenery.push({ x: TEMPLE_X, asset: echoTemple, scale: 2 })", "note": "how a landmark is placed: the same pattern for a new one" },
+				{ "file": "src/courses/haga.ts", "line": 156, "match": "const TEMPLE_X = START_X + 3870 * PX_PER_M", "note": "the last landmark's position; the new one goes after it" },
+				{ "file": "src/courses/kit/hagaScenery.ts", "line": 195, "match": "export const echoTemple = (() => {", "note": "where Haga's own pixel art lives: add the new export here" }
+			],
+			"steps": [
+				"Draw a Brunnsviken shoreline with the `pixel-art` skill: a strip of water about 300 cells wide by 40 high with a short wooden jetty, reeds, and a distant far shore, in the muted blues of the backdrop's hills. Export it from `src/courses/kit/hagaScenery.ts` as `brunnsviken`.",
+				"In `src/courses/haga.ts` add `const WATER_X = START_X + 4550 * PX_PER_M` and `const WATER_ROOM = 160 + 40` beside the temple's constants.",
+				"In `layOut`, remove scenery within `WATER_ROOM` of `WATER_X` as is done for the temple (lines 92 to 93) and in `parkScenery` (line 172), then `scenery.push({ x: WATER_X, asset: brunnsviken, scale: 2 })`.",
+				"Move any flyover or boost that lands on it if the tour shows an overlap. Only Haga changes."
+			],
+			"check": "Run the tour: `npx tsx .claude/skills/course-art-pass/tour.mts haga <s> --as after 18000 18500 19000`. The shoreline should sit on the grass behind the path with nothing stood in front of it."
+		},
+		{
+			"id": "course-haga-4",
+			"title": "Mention the football in the course blurb",
+			"priority": "low",
+			"area": "text",
+			"effort": "small",
+			"status": "todo",
+			"simple": "The line that describes Haga on the course list talks about rocks, branches and geese, but not the football, which is the course's one special goal. After this, the blurb mentions it, so players picking a course can see there is something to find.",
+			"shots": [
+				{ "file": "running-hud.png", "caption": "Under way: rocks, a goose and birches, but no sign of the football", "box": [0, 440, 480, 80] }
+			],
+			"where": [
+				{ "file": "src/courses/haga.ts", "line": 285, "match": "blurb: 'The home course. Rocks, branches, and geese to catch a ride on.',", "note": "the course's blurb" }
+			],
+			"steps": [
+				"Change the blurb from `'The home course. Rocks, branches, and geese to catch a ride on.'` to `'The home course. Rocks, branches, geese to catch a ride on, and a football to dribble home.'`.",
+				"The blurb is shown on the course select's preview; check it still fits on one or two lines there."
+			],
+			"check": "Run `npx tsx .claude/skills/polish/app.mts menu-course-select <s>/after` (or the course-select recipe) and look at Haga's preview: the new blurb should read cleanly without clipping."
+		}
+	],
+	"fine": [
+		"Start screen, countdown, HUD, pause menu and the scooped card: copy and layout are fine, and they are shared UI.",
+		"The gate, gatehouses and the first runners just past the start look good and nothing overlaps.",
+		"The Copper Tents sit on the hill's brow with grass made up under them, and the Echo Temple stands clear of the trees.",
+		"Path, grass tufts, km signs, cheerers, geese and the fallen-tree branches read clearly and nothing hides a hazard.",
+		"The finish summary: medal, goal, points and buttons are laid out cleanly, and no errors were thrown in the page.",
+		"Phone: the touch buttons sit in the corners and leave the action clear."
+	]
+}

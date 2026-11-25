@@ -1,0 +1,140 @@
+{
+	"kind": "menu",
+	"id": "unlock-reveal",
+	"name": "Unlock reveal",
+	"reviewed": "2026-11-25",
+	"commit": "44ede93",
+	"summary": "The reveal that shows a newly unlocked runner at the end of a course already looks good: a gold-edged card pops in, the runner runs big on a little stage, and the name, tagline and why they unlocked are all easy to read. Enter, Space or Escape moves on, and the next screen is the summary as it should be. Nothing is broken and nothing is clipped. What it lacks is a bit of celebration: the card scales up and a cheer plays, but nothing sparkles around the new runner, the dark backdrop snaps on, and the small line that says where to find them is quite small. These are three small touches rather than problems.",
+	"overview": [
+		{ "file": "reveal.png", "caption": "The reveal at rest: Bushy unlocked by finishing Haga as Deri" },
+		{ "file": "pop-early.png", "caption": "A moment after it appears, the card still popping in and the glow not yet started" },
+		{ "file": "after-continue.png", "caption": "After Continue: the finish summary, with the world still behind it" },
+		{ "file": "phone.png", "caption": "The same card on a phone held sideways (844 × 390)" }
+	],
+	"changes": [
+		{
+			"id": "menu-unlock-reveal-1",
+			"title": "Sparkles around the new runner as the card pops in",
+			"priority": "medium",
+			"area": "feel",
+			"effort": "medium",
+			"status": "todo",
+			"simple": "A new runner is one of the biggest rewards in the game, but the moment is quiet apart from the cheer: the card grows and then the runner just runs on the spot. A short burst of gold sparkles flying out from behind the runner as the card lands would make it feel like a prize being revealed, and it can be small and quick so it never gets in the way.",
+			"shots": [
+				{
+					"file": "reveal.png",
+					"caption": "The runner's stage is plain: nothing happens around them",
+					"box": [298, 104, 364, 182]
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/UnlockReveal.tsx",
+					"line": 31,
+					"match": "<RunnerStage height={180}>",
+					"note": "The runner's stage in `UnlockReveal`: the sparkles go inside it, after the `RunStrip`"
+				},
+				{
+					"file": "src/styles.css",
+					"line": 162,
+					"match": "@keyframes new-runner-pop {",
+					"note": "Where the card's other keyframes live: add the sparkle keyframes beside them"
+				}
+			],
+			"steps": [
+				"In `src/styles.css`, after `@keyframes new-runner-glow`, add `@keyframes unlock-spark { from { transform: translate(0, 0) scale(1); opacity: 1; } to { transform: translate(var(--dx), var(--dy)) scale(0.3); opacity: 0; } }`.",
+				"In `UnlockReveal.tsx`, directly after the closing `/>` of the `RunStrip` (line 44) and still inside `<RunnerStage>`, add a `<For each={SPARKS}>` that draws one `div` per spark: `position: 'absolute'`, `left: '50%'`, `top: '55%'`, `width: '6px'`, `height: '6px'`, `background: '#ffd23f'`, `'pointer-events': 'none'`, custom properties `--dx` and `--dy` set from the spark, and `animation: 'unlock-spark 0.7s ease-out 0.3s both'` (0.3 s so they start as the card finishes popping).",
+				"Above the component add `const SPARKS = Array.from({ length: 12 }, (_, i) => { const angle = (i / 12) * Math.PI * 2; const reach = i % 2 ? 90 : 60; return { dx: Math.round(Math.cos(angle) * reach), dy: Math.round(Math.sin(angle) * reach * 0.7) } })` so the burst is the same every time and has no random seeds to explain.",
+				"The stage has `overflow: hidden`, so any spark that goes past its edge is cut off cleanly. Nothing else uses `new-runner-pop`, `RunnerStage` or the new keyframes, so no other screen changes.",
+				"Add no sound: the existing `play('cheer')` on mount already covers it."
+			],
+			"check": "Run `npx tsx .claude/skills/polish/app.mts unlock-reveal <dir>` and take one more shot about 500 ms after the card appears (a `--steps` file with `d.shot` straight after `waitFor(/unlocked/i)` then `d.wait(400)`): gold squares should be spread around the runner, and after a second they should be gone."
+		},
+		{
+			"id": "menu-unlock-reveal-2",
+			"title": "Make the \"Pick them on the runner screen\" line easier to read",
+			"priority": "low",
+			"area": "layout",
+			"effort": "small",
+			"status": "todo",
+			"simple": "The line telling you what to do with your new runner is the smallest and faintest text on the card, and it is the only part that says what happens next. On a phone held sideways it is hard to read. Making it a little bigger and brighter lets people see it without changing the look of the card.",
+			"shots": [
+				{
+					"file": "reveal.png",
+					"caption": "The hint is the smallest, faintest text on the card",
+					"box": [380, 398, 200, 20]
+				},
+				{
+					"file": "phone.png",
+					"caption": "On a phone it is smaller still, in the dim lower part of the card",
+					"box": [350, 286, 160, 18]
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/UnlockReveal.tsx",
+					"line": 114,
+					"match": "'font-size': '13px',",
+					"note": "The `hint` style: the \"Pick them on the runner screen\" line"
+				},
+				{
+					"file": "src/screens/UnlockReveal.tsx",
+					"line": 115,
+					"match": "opacity: 0.8,",
+					"note": "The same `hint` style's opacity"
+				}
+			],
+			"steps": [
+				"In the `hint` style, change `'font-size': '13px'` to `'font-size': '15px'`.",
+				"In the same style, change `opacity: 0.8` to `opacity: 0.9`.",
+				"The card is 420 px wide and the line is one short sentence, so it still fits on one line; the card grows about 2 px taller and stays centred. The `count` style (`'font-size': '14px'`, `opacity: 0.8`) is the same kind of small grey line: change it to `'font-size': '15px'` and `opacity: 0.9` too, so the two match."
+			],
+			"check": "Run the `unlock-reveal` recipe again: the hint should be visibly bigger than before and still on one line inside the card, with the Continue button clear of it."
+		},
+		{
+			"id": "menu-unlock-reveal-3",
+			"title": "Fade the dark backdrop in instead of snapping it on",
+			"priority": "low",
+			"area": "animation",
+			"effort": "small",
+			"status": "todo",
+			"simple": "When the runner is unlocked, the screen behind the card goes dark all at once while the card itself grows in smoothly. The sudden dimming is a little jarring next to the soft pop. Fading the dimming in over the same half second makes the whole reveal feel like one movement.",
+			"shots": [
+				{
+					"file": "pop-early.png",
+					"caption": "The card is still growing, but the dim layer behind it is already fully on",
+					"box": [0, 0, 960, 540]
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/UnlockReveal.tsx",
+					"line": 76,
+					"match": "background: 'rgba(15, 31, 41, 0.55)',",
+					"note": "The `backdrop` style: the dark layer behind the card"
+				},
+				{
+					"file": "src/styles.css",
+					"line": 162,
+					"match": "@keyframes new-runner-pop {",
+					"note": "Add a fade keyframe beside the card's own"
+				}
+			],
+			"steps": [
+				"In `src/styles.css`, before `@keyframes new-runner-pop`, add `@keyframes unlock-backdrop-in { from { opacity: 0; } }`.",
+				"In the `backdrop` style in `UnlockReveal.tsx`, after the `background: 'rgba(15, 31, 41, 0.55)',` line, add `animation: 'unlock-backdrop-in 0.4s ease-out both',`.",
+				"The backdrop is only used here. Because the reveal is remounted for each unlock, the fade replays for the second and later reveals as well, which is fine: each card pops in again too."
+			],
+			"check": "Take a shot a fraction of a second after the card appears (as in the `pop-early` shot): the world behind should be only lightly dimmed, then fully dimmed in the later shot."
+		}
+	],
+	"fine": [
+		"The card: gold edge, glow, pop, title and name colours match the rest of the menus.",
+		"Layout of name, tagline, unlock reason and button: centred, nothing clipped, even spacing, with the longest unlock reasons and taglines still fitting the 420 px card.",
+		"The runner stage: the runner is scaled to fit with their own hat on, on the 2 px grid, and runs smoothly.",
+		"Controls: Enter, Space and Escape all continue, the button shows the same key hint as the summary's buttons, and the last card goes straight to the summary.",
+		"Counter (\"1 of 2\") only shows when there is more than one unlock, and the button reads \"Next unlock\" until the last.",
+		"Sound: the cheer on appearing and the select sound on continuing are enough.",
+		"No errors thrown in the page."
+	]
+}

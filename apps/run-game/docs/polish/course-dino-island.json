@@ -1,0 +1,226 @@
+{
+	"kind": "course",
+	"id": "dino-island",
+	"name": "Dino Island",
+	"reviewed": "2026-11-25",
+	"commit": "44ede93",
+	"summary": "Dino Island is in very good shape: the forest, the diplodocus climb, the pond, the volcano with its bridge and eruption, the silhouette run, the dive, the shelf and the beach all read well, and nothing threw an error. What it most needs is life in the water: the swim is long stretches of plain blue. The egg goal is never explained before the nest, and two small art gaps (bare backdrop at the diplodocus, thin foreground in the grass) remain.",
+	"overview": [
+		{
+			"file": "x500-start-forest.png",
+			"caption": "The start: forest, the course sign and the gantry"
+		},
+		{
+			"file": "x4500-diplodocus-tail.png",
+			"caption": "Up the diplodocus's tail"
+		},
+		{
+			"file": "x11500-eruption.png",
+			"caption": "The crater bridge as the volcano erupts"
+		},
+		{
+			"file": "x16500-shelf.png",
+			"caption": "The rock shelf to swim under"
+		},
+		{
+			"file": "x19900-beach-finish.png",
+			"caption": "The beach and the finish"
+		},
+		{
+			"file": "finished-summary.png",
+			"caption": "The finish summary card"
+		}
+	],
+	"changes": [
+		{
+			"id": "course-dino-island-1",
+			"title": "Open water has nothing in it but jellyfish",
+			"priority": "medium",
+			"area": "art",
+			"effort": "large",
+			"status": "todo",
+			"simple": "After the dive, about 2,000 px of the swim is plain blue: light rays, a jellyfish now and then, and a coffee. The seabed is far below, so the corals, octopuses and kelp the course draws are never on screen while you swim. A school of fish already exists in the art but is never used, because it would stand still on the spot. Fish that swim across the screen at swimmer depth would make the sea feel alive.",
+			"shots": [
+				{
+					"file": "x15500-open-water.png",
+					"caption": "Just after the cliff: empty blue",
+					"box": [
+						40,
+						40,
+						880,
+						480
+					]
+				},
+				{
+					"file": "x18500-open-water.png",
+					"caption": "Past the shelf: one jellyfish, nothing else",
+					"box": [
+						40,
+						40,
+						880,
+						480
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/kit/dinoSea.ts",
+					"line": 404,
+					"match": "export const FISH_SCHOOL = {",
+					"note": "A finished school of fish picture (2 frames, 40 wide), used nowhere in the course"
+				},
+				{
+					"file": "src/courses/dinoIsland.ts",
+					"line": 529,
+					"match": "// Under the sea: coral, kelp swaying and octopuses, on the seabed. No",
+					"note": "scenery(): comment saying no fish because they would look stuck"
+				},
+				{
+					"file": "src/draw/Backdrop.tsx",
+					"line": 822,
+					"match": "function SkyFlyers(props: { flyer: SkyFlyer; seed: number }) {",
+					"note": "Draws things crossing the sky; the model for fish crossing the water"
+				}
+			],
+			"steps": [
+				"Add an optional `swimmers?: SkyFlyer[]` to `CourseLook` in `src/courses/types.ts`, next to `skyFlyers` (same shape: asset, width, height, frames, scale, count, seconds, bob, band, opacity).",
+				"In `src/draw/Backdrop.tsx` render `look.swimmers` with the same `SkyFlyers` component, but in the layer that sits above the deep water fill (the water is drawn over the backdrop, so a backdrop flyer would be hidden). It is a shared draw file: nothing else changes unless a course sets `swimmers`.",
+				"In `dinoIsland.ts` add to the look, beside `skyFlyers`: `swimmers: [{ asset: FISH_SCHOOL.asset, width: FISH_SCHOOL.width, height: <the picture's height>, frames: FISH_SCHOOL.count, scale: 2, count: 3, seconds: 14, bob: 8, band: [120, 420] }]`. Fish in FISH_SCHOOL face right and flyers cross right to left, so flip the picture with `transform: scaleX(-1)` in the component.",
+				"Show them only from `CLIFF + 40` to `SHORE.rise` (fade in and out like the `voyage` horizons do with `fadeIn`), not on land.",
+				"Update the comment at line 529 to say fish cross the open water instead."
+			],
+			"check": "Run `app.mts course:dino-island` and `tour.mts dino-island <s> x15500 x18500`: small schools of fish drift across the blue, behind the swimmer, never over land."
+		},
+		{
+			"id": "course-dino-island-2",
+			"title": "Tell the player about the egg before the nest",
+			"priority": "medium",
+			"area": "feedback",
+			"effort": "medium",
+			"status": "todo",
+			"simple": "The course's special goal is to kick an egg up the diplodocus and hatch it, but the start screen only shows the run, jump and duck keys, and the goal is only written on the finish card. The egg sits in a nest on the path with nothing saying it can be kicked. Most players will run past it. A small wooden sign just before the nest with an egg picture and an arrow would show it matters.",
+			"shots": [
+				{
+					"file": "x3500-egg-nest.png",
+					"caption": "The egg in its nest, nothing pointing at it",
+					"box": [
+						455,
+						195,
+						70,
+						50
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/dinoIsland.ts",
+					"line": 528,
+					"match": "pieces.push({ ...art(NEST_X, NEST_EMPTY), setBack: -PATH_BACK - 3 })",
+					"note": "scenery(): the nest is added here; add the sign after it"
+				},
+				{
+					"file": "src/courses/kit/dinoForest.ts",
+					"line": 439,
+					"match": "export const NEST_EMPTY = nest(false)",
+					"note": "Where the nest art is exported; the new sign art goes beside it"
+				}
+			],
+			"steps": [
+				"Draw a new roadside sign with the `pixel-art` skill, 22 cells wide by 18 tall: a short wooden post with a cream board, a small spotted egg on the left and a dark arrow pointing right on the right. Same palette as the km signs and the nest. Export it from `dinoForest.ts` as `EGG_SIGN` under `NEST_EMPTY`.",
+				"Import `EGG_SIGN` in `dinoIsland.ts` and, after line 528, add `pieces.push(art(NEST_X - 260, EGG_SIGN, 2))`.",
+				"Add `NEST_X - 260` to the `clearOf` list in `layOut()` (line ~407) so no big fern hides the sign."
+			],
+			"check": "Run `tour.mts dino-island <s> x3500`: the sign stands before the nest, the egg and the arrow readable, nothing in front of it."
+		},
+		{
+			"id": "course-dino-island-3",
+			"title": "Put the back row of trees behind the diplodocus tail",
+			"priority": "low",
+			"area": "art",
+			"effort": "small",
+			"status": "todo",
+			"simple": "Along the diplodocus the whole backdrop is a flat dark green strip with no trees in it, which looks bare next to the thick forest on either side. The darker back row of trees is switched off for that whole stretch, though the diplodocus only hides part of it. Letting that row grow behind the tail would fill it in.",
+			"shots": [
+				{
+					"file": "x4500-diplodocus-tail.png",
+					"caption": "The tail stretch: a flat green strip where the back trees should be",
+					"box": [
+						0,
+						130,
+						960,
+						100
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/dinoIsland.ts",
+					"line": 462,
+					"match": "if (x > DIPLO - 200 && x < POND.to + 200) continue",
+					"note": "scenery(): the darker back row of trees skips the diplodocus and pond"
+				}
+			],
+			"steps": [
+				"Change the skip at line 462 from `x > DIPLO - 200 && x < POND.to + 200` to `x > SHOULDER - 500 && x < POND.to + 200`, so trees stand behind the tail (x 4100 to 4880) and are only left out behind the body and head.",
+				"The loop uses the shared `random()`, so every later piece of scenery (burnt trees, seabed) would shift to new places. Use a new `const back = seeded(6502)` for this loop's `random()` calls to avoid that."
+			],
+			"check": "Run `tour.mts dino-island <s> x4500`: dark trees show above the green strip behind the tail; the diplodocus's body is still clear."
+		},
+		{
+			"id": "course-dino-island-4",
+			"title": "Fill the empty grass in front of the path",
+			"priority": "low",
+			"area": "art",
+			"effort": "small",
+			"status": "todo",
+			"simple": "In the forest, the lower half of the screen is flat grass with a few tufts. The big ferns that are meant to go by in front of the path come only every 500 to 1,000 px. A few more would make the forest feel thicker as you run through it.",
+			"shots": [
+				{
+					"file": "x3500-egg-nest.png",
+					"caption": "The lower half of the screen: grass only",
+					"box": [
+						0,
+						260,
+						960,
+						280
+					]
+				},
+				{
+					"file": "x500-start-forest.png",
+					"caption": "The same bare grass at the start",
+					"box": [
+						0,
+						260,
+						960,
+						280
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/dinoIsland.ts",
+					"line": 494,
+					"match": "for (let x = START_X + 600; x < VOLCANO.from; x += 520 + random() * 520) {",
+					"note": "scenery(): the big close-up ferns in front of the path"
+				}
+			],
+			"steps": [
+				"Change the step at line 494 from `520 + random() * 520` to `320 + random() * 300`.",
+				"This shares `random()` with everything built after it, so give the loop its own `const near = seeded(6503)` and call `near()` here, so nothing else moves.",
+				"`FOREGROUND_CLEAR` (160) already keeps them off the fika and the nest."
+			],
+			"check": "Run `tour.mts dino-island <s> x1500 x3500`: a big fern or cycad passes in the grass roughly every other screen, none covering a pickup."
+		}
+	],
+	"fine": [
+		"Start screen, countdown, HUD, pause menu and scooped card all read clearly",
+		"Finish summary card: layout, medal, goal line and buttons",
+		"Forest: tree variety, triceratops and raptor herds, km signs, fossil pops",
+		"Pond: banks, reeds and the water edge",
+		"Volcano climb, crater, rope bridge and lava",
+		"Eruption sky and the black silhouette run with the little raptor",
+		"Cliff top and diving board",
+		"Shelf of rock: round ends, tunnel way through is plain to see",
+		"Reef coral and octopuses, and the beach with hut, torches, surfboard and palms"
+	]
+}

@@ -1,0 +1,203 @@
+{
+	"kind": "course",
+	"id": "great-wall",
+	"name": "Great Wall of China",
+	"reviewed": "2026-11-25",
+	"commit": "44ede93",
+	"summary": "The Great Wall is in good shape: a long walkway over the mountains with guard towers, lanterns, banners, a few breaches, one staircase up to a tower where Mei the panda sits, and a clean finish. Nothing threw an error. The art is the strongest part, especially the wall's brick and the far hills with the wall's own crest on them. What most needs doing is the gameplay: the only thing in the way for five kilometres is a rock, and there are just five gaps, so long stretches are an empty stroll. After that it is the art around the edges: the green hillside under the wall is a big flat slab filling the bottom third of the screen, every guard tower is the same tower, and the bamboo scaffolding is a skeleton of thin poles.",
+	"overview": [
+		{
+			"file": "start-screen.png",
+			"caption": "The start card, over the wall and the bus"
+		},
+		{
+			"file": "x4500-rocks.png",
+			"caption": "A typical stretch: walkway, a rock, a lantern, a banner, a cannon"
+		},
+		{
+			"file": "x10700-panda-tower.png",
+			"caption": "The staircase top, the panda's tower and its bamboo scaffolding"
+		},
+		{
+			"file": "x13100-breach.png",
+			"caption": "A breach in the wall, a V of broken brick with bushes in it"
+		},
+		{
+			"file": "x20150-finish.png",
+			"caption": "The finish banner, just past the last downhill"
+		}
+	],
+	"changes": [
+		{
+			"id": "course-great-wall-1",
+			"title": "More to jump: add tourists and close up the gaps",
+			"priority": "high",
+			"area": "gameplay",
+			"effort": "small",
+			"status": "todo",
+			"simple": "Over five kilometres the only thing that ever gets in your way is a grey rock, and the wall only crumbles five times, the first not until 700 metres in. Most of the run is just holding right. After this change a lot of the rocks become a small crowd of tourists stood on the walkway (the game already has these on other courses), and the gaps come about a third closer together, so there is always something coming up to jump.",
+			"shots": [
+				{
+					"file": "x4500-rocks.png",
+					"caption": "A whole screen of walkway with one small rock on it",
+					"box": [320, 280, 70, 40]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/greatWall.ts",
+					"line": 216,
+					"match": "if (roll < 0.55) return { kind: 'rock', x }",
+					"note": "pick() in layOut(): 55% of everything placed is a rock, the only hazard"
+				},
+				{
+					"file": "src/courses/greatWall.ts",
+					"line": 72,
+					"match": "x += 2800 + random() * 2400",
+					"note": "crumble(): the distance from one gap to the next"
+				}
+			],
+			"steps": [
+				"In `pick()` in `layOut()`, replace the line `if (roll < 0.55) return { kind: 'rock', x }` with two lines: `if (roll < 0.3) return { kind: 'rock', x }` and `if (roll < 0.55) return { kind: 'tourists', x, count: 2 + Math.floor(random() * 2) }`. The fika (up to 0.82) and cheer branches below stay as they are.",
+				"In `crumble()`, change `x += 2800 + random() * 2400` to `x += 1900 + random() * 1700`. That gives about eight gaps instead of five; the first, at `START_X + 2600`, stays where it is.",
+				"This changes where everything else lands, since `random` is shared with `scatter()` and the `seeded(221)` stream is only used by `crumble()`. The towers, staircase, panda and scaffolding are placed with their own seeds and `nearGap`, so they move only if a new gap lands within 300 px (towers) or 300 px of the staircase run-up; run the course tour once to check the staircase tower (`STAIR_TOWER`, currently x10826) still has the panda on it, and `STAIR_TOWER` is still found.",
+				"If the tourists feel too heavy next to the rock jumps, drop `count` to a flat 2 (as Everest does in `src/courses/everest.ts` around line 426)."
+			],
+			"check": "Tour the course (`tour.mts great-wall <s>`): a hazard should be in most frames, tourists among them and the gaps more frequent. Check the panda tower is still the staircase's tower."
+		},
+		{
+			"id": "course-great-wall-2",
+			"title": "Break up the flat green hillside under the wall",
+			"priority": "medium",
+			"area": "art",
+			"effort": "medium",
+			"status": "todo",
+			"simple": "Under the wall, the bottom third of the screen is one big green slab of identical round bushes with almost nothing in it. It is the biggest single area on screen, so it is what the eye lands on when nothing else is happening. After this change it gets lumps of different sizes, lighter and darker patches, and a couple of extra shading bands down the slope, so it reads as a real hillside rather than a flat wallpaper.",
+			"shots": [
+				{
+					"file": "x10500-wall-foot.png",
+					"caption": "The hill below the wall: about a third of the screen, the same bush over and over",
+					"box": [0, 340, 960, 200]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/kit/greatWallScenery.ts",
+					"line": 127,
+					"match": "for (let i = 0; i < 300; i++) {",
+					"note": "SHRUB_TILE: the 480 x 320 tile of bush blobs painted over the hillside"
+				},
+				{
+					"file": "src/courses/kit/greatWallScenery.ts",
+					"line": 130,
+					"match": "const r = snap(5 + random() * 9)",
+					"note": "SHRUB_TILE: each blob's radius"
+				},
+				{
+					"file": "src/courses/kit/greatWallScenery.ts",
+					"line": 332,
+					"match": "[WALL_FOOT + 150, 'rgba(10, 36, 16, 0.14)'],",
+					"note": "HILL_SHADE: the darker bands down the hillside"
+				}
+			],
+			"steps": [
+				"In `SHRUB_TILE`, change the blob count `300` to `520` and the radius `snap(5 + random() * 9)` to `snap(5 + random() * random() * 24)`, so most are small and a few are big, rounded clumps.",
+				"In the same loop, add a fourth fill tone for about one blob in four: when `i % 4 === 0` use `'rgba(120,150,70,0.16)'` for the whole blob instead of the lit/shade split, so there are olive patches among the greens.",
+				"Add two entries to `HILL_SHADE` after the existing two: `[WALL_FOOT + 240, 'rgba(10, 36, 16, 0.12)']` and `[WALL_FOOT + 330, 'rgba(10, 36, 16, 0.12)']`, so the hill darkens in steps all the way to the bottom of the screen.",
+				"`SHRUB_TILE` and `HILL_SHADE` are only used by the Great Wall (via `greatWall.ts`), so nothing else changes. Keep every size and offset on the 2 px grid (`snap`)."
+			],
+			"check": "Take the x10500 tour frame again: the bottom third should show bushes of mixed sizes, olive and green patches, and the hill getting darker in steps, with no visible tile repeat at 480 px."
+		},
+		{
+			"id": "course-great-wall-3",
+			"title": "Vary the guard towers",
+			"priority": "low",
+			"area": "art",
+			"effort": "medium",
+			"status": "todo",
+			"simple": "There are seven guard towers along the wall and they are all exactly the same tower: same windows, same crack pattern, same arch. Running past the second one you've seen them all. After this change they differ a little: a different number of slit windows, and on some a patch of fallen brick, so each feels like its own tower.",
+			"shots": [
+				{
+					"file": "x3500-tower.png",
+					"caption": "The tower at 0.8 km",
+					"box": [590, 105, 190, 280]
+				},
+				{
+					"file": "x14500-tower.png",
+					"caption": "The tower at 3.2 km: the same windows, the same everything",
+					"box": [0, 225, 175, 250]
+				}
+			],
+			"where": [
+				{
+					"file": "src/draw/sprites.tsx",
+					"line": 5440,
+					"match": "function createTower(world: World, x: number, i: number) {",
+					"note": "createTower: draws one tower from its index `i`; the same art for every `i`"
+				},
+				{
+					"file": "src/draw/sprites.tsx",
+					"line": 5602,
+					"match": "const key = `${half}:${world.course.id}`",
+					"note": "picture(): the painted half is cached per course, so every tower shares it"
+				}
+			],
+			"steps": [
+				"In `picture()` change the cache key to `` `${half}:${world.course.id}:${i % 3}` `` so three versions are painted and cached instead of one.",
+				"In `backArt` and `frontArt` (the SVG for each half, in `createTower`), vary the slit windows by `i % 3`: 0 keeps today's three slits across the top row, 1 uses two wider slits, 2 uses four narrow ones. Keep each window a multiple of `TOWER_PIXEL` (4) wide and high.",
+				"For `i % 3 === 2`, drop two of the roof merlons (`merlonsAlong(...)` on the front edge) to show a broken parapet.",
+				"Only the Great Wall has `towers` today (`Course['towers']`), so no other course changes. The staircase tower is one of the seven; do not change its size, since Mei and the scaffolding are placed against `towerSpan`."
+			],
+			"check": "Tour x3500, x7500 and x14500: three towers should show three different faces; the panda tower (x10826) still lines up with its scaffolding."
+		},
+		{
+			"id": "course-great-wall-4",
+			"title": "Give the bamboo scaffolding some body",
+			"priority": "low",
+			"area": "art",
+			"effort": "small",
+			"status": "todo",
+			"simple": "The scaffolding up to the panda's tower is just a few thin green sticks: poles 4 px wide, floating in front of the tower with no cross-pieces, so it does not look like something you could climb or that would hold anyone. After this change it gets criss-cross bracing between the posts and a plank deck, so it reads as real, if rickety, scaffolding.",
+			"shots": [
+				{
+					"file": "x10700-panda-tower.png",
+					"caption": "The two scaffold stages: a rail and two poles each",
+					"box": [245, 65, 150, 175]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/kit/greatWallScenery.ts",
+					"line": 734,
+					"match": "export function bambooScaffold(width: number, height: number) {",
+					"note": "bambooScaffold: the rect list for one stage, made for each entry in SCAFFOLD"
+				},
+				{
+					"file": "src/courses/kit/greatWallScenery.ts",
+					"line": 739,
+					"match": "[2, 3, 2, rows - 3, BAMBOO_SHADE],",
+					"note": "the uprights, 2 art-pixels wide"
+				}
+			],
+			"steps": [
+				"In `bambooScaffold`, widen the uprights from 2 to 3 art pixels: change the width `2` to `3` in the four upright rects (the two `BAMBOO_SHADE` and two `BAMBOO` ones) and move the right one's x from `columns - 4` to `columns - 5`.",
+				"Add a diagonal brace between the uprights, as a staircase of rects, one per 2 rows: for `k` from 0 to `Math.floor((rows - 6) / 2)`, push `[4 + Math.round(k * (columns - 10) / ((rows - 6) / 2)), 4 + k * 2, 2, 2, BAMBOO_SHADE]`, and a second one mirrored (`columns - 6 - ...`) for the cross.",
+				"Make the deck thicker: change the deck rows from height 3 to 4 (`[0, 0, columns, 4, BAMBOO]`, shade at row 3) and add a row of plank gaps in `BAMBOO_NODE` every 6 columns.",
+				"`bambooScaffold` is only used by the two stages in `SCAFFOLD` in `greatWall.ts`. The platform's top (`top: 0`) must stay the deck's top so the stand height is unchanged."
+			],
+			"check": "Tour x10700: both scaffold stages should show wide uprights, a diagonal cross brace and a plank deck; running up them to the tower roof should feel the same."
+		}
+	],
+	"fine": [
+		"Start card: title, the three controls and the prompt are readable and correct, over a clean view of the bus and the pack.",
+		"Countdown, running, paused and finished screens: HUD, bus distance pill, pause menu and result card are laid out cleanly, with no clipping.",
+		"The scooped screen: the 'On top of a tower' special goal reads clearly in the summary, with the medal bands and buttons well spaced.",
+		"The brick: the wall's face, walkway paving, parapets and coping match each other and follow the slope, including on the steep climbs.",
+		"The far hills: two bands with the wall's own crest on the ridge, and the woods in front, give a good sense of distance.",
+		"The breaches: the V of broken brick, the rubble core and the bushes grown up round the heap read as a crumbled wall and are easy to see from far off.",
+		"The staircase to the panda tower: the steps are readable and the flat top and easing back down feel right.",
+		"The finish: the FINISH banner, the line on the walkway and the wall running on past it are clean.",
+		"Lanterns, dragon banners, the Ming cannon and the grass tufts: nicely spaced, with room kept clear around the towers.",
+		"Sky and light: soft blue to cream, one sun, consistent across the whole course."
+	]
+}

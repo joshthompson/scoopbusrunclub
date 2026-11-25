@@ -74,23 +74,53 @@ async function startRunning(d: Driver) {
 }
 
 /** Running: everyone put just short of the finish, and over it, to the summary. */
-async function finish(d: Driver) {
+async function finish(d: Driver, settleMs = 1500) {
 	await d.run('window.toFinish()')
 	await d.hold('ArrowRight')
 	await d.waitFor(/Run again|Next:/, 30000)
 	await d.release('ArrowRight')
-	await d.wait(1500)
+	await d.wait(settleMs)
 }
 
-/** Running about a minigame for `ms`, now one way, now the other, jumping. */
-async function runAbout(d: Driver, ms: number) {
+/** Whether a minigame's result card (or a course's summary) is up. */
+const isOver = async (d: Driver) => /Again|again/.test(await d.text())
+
+/**
+ * Running about a minigame for `ms`, now one way, now the other, jumping.
+ * `jumpOnly` stays put and jumps every 1.5 s, for a game of timing (Jump Rope).
+ */
+async function runAbout(d: Driver, ms: number, jumpOnly = false) {
 	for (let t = 0; t < ms; t += 1500) {
+		if (jumpOnly) {
+			await d.key('ArrowUp', 100)
+			await d.wait(1400)
+			continue
+		}
 		const way = (t / 1500) % 2 ? 'ArrowLeft' : 'ArrowRight'
 		await d.hold(way)
 		await d.key('ArrowUp', 300)
 		await d.wait(1100)
 		await d.release(way)
 	}
+}
+
+/**
+ * Running about a minigame till the page says `text` (a clock reading, say),
+ * for at most `maxMs`. Whether it did, or the game ended first.
+ */
+async function runAboutUntil(
+	d: Driver,
+	text: RegExp,
+	maxMs: number,
+	jumpOnly = false,
+) {
+	for (let t = 0; t < maxMs; t += 1500) {
+		const page = await d.text()
+		if (text.test(page)) return true
+		if (/Again|again/.test(page)) return false
+		await runAbout(d, 1500, jumpOnly)
+	}
+	return false
 }
 
 /** Multi Player, a Room made, and its code. */
@@ -103,17 +133,37 @@ async function makeRoom(d: Driver) {
 	return code
 }
 
-/** A phone joined to Room `code`, named and running as Keith, in its lobby. */
-async function joinPhone(d: Driver, code: string, shots = false) {
+/**
+ * In a lobby, W to start the Round: if the lobby says it's waiting for
+ * someone, they ready (the arrows) and W again.
+ */
+async function startFromLobby(d: Driver) {
+	await d.key('w')
+	await d.wait(600)
+	if (/Waiting for everyone/.test(await d.text())) {
+		await d.key('ArrowUp')
+		await d.wait(400)
+		await d.key('w')
+	}
+}
+
+/** A phone joined to Room `code`, named and running as someone (Tess as Keith, to begin with), in its lobby. */
+async function joinPhone(
+	d: Driver,
+	code: string,
+	shots = false,
+	name = 'Tess',
+	runner = 'Keith',
+) {
 	const phone = await d.tab(`?pad=${code}`, PHONE)
 	await phone.wait(1500)
 	if (shots) await phone.shot('pad-name', 'The phone, just joined: its name')
 	await phone.click('Your name')
-	await phone.type('Tess')
+	await phone.type(name)
 	await phone.click('Next')
 	await phone.wait(1500)
 	if (shots) await phone.shot('pad-runner', 'The phone: picking a runner')
-	await phone.click('Keith')
+	await phone.click(runner)
 	await phone.wait(1500)
 	return phone
 }
@@ -150,6 +200,11 @@ export const MENUS: Menu[] = [
 		async steps(d) {
 			await d.click('Single Player')
 			await d.shot('select-new', 'First time: nothing unlocked yet')
+			// Left from the first card wraps round to the New runner card.
+			await d.key('ArrowLeft')
+			await d.wait(500)
+			await d.shot('select-new-card', 'Left from the first card: New runner')
+			await d.key('ArrowRight')
 			await d.key('ArrowRight')
 			await d.key('ArrowDown')
 			await d.shot('select-moved', 'Moved about the grid with the arrows')
@@ -162,7 +217,22 @@ export const MENUS: Menu[] = [
 			await d.wait(600)
 			await d.shot('select-e', 'E pressed: change your run')
 			await d.key('Escape')
+			await d.click('Single Player')
+			// A custom runner made and saved: its card and its Edit tag.
+			await d.click('+ New')
+			await d.wait(800)
+			await d.run("document.querySelector('input')?.focus()")
+			await d.type('Bartholomew X')
+			await d.click('Save')
+			await d.wait(1000)
+			await d.shot(
+				'select-custom',
+				'A custom runner saved: its card, and its Edit tag',
+			)
+			// Touch is read when the page loads: resize first, then reload and come back.
 			await d.size(844, 390, true)
+			await d.goto('')
+			await d.touch('Single Player')
 			await d.wait(800)
 			await d.shot('select-phone', 'On a phone held sideways')
 		},
@@ -184,9 +254,48 @@ export const MENUS: Menu[] = [
 				'editor-changed',
 				'A couple of things changed with the keyboard',
 			)
+			for (let i = 0; i < 9; i++) await d.key('ArrowDown')
+			await d.wait(400)
+			await d.shot('editor-scrolled', 'Scrolled to the last rows')
+			// Saving with no name.
+			await d.key('Enter')
+			await d.wait(120)
+			await d.shot('editor-empty-name', 'Saving with no name')
+			// Name it and save, then edit it from the select: the Delete tag.
+			await d.run("document.querySelector('input')?.focus()")
+			await d.type('Pip')
+			await d.key('Enter')
+			await d.wait(800)
+			await d.click('Edit')
+			await d.wait(800)
+			await d.key('ArrowUp')
+			for (let i = 0; i < 3; i++) await d.key('ArrowRight')
+			await d.wait(300)
+			await d.shot(
+				'editor-delete-selected',
+				'Editing a saved runner: Delete picked',
+			)
+			await d.key('Enter')
+			await d.wait(400)
+			await d.shot('editor-delete-question', 'Delete asks first')
+			await d.key('Escape')
+			// Phone: reload so touch is on. Pip is saved, so there's one to edit.
 			await d.size(844, 390, true)
+			await d.goto('')
+			await d.touch('Single Player')
+			await d.wait(800)
+			await d.touch('+ New')
+			await d.touch(/^Make/)
 			await d.wait(800)
 			await d.shot('editor-phone', 'On a phone held sideways')
+			await d.touch(/Runners/)
+			await d.wait(800)
+			await d.touch('Pip')
+			await d.touch('Edit')
+			await d.wait(800)
+			await d.touch('Delete')
+			await d.wait(400)
+			await d.shot('editor-phone-delete', 'The delete question, on a phone')
 		},
 	},
 	{
@@ -198,14 +307,26 @@ export const MENUS: Menu[] = [
 			'src/ui/MinigamePreview.tsx',
 		],
 		async steps(d) {
+			// Courses start open, so lock them all (kept in the browser) to see it as new.
+			await d.run('window.lockAll()')
+			await d.goto('')
 			await toCourses(d)
 			await d.shot('courses-new', 'First time: only the first course open')
+			// Down twice from Endless: a locked course (Kristineberg).
+			await d.key('ArrowDown')
 			await d.key('ArrowDown')
 			await d.wait(800)
 			await d.shot('courses-locked', 'A locked course picked')
-			await d.key('Escape')
-			await d.run('window.unlockAll()')
 			await d.key('Enter')
+			await d.wait(600)
+			await d.shot('courses-locked-enter', 'Enter on a locked course')
+			// Everything open, with scores and medals saved (an entry needs its id).
+			await d.run('window.unlockAll()')
+			await d.run(
+				`localStorage.setItem('scoopbus-run:high-scores', JSON.stringify({endless:[{id:'a',runner:'Extremelylongrunnername',score:123456,date:'2026-01-01',courses:9},{id:'b',runner:'Keith',score:9000,date:'2026-01-01'}],haga:[{id:'d',runner:'Keith',score:6200,date:'2026-01-01'}]})); localStorage.setItem('scoopbus-run:medals', JSON.stringify({haga:'gold',endless:'silver'}))`,
+			)
+			await d.goto('')
+			await toCourses(d)
 			await d.wait(800)
 			await d.shot('courses-endless', 'Everything open: Endless picked')
 			for (let i = 0; i < 7; i++) await d.key('ArrowDown')
@@ -215,6 +336,9 @@ export const MENUS: Menu[] = [
 			await d.wait(1200)
 			await d.shot('courses-minigame', 'Down among the minigames')
 			await d.size(844, 390, true)
+			await d.goto('')
+			await d.touch('Single Player')
+			await d.key('Enter')
 			await d.wait(800)
 			await d.shot('courses-phone', 'On a phone held sideways')
 		},
@@ -260,9 +384,17 @@ export const MENUS: Menu[] = [
 			await d.click('Haga')
 			await d.wait(1200)
 			await d.shot('start-phone', 'The start screen on a phone held sideways')
-			await d.touch(/start|Start|Tap/, 100).catch(() => d.key('Enter'))
-			await d.wait(5000)
+			await d.key('Enter')
+			await d.wait(1000)
+			await d.hold('ArrowRight')
+			await d.wait(2500)
 			await d.shot('hud-phone', 'Running on a phone: the touch buttons')
+			await d.touch('II', 100)
+			await d.wait(600)
+			await d.shot('pause-phone', 'Paused on a phone')
+			await d.touch('Resume', 100)
+			await finish(d)
+			await d.shot('finished-phone', 'The summary on a phone')
 		},
 	},
 	{
@@ -278,10 +410,24 @@ export const MENUS: Menu[] = [
 			await d.wait(4000)
 			await d.shot('endless-hud', 'Endless: running, the HUD')
 			await d.run('window.toFinish()')
-			await d.wait(4000)
+			await d.wait(900)
+			await d.shot(
+				'endless-finish-fade',
+				'Just over the finish: the banner and fade',
+			)
+			await d.wait(1000)
+			await d.shot(
+				'endless-finish-fade-late',
+				'A second on: the fade further along',
+			)
+			await d.wait(2100)
 			await d.shot('endless-passing', 'Over the first finish: on to the next')
 			await d.wait(3000)
 			await d.shot('endless-next', 'The next course, under way')
+			await d.key('Escape')
+			await d.wait(600)
+			await d.shot('endless-pause', 'Paused in Endless: Restart wipes the run')
+			await d.key('Escape')
 			await d.release('ArrowRight')
 			await d.waitFor(/Run again|Menu/, 120000)
 			await d.wait(1500)
@@ -289,6 +435,22 @@ export const MENUS: Menu[] = [
 				'endless-over',
 				'Scooped on the second course: the run’s summary',
 			)
+			// A long run: course after course, then the scrolling Course scores table.
+			await d.click('Go again')
+			await d.wait(1500)
+			await d.hold('ArrowRight')
+			for (let i = 0; i < 12; i++) {
+				await d.run('window.toFinish()')
+				await d.wait(3600)
+				if (/Run again|Menu/.test(await d.text())) break
+			}
+			await d.waitFor(/Run again|Menu/, 120000)
+			await d.release('ArrowRight')
+			await d.wait(1500)
+			await d.shot('endless-over-long', 'A long run: the summary')
+			await d.click('Course scores')
+			await d.wait(800)
+			await d.shot('endless-scores-table', 'Course scores, with many rows')
 		},
 	},
 	{
@@ -310,8 +472,17 @@ export const MENUS: Menu[] = [
 			await d.wait(3000)
 			await d.run('window.toFinish()')
 			await d.waitFor(/unlocked/i, 30000)
+			await d.wait(400)
+			await d.shot('reveal-popping', 'The reveal just as it pops in')
 			await d.wait(1000)
 			await d.shot('reveal', 'A new runner unlocked, at the finish')
+			// Resized with the reveal already up (resizing first breaks the menu clicks).
+			await d.size(844, 390, true)
+			await d.wait(800)
+			await d.shot('reveal-phone', 'The reveal on a phone held sideways')
+			await d.key('Enter')
+			await d.wait(1500)
+			await d.shot('reveal-continued', 'After Continue: the summary')
 		},
 	},
 	{
@@ -327,11 +498,58 @@ export const MENUS: Menu[] = [
 			await d.key('Enter')
 			await d.wait(1000)
 			await d.shot('solo-countdown', 'Its countdown')
-			await runAbout(d, 6000)
+			await runAbout(d, 4500)
+			if (!(await isOver(d))) {
+				await d.key('Escape')
+				await d.wait(500)
+				await d.shot('solo-pause', 'Paused part-way through')
+				await d.key('Escape')
+				await d.wait(300)
+			}
+			await runAbout(d, 1500)
 			await d.shot('solo-playing', 'Playing: the HUD')
 			await d.waitFor(/Again|again/, 90000)
 			await d.wait(1500)
 			await d.shot('solo-result', 'Over: the result card')
+			// Another kind of result each: a survival one, and a team one.
+			for (const [minigame, shot, caption] of [
+				[
+					'Pogo',
+					'solo-result-survival',
+					'A survival result: where you came, how long',
+				],
+				['Beach Volleyball', 'solo-result-team', 'A team result: won or lost'],
+			]) {
+				await d.key('Escape')
+				await d.wait(800)
+				await d.click(minigame)
+				await d.wait(1500)
+				await d.key('Enter')
+				await d.wait(1000)
+				await runAbout(d, 3000)
+				await d.waitFor(/Again|again/, 120000)
+				await d.wait(1500)
+				await d.shot(shot, caption)
+			}
+			// On a phone: reload with touch on. Run ▶ opens the start card.
+			await d.size(844, 390, true)
+			await d.goto('')
+			await d.touch('Single Player')
+			await d.key('Enter')
+			await d.wait(800)
+			await d.touch('Beach Volleyball')
+			await d.wait(500)
+			// The run it was last on is already picked, and a touch starts it.
+			if ((await d.buttons()).some((b) => /^Run ▶/i.test(b)))
+				await d.touch(/^Run ▶/i, 150)
+			await d.wait(1500)
+			await d.shot('phone-start', 'A minigame’s start, on a phone')
+			await d.key('Enter')
+			await d.wait(6500)
+			await d.shot('phone-playing', 'Playing, on a phone: the touch buttons')
+			await d.waitFor(/Again|again/, 120000)
+			await d.wait(1500)
+			await d.shot('phone-result', 'Over, on a phone: the result card')
 		},
 	},
 	{
@@ -341,12 +559,36 @@ export const MENUS: Menu[] = [
 		async steps(d) {
 			await d.click('Multi Player')
 			await d.shot('multi', 'The Multi Player menu')
+			await d.key('ArrowDown')
+			await d.wait(300)
+			await d.shot('multi-join-picked', 'Join Game picked with the arrows')
+			await d.key('ArrowDown')
+			await d.wait(300)
+			await d.shot('multi-back-picked', 'Back picked')
 			await d.click('Join Game')
 			await d.wait(1500)
 			await d.shot('join', 'Join Game, on a computer')
-			await d.type('ABCD')
+			// Enter on a code that's too short.
+			await d.type('AB')
+			await d.key('Enter')
+			await d.wait(400)
+			await d.shot('join-short-code', 'Enter on a short code')
+			await d.type('CD')
 			await d.wait(500)
 			await d.shot('join-typed', 'A code typed in')
+			await d.key('Enter')
+			await d.wait(1500)
+			await d.shot('joining', 'Joining a Room')
+			await d.wait(12000)
+			await d.shot('joining-waiting', 'Still looking, 12 s in')
+			await d.wait(15000)
+			await d.shot('joining-failed', 'Can’t find the Room')
+			// On a phone: reload with touch on.
+			await d.size(844, 390, true)
+			await d.goto('')
+			await d.click('Multi Player')
+			await d.wait(500)
+			await d.shot('multi-phone', 'Multi Player on a phone held sideways')
 		},
 	},
 	{
@@ -367,15 +609,50 @@ export const MENUS: Menu[] = [
 			await d.key('ArrowUp')
 			await d.wait(1000)
 			await d.shot('lobby-two', 'And someone else, on the arrows')
+			// The pencil by a name: a long one typed.
+			await d.click('Change your name')
+			await d.wait(500)
+			await d.shot('lobby-name-dialog', 'The pencil clicked: change your name')
+			await d.type('Bartholomew Longname')
+			await d.key('Enter')
+			await d.wait(600)
+			await d.shot('lobby-name-long', 'A long name set')
 			await d.key('r')
 			await d.key('m')
 			await d.key('g')
 			await d.wait(600)
 			await d.shot('lobby-modes', 'R, M and G pressed: the modes changed')
+			// M again till Pick and Choose is the mode: its caption can clip.
+			for (let i = 0; i < 6 && !/Pick and Choose/.test(await d.text()); i++) {
+				await d.key('m')
+				await d.wait(300)
+			}
+			await d.shot('lobby-pick-and-choose', 'Pick and Choose picked')
+			// Everyone ready and W: the countdown, and Escape cancelling it.
+			await startFromLobby(d)
+			await d.wait(1200)
+			await d.shot('lobby-countdown', 'Starting in N, with its Cancel button')
+			await d.key('Escape')
+			await d.wait(600)
+			await d.shot('lobby-cancelled', 'Escape: the countdown cancelled')
 			const phone = await joinPhone(d, code)
 			await phone.wait(1000)
 			await d.wait(1000)
 			await d.shot('lobby-phone', 'A phone joined too')
+			// Two more phones: a busy Room of five.
+			await joinPhone(d, code, false, 'Bo', 'Anna')
+			await joinPhone(d, code, false, 'Cy', 'August')
+			await d.wait(1500)
+			await d.shot('lobby-five-players', 'Five Players in the Room')
+			// A new Room with a phone first: the phone's the Starter.
+			await d.goto('')
+			const code2 = await makeRoom(d)
+			await joinPhone(d, code2)
+			await d.wait(1500)
+			await d.shot(
+				'lobby-phone-starter',
+				'A phone joined first: it’s the Starter',
+			)
 		},
 	},
 	{
@@ -388,9 +665,27 @@ export const MENUS: Menu[] = [
 			'src/ui/ArrowPad.tsx',
 		],
 		async steps(d) {
+			// A phone at the pad with no Room code yet.
+			const entry = await d.tab('?pad', PHONE)
+			await entry.wait(1200)
+			await entry.shot('pad-join', 'No Room yet: the code form')
 			const code = await makeRoom(d)
 			const phone = await joinPhone(d, code, true)
 			await phone.shot('pad-lobby', 'The phone in the lobby: it starts it')
+			// The lobby scrolled to its end, and the minigames' section.
+			const scrollAll =
+				'document.querySelectorAll("div").forEach(e=>{if(e.scrollHeight>e.clientHeight+40&&getComputedStyle(e).overflowY!=="visible")e.scrollTop=SCROLL})'
+			await phone.run(scrollAll.replace('SCROLL', 'e.scrollHeight'))
+			await phone.shot('pad-lobby-end', 'Lobby scrolled to the end: How far?')
+			await phone.click('Minigames').catch(() => {})
+			await phone.wait(500)
+			await phone.shot(
+				'pad-lobby-minigames',
+				'Minigames picked: How to race still there',
+			)
+			await phone.run(scrollAll.replace('SCROLL', '0'))
+			console.log('  pad buttons:', (await phone.buttons()).join(' | '))
+			await phone.click('Races')
 			await phone.click('Make your own').catch(async () => {
 				await phone.click('Change runner')
 				await phone.click('Make your own')
@@ -418,12 +713,29 @@ export const MENUS: Menu[] = [
 				'pad-results',
 				'After the round: how it went, and reactions',
 			)
+			// The same screen with the phone held sideways.
+			await phone.size(844, 390, true)
+			await phone.wait(600)
+			await phone.shot(
+				'pad-results-landscape',
+				'The results screen on a phone held sideways',
+			)
+			await phone.size(390, 844, true)
 			await phone.click('Cheer').catch(() => {})
 			await d.wait(500)
 			await d.shot(
 				'host-reaction',
 				'The big screen with a reaction from the phone',
 			)
+			// A fresh Room with two phones: the second not ready, then Ready, which locks.
+			await d.goto('')
+			const code2 = await makeRoom(d)
+			await joinPhone(d, code2)
+			const second = await joinPhone(d, code2, false, 'Bo', 'Mia')
+			await second.shot('pad-ready-not', 'A second phone: not ready yet')
+			await second.click('Ready')
+			await second.wait(800)
+			await second.shot('pad-ready-locked', 'Ready tapped: locked in')
 		},
 	},
 	{
@@ -439,10 +751,17 @@ export const MENUS: Menu[] = [
 			await makeRoom(d)
 			await d.key('w')
 			await d.wait(800)
-			await d.key('w')
+			// A second Player, on the arrows, so the Standings have two rows.
+			await d.key('ArrowUp')
+			await d.wait(600)
+			await startFromLobby(d)
 			await d.wait(2500)
-			await d.shot('round-starting', 'Starting a race Round, from the lobby')
+			await d.shot(
+				'round-lobby-starting',
+				'Starting a race Round, from the lobby',
+			)
 			await d.waitFor('press any key')
+			await d.shot('round-starting', 'The Round’s own start screen')
 			await d.key('d', 200)
 			await d.hold('d')
 			await d.wait(5000)
@@ -461,12 +780,14 @@ export const MENUS: Menu[] = [
 				'round-lobby-minigames',
 				'Back in the lobby, minigames picked',
 			)
-			await d.key('w')
+			await startFromLobby(d)
 			await d.waitFor('press any key')
 			await d.wait(500)
 			await d.shot('round-minigame', 'A minigame Round, about to start')
 			await d.key('d', 200)
-			await d.wait(7000)
+			await d.wait(1800)
+			await d.shot('round-minigame-countdown', 'The minigame’s countdown')
+			await d.wait(2500)
 			await d.shot(
 				'round-minigame-running',
 				'A minigame Round under way: its clock, and its board with the Round',
@@ -484,6 +805,32 @@ export const MENUS: Menu[] = [
 				'round-minigame-results',
 				'After a minigame Round: the Standings, and its leaderboard beside them',
 			)
+			// Pick and Choose: the next Round picked by the Players (CoursePick).
+			await d.key('Escape').catch(() => {})
+			await d.click('Back to the lobby').catch(() => {})
+			await d.wait(1500)
+			for (let i = 0; i < 6 && !/Pick and Choose/.test(await d.text()); i++) {
+				await d.key('m')
+				await d.wait(300)
+			}
+			await startFromLobby(d)
+			await d.waitFor('press any key', 30000)
+			await d.key('d', 200)
+			await d.hold('d')
+			await d.wait(1500)
+			await d.run('window.toFinish()')
+			await d.waitFor(/pick the next/i, 90000)
+			await d.release('d')
+			await d.wait(800)
+			await d.shot('round-pick', 'Pick and Choose: picking the next Round')
+			await d.key('ArrowRight')
+			await d.key('ArrowRight')
+			await d.key('ArrowDown')
+			await d.wait(500)
+			await d.shot(
+				'round-pick-moved',
+				'Pick and Choose: moved about the choices',
+			)
 		},
 	},
 	{
@@ -496,7 +843,11 @@ export const MENUS: Menu[] = [
 		],
 		async steps(d) {
 			await d.run('window.testPodium(4)')
-			await d.wait(3000)
+			await d.wait(500)
+			await d.shot('podium-entrance-1', 'Half a second in: the entrances')
+			await d.wait(700)
+			await d.shot('podium-entrance-2', 'A second and a bit in')
+			await d.wait(1800)
 			await d.shot('podium', 'The Podium, four Players')
 			await d.wait(6000)
 			await d.shot('podium-later', 'Six seconds on')
@@ -505,6 +856,15 @@ export const MENUS: Menu[] = [
 			await d.wait(1000)
 			await d.release('ArrowRight')
 			await d.shot('podium-play', 'Running about the Podium')
+			await d.run('window.testPodium(8)')
+			await d.wait(2500)
+			await d.shot(
+				'podium-eight',
+				'Eight Players: full Standings, crowded path',
+			)
+			await d.run('window.testPodium(1)')
+			await d.wait(2500)
+			await d.shot('podium-one', 'One Player: two bare steps')
 		},
 	},
 	{
@@ -518,6 +878,25 @@ export const MENUS: Menu[] = [
 			await d.key('ArrowRight')
 			await d.wait(1500)
 			await d.shot('scores-next', 'The next table along')
+			// Full tables, seeded (an entry needs its id): Endless, Haga and Huddinge.
+			await d.run(
+				`(() => { const rows = (n, base) => Array.from({ length: n }, (_, i) => ({ id: 'r' + i, runner: i % 3 ? 'Keith' : 'Extremelylongrunnername', score: base - i * 700, date: '2026-01-0' + (1 + (i % 9)), courses: 9 - (i % 9), metres: 4000 + i * 300, finished: i % 2 === 0 })); localStorage.setItem('scoopbus-run:high-scores', JSON.stringify({ endless: rows(10, 123456), haga: rows(10, 9000), huddinge: rows(4, 5000) })) })()`,
+			)
+			await d.goto('')
+			await d.click('High Scores')
+			await d.wait(1500)
+			await d.shot('scores-full', 'Ten rows: the scroll area')
+			await d.key('ArrowDown')
+			await d.key('ArrowDown')
+			await d.wait(500)
+			await d.shot('scores-full-scrolled', 'Scrolled down')
+			await d.key('ArrowRight')
+			await d.key('ArrowRight')
+			await d.wait(1200)
+			await d.shot('scores-course', 'A course table')
+			await d.size(844, 390, true)
+			await d.wait(800)
+			await d.shot('scores-phone', 'On a phone held sideways')
 		},
 	},
 	{
@@ -532,6 +911,23 @@ export const MENUS: Menu[] = [
 			await d.key('ArrowRight')
 			await d.wait(500)
 			await d.shot('collectables-moved', 'Moved about it')
+			// Some finds saved: a found card, the headings mid-scroll, and the Back button.
+			await d.run(
+				`localStorage.setItem('scoopbus-run:collected', JSON.stringify({'fika:koshary':120,'barcode':2,'hat:pharaoh':1,'hat:redTeamHat':1,'pumpkin':1,'ride:goat':2,'ride:lifeboat':1,'ride:toilet':1}))`,
+			)
+			await d.goto('')
+			await d.click('Collectables')
+			await d.wait(1000)
+			await d.shot('collectables-found', 'Some found: the first of them picked')
+			for (let i = 0; i < 12; i++) await d.key('ArrowDown')
+			await d.wait(500)
+			await d.shot('collectables-hats', 'Down through the Hats')
+			for (let i = 0; i < 8; i++) await d.key('ArrowDown')
+			await d.wait(500)
+			await d.shot('collectables-rides', 'Into the Rides: headings mid-scroll')
+			await d.size(844, 390, true)
+			await d.wait(800)
+			await d.shot('collectables-phone', 'On a phone held sideways')
 		},
 	},
 	{
@@ -618,13 +1014,18 @@ export const MENUS: Menu[] = [
 	},
 ]
 
-/** A course, run for real on its own: its start screen, HUD, pause and summaries. */
+/**
+ * A course, run for real on its own: its start screen, HUD, pause and
+ * summaries, a glider's flight, and a phone's start and run. Shared by every
+ * course, so what only some have (a boss, a glider) is looked for first.
+ */
 const courseSteps = (id: string) => async (d: Driver) => {
 	await unlockAll(d)
-	const name = await d.run<string | undefined>(
-		`(await import('/run/src/courses/index.ts')).COURSES.find((c) => c.id === ${JSON.stringify(id)})?.name`,
+	const course = await d.run<{ name: string; boss: boolean; glider: boolean }>(
+		`const c = (await import('/run/src/courses/index.ts')).COURSES.find((c) => c.id === ${JSON.stringify(id)}); return c && { name: c.name, boss: !!c.boss, glider: c.ride === 'glider' }`,
 	)
-	if (!name) throw new Error(`No course ${id}`)
+	if (!course) throw new Error(`No course ${id}`)
+	const { name, boss, glider } = course
 	await toCourses(d)
 	await d.click(name)
 	await d.wait(1200)
@@ -639,13 +1040,133 @@ const courseSteps = (id: string) => async (d: Driver) => {
 	await d.wait(600)
 	await d.shot('paused', `${name}: paused`)
 	await d.key('Escape')
-	await finish(d)
-	await d.shot('finished', `${name}: finished, the summary`)
-	await d.click('Run again')
-	await d.wait(1500)
-	await d.waitFor(/Run again/, 120000)
-	await d.wait(1500)
-	await d.shot('scooped', `${name}: stood still till scooped`)
+	if (boss) {
+		// toFinish can't get past a boss's room: no summary comes. Stand in it
+		// and let the bus scoop instead.
+		await d.run('window.toFinish()')
+		await d.wait(3000)
+		await d.shot('finish-boss', `${name}: toFinish, held in the boss’s room`)
+		await d.release('ArrowRight')
+		await d.waitFor(/Run again|Next:/, 120000)
+		await d.wait(1500)
+		await d.shot('scooped', `${name}: stood still till scooped`)
+	} else {
+		// The finish line itself, before the summary covers it.
+		await d.run('window.toFinish()')
+		await d.hold('ArrowRight')
+		for (const [ms, shot] of [
+			[500, 'finish-banner'],
+			[500, 'finish-line'],
+		] as const) {
+			await d.wait(ms)
+			if (/Run again|Next:/.test(await d.text())) break
+			await d.shot(shot, `${name}: running over the finish line`)
+		}
+		await d.waitFor(/Run again|Next:/, 30000)
+		await d.release('ArrowRight')
+		// A tall or far-off finish: the camera needs a while to settle.
+		await d.wait(2500)
+		await d.shot('finished', `${name}: finished, the summary`)
+		await d.click('Run again')
+		await d.wait(1500)
+		await d.waitFor(/Run again/, 120000)
+		await d.wait(1500)
+		await d.shot('scooped', `${name}: stood still till scooped`)
+	}
+	if (glider) {
+		// A real flight: the run-up, boarding, a dive and a climb, then
+		// hands off over the sea till the bus scoops.
+		await d.click('Run again')
+		await d.wait(2600)
+		await d.hold('ArrowRight')
+		await d.wait(1500)
+		await d.shot('run-up', `${name}: the run-up to the gliders`)
+		await d.wait(1200)
+		await d.shot('boarding', `${name}: boarding a glider`)
+		await d.hold('ArrowDown')
+		await d.wait(900)
+		await d.release('ArrowDown')
+		await d.shot('dive', `${name}: diving`)
+		await d.hold('ArrowUp')
+		await d.wait(2500)
+		await d.release('ArrowUp')
+		await d.shot('climb', `${name}: climbing`)
+		await d.wait(11000)
+		await d.waitFor(/Run again|Next:/, 60000)
+		await d.release('ArrowRight')
+		await d.wait(1500)
+		await d.shot('scooped-by-bus', `${name}: scooped over the sea`)
+	}
+	// On a phone: reload with touch on, and the bus off so there's time to look.
+	await d.size(844, 390, true)
+	await d.goto('')
+	await unlockAll(d)
+	await toCourses(d)
+	await d.click(name)
+	await d.wait(1200)
+	await d.shot('phone-start', `${name}: the start screen on a phone`)
+	await d.key('Enter')
+	await d.wait(1000)
+	await d.run('window.busOff()')
+	await d.hold('ArrowRight')
+	await d.wait(3000)
+	await d.shot('running-phone', `${name}: running on a phone`)
+}
+
+/**
+ * What only some minigames have, played after the early shot: a banner, a
+ * phase, a mishap. Each looks for its moment for a while and shoots it if the
+ * game's still on, so a game that has ended just skips it.
+ */
+const MINIGAME_MOMENTS: Record<
+	string,
+	(d: Driver, name: string) => Promise<void>
+> = {
+	'fika-defence': async (d, name) => {
+		if (await runAboutUntil(d, /0:29/, 30000)) {
+			await d.wait(400)
+			await d.shot('moose-banner', `${name}: the Moose banner`)
+		}
+		if (await runAboutUntil(d, /0:15/, 30000)) {
+			await d.wait(400)
+			await d.shot('frenzy-banner', `${name}: the frenzy banner`)
+		}
+	},
+	'hungry-goose': async (d, name) => {
+		if (await runAboutUntil(d, /0:10/, 45000)) {
+			for (let i = 0; i < 3; i++) {
+				await d.wait(150)
+				await d.shot(`frenzy-${i + 1}`, `${name}: the last ten seconds`)
+			}
+		}
+	},
+	'iceberg-bump': async (d, name) => {
+		// Stand still: the penguins come at about 13 s.
+		await d.wait(7000)
+		for (let i = 0; i < 6 && !(await isOver(d)); i++) {
+			await d.shot(`penguins-${i + 1}`, `${name}: the penguins come`)
+			await d.wait(450)
+		}
+	},
+	jughead: async (d, name) => {
+		await d.run('window.__random = Math.random; Math.random = () => 0.6')
+		try {
+			await d.waitFor(/squirt/i, 30000)
+			await d.shot('mishap-banner', `${name}: a mishap announced`)
+		} catch {
+			console.log('  no mishap banner seen')
+		} finally {
+			await d.run('Math.random = window.__random')
+		}
+	},
+	'skate-jam': async (d, name) => {
+		if (await runAboutUntil(d, /Double points/, 70000))
+			await d.shot('double', `${name}: double points`)
+	},
+	'potato-rain': async (d, name) => {
+		if (await runAboutUntil(d, /Bonus time/, 60000))
+			await d.shot('bonus-time', `${name}: bonus time`)
+	},
 }
 
 /** A minigame on your own against bots, through to its result card. */
@@ -655,6 +1176,8 @@ const minigameSteps = (id: string) => async (d: Driver) => {
 		`(await import('/run/src/minigames/index.ts')).MINIGAMES.find((m) => m.id === ${JSON.stringify(id)})?.name`,
 	)
 	if (!name) throw new Error(`No minigame ${id}`)
+	// A game of timing needs its jumps timed: Jump Rope, jumping on the beat.
+	const jumpOnly = id === 'jump-rope'
 	await toCourses(d)
 	await d.click(name)
 	await d.wait(1500)
@@ -662,15 +1185,54 @@ const minigameSteps = (id: string) => async (d: Driver) => {
 	await d.key('Enter')
 	await d.wait(1000)
 	await d.shot('countdown', `${name}: the countdown`)
-	await runAbout(d, 6000)
-	await d.shot('early', `${name}: a few seconds in`)
-	await runAbout(d, 15000)
-	await d.shot('middle', `${name}: twenty seconds in`)
-	await runAbout(d, 15000)
-	await d.shot('late', `${name}: thirty-five seconds in`)
+	await d.wait(2500)
+	if (!(await isOver(d)))
+		await d.shot('go', `${name}: just after the countdown`)
+	await runAbout(d, 4000, jumpOnly)
+	// Bots finish a game in 7 to 18 s: what's left is only shot while it's on.
+	if (!(await isOver(d))) {
+		await d.shot('early', `${name}: a few seconds in`)
+		await d.key('Escape')
+		await d.wait(500)
+		await d.shot('paused', `${name}: paused`)
+		await d.key('Escape')
+		await d.wait(300)
+		await MINIGAME_MOMENTS[id]?.(d, name)
+	}
+	if (!(await isOver(d))) {
+		await runAbout(d, 15000, jumpOnly)
+		if (!(await isOver(d))) await d.shot('middle', `${name}: twenty seconds in`)
+	}
+	if (!(await isOver(d))) {
+		await runAbout(d, 15000, jumpOnly)
+		if (!(await isOver(d)))
+			await d.shot('late', `${name}: thirty-five seconds in`)
+	}
 	await d.waitFor(/Again|again/, 90000)
 	await d.wait(1500)
 	await d.shot('result', `${name}: the result card`)
+	// On a phone: reload with touch on. Run ▶ opens the start card.
+	await d.size(844, 390, true)
+	await d.goto('')
+	await unlockAll(d)
+	await d.touch('Single Player')
+	await d.key('Enter')
+	await d.wait(800)
+	await d.touch(name)
+	await d.wait(500)
+	if ((await d.buttons()).some((b) => /^Run ▶/i.test(b)))
+		await d.touch(/^Run ▶/i, 150)
+	await d.wait(1500)
+	await d.shot('phone-start', `${name}: its start, on a phone`)
+	await d.key('Enter')
+	await d.wait(1000)
+	// A touch button to start it, if Enter doesn't.
+	const startButton = (await d.buttons()).find((b) =>
+		/^(start|go|tap)/i.test(b),
+	)
+	if (startButton) await d.touch(startButton, 100)
+	await d.wait(5000)
+	await d.shot('phone-playing', `${name}: playing on a phone`)
 }
 
 /** The recipe for `target`: a menu's id, `course:<id>` or `minigame:<id>`. */

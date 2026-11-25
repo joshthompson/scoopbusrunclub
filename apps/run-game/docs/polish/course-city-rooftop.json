@@ -1,0 +1,150 @@
+{
+	"kind": "course",
+	"id": "city-rooftop",
+	"name": "City Rooftop",
+	"reviewed": "2026-11-25",
+	"commit": "44ede93",
+	"summary": "City Rooftop looks good for most of its length: a sunset skyline, believable roofs, cranes and girders to ride, and a secret walkway up in the cranes. The things that most need doing are on the later, taller roofs. There the city behind sinks out of sight, so the last stretch and the finish have only a flat purple haze behind them. Roof clutter also piles up on itself, with a water tower behind the neon sign, a washing line on a pick-up, and a tower right behind the start and finish banners. The scaffolding you climb is just yellow planks floating in the air, and the pigeons are still geese in grey. The big walls of windows are the same four patterns again and again.",
+	"overview": [
+		{ "file": "start-roof.png", "caption": "The start: a long brick roof, the bus coming up behind, the skyline behind that." },
+		{ "file": "pigeons-roof.png", "caption": "A mid-course roof: pigeons, chimneys, a water tower and an aerial, and a girder below to the right." },
+		{ "file": "girder-crossing.png", "caption": "A gap too wide to jump, crossed on a swinging girder with the dark streets below." },
+		{ "file": "hideout-end.png", "caption": "Bat Person's hideout: the end of the walkway of girders up on the cranes, where he waits." },
+		{ "file": "finish-roof.png", "caption": "The finish: the tallest roof of the course, with the banner on a bare, flat top." }
+	],
+	"changes": [
+		{
+			"id": "course-city-rooftop-1",
+			"title": "Bring the skyline back behind the tall roofs",
+			"priority": "medium",
+			"area": "art",
+			"effort": "small",
+			"status": "todo",
+			"simple": "The roofs get taller as the course goes on, and the camera climbs with them. The city behind the runner moves less than the roofs do, so by the finish it has sunk below the roof's edge. All that is left behind the runner is a flat strip of purple haze under an empty sky, and the finish is the dullest picture on the course. After the change the city stays up behind the roof all the way, so the last stretch looks as good as the first.",
+			"shots": [
+				{ "file": "finish-roof.png", "caption": "At the finish no skyline shows, only a flat purple strip behind the roof.", "box": [0, 150, 960, 95] }
+			],
+			"where": [
+				{ "file": "src/courses/cityRooftop.ts", "line": 503, "match": "horizonTrees: false,", "note": "the end of the course's `look`: add `horizonLift` just before `horizonTrees`" },
+				{ "file": "src/draw/Backdrop.tsx", "line": 320, "match": "return Math.round(cameraY * (1 - (look.horizonLift ?? BACKDROP_LIFT)))", "note": "`backdropLift`: where `horizonLift` is read, and 0.3 is the default it overrides" }
+			],
+			"steps": [
+				"In the `look` object of `cityRooftop` (src/courses/cityRooftop.ts, next to `horizonTrees: false,`) add `horizonLift: -0.5,` with a comment such as `// Up on a tall roof the city stays up behind it, not sunk below its edge.` The default is 0.3 (`BACKDROP_LIFT`) and the Scoop Line uses -0.6, so the option already exists.",
+				"If the sun is cut off at the top of the screen on the tallest roofs after that, use `-0.4` instead. At -0.7 it was cut off at the finish and at -0.3 the skyline was only a thin strip, so -0.4 to -0.5 is the range.",
+				"Only City Rooftop's own look changes: `horizonLift` is a per-course field, so no other course is touched."
+			],
+			"check": "Run the tour again at x 20100, 8500 and 1500 (`npx tsx .claude/skills/course-art-pass/tour.mts city-rooftop <s> --as after 20100 8500 1500`). At 20100 and 8500 a skyline of lit towers should stand up behind the roof's far edge, and the sun should still be fully on screen. At 1500 the picture should look much as it does now."
+		},
+		{
+			"id": "course-city-rooftop-2",
+			"title": "Keep roof clutter off the neon sign, pick-ups and banners",
+			"priority": "medium",
+			"area": "art",
+			"effort": "small",
+			"status": "todo",
+			"simple": "Water towers, aerials, chimneys, washing lines, gardens and the neon sign are each scattered by their own random numbers, so they land on top of each other. A water tower sits behind the SCOOP neon sign so you can't tell what either is, a washing line is hung through a popcorn pick-up, and a tower stands right behind the start banner's pole and the finish banner's pole. After the change each thing on a roof has its own space, so every roof reads as a place and the pick-ups can be seen.",
+			"shots": [
+				{ "file": "neon-over-tower.png", "caption": "A water tower stands right behind the neon sign.", "box": [610, 340, 150, 80] },
+				{ "file": "washing-line-popcorn.png", "caption": "The popcorn pick-up hangs on the washing line's pole.", "box": [450, 390, 115, 50] },
+				{ "file": "finish-roof.png", "caption": "A water tower directly behind the finish banner's pole.", "box": [355, 130, 60, 95] },
+				{ "file": "start-roof.png", "caption": "The same at the start: a tower behind the banner's pole.", "box": [85, 265, 60, 90] }
+			],
+			"where": [
+				{ "file": "src/courses/cityRooftop.ts", "line": 372, "match": "const clutter = [antenna, antenna, waterTower, 'chimney', 'chimney', dish]", "note": "`layOut`: the roof clutter's pieces, laid out just below" },
+				{ "file": "src/courses/cityRooftop.ts", "line": 373, "match": "for (let at = -400; at < terrain.finishX + 900; at += 120 + random() * 320) {", "note": "the loop that scatters the clutter, before the life is made" },
+				{ "file": "src/courses/cityRooftop.ts", "line": 388, "match": "scenery.push(...rooftopLife(blocks))", "note": "the washing lines, gardens and neon signs, added after the clutter" },
+				{ "file": "src/courses/cityRooftop.ts", "line": 405, "match": "function rooftopLife(blocks: Block[]): Course['scenery'] {", "note": "its own random numbers (seed 1313), with no care for what else is there" }
+			],
+			"steps": [
+				"In `layOut`, just before the `const clutter = [...]` line, make the roof life first: `const life = rooftopLife(blocks)`. Change `scenery.push(...rooftopLife(blocks))` at line 388 to `scenery.push(...life)`. The life's own random numbers are seeded separately (1313), so where it lands doesn't move.",
+				"Add a constant near `CLUTTER_ROOM` (line 448): `/** How far a piece of clutter keeps from the roof's life, a pick-up, a hazard, and the banners. */` `const CLUTTER_KEEP = 90`.",
+				"In the clutter loop, after `const x = Math.round(at)` and before `scenery.push`, skip a piece (`continue`) if any of these is within `CLUTTER_KEEP` of it: a `life` item (`Math.abs(l.x - x) < CLUTTER_KEEP + (l.asset === neonSign ? 40 : 0)`), an obstacle or boost (`[...obstacles, ...boosts].some((o) => Math.abs(o.x - x) < CLUTTER_KEEP)`), `START_X`, or `terrain.finishX` (use a bigger margin of 160 for those two, so the banner's poles are clear).",
+				"The neon sign is 66 cells wide at scale 2, so `half` in `rooftopLife` (line 413) is 70 for it. Also make `rooftopLife` skip a washing line or garden that is within 70 of a boost or obstacle: pass `obstacles` and `boosts` in as a second argument and add `if ([...boosts, ...obstacles].some((o) => Math.abs(o.x - x) < half + 30)) continue` after the existing `blocks.some(...)` check at line 414.",
+				"Because the random numbers for the clutter are still drawn in the same order, nothing else in the loop moves; only some pieces are skipped. Fewer pieces overall is fine: the roofs in the tour have plenty."
+			],
+			"check": "Tour x 1500, 4500, 500 and 20100 again. At 1500 the neon sign should have clear roof round it; at 4500 the popcorn should be clear of the washing line; at 500 and 20100 nothing should stand behind either banner's pole."
+		},
+		{
+			"id": "course-city-rooftop-3",
+			"title": "Give the climbing scaffolding a frame to stand on",
+			"priority": "medium",
+			"area": "art",
+			"effort": "medium",
+			"status": "todo",
+			"simple": "Some high walls are climbed on three or four planks stepping up the side. Each plank is just a yellow bar floating in the air, with nothing under it, so you can't tell what you're climbing. After the change each plank stands on a steel scaffold frame with poles and cross-braces that goes down to the roof, so it looks like real scaffolding.",
+			"shots": [
+				{ "file": "scaffold-planks.png", "caption": "Three planks floating up the side of the tall wall, with nothing holding them.", "box": [335, 205, 340, 150] }
+			],
+			"where": [
+				{ "file": "src/courses/cityRooftop.ts", "line": 141, "match": "for (let i = 1; i <= planks; i++)", "note": "`plan`: the scaffolding's planks, pushed as platforms" },
+				{ "file": "src/courses/cityRooftop.ts", "line": 142, "match": "platforms.push({", "note": "each plank: x, width 96, height" },
+				{ "file": "src/courses/types.ts", "line": 1081, "match": "art?: {", "note": "`PlatformDefinition.art`: a picture in place of the slab" }
+			],
+			"steps": [
+				"Add a new file `src/courses/kit/rooftopScaffold.ts` with `export const scaffoldFrame = (cells: number) => ...`, drawn with `pixelArt(width, height, rects)` from `./pixelArt` (see `rooftopLife.ts` for the style). Draw it with the pixel-art skill. It is 48 cells wide (96 px at scale 2) and `cells` tall: the top 8 cells are the plank, in the plank's colours (`top: '#f0b52a'`, `face` stripes `#d69a1c`/`#7a5410`, `edge: '#4a3208'` from the course's `platform` look); under it two steel poles 3 cells wide (`#4a4e58`, as the washing line's poles) at the left and right edges, and diagonal cross-braces (`#3a3e48`) between them every 24 cells, going all the way down.",
+				"Cache one picture per rise: build the pictures in `plan()` as `const frame = scaffoldFrame(Math.round(height / 2) + 8)` for each plank, where `height` is `Math.round((rise * i) / planks)`, and keep them in a `Map` so two planks of the same height share one.",
+				"On each scaffolding plank's `platforms.push({...})` at line 142, add `art: { asset: frame, width: 96, height: height + PLANK_DEPTH, top: 0 }` where `PLANK_DEPTH` is the course platform's `depth` (16), so the picture is as tall as the plank's height over the roof plus the plank. `top` is how many px down from the picture's top its standing surface is: 0.",
+				"Do not set `solid` or `depth`: setting `depth` to the plank's height was tried and it made solid-looking crates that hid the Steam Vent behind them, so draw the frame with gaps (poles and braces only) so the vent and city show through.",
+				"It touches only City Rooftop's scaffolding planks (about two sets on the course). Girders, lifts and the walkway have no `art` and are unchanged."
+			],
+			"check": "Tour x 8986 and 12122 (both scaffolds, the `sets` positions). Each plank should stand on poles and braces down to the roof, the Steam Vent beside the first set should still be seen, and running up the planks should work as it did."
+		},
+		{
+			"id": "course-city-rooftop-4",
+			"title": "Make the roof birds look like pigeons",
+			"priority": "low",
+			"area": "art",
+			"effort": "large",
+			"status": "todo",
+			"simple": "The course says its birds are pigeons, but they are the same long-necked Canada geese as everywhere else, only turned grey, so you still see geese in a city. After the change they are short, round pigeons with a bobbing head, which fits a rooftop.",
+			"shots": [
+				{ "file": "pigeons-roof.png", "caption": "Four grey geese on a roof, long necks and black heads.", "box": [125, 195, 125, 40] }
+			],
+			"where": [
+				{ "file": "src/courses/cityRooftop.ts", "line": 505, "match": "geese: 'grayscale(1) brightness(0.9)',", "note": "the course's `look.geese`: a grey filter on the goose art" },
+				{ "file": "src/courses/types.ts", "line": 763, "match": "geese?: string", "note": "`look.geese`: a CSS filter over the geese" }
+			],
+			"steps": [
+				"This needs the geese's drawing to take an image as well as a filter. Find where `look.geese` is read (`grep -rn \"look?.geese\\|look.geese\" src/draw`) in the geese's draw code and add an optional `geeseArt?: string` to `look` in `src/courses/types.ts` next to `geese`, used in place of the goose picture when set.",
+				"Draw a pigeon walking cycle (2 frames, about 14 by 12 cells: a round grey body, a darker head with a pink-grey neck sheen, orange feet, a head that bobs forward on each step) with the pixel-art skill, and export it from a new `src/courses/kit/pigeons.ts`.",
+				"In `cityRooftop`'s `look`, replace `geese: 'grayscale(1) brightness(0.9)'` with `geeseArt: pigeonWalk` and delete the filter.",
+				"The geese in the other courses stay as they are, because the change is only when `geeseArt` is set."
+			],
+			"check": "Tour x 8500 and 12500 again: the birds on the roofs should read as pigeons, small and round, and still make a hazard you jump over."
+		},
+		{
+			"id": "course-city-rooftop-5",
+			"title": "Vary the buildings' fronts",
+			"priority": "low",
+			"area": "art",
+			"effort": "large",
+			"status": "todo",
+			"simple": "On the tall roofs, half the screen is a flat wall of windows, and every building is one of only four patterns, repeated across its whole front. They look like wallpaper. After the change some buildings get a ground-floor shop front or a fire escape or a painted sign, so the walls have something to look at and each building is its own.",
+			"shots": [
+				{ "file": "finish-roof.png", "caption": "More than half the finish picture is one repeating window grid.", "box": [0, 245, 960, 295] }
+			],
+			"where": [
+				{ "file": "src/courses/cityRooftop.ts", "line": 427, "match": "const BUILDINGS = [", "note": "the four buildings: wall colour, facade tile and chimney" },
+				{ "file": "src/courses/cityRooftop.ts", "line": 491, "match": "facades: BUILDINGS.map((b) => `url(\"${b.facade}\")`),", "note": "`look.buildings.facades`: the tiles, one per building in turn" }
+			],
+			"steps": [
+				"Add four more 160 by 160 facade tiles `src/assets/buildings/facade-5.png` to `facade-8.png`, drawn with the pixel-art skill in the same palette and window grid as `facade-1.png` to `facade-4.png`, but with a feature in them: a tile with a fire escape's zig-zag stairs and balconies, one with a billboard-sized painted mural, one with taller arched windows, one with a row of shutters. Check their edges tile (the same top and bottom row of pixels).",
+				"Import them in src/courses/cityRooftop.ts beside `facade1` to `facade4` and add four entries to `BUILDINGS` (line 427), each with a `wall` colour near its tile's (`#8a4b3a`, `#6d7480`, `#a7865c`, `#3d5a7a` are the existing ones) and one of the `chimney1` to `chimney4` pictures.",
+				"`facades` and `walls` are built from `BUILDINGS` (line 491), so nothing else needs changing. Roof clutter picks a chimney by `on % CHIMNEYS.length`, so the chimneys follow the new count. This changes which building each roof has from here on, because `i % facades.length` moves."
+			],
+			"check": "Tour x 20100, 5500 and 13500: the walls should show different features from one building to the next, and no seams at the tile joins."
+		}
+	],
+	"fine": [
+		"The start: the long brick roof, the runners lined up, the bus pulling up behind, the countdown and the start card all read well (start.png and countdown.png from the recipe).",
+		"The sunset sky, the sun, the clouds and the HUD colours: the cream text with a dark outline is readable on the dark city.",
+		"Swinging girders over the wide gaps: a clear picture with its cable up out of sight, a deep dark street under, and a good landing on the far roof.",
+		"The lifts against the high walls and the yellow tower cranes: they read as part of a building site and say where to go.",
+		"Bat Person's walkway: the girders hung from cranes at different heights, the crane jibs just over each, and Bat Person at the end in his shorts, waiting.",
+		"Falling down a gap: a quick \"ADAM FELL! THUD!\" and the Fell card; the run ends clearly.",
+		"The pause menu, the Finished card, the Scooped card and the medal row: the same layout as the other courses.",
+		"Air vents, the steam grates with air always rising off them, geese hazards and the fika (popcorn, mojito, cola): each reads as a different thing to jump, use or collect.",
+		"Roof life, apart from where it overlaps: the washing line, roof garden, deck chair and neon sign are nicely drawn and in the course's colours.",
+		"The kilometre signs are on roofs, clear of gaps."
+	]
+}

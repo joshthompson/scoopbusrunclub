@@ -1,0 +1,160 @@
+{
+	"kind": "minigame",
+	"id": "fika-defence",
+	"name": "Fika Defence",
+	"reviewed": "2026-11-25",
+	"commit": "44ede93",
+	"summary": "Fika Defence is in good shape: the lawn, the red stuga and the two laid tables are charming, the geese, gulls, squirrels and moose are easy to tell apart, the Moose! and Fika frenzy! banners land well, the bots play whole games with no errors in the page, and the result card is clear. The one thing that lets it down is the team signs, which are the main score in the world. The score sits jammed against the team name and the bottom edge, and the players' name tags land right on top of it all the time, so the number is often unreadable. Beyond that, the moose arrives with no sound at all and never says what to do with it. The most useful fix is the signs.",
+	"overview": [
+		{
+			"file": "start-card.png",
+			"caption": "The start card: the blurb explains every raider and how to win."
+		},
+		{
+			"file": "countdown.png",
+			"caption": "The countdown: both tables laid, every player in their team's hat, and the name tags already sitting on the signs."
+		},
+		{
+			"file": "middle-play.png",
+			"caption": "Playing: a goose hissing at the Red table, the Red and Blue signs behind the tables."
+		},
+		{
+			"file": "frenzy-banner.png",
+			"caption": "The Fika frenzy! banner, gulls and geese everywhere in the last 15 seconds."
+		},
+		{
+			"file": "result-card.png",
+			"caption": "The result card after a game on your own: You Lost, Lost 5-10, and each team's players."
+		}
+	],
+	"changes": [
+		{
+			"id": "minigame-fika-defence-1",
+			"title": "Give the team signs room, and lift them above the name tags",
+			"priority": "high",
+			"area": "layout",
+			"effort": "small",
+			"status": "todo",
+			"simple": "Each team has a sign over its table showing how much fika is left, and it is the main score of the game. Right now the number is squeezed in under the team name with no gap, and its bottom touches the frame, so numbers like 12 and 5 look crushed. On top of that, the players' name tags sit at exactly the height of the sign, so there is nearly always a tag across the number. After the change the sign is a little taller with a clear gap between the name and the number, and it is raised so the tags stand under it instead of in front of it.",
+			"shots": [
+				{
+					"file": "countdown.png",
+					"caption": "The Red sign: the 12 is pushed up against RED, and Keith's tag sits across it. Blue's is the same.",
+					"box": [196, 324, 98, 72]
+				},
+				{
+					"file": "tags-over-signs.png",
+					"caption": "Adam's tag hides the Red score completely, and Keith's and Mikael's tags cut across the Blue 12.",
+					"box": [196, 324, 98, 100]
+				},
+				{
+					"file": "tags-over-signs.png",
+					"caption": "The Blue sign with tags across the number.",
+					"box": [668, 324, 170, 72]
+				}
+			],
+			"where": [
+				{
+					"file": "src/draw/fikaDefence.ts",
+					"line": 462,
+					"match": "const BOARD_H = 58",
+					"note": "The height of each team sign's board, in the table-drawing function of createFikaDefenceDrawing."
+				},
+				{
+					"file": "src/draw/fikaDefence.ts",
+					"line": 463,
+					"match": "const BOARD_TOP = TABLE_TOP - 116",
+					"note": "How far above the table top each sign's board starts."
+				},
+				{
+					"file": "src/draw/fikaDefence.ts",
+					"line": 509,
+					"match": "BOARD_TOP + 29 + y * 4,",
+					"note": "Where the score number is drawn inside the board, in the `for (const [x, y, w] of textRuns(n))` loop."
+				}
+			],
+			"steps": [
+				"In `src/draw/fikaDefence.ts` change `BOARD_H` from `58` to `66`.",
+				"Change `BOARD_TOP` from `TABLE_TOP - 116` to `TABLE_TOP - 144`. The board's bottom edge then ends at `TABLE_TOP - 78`, which is 28 px higher than the old `TABLE_TOP - 58`, so a name tag over a standing player (top about 64 px above the table top) no longer reaches it. The post rects above the board are worked out from `BOARD_TOP + BOARD_H`, so the post gets longer on its own.",
+				"In the score loop (line 509) change `BOARD_TOP + 29 + y * 4` to `BOARD_TOP + 34 + y * 4`. The name is 7 rows at 3 px, so it ends at `BOARD_TOP + 28`; the score then starts 6 px below it and, at 7 rows of 4 px, ends at `BOARD_TOP + 62`, 4 px inside the 66 px board.",
+				"Nothing else uses these three constants (they are local to the function), so no other screen changes. The board is now 28 px higher on screen: check it does not touch the maypole at the Blue sign (its left edge is about 668 px, the maypole's right edge about 670 px)."
+			],
+			"check": "Run `npx tsx .claude/skills/polish/app.mts minigame:fika-defence <s>/app` again. In `countdown` the 12 on each sign should have a clear gap under RED and BLUE and a gap above the bottom frame, and Keith's and Alisa's name tags should sit below the sign instead of across the number."
+		},
+		{
+			"id": "minigame-fika-defence-2",
+			"title": "Give the moose a sound when it arrives and when it is shoved",
+			"priority": "medium",
+			"area": "feel",
+			"effort": "small",
+			"status": "todo",
+			"simple": "The moose is the biggest event in the game and it comes twice, but it walks in without any sound, while a goose honks as it arrives. Shoving it off also makes a small thud, the same one used for gulls and squirrels. After the change the moose lets out a low grumble when it comes on screen and again when it has had enough and goes, so you hear it coming and it feels heavy.",
+			"shots": [
+				{
+					"file": "moose-arriving.png",
+					"caption": "The moose walking in at the right edge, the Moose! banner just gone, with nothing to hear.",
+					"box": [885, 370, 75, 125]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/fikaDefence.ts",
+					"line": 527,
+					"match": "if (kind === 'goose') play('honk')",
+					"note": "The end of `send()`, where a raider is put on the field: only the goose has a sound."
+				},
+				{
+					"file": "src/minigames/fikaDefence.ts",
+					"line": 557,
+					"match": "play(r.kind === 'goose' ? 'honk' : 'stomp')",
+					"note": "The end of `shoo()`: every raider but the goose gets 'stomp'."
+				}
+			],
+			"steps": [
+				"In `send()` (line 527), after `if (kind === 'goose') play('honk')`, add the line `if (kind === 'moose') play('groan')`. `'groan'` is an existing sound in `src/sfx.ts` (a 150 Hz sawtooth sliding down for half a second), so no new sound is needed.",
+				"In `shoo()` (line 557) change `play(r.kind === 'goose' ? 'honk' : 'stomp')` to `play(r.kind === 'goose' ? 'honk' : r.kind === 'moose' ? 'groan' : 'stomp')`.",
+				"Only Fika Defence calls these two functions, so no other game changes. The browser the polish tools use is muted, so check by reading the code, or by listening in a real window."
+			],
+			"check": "Play Fika Defence in a window with sound on, up to the Moose! banner at 31 seconds: a low groan should be heard as the moose appears, and again when it is shoved off."
+		},
+		{
+			"id": "minigame-fika-defence-3",
+			"title": "Tell the player to shove the moose when it reaches the table",
+			"priority": "low",
+			"area": "feedback",
+			"effort": "small",
+			"status": "todo",
+			"simple": "The start card says to shove the moose, but nothing says so in the moment, and the moose just stands at the table eating a cake every couple of seconds. A new player may not realise they can push it, or that the bar that appears over it is how fed up it is. After the change, the first time a moose reaches a table a \"Shove it!\" label pops up over it, the way \"Hiss!\" and \"Munch!\" do.",
+			"shots": [
+				{
+					"file": "moose-arriving.png",
+					"caption": "The moose reaching the Blue table: nothing says what to do about it.",
+					"box": [885, 370, 75, 125]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/fikaDefence.ts",
+					"line": 792,
+					"match": "if (toward(stop, MOOSE_IN)) setStage('stealing')",
+					"note": "In `moveRaider`, the moose's 'coming' stage: it has just reached the table's end."
+				}
+			],
+			"steps": [
+				"Replace line 792, `if (toward(stop, MOOSE_IN)) setStage('stealing')`, with a block: `if (toward(stop, MOOSE_IN)) {` then `setStage('stealing')` then `if (moosesSent === 1) world.popup('Shove it!', r.x, r.y - 110)` then `}`. `moosesSent` (declared at line 413) is 1 while the first moose is on the field, so only the first moose gets the hint, and 110 matches the height used by `'Shoo!'`.",
+				"Run `npx biome check --write src/minigames/fikaDefence.ts` afterwards for the formatting."
+			],
+			"check": "Play to the Moose! banner at 31 seconds on your own: when the first moose stops at the table, a 'Shove it!' popup should show over it once, and not for the second moose."
+		}
+	],
+	"fine": [
+		"The start card: the blurb names each raider and how to deal with it, and the win rule, in the same length and style as the other team games.",
+		"The countdown, the clock and the team panel top-right match the other team minigames.",
+		"The lawn, the stuga, the flag, the maypole and the two tables read as a summer fika, and the checked table cloths tell the teams apart.",
+		"The raiders (goose, gull, squirrel, moose) are clearly different shapes, and the gulls' shadows on the table warn of a dive.",
+		"The Moose! and Fika frenzy! banners are big, centred and readable.",
+		"The popups (Hiss!, Munch!, Shoo!, Saved!, Poached!) are short and in the game's pixel font.",
+		"The result card: You Won / You Lost, the score, and each team's players, with the same layout as the other team minigames.",
+		"Bots play whole games at 1, 4 and 8 players with no errors in the page."
+	]
+}

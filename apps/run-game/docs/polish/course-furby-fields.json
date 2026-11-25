@@ -1,0 +1,175 @@
+{
+	"kind": "course",
+	"id": "furby-fields",
+	"name": "Furby Fields",
+	"reviewed": "2026-11-25",
+	"commit": "44ede93",
+	"summary": "Furby Fields is already one of the most finished courses: a candy land with toadstools to bounce on, a Giant Furby to run through, clouds, a rainbow, a stair of macarons and the Furby Queen's palace, and nothing threw an error. The big thing to fix is the rainbow, whose coloured underside stops in a straight vertical cut at both ends, where the path meets flat ground. After that it is small: the tree you duck under is a heavy, dark magenta that doesn't look like candy, the Giant Furby's tail is a clumsy blob, and the field below the path is a lot of empty green.",
+	"overview": [
+		{
+			"file": "start-screen.png",
+			"caption": "The start card over the candy field, the bus and the start line"
+		},
+		{
+			"file": "x7800-giant-furby-mouth.png",
+			"caption": "The Giant Furby's mouth, with its beak swung open, seen from the path"
+		},
+		{
+			"file": "x17500-macaron-stair.png",
+			"caption": "The stair of macaron towers up into the sky"
+		},
+		{
+			"file": "x19320-queens-palace.png",
+			"caption": "The Furby Queen's palace, with her on her throne"
+		}
+	],
+	"changes": [
+		{
+			"id": "course-furby-fields-1",
+			"title": "Taper the rainbow's underside to nothing at both ends",
+			"priority": "high",
+			"area": "bug",
+			"effort": "small",
+			"status": "todo",
+			"simple": "The rainbow's coloured bands sit under the path, and at each end they stop in a hard straight edge, as though someone had sliced a block off, while the path carries on flat beside it. Everyone who runs the course sees it twice. After the change the bands get thinner as the rainbow comes down to the ground and vanish exactly where it meets it, so the rainbow looks like it grows out of the field.",
+			"shots": [
+				{
+					"file": "x13500-rainbow-start.png",
+					"caption": "Where the rainbow starts: the bands begin as a full-height block",
+					"box": [200, 480, 150, 60]
+				},
+				{
+					"file": "x15500-rainbow-end.png",
+					"caption": "Where it ends: the bands are chopped off square",
+					"box": [560, 480, 120, 60]
+				}
+			],
+			"where": [
+				{
+					"file": "src/draw/Backdrop.tsx",
+					"line": 1504,
+					"match": "ground + PATH_FRONT + k() * RAINBOW_BAND,",
+					"note": "the rainbow's bands, each a column from its top to its bottom, always RAINBOW_BAND deep whatever the arch's height"
+				},
+				{
+					"file": "src/draw/Backdrop.tsx",
+					"line": 1114,
+					"match": "return top + PATH_FRONT + RAINBOW.length * RAINBOW_BAND",
+					"note": "where the ground under the path stops over a rainbow: also a fixed depth, so it needs the same taper or the field shows a ledge under the thin bands"
+				}
+			],
+			"steps": [
+				"In `Backdrop.tsx`, add a helper next to `overRainbow` (line 1108): `const taper = (x: number, ground: number) => { if (!rainbow) return 1; const lift = rainbow.base(x) - ground; return Math.max(0, Math.min(1, lift / (RAINBOW.length * RAINBOW_BAND))) }`. `lift` is how high the arch is over the flat field at `x` (`base` minus the path's ground), 0 at either foot, 180 at the top, so the bands reach full depth once the path is 60 px up.",
+				"In the bands loop (line 1498), change the two column edges from `ground + PATH_FRONT + k() * RAINBOW_BAND` and `ground + PATH_FRONT + (k() + 1) * RAINBOW_BAND` to `ground + PATH_FRONT + k() * RAINBOW_BAND * taper(x, ground)` and `ground + PATH_FRONT + (k() + 1) * RAINBOW_BAND * taper(x, ground)`. The bands then squash together to nothing at each foot.",
+				"In `bottoms` (line 1113), change `return top + PATH_FRONT + RAINBOW.length * RAINBOW_BAND` to `return top + PATH_FRONT + RAINBOW.length * RAINBOW_BAND * taper(x, top)`, so the ground under the path stops where the bands stop. Check what `top` is there (the path's ground y at that column) and pass the same value `columns` passes as `ground`.",
+				"Only Furby Fields has `look.rainbow`, so nothing else changes. Round band edges to whole pixels (`Math.round`) so thin bands don't blur."
+			],
+			"check": "Run `npx tsx .claude/skills/course-art-pass/tour.mts furby-fields <s> --as polish 13500 15500`. Both frames should show the bands narrowing to a point where the path meets the flat ground, with no vertical edge."
+		},
+		{
+			"id": "course-furby-fields-2",
+			"title": "Make the low-branch tree candy-coloured",
+			"priority": "medium",
+			"area": "art",
+			"effort": "small",
+			"status": "todo",
+			"simple": "The tree you have to duck under is a dark, heavy magenta with a maroon trunk, the one thing in the whole pastel world that looks muddy. After the change it is a lighter candy pink that matches the lollipop trees, and still stands out enough to read as something to duck.",
+			"shots": [
+				{
+					"file": "x2500-branch-tree.png",
+					"caption": "The branch hazard is much darker and more saturated than anything around it",
+					"box": [580, 125, 170, 215]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/furbyFields.ts",
+					"line": 657,
+					"match": "foliage: 'sepia(0.8) hue-rotate(270deg) saturate(2.2) brightness(1.15)',",
+					"note": "the look's foliage filter, applied to branch hazards' trunk and leaves"
+				}
+			],
+			"steps": [
+				"Change the `foliage` filter on line 657 from `'sepia(0.8) hue-rotate(270deg) saturate(2.2) brightness(1.15)'` to `'sepia(0.6) hue-rotate(290deg) saturate(1.5) brightness(1.5)'` as a starting point, then adjust `brightness` between 1.4 and 1.7 until the leaves are about as light as the `candyflossTree` leaves nearby and the trunk is still darker than them, so the branch can be read against the backdrop.",
+				"The filter is also used for any other foliage this course draws with `look.foliage`, so check a frame with a branch and a frame with none after the change."
+			],
+			"check": "Run the tour again at x2500 (`tour.mts furby-fields <s> --as polish 2500`). The tree should be a light candy pink, clearly distinct from the backdrop but not darker than everything else."
+		},
+		{
+			"id": "course-furby-fields-3",
+			"title": "Redraw the Giant Furby's tail at the game's pixel size",
+			"priority": "low",
+			"area": "art",
+			"effort": "medium",
+			"status": "todo",
+			"simple": "Out the back of the Giant Furby sits a lumpy purple blob in big square blocks, hovering a little above the path. It doesn't read as a tail, and its blocks are twice as chunky as the rest of the art. After the change it is a finer, fluffier tuft that clearly belongs to the furby.",
+			"shots": [
+				{
+					"file": "x9500-giant-tail.png",
+					"caption": "The tail: chunky blocks, no shape, floating beside the exit",
+					"box": [35, 310, 105, 95]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/kit/furbyScenery.ts",
+					"line": 211,
+					"match": "export const giantTail = pixelArt(24, 20, [",
+					"note": "the tail's pixel art, 24 by 20 cells, drawn at 4 px a cell"
+				},
+				{
+					"file": "src/courses/furbyFields.ts",
+					"line": 265,
+					"match": "asset: giantTail,",
+					"note": "the tail's feature on the Giant Furby: width 96, height 80, sink -30"
+				}
+			],
+			"steps": [
+				"Redraw `giantTail` with the `pixel-art` skill at 48 by 40 cells (2 px a cell, like the rest of the game's art): a tuft of three or four fur curls, GIANT_FUR with GIANT_FUR_LIGHT highlights on top and GIANT_FUR_DARK shading underneath, narrowing to where it joins the furby's back.",
+				"In `furbyFields.ts` line 265 keep `width: 96` and `height: 80`, which now gives 2 px a cell. Lower `sink` from `-30` to `-6` so the tail's base touches the ground at the path's back edge instead of hovering. Its left side should tuck behind the wall (`on: 'behind'`, as now).",
+				"Nothing else uses `giantTail`."
+			],
+			"check": "Run the tour at x9500 (`tour.mts furby-fields <s> --as polish 9500`). The tail should read as fur, join the furby's back and sit on the ground."
+		},
+		{
+			"id": "course-furby-fields-4",
+			"title": "Fill in the empty field below the path",
+			"priority": "low",
+			"area": "art",
+			"effort": "small",
+			"status": "todo",
+			"simple": "The green field below the path takes up the bottom third of the screen, and between the odd tiny sweet it is bare. After the change there are more sweets lying about down there, and a few larger ones, so the front of the screen feels as full as the sweet land behind the path.",
+			"shots": [
+				{
+					"file": "x5000-bare-field.png",
+					"caption": "The strip under the path: a couple of small sweets in a lot of flat green",
+					"box": [0, 365, 960, 175]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/furbyFields.ts",
+					"line": 593,
+					"match": "for (let x = 200; x < terrain.finishX + 600; x += 70 + random() * 190) {",
+					"note": "nearField(): how far apart the sweets in front of the path are"
+				}
+			],
+			"steps": [
+				"On line 593 change the step `70 + random() * 190` to `45 + random() * 120`, which is about 40 percent more sweets.",
+				"In the `kinds` list above it, add two bigger pieces after the `sugarGrass` entries: `() => ({ asset: gumdrop(pick(SWEETS)), height: 40 })` and `() => ({ asset: droppedLollipop(pick(SWEETS)), height: 40 })`. `setBack` already pushes taller ones further down the field, clear of the path.",
+				"Changing the step shifts the random stream, so which sweet is where changes everywhere on the course (it has its own seed, 7251, so nothing else moves). Check nothing lands on the Giant Furby's foot or the rainbow, which the two `continue` lines still skip."
+			],
+			"check": "Tour x5000 and x16000 again: the strip under the path should have a sweet or two in each third of the screen, not look empty."
+		}
+	],
+	"fine": [
+		"Start card, countdown, pause menu, summary and scooped cards: layout, copy and the Furby Queen goal line are all clean",
+		"The backdrop (crystal peaks, candy ridge, ice-cream cones, lollipops) is rich, layered and on palette",
+		"The toadstool garden with its candyfloss clouds, and the treats up on them",
+		"The Giant Furby seen from the path: its beak swings open, the eye is visible, the dark inside with its gears, wires and circuit boards reads well",
+		"The macaron stair: each tower is in a different pastel, and the top step has its carpet",
+		"The Furby Queen's palace and the queen on her throne, with her banners and windows",
+		"The finish banner and run-in, with furbies hopping about and unicorns to ride",
+		"No errors were thrown in the page during the recipe"
+	]
+}

@@ -1,0 +1,365 @@
+{
+	"kind": "minigame",
+	"id": "paintbrush",
+	"name": "Paintbrush",
+	"reviewed": "2026-11-25",
+	"commit": "44ede93",
+	"summary": "Paintbrush works well: everyone paints the warehouse wall in their own colour and the most wall after a minute wins, and it looks good. What most needs doing is the panels up top: they're worth double and quadruple, but the plates saying so are too small to read, the start card never says it, the planks that lead up to them look like scenery, and bots hardly ever go there. The name tags also hide each other at the foot of the wall, and the result card covers the finished picture too soon.",
+	"overview": [
+		{
+			"file": "start-screen.png",
+			"caption": "The start card"
+		},
+		{
+			"file": "early-tags-overlap.png",
+			"caption": "A few seconds in: everyone at the foot of the wall"
+		},
+		{
+			"file": "busy-wall-one-panel.png",
+			"caption": "Fifty seconds in: a wall full of paint, the panels almost empty"
+		},
+		{
+			"file": "result-card.png",
+			"caption": "The result card"
+		}
+	],
+	"changes": [
+		{
+			"id": "minigame-paintbrush-1",
+			"title": "Make the x2 and x4 plates big enough to read",
+			"priority": "high",
+			"area": "feedback",
+			"effort": "small",
+			"status": "todo",
+			"simple": "The three billboards up top are worth double and quadruple, which is the whole reason to climb to them. The only hint is a tiny yellow plate under each, so small on screen that it reads as a yellow smudge, not as x2 or x4. Making the plates bigger, with bigger numbers, means players can see at a glance that those panels are worth the climb.",
+			"shots": [
+				{
+					"file": "panels-unpainted.png",
+					"caption": "The plates under the side panels and beside the middle one are about 12 by 8 px on screen: no one can read them",
+					"box": [
+						140,
+						96,
+						20,
+						14
+					]
+				},
+				{
+					"file": "panels-unpainted.png",
+					"caption": "The middle panel's plate",
+					"box": [
+						378,
+						82,
+						20,
+						14
+					]
+				},
+				{
+					"file": "panels-unpainted.png",
+					"caption": "The right panel's plate",
+					"box": [
+						762,
+						96,
+						20,
+						14
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/draw/paintbrush.ts",
+					"line": 192,
+					"match": "const plateX = (plate?.x ?? px + width / 2) - 12",
+					"note": "in paintWarehouse: the plate's left edge, from its 24 px width"
+				},
+				{
+					"file": "src/draw/paintbrush.ts",
+					"line": 194,
+					"match": "rect(plateX, plateY, 24, 16, PLATE)",
+					"note": "the plate's yellow body"
+				},
+				{
+					"file": "src/draw/paintbrush.ts",
+					"line": 199,
+					"match": "rect(plateX + 5 + rx * CELL, plateY + 3 + ry * CELL, CELL, CELL, INK)",
+					"note": "each cell of the x2 / x4 glyph, 2 px"
+				},
+				{
+					"file": "src/minigames/paintbrush.ts",
+					"line": 125,
+					"match": "plate: { x: 774, y: -360 },",
+					"note": "the middle panel's plate position in PANELS"
+				}
+			],
+			"steps": [
+				"In `paintWarehouse`, make the plate 40 wide and 24 tall: line 192 `- 12` to `- 20`, line 194 `rect(plateX, plateY, 24, 16, PLATE)` to `rect(plateX, plateY, 40, 24, PLATE)`, and the shade strip on line 195 `rect(plateX, plateY + 14, 24, 2, PLATE_SHADE)` to `rect(plateX, plateY + 22, 40, 2, PLATE_SHADE)`.",
+				"Line 193 `const plateY = plate ? plate.y - 8 : bottom + 14`: change `plate.y - 8` to `plate.y - 12` so a given middle plate stays centred on its y.",
+				"Draw each glyph cell at 4 px instead of 2: in the `TIMES[worth].forEach` (line 196-200) replace `rect(plateX + 5 + rx * CELL, plateY + 3 + ry * CELL, CELL, CELL, INK)` with `rect(plateX + 6 + rx * CELL * 2, plateY + 2 + ry * CELL * 2, CELL * 2, CELL * 2, INK)`. The glyphs are 7 columns by 5 rows, so that's 28 by 20 px, inside the plate.",
+				"In `src/minigames/paintbrush.ts` PANELS, the middle panel's `plate` goes from `{ x: 774, y: -360 }` to `{ x: 770, y: -360 }`, so the wider plate (750 to 790) stays clear of the panel's frame at 794. The side panels' plates sit under their panels at `bottom + 14` (-342) and are 24 tall, ending at -318, above the wall's top (MAIN_TOP -292).",
+				"Only the paintWarehouse backdrop changes. `WALL_WORTH` is untouched."
+			],
+			"check": "Take the minigame recipe's `early` shot again (`npx tsx .claude/skills/polish/app.mts minigame:paintbrush <s>/app`): the plates under the panels read clearly as x2 and x4 at 960 x 540."
+		},
+		{
+			"id": "minigame-paintbrush-2",
+			"title": "Say what the panels are worth on the start card",
+			"priority": "medium",
+			"area": "text",
+			"effort": "small",
+			"status": "todo",
+			"simple": "The start card says to climb to the panels up top, but not why: it doesn't say they're worth extra, so it sounds like an optional detour. It's also a wall of five long sentences. Shorter text that says 'top panels count double or more' tells the player the one thing that decides a close game.",
+			"shots": [
+				{
+					"file": "start-screen.png",
+					"caption": "The blurb is six lines of small capitals and never mentions the panels' bonus",
+					"box": [
+						250,
+						225,
+						230,
+						185
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/paintbrush.ts",
+					"line": 390,
+					"match": "'Your hat\u2019s a paintbrush: wherever it goes, it paints the warehouse wall in your colour.",
+					"note": "the minigame's `blurb` string"
+				}
+			],
+			"steps": [
+				"Replace the whole `blurb` string (line 390) with: `'Your hat\u2019s a paintbrush: it paints the wall in your colour wherever you go. Grab paint cans for a big brush, and bounce on heads to splat. The panels up top count double or more, but their planks crumble! Most wall after a minute wins!'`.",
+				"It stays a single string; check the card still fits above the 'press any key' line (it should come out about a line shorter)."
+			],
+			"check": "Open the recipe's `start` shot: the card is shorter and the panels' bonus is named."
+		},
+		{
+			"id": "minigame-paintbrush-3",
+			"title": "Make the rotten planks look like the way up",
+			"priority": "medium",
+			"area": "feedback",
+			"effort": "small",
+			"status": "todo",
+			"simple": "The two small brown planks at the wall's edges are the only way up to the side panels, but they look like part of the scenery: a thin brown bar among the grey catwalks. Nothing says 'go here'. A small bobbing arrow above each plank, until it crumbles, would show that it's a route and that time's limited.",
+			"shots": [
+				{
+					"file": "panels-unpainted.png",
+					"caption": "The left rotten plank, a thin brown bar",
+					"box": [
+						126,
+						174,
+						56,
+						14
+					]
+				},
+				{
+					"file": "panels-unpainted.png",
+					"caption": "The right rotten plank",
+					"box": [
+						746,
+						174,
+						56,
+						14
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/draw/paintbrush.ts",
+					"line": 429,
+					"match": "for (const plank of show.planks) {",
+					"note": "in the `behind` layer of createPaintbrush: where each plank's crumbling is drawn"
+				}
+			],
+			"steps": [
+				"Inside that loop, once the `const top = GROUND_Y - p.height` line, add: if `plank.since === undefined` (not yet stood on), draw a 3-cell-tall downward chevron in `PLATE` yellow (`#f2c230`, line 76) above the plank's middle: `const bob = Math.round(Math.sin(now / 10)) * CELL`, then at `x = snap(p.x + p.width / 2)`, `y = top - 22 + bob`, rects `(x - 6, y, 12, 2)`, `(x - 4, y + 2, 8, 2)`, `(x - 2, y + 4, 4, 2)` with INK `#2b2722` one cell larger behind each as an outline (draw the outline rects first, 2 px bigger on every side).",
+				"Use the `cells` batch (`cellBatch(ctx)`) that the loop already uses so it stays on the 2 px grid. Once `plank.since` is set the chevron stops, so it doubles as a 'this one's going' cue.",
+				"It's the draw layer only. Nothing in `minigames/paintbrush.ts` changes."
+			],
+			"check": "Take the `early` shot: each plank has a bobbing yellow arrow over it. Stand on one in play.mts and the arrow's gone while it crumbles."
+		},
+		{
+			"id": "minigame-paintbrush-4",
+			"title": "Stop the name tags hiding each other",
+			"priority": "medium",
+			"area": "layout",
+			"effort": "small",
+			"status": "todo",
+			"simple": "Everyone starts at the bottom of the wall and tends to stay there, so their name tags pile up and the ones underneath vanish: here Sophie's tag is completely behind Anna's. In a four-player game you can't tell where everyone is. Raising every other player's tag a little, in a staggered pattern, keeps them all readable.",
+			"shots": [
+				{
+					"file": "early-tags-overlap.png",
+					"caption": "Sophie's yellow tag is hidden behind Anna's green one, which touches Adam's",
+					"box": [
+						380,
+						435,
+						160,
+						32
+					]
+				},
+				{
+					"file": "middle-wall.png",
+					"caption": "Alisa and Adam's tags pressed together at the foot of the wall",
+					"box": [
+						480,
+						436,
+						185,
+						30
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/paintbrush.ts",
+					"line": 1157,
+					"match": "chip: percent,",
+					"note": "in the object startPaintbrush returns: add `tagRise` beside it"
+				}
+			],
+			"steps": [
+				"Add `tagRise: (racer) => (racers.indexOf(racer) % 2) * 24,` on the line after `chip: percent,` (line 1157). `tagRise` is in `MinigameRun` (`src/minigames/types.ts`, line 82) and Round.tsx (line 260) adds it to the tag's height. Racers' indexes 0, 2, 4, 6 stay where they are, and 1, 3, 5, 7 go 24 px up.",
+				"No other game's tags change. At eight players a pair still overlaps sometimes, but not whole tags."
+			],
+			"check": "Run `play.mts shot paintbrush <s> --players 4 --at 30 100 200`: no tag is hidden by another at the start line."
+		},
+		{
+			"id": "minigame-paintbrush-5",
+			"title": "Let bots go for the panels",
+			"priority": "medium",
+			"area": "gameplay",
+			"effort": "medium",
+			"status": "todo",
+			"simple": "The panels are worth the most, but in the test games almost no one painted them: bots mostly scribble over the middle of the wall, so a human who climbs gets an easy lead and the big prizes are empty. Giving bots a push towards the ledges makes them contest the panels, and the game more even.",
+			"shots": [
+				{
+					"file": "panels-unpainted.png",
+					"caption": "Half a minute in, with four bots: all three panels still bare",
+					"box": [
+						90,
+						35,
+						740,
+						85
+					]
+				},
+				{
+					"file": "busy-wall-one-panel.png",
+					"caption": "Fifty seconds in: only the right panel has been touched, by one player",
+					"box": [
+						715,
+						35,
+						115,
+						65
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/paintbrush.ts",
+					"line": 1006,
+					"match": "const value = worth(who, over, x, s.top) + score(x, s.top) - far",
+					"note": "in `choose`: each spot's value as a place to paint"
+				}
+			],
+			"steps": [
+				"Add a bonus for the ledges under the panels: before the `for (const s of all)` loop (line 999) add `const panelSpot = (i: number) => LEDGE_INDEX.includes(i) || MIDDLE_INDEX.includes(i)`. On line 1006 change the value to `worth(who, over, x, s.top) + score(x, s.top) - far + (panelSpot(s.index) ? 60 : 0)`.",
+				"Run `play.mts sim paintbrush <s> --players 4 8` a few times and check the panels get painted in most games and the winners aren't the same bot each time. If bots queue up for the planks, lower 60 to 40.",
+				"Bots only: human play is untouched."
+			],
+			"check": "Run `play.mts shot paintbrush <s> --players 4 --at 1800 3000`: by 3000 at least one panel is painted in most runs."
+		},
+		{
+			"id": "minigame-paintbrush-6",
+			"title": "Let the finished wall be seen before the result card",
+			"priority": "medium",
+			"area": "feedback",
+			"effort": "medium",
+			"status": "todo",
+			"simple": "When the minute ends, the result card covers the middle of the wall: the very picture everyone has spent a minute painting. The player never gets to see the finished artwork or who got where. Holding the card back for about two seconds after time's up, with the winner's popup showing, lets them look at what they made.",
+			"shots": [
+				{
+					"file": "result-card.png",
+					"caption": "The card sits over the middle of the painted wall as soon as time's up",
+					"box": [
+						210,
+						133,
+						540,
+						275
+					]
+				},
+				{
+					"file": "late-wall.png",
+					"caption": "The wall at 0:20: this is the picture the card will cover",
+					"box": [
+						48,
+						125,
+						865,
+						360
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/paintbrush.ts",
+					"line": 795,
+					"match": "world.decidedAt = world.ticks()",
+					"note": "in `decide()`: where time's up is called and the order set"
+				}
+			],
+			"steps": [
+				"Find where the result card is shown after `world.decidedAt` (search `decidedAt` in `src/game/` and `src/multiplayer/Round.tsx`): other minigames have a delay, or none. Add a minigame option, say `resultDelay?: number` (ticks), to `MinigameRun` in `types.ts`, default 0, and have the shared code wait that many ticks after `decidedAt` before showing the card. Set `resultDelay: 120` here.",
+				"This is shared code: every minigame's card timing could change, so add it as an opt-in and only set it in Paintbrush.",
+				"During the wait the winner's `world.popup(...)` (line 797) and the celebrate pose (`b.celebrating = done(racer)`, line 1175) are shown, so the pause isn't dead."
+			],
+			"check": "Play a game with play.mts or the app recipe's `result` step: time's up, a two second hold on the whole wall and the winner's popup, then the card."
+		},
+		{
+			"id": "minigame-paintbrush-7",
+			"title": "Warn when a paint can is about to vanish",
+			"priority": "low",
+			"area": "feedback",
+			"effort": "small",
+			"status": "todo",
+			"simple": "Paint cans sit for fifteen seconds and then disappear with no warning, so a player running for one can find it gone. Having the can flicker for its last three seconds tells them to hurry, or that it's too late.",
+			"shots": [
+				{
+					"file": "early-tags-overlap.png",
+					"caption": "A paint can on a catwalk: bobbing and glowing, but the same all the way to its last second",
+					"box": [
+						160,
+						414,
+						22,
+						22
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/paintbrush.ts",
+					"line": 482,
+					"match": "const CAN_LASTS = 900",
+					"note": "how long a can lasts, in ticks; not exported yet"
+				},
+				{
+					"file": "src/draw/paintbrush.ts",
+					"line": 411,
+					"match": "for (const can of show.cans) {",
+					"note": "in the `behind` layer: where each can is drawn"
+				}
+			],
+			"steps": [
+				"In `src/minigames/paintbrush.ts` line 482, `export` it: `export const CAN_LASTS = 900`, and import it in `src/draw/paintbrush.ts` beside `CRUMBLE_TICKS`.",
+				"At the top of the loop in the `behind` layer (line 411) add `if (CAN_LASTS - (now - can.at) < 180 && Math.floor(now / 4) % 2) continue`, so a can flickers on and off every 4 ticks for its last 3 seconds."
+			],
+			"check": "Take a shot at 900 ticks after a can drops, or watch one in play.mts: the can flickers for its last few seconds before going."
+		}
+	],
+	"fine": [
+		"Countdown, the 60 second timer and the live leaderboard all show correctly, and the paint goes on smoothly in each player's colour.",
+		"The wall, catwalks, hoists and pallets, yard junk, brick, panels and their frames are consistent and on the 2 px grid.",
+		"Paint cans glow and bob so they're easy to spot; the big brush has a glow.",
+		"The result card layout (placing, share of the wall, ranked board, buttons) matches other minigames.",
+		"Bots and humans all get on the wall and `sim` games end at 62.5 s with a winner for 1, 4 and 8 players.",
+		"Sounds are in place for cans (fika), head bounces (squelch), crumbling planks (rubble, stalactite) and the win (finished).",
+		"No errors thrown in the page."
+	]
+}

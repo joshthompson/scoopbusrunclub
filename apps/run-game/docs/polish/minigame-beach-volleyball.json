@@ -1,0 +1,345 @@
+{
+	"kind": "minigame",
+	"id": "beach-volleyball",
+	"name": "Beach Volleyball",
+	"reviewed": "2026-11-25",
+	"commit": "44ede93",
+	"summary": "Beach Volleyball already looks lovely: a snowy beach, a taped-out court, a leaning net, an umpire whose arm goes up, and a ball whose stripes turn. It plays to a finish every time in the simulations (13 to 43 seconds, nothing stuck). What's missing is the feedback around the play. The name tags show each player's own colour, which can be the opposite team's colour. A point is only a small word that fades in under a second. Hitting the ball and landing it make no puff or splash. A hard hit can send the ball off the top of the screen with nothing to say where it is. The team list in the corner is too small to read.",
+	"overview": [
+		{
+			"file": "start-card.png",
+			"caption": "The start card over the court: the red team on the left, the blue on the right, the scoreboard behind them."
+		},
+		{
+			"file": "play-middle.png",
+			"caption": "A point in play at 1:37: the ball, the leaning net, the umpire's stand, the scoreboard and the small team list in the corner."
+		},
+		{
+			"file": "play-late.png",
+			"caption": "Late in a game, the ball small and quick, the red team crowded together under the scoreboard."
+		},
+		{
+			"file": "result-card.png",
+			"caption": "The result card, over the court, with both teams listed."
+		}
+	],
+	"changes": [
+		{
+			"id": "minigame-beach-volleyball-1",
+			"title": "Colour name tags by team, not by player",
+			"priority": "high",
+			"area": "feedback",
+			"effort": "small",
+			"status": "todo",
+			"simple": "Each runner's name tag is in their own player colour, so a Red-team runner can wear a blue tag and a Blue-team runner a red one. Your hat says one team and your tag says the other, which is confusing in a game that is all about two teams. After this the tags are red for Red and blue for Blue, matching the hats and the scoreboard.",
+			"shots": [
+				{
+					"file": "play-middle.png",
+					"caption": "ANNA wears a red hat (Red team) under a blue tag, beside ADAM's red tag half hidden behind it.",
+					"box": [198, 376, 92, 32]
+				},
+				{
+					"file": "play-late.png",
+					"caption": "Again ANNA's blue tag on the red team.",
+					"box": [152, 376, 100, 34]
+				}
+			],
+			"where": [
+				{
+					"file": "src/multiplayer/Round.tsx",
+					"line": 432,
+					"match": "colour={racer.colour ?? 'var(--ink)'}",
+					"note": "The NameTag's colour in Round's racer loop: always the racer's own colour."
+				},
+				{
+					"file": "src/minigames/types.ts",
+					"line": 102,
+					"match": "nameColour?(racer: Racer): string | undefined",
+					"note": "The Minigame hooks: add a sibling for the in-game tag next to nameColour."
+				},
+				{
+					"file": "src/minigames/beachVolleyball.ts",
+					"line": 473,
+					"match": "chip: (racer) =>",
+					"note": "The MinigameRun object in startBeachVolleyball: add the new hook beside chip."
+				}
+			],
+			"steps": [
+				"In `src/minigames/types.ts`, directly under `nameColour?(racer: Racer): string | undefined` (line 102), add `/** The colour of \\`racer\\`'s name tag over their head: their team's, in a team game. Their own colour, if not said. */` and `tagColour?(racer: Racer): string | undefined`. Check which interface line 102 sits in (the one with `nameColour`, `bounces`, `teams`) and add it there.",
+				"In `src/multiplayer/Round.tsx` line 432 change `colour={racer.colour ?? 'var(--ink)'}` to `colour={world.minigame?.tagColour?.(racer) ?? racer.colour ?? 'var(--ink)'}`.",
+				"In `src/minigames/beachVolleyball.ts`, in the `run` object, add `tagColour: (racer) => TEAM_COLOURS[teamOf(racer)],` on the line after `chip` (line 473). `TEAM_COLOURS` is already imported and is `['#d23a3a', '#3a62d2']`.",
+				"Shared code: `Round.tsx` draws the tag for every minigame and race, but the hook is optional, so nothing else changes. Hungry Hungry Goose (`src/minigames/hungryGoose.ts`, same team colours from `game/teams`) has the same problem and should get the same one-line `tagColour` afterwards; Jughead could use its `TEAM_TEXT` the same way."
+			],
+			"check": "Run `npx tsx .claude/skills/polish/app.mts minigame:beach-volleyball <s>/app` and read middle.png: ANNA's tag should be red like her hat, CLAIRE's and MIKAEL's blue like theirs. The bot robot icon stays."
+		},
+		{
+			"id": "minigame-beach-volleyball-2",
+			"title": "Announce each point big across the screen",
+			"priority": "medium",
+			"area": "feedback",
+			"effort": "small",
+			"status": "todo",
+			"simple": "When a team scores, all that happens is a small word (\"Red point!\") that floats up and fades in under a second, in the middle of a pause nearly two seconds long. Players miss who scored unless they look at the scoreboard. After this the same big wobbling words used for \"Match point!\" fill the screen for the whole pause.",
+			"shots": [
+				{
+					"file": "point-scored.png",
+					"caption": "Just after a point: the ball lies on the sand and the umpire's arm is up, but nothing on screen says who scored. (The small popup is drawn by the game screen, which this capture leaves out.)",
+					"box": [220, 432, 64, 56]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/beachVolleyball.ts",
+					"line": 419,
+					"match": "world.popup(",
+					"note": "land(): the small popup, `Red point!` or `Red win!`, 22 px and 45 ticks (POPUP_TICKS in game/step.ts)."
+				},
+				{
+					"file": "src/minigames/beachVolleyball.ts",
+					"line": 493,
+					"match": "if (show.scored) return undefined",
+					"note": "announce(): says nothing while a point has just been scored."
+				}
+			],
+			"steps": [
+				"In `announce` (src/minigames/beachVolleyball.ts line 490), replace `if (show.scored) return undefined` (line 493) with `if (show.scored) return `${TEAM_NAMES[show.scored.team]} point!``. Keep the earlier `if (world.order()) return undefined` (line 491) so the winning point shows no announcement and the result card takes over.",
+				"In `land()` (line 419) delete the `world.popup(...)` call (lines 419-423) and the `winning ? ... : ...` ternary inside it. Keep `const winning = ...` (line 418) and `if (winning) decide(team)`.",
+				"Check the length: `Red point!` at 96 px (Round.tsx announce) is about 480 px wide on the 960 px screen. Fine.",
+				"The announcement lasts the whole `SCORED_PAUSE` (110 ticks, about 1.8 s). If that feels too long, lower `SCORED_PAUSE` (line 105) from `110` to `90`. The umpire art (`draw/beachVolleyball.ts` line 202) reads it too, so the arm stays up for the same time."
+			],
+			"check": "Play a game with `npx tsx .claude/skills/minigame/play.mts` or the app recipe and watch the moment a point lands: big wobbling \"Red point!\" or \"Blue point!\" while the umpire's arm is up, gone when the next ball is held up."
+		},
+		{
+			"id": "minigame-beach-volleyball-3",
+			"title": "A puff of snow when the ball is hit or lands",
+			"priority": "medium",
+			"area": "feel",
+			"effort": "medium",
+			"status": "todo",
+			"simple": "Hitting the ball only makes a sound, and when it hits the sand to score a point it just stops dead. There's no flash, no puff, no weight. After this every hit kicks up a little burst of snow where it connects, and a landing throws up a bigger one, so hits and points feel solid.",
+			"shots": [
+				{
+					"file": "point-scored.png",
+					"caption": "The ball just lands on the sand and sits: no splash, no snow thrown up.",
+					"box": [220, 432, 64, 56]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/beachVolleyball.ts",
+					"line": 404,
+					"match": "hitAt.set(racer.id, world.ticks())",
+					"note": "hit(): where a hit is done and the sound played."
+				},
+				{
+					"file": "src/minigames/beachVolleyball.ts",
+					"line": 416,
+					"match": "show.scored = { team, at: world.ticks() }",
+					"note": "land(): where the ball comes down on the sand."
+				},
+				{
+					"file": "src/minigames/beachVolleyball.ts",
+					"line": 174,
+					"match": "export interface VolleyShow {",
+					"note": "What the draw code reads."
+				},
+				{
+					"file": "src/minigames/types.ts",
+					"line": 177,
+					"match": "scored?: [number, number]",
+					"note": "MinigameFrame's Beach Volleyball fields, sent to phones."
+				},
+				{
+					"file": "src/draw/beachVolleyball.ts",
+					"line": 392,
+					"match": "return [umpire, court, net, shadow, ballBehind, ballInFront]",
+					"note": "The layers the arena returns."
+				}
+			],
+			"steps": [
+				"In `VolleyShow` (beachVolleyball.ts line 174) add `puffs: { x: number; y: number; at: number; big: boolean }[]`, and in the `show` object (line 277) add `puffs: []`.",
+				"Add a helper in `startBeachVolleyball`: `const puff = (x: number, y: number, big: boolean) => { show.puffs.push({ x, y, at: world.ticks(), big }); if (show.puffs.length > 6) show.puffs.shift() }`.",
+				"In `hit()` after `hitAt.set(...)` (line 404) call `puff(at.x, at.y, speed > 7)`. In `land()` after `show.scored = ...` (line 416) call `puff(ball.x, ground, true)`.",
+				"For phones: in `types.ts` add `puffs?: [number, number, number, number][]` under `scored?` (line 177), `[x, y, at, big (1 or 0)]`. In `frame()` (line 659) add `puffs: show.puffs.map((p) => [Math.round(p.x), Math.round(p.y), p.at, p.big ? 1 : 0])`, and in `apply()` (line 673) add `if (a.puffs) show.puffs = a.puffs.map(([x, y, at, big]) => ({ x, y, at, big: !!big }))`.",
+				"In `src/draw/beachVolleyball.ts` add a layer `puffs = layer('volley-puffs', 'furby', (ctx, _image, now) => { ... })` and return it after `ballInFront`. For each puff younger than `PUFF_TICKS = 18`, draw 8 (12 if big) 2 px cells in white `#f6fbfe` that fly out from `(x - ARENA_LEFT, y)`: cell i at angle `i / n * 2 * Math.PI`, distance `age * (big ? 2.4 : 1.6)`, rising `age * 0.6` and falling with `age * age * 0.03`, rounded to the 2 px grid, shrinking to nothing as `age` reaches 18 (draw the first third as 4 px cells). Use `cellBatch(ctx)` as `paintBall` does.",
+				"Optionally play the sound only for a hit, not changed. Shared code: `MinigameFrame` in types.ts gets one more optional field; no other minigame reads it."
+			],
+			"check": "Run `play.mts shot beach-volleyball <s> --players 4 --at 400 1200` and look for white specks around the ball after a hit. Use a one-off capture like `point-scored.png` to see a landing burst."
+		},
+		{
+			"id": "minigame-beach-volleyball-4",
+			"title": "Show where the ball is when it flies off the top",
+			"priority": "medium",
+			"area": "bug",
+			"effort": "small",
+			"status": "todo",
+			"simple": "A hard hit can send the ball right off the top of the screen. For a moment it simply vanishes, leaving its little shadow on the sand, and nobody knows where to stand. After this a small ball-coloured arrow sits at the top edge, over the spot where the ball will come back down.",
+			"shots": [
+				{
+					"file": "ball-off-top.png",
+					"caption": "No ball anywhere: it is above the top of the screen, and only its shadow shows, bottom right.",
+					"box": [770, 480, 56, 20]
+				},
+				{
+					"file": "ball-off-top.png",
+					"caption": "The top edge, where the arrow would go.",
+					"box": [0, 0, 960, 24]
+				}
+			],
+			"where": [
+				{
+					"file": "src/draw/beachVolleyball.ts",
+					"line": 351,
+					"match": "const paintBall = (ctx: CanvasRenderingContext2D) => {",
+					"note": "paintBall draws the ball with no check for it being off the top of the screen. It is called from both ballBehind and ballInFront."
+				}
+			],
+			"steps": [
+				"At the top of `paintBall` (after `const cy = ball.y`, line 354) add `if (cy + r < 0) { const tip = Math.max(CELL * 8, Math.min(VIEW_WIDTH - CELL * 8, Math.round(cx / CELL) * CELL)); for (let i = 0; i < 5; i++) { ctx.fillStyle = PANELS[0][0]; ctx.fillRect(tip - (4 - i) * CELL, CELL * (2 + i), (4 - i) * 2 * CELL + CELL, CELL) } return }`. That's a down-pointing triangle 9 cells wide and 5 tall, in the ball's red, at the top edge above the ball's across position.",
+				"Make it blink so it reads as a marker: wrap the loop in `if (Math.floor(world.ticks() / 8) % 2 === 0)`. `world` is in scope in `createBeachVolleyball`, which `paintBall` is declared inside.",
+				"Optionally also cap how high hits can send it, by lowering `BALL_FASTEST` (beachVolleyball.ts line 86) from `11` to `10`, which cuts the highest arc by about a fifth. The arrow alone is enough."
+			],
+			"check": "Capture a moment with the ball above the screen top (a one-off script that steps until `ball.y + ball.r < 0`, as the notes for this review did): a red arrow should sit at the top edge above the shadow."
+		},
+		{
+			"id": "minigame-beach-volleyball-5",
+			"title": "Make the corner team list readable",
+			"priority": "medium",
+			"area": "layout",
+			"effort": "small",
+			"status": "todo",
+			"simple": "The red and blue team list in the top right corner is drawn at half size, so the player names are only about 7 pixels tall, too small to read on a normal screen. After this it's a little larger, so you can tell who's on which team without squinting.",
+			"shots": [
+				{
+					"file": "play-middle.png",
+					"caption": "The team list: team names are small, the player names tiny.",
+					"box": [818, 12, 128, 112]
+				}
+			],
+			"where": [
+				{
+					"file": "src/multiplayer/MinigameBoard.tsx",
+					"line": 16,
+					"match": "const BOARD_SCALE = 0.5",
+					"note": "How big the corner board is shown: half size."
+				}
+			],
+			"steps": [
+				"Change `BOARD_SCALE` in `src/multiplayer/MinigameBoard.tsx` from `0.5` to `0.7`. Player names go from 7 px to about 10 px and the team names from 10 px to 14 px.",
+				"Shared code: this is the corner board for every minigame, so all of them get a board 40% larger (width and height). Check the largest one, an 8-player race board, still leaves the top-centre timer and the action clear, and update the doc comment on the constant (`half, so it hides little of the game`) to say what it is now.",
+				"If 0.7 covers too much in other minigames, use 0.6 and keep team rows at `size(20)` and member rows at `size(14)`."
+			],
+			"check": "Run the app recipe again for this minigame and for one other with a long list (for example `minigame:fruit-kebab`), read middle.png from each: the names should read at full size, and the board should not reach the timer."
+		},
+		{
+			"id": "minigame-beach-volleyball-6",
+			"title": "Tell players about their team on the start card",
+			"priority": "low",
+			"area": "text",
+			"effort": "small",
+			"status": "todo",
+			"simple": "The start card explains the ball but not the teams: nothing says that you are on a team of two, that your hat shows which, or that a robot fills in if a team is a player short. After this one more sentence says so.",
+			"shots": [
+				{
+					"file": "start-card.png",
+					"caption": "The description: ends on `First team to 3 wins!` with no word on teams or hats.",
+					"box": [284, 238, 392, 124]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/beachVolleyball.ts",
+					"line": 130,
+					"match": "'Two teams, a net and a big floaty ball",
+					"note": "The `blurb` string in the `beachVolleyball` Minigame."
+				}
+			],
+			"steps": [
+				"Change the `blurb` (line 130) from `'Two teams, a net and a big floaty ball: run or jump into it to send it over. It comes down on your side, they score. It gets smaller and quicker the longer a point goes on. First team to 3 wins!'` to `'Two teams, a net and a big floaty ball: run or jump into it to send it over. It comes down on your side, they score. It gets smaller and quicker the longer a point goes on. Your team wears matching hats, and a bot joins any team that is a player short. First team to 3 wins!'`.",
+				"The start card gets two lines longer. Check the card still fits on 960 by 540 (it is about 300 px tall now)."
+			],
+			"check": "Run `app.mts minigame:beach-volleyball` and read start.png: the card shows the new sentence and is not clipped."
+		},
+		{
+			"id": "minigame-beach-volleyball-7",
+			"title": "A sound when the ball hits the net or a wall",
+			"priority": "low",
+			"area": "feel",
+			"effort": "small",
+			"status": "todo",
+			"simple": "The ball hits the net, the net's top and the walls in silence. Only hits by players, and a point, make a sound. After this the ball gives a soft thud when it bounces off the net or a wall, so you can tell what just happened without looking.",
+			"shots": [
+				{
+					"file": "play-middle.png",
+					"caption": "The ball is close to the net and the umpire's stand, where it bounces.",
+					"box": [440, 270, 120, 240]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/beachVolleyball.ts",
+					"line": 613,
+					"match": "if (ball.x < left + ball.r) {",
+					"note": "step(): the ball off the left and right walls."
+				},
+				{
+					"file": "src/minigames/beachVolleyball.ts",
+					"line": 624,
+					"match": "if (Math.abs(fromNet) < ball.r + NET_HALF && ball.y > netTop) {",
+					"note": "step(): off the net's side."
+				},
+				{
+					"file": "src/minigames/beachVolleyball.ts",
+					"line": 636,
+					"match": "if (along < 0) {",
+					"note": "step(): off the net's top tape."
+				}
+			],
+			"steps": [
+				"In `step()`, call `play('pop')` in the wall branches (lines 613-619, but only when `Math.abs(ball.vx) > 2` before it is bounced), the net's side branch (line 624, same check) and the net's top (line 636). `'pop'` is the same sound a player's soft hit makes: use `'pop'`, not `'whoosh'`, so it does not read as a hit.",
+				"To stop it chattering when the ball rests against the net, only play it when the speed into the net (`Math.abs(ball.vx)` for the sides, `-along` for the top) is more than `2`."
+			],
+			"check": "Not visible in a shot: read the code, and play the game with sound on once."
+		},
+		{
+			"id": "minigame-beach-volleyball-8",
+			"title": "Move the umpire's stand off the net's back pole",
+			"priority": "low",
+			"area": "art",
+			"effort": "small",
+			"status": "todo",
+			"simple": "The umpire's stand is squeezed right up against the back pole of the net, so the two read as one tangled shape, and the ball and the right-hand team's runners pass over the umpire's face. After this the stand sits a little further away, with clear sand between it and the net.",
+			"shots": [
+				{
+					"file": "play-middle.png",
+					"caption": "The stand's left leg touches the net's back pole, and the ball sits over the umpire's head.",
+					"box": [446, 270, 112, 210]
+				}
+			],
+			"where": [
+				{
+					"file": "src/draw/beachVolleyball.ts",
+					"line": 44,
+					"match": "const STAND_ACROSS = 44",
+					"note": "How far across, behind the net, the stand's middle is."
+				}
+			],
+			"steps": [
+				"Change `STAND_ACROSS` from `44` to `64`. The back pole is at `NET_LEAN` (24) across, so the stand's left leg moves from touching it to about 20 px clear.",
+				"Check the stand still sits clear of the beach hut to its right (the hut is at about x = 650 in the shots) and does not run off past the right-hand palm."
+			],
+			"check": "Take `app.mts minigame:beach-volleyball` again and read middle.png: space between the net's back pole and the stand."
+		}
+	],
+	"fine": [
+		"The court art: the furrowed lines in the snow lean back with the net, and look drawn by a stick.",
+		"The net's poles, tape and mesh, snow-capped.",
+		"The scoreboard: big, in team colours, and up out of the way of the name tags.",
+		"The ball's art: turning stripes, lit and shaded, and its shadow on the sand getting darker as it falls.",
+		"The countdown, the `Match point!` and `Next point wins!` words, and the umpire's arm for the team that scored.",
+		"The result card: win or lose heading, both teams and their members.",
+		"Length and balance in the simulations: one, four and eight players all finish in 13 to 43 seconds, with the bots winning and losing, so nothing sticks and nobody always wins.",
+		"No errors thrown in the page in any capture.",
+		"Sounds: `pop` and `whoosh` for hits, `cheer` for a point and `finished` for the end are all in `src/sfx.ts`."
+	]
+}

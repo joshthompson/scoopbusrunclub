@@ -1,0 +1,243 @@
+{
+	"kind": "minigame",
+	"id": "jughead",
+	"name": "Jughead",
+	"reviewed": "2026-11-25",
+	"commit": "44ede93",
+	"summary": "Jughead is in very good shape: the bathroom, the streams, the flood, the tanks with their line and the little sucker hoses all look finished, there are no errors in the page, and full games played by the bots end between 49 and 67 seconds with a clear winner. What lets it down is how it talks to the player. The big mishap banner is too wide for three of its five messages, so it wraps onto two lines and hides the whole upper half of the room (including the water you are meant to run to) for a second and a half. The start card is the longest in the game and nowhere says which team you are on. Spilling water makes no sound, and when teammates crowd under one stream their name tags pile on top of each other. The fixes are all small text, sound and tag-placement edits.",
+	"overview": [
+		{
+			"file": "start-card.png",
+			"caption": "The start card on your own: a six-line blurb, and nothing about which team you are on."
+		},
+		{
+			"file": "sink-banner.png",
+			"caption": "Twenty seconds in: streams, the flood coming up, and the one-line mishap banner."
+		},
+		{
+			"file": "late-spill.png",
+			"caption": "Thirty-five seconds in: the flood at their ankles, the tanks filling, a jug slopping over."
+		},
+		{
+			"file": "result-card.png",
+			"caption": "The result card: the team scores on the right, and a one-line summary on the left."
+		}
+	],
+	"changes": [
+		{
+			"id": "minigame-jughead-1",
+			"title": "Shorten the mishap banners so they fit on one line",
+			"priority": "high",
+			"area": "layout",
+			"effort": "small",
+			"status": "todo",
+			"simple": "When the toilet erupts, the urinal squirts or the cistern goes, the big yellow announcement is too long for the screen, so it breaks onto two lines and covers the whole top half of the room for a second and a half. That is exactly where the water is and exactly when you need to see where to run. After the change the announcements are short enough to sit on one line, like \"A sink's burst!\" already does, so you can still see the room.",
+			"shots": [
+				{
+					"file": "urinal-banner.png",
+					"caption": "\"The urinal's squirting!\" wraps to two lines and covers the pipes, the mirror and a stream.",
+					"box": [175, 120, 610, 190]
+				},
+				{
+					"file": "sink-banner.png",
+					"caption": "For comparison, \"A sink's burst!\" is one line and about 760 px wide: 15 letters is the most that fits comfortably.",
+					"box": [95, 100, 770, 140]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/jughead.ts",
+					"line": 313,
+					"match": "export const MISHAPS = [",
+					"note": "MISHAPS: what is announced as each mishap starts; shown by `run.announce` through the shared announcement in `src/multiplayer/Round.tsx` at 96 px"
+				}
+			],
+			"steps": [
+				"In `MISHAPS`, change `'The toilet’s erupting!'` (line 314) to `'Toilet erupts!'`.",
+				"Leave `'A sink’s burst!'` (line 315) and `'A pipe’s burst!'` (line 317) as they are: they are 15 letters and already fit on one line.",
+				"Change `'The urinal’s squirting!'` (line 316) to `'Urinal squirts!'`.",
+				"Change `'The cistern’s gone!'` (line 318) to `'Cistern’s gone!'`.",
+				"Keep the order of the five strings: each jet's `says` is an index into this array (0 toilet, 1 sink, 2 urinal, 3 pipe, 4 cistern).",
+				"Do not touch the 96 px size in `Round.tsx`: the banner is shared by every minigame that has an `announce`. Keep any new text at 15 letters or fewer."
+			],
+			"check": "Run `npx tsx .claude/skills/polish/app.mts --steps <file.js> <s>/out` with a step list that sets `Math.random = () => 0.6` after pressing Enter and waits for the text `squirts`, then screenshots: the banner should be one line, about 700 px wide, with the mirror and the pipes visible under it."
+		},
+		{
+			"id": "minigame-jughead-2",
+			"title": "Say which team you are on",
+			"priority": "medium",
+			"area": "feedback",
+			"effort": "small",
+			"status": "todo",
+			"simple": "The teams are picked at random, and the start card says \"Red against Blue!\" without saying which one you are. The only clues are the colour of the strap on your jug and a small list in the corner. Someone playing for the first time can run to the wrong tank. After the change, a short \"Red team!\" or \"Blue team!\" pops up over each real player's jug as the game starts.",
+			"shots": [
+				{
+					"file": "early-crowd.png",
+					"caption": "A few seconds in, the player's own tag (Adam) only shows a name: nothing says Red or Blue.",
+					"box": [622, 365, 60, 28]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/jughead.ts",
+					"line": 1254,
+					"match": "const now = t()",
+					"note": "run.step(): the first line after the 'running' check; add the pop-up under it"
+				}
+			],
+			"steps": [
+				"In `run.step()`, straight after `const now = t()`, add: `if (now === 20) for (const racer of racers) if (!racer.bot && !teamBot(racer)) world.popup(`${TEAM_NAMES[teamOf(racer)]} team!`, racer.body.x, headTop(racer) - JUG_TALL - 24)`.",
+				"`TEAM_NAMES` is already imported at the top of the file (`'Red'`, `'Blue'`), and `headTop`, `JUG_TALL` and `teamOf` are in scope.",
+				"Tick 20 is a third of a second after 'Go!', so it does not clash with the countdown. `racer.bot` is set for the solo-mode bots, and `teamBot` is for the four-player filler bots; if solo bots turn out not to be flagged, use `players.includes(racer)` instead of the two tests.",
+				"Pop-ups are the same shared style as 'Full!' and 'Sploosh!': no new drawing is needed. Because the step runs only on the Host, phones will see it through the world's pop-ups like the other pop-ups."
+			],
+			"check": "Run `npx tsx .claude/skills/polish/app.mts minigame:jughead <s>/app` again: `early.png` is too late to catch it, so add a one-off step that screenshots about 400 ms after the countdown ends; it should show \"Red team!\" or \"Blue team!\" over the player's jug."
+		},
+		{
+			"id": "minigame-jughead-3",
+			"title": "Make a spill sound like a spill",
+			"priority": "medium",
+			"area": "feel",
+			"effort": "small",
+			"status": "todo",
+			"simple": "When you run too hard or land badly and your jug slops over, you get a \"Whoops!\" pop-up and a spray of drops but no sound at all, so the one thing the game is about (carry it gently) is silent when you fail. After the change a soft splash plays each time a jug slops, and it is the same quiet splash used for other people's splashes elsewhere in the game.",
+			"shots": [
+				{
+					"file": "late-spill.png",
+					"caption": "Sophie's jug slops over, with a \"Whoops!\" pop-up and a clump of drops, and no sound.",
+					"box": [30, 340, 200, 120]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/jughead.ts",
+					"line": 888,
+					"match": "jug.saidAt = now",
+					"note": "slosh(): the 'a lot out at once' block that pops up 'Sploosh!', 'Splash!', 'Slosh!' or 'Whoops!'"
+				}
+			],
+			"steps": [
+				"In `slosh()`, in the `if ((jug.lately ?? 0) > SPLOSH_FROM && ...)` block, right after `jug.saidAt = now`, add `play('splashOther')`.",
+				"`play` is already imported from `'../sfx'`, and `'splashOther'` already exists there (the quiet version of the splash, volume 0.08).",
+				"The block already waits `SPLOSH_EVERY` (90 ticks) between pop-ups per racer, so a crowd of eight is at most one splash per racer every one and a half seconds. If that is too busy in an eight-player game, only play it when `!racer.bot`."
+			],
+			"check": "Play a minigame:jughead game with sound on and run flat out then stop dead with a half-full jug: a quiet splash should play together with the pop-up. In a screenshot nothing changes."
+		},
+		{
+			"id": "minigame-jughead-4",
+			"title": "Stagger name tags when players crowd under one stream",
+			"priority": "medium",
+			"area": "layout",
+			"effort": "small",
+			"status": "todo",
+			"simple": "Everyone wants the same stream, so players bunch up, and their name tags sit right on top of each other. In the shots one tag is half hidden behind its neighbour and a name is cut off, so you cannot tell who is who at the moment that matters most (when you are stealing water). After the change, a tag that would land on top of an earlier one is lifted a little, so the names stack up in steps and all stay readable.",
+			"shots": [
+				{
+					"file": "early-crowd.png",
+					"caption": "Mia's tag is hidden behind Anna's.",
+					"box": [195, 368, 110, 32]
+				},
+				{
+					"file": "sink-banner.png",
+					"caption": "Anna's tag is half covered by Sophie's.",
+					"box": [285, 370, 150, 32]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/jughead.ts",
+					"line": 1201,
+					"match": "tagRise: () => JUG_TALL - JUG_SINK + 2,",
+					"note": "run.tagRise: how high over the head the name tag goes, the same for everyone now"
+				}
+			],
+			"steps": [
+				"Change `tagRise: () => JUG_TALL - JUG_SINK + 2,` to `tagRise: (racer) => JUG_TALL - JUG_SINK + 2 + TAG_STEP * Math.min(2, racers.slice(0, racers.indexOf(racer)).filter((o) => Math.abs(o.body.x - racer.body.x) < TAG_CLOSE).length),`.",
+				"Add two constants near `SHOVE_HIGH` (line 231): `/** How close, across, two name tags are before one's lifted, and how far it's lifted, a tag at most twice. */ const TAG_CLOSE = 36` and `const TAG_STEP = 22`.",
+				"Tags are about 66 px wide and 22 px tall, so 36 px apart is where they start to overlap and 22 px is one tag's height.",
+				"A tag will jump one step when two players pass each other, because who counts as 'earlier' is the order in `racers`, which does not change. Accept that: it is better than hiding names.",
+				"`tagRise` is only used for the tags (`Round.tsx` line 260), so nothing else moves."
+			],
+			"check": "Run `npx tsx .claude/skills/polish/app.mts minigame:jughead <s>/app` and read `early.png` and `middle.png`: when three players stand together their tags should step up in a staircase with every name readable."
+		},
+		{
+			"id": "minigame-jughead-5",
+			"title": "Trim the start card so it reads at a glance",
+			"priority": "medium",
+			"area": "text",
+			"effort": "small",
+			"status": "todo",
+			"simple": "The Jughead start card is the longest in the game: six crowded lines in capitals, 300 letters, with four rules before you can play. Most people will skim it. After the change it keeps the three things you need (catch water, empty it at your team's sucker without slopping, bounce on the other team to spill theirs) in about five lines, and says the goal last.",
+			"shots": [
+				{
+					"file": "start-card.png",
+					"caption": "Six lines of capitals, the longest blurb of any minigame.",
+					"box": [250, 215, 460, 180]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/jughead.ts",
+					"line": 503,
+					"match": "'Red against Blue! Fill the jug on your head under the leaky pipes",
+					"note": "jughead.blurb, shown on the start card"
+				}
+			],
+			"steps": [
+				"In `jughead.blurb`, change the whole string `'Red against Blue! Fill the jug on your head under the leaky pipes, then carry it to your team’s tank and stand under the sucker to empty it in. Run too fast or stop too hard and it sloshes out. Bounce on the other team’s heads to spill theirs. First team to fill their tank to the line wins!'` to `'Red against Blue! Catch water in the jug on your head, then stand under your team’s sucker to empty it into your tank. Run too fast or stop too hard and it sloshes out. Bounce on the other team’s heads to spill theirs. First tank to the line wins!'`.",
+				"That is 247 letters, down from 300, and drops 'carry it to your team’s tank' (the sucker is by the tank, in the same picture) and the second 'fill'.",
+				"The card grows by its text, so no layout change is needed; the blurb is also shown on the Round's lobby, where five lines fit like skateJam's 256-letter one."
+			],
+			"check": "Run `npx tsx .claude/skills/polish/app.mts minigame:jughead <s>/app` again: `start.png` should show the new text in five lines, not clipped, above the 'press any key' line."
+		},
+		{
+			"id": "minigame-jughead-6",
+			"title": "Say what the tank numbers mean on the result card",
+			"priority": "low",
+			"area": "text",
+			"effort": "small",
+			"status": "todo",
+			"simple": "On your own, the result card says \"You Lost\" and then \"Lost 74%-100%\": the word is said twice and the two numbers do not say whose is whose. After the change the second line reads \"Your tank 74%, theirs 100%\", so it is clear that 74% was your team's.",
+			"shots": [
+				{
+					"file": "result-card.png",
+					"caption": "\"You Lost\" over \"Lost 74%-100%\".",
+					"box": [255, 195, 200, 95]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/jughead.ts",
+					"line": 1228,
+					"match": "timeNote: (racer) =>",
+					"note": "run.timeNote: the line under the headline on the single-player result card"
+				},
+				{
+					"file": "src/minigames/jughead.ts",
+					"line": 625,
+					"match": "const tanksSaid = (racer: Racer) => {",
+					"note": "tanksSaid: '74%–100%', your team's first"
+				}
+			],
+			"steps": [
+				"In `timeNote`, change the `${won(racer) ? 'Won' : 'Lost'} ${tanksSaid(racer)}` branch (line 1233) to `Your tank ${tanksSaid(racer).replace('–', ', theirs ')}`, so it reads 'Your tank 74%, theirs 100%'.",
+				"Change the draw branch (line 1232, `Drew ${tanksSaid(racer)}`) to `Level at ${tanksSaid(racer).split('–')[0]}`.",
+				"Leave `note` (line 1222) as it is: it is the multi-player Results line, where 'Won 100%–55% · poured 68%' sits beside the names and is short on purpose.",
+				"The tenths that `tanksSaid` adds when both are within the same whole percent come through the same replace, so 'Your tank 72.4%, theirs 72.9%' works."
+			],
+			"check": "Play `minigame:jughead` on your own to the result card with `npx tsx .claude/skills/polish/app.mts minigame:jughead <s>/app`: `result.png` should show 'Your tank 74%, theirs 100%' under 'You Lost', not clipped."
+		}
+	],
+	"fine": [
+		"The room: the tiled bathroom, rusty pipes, broken mirror, out-of-order stall, urinals, sinks and toilet all look finished and are on the 2 px grid.",
+		"The jug art: glass with a lip, a team-coloured strap, the water level and its tilting surface, and a splash of foam where a stream lands.",
+		"The tanks: the yellow line with arrows pointing in, the jug marks up the side, the pipe from the sucker, and the water arriving up the hose and down the pipe.",
+		"The streams, drips, seeps, arcs of water, the puddles joining into a flood, and the rings on the flood.",
+		"The scoreboard in the top right: team scores, then each player's share, readable at 960 × 540.",
+		"The pause menu, on the desktop and on a phone-sized screen.",
+		"The 'Full!', 'Sploosh!' and 'Whoops!' pop-ups, and the 'Red filled their tank!' pop-up, match how other minigames pop up their news. The tank's water still has a moment to climb to the line after it is said, and the result card comes after that.",
+		"Sounds already in: splash on a mishap, stumble when bounced on, squelch when the hose goes in, whoosh at the start and end of a suck, cheer on 'Full!', finished on a win.",
+		"The bots: full games with the game's own bots end in 49 to 67 seconds with one team filling to the line, for 1, 2, 4 and 8 players, and nobody gets stuck.",
+		"No errors were thrown in the page during any run."
+	]
+}

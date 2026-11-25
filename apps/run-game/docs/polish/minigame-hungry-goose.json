@@ -1,0 +1,406 @@
+{
+	"kind": "minigame",
+	"id": "hungry-goose",
+	"name": "Hungry Hungry Goose",
+	"reviewed": "2026-11-25",
+	"commit": "44ede93",
+	"summary": "Hungry Hungry Goose looks charming up close: a big goose on a mound, a red barn, sheep, a proper farm. But the game itself is hard to read. The eggs, which are the whole point, are tiny cream dots that blend into the daisies and sheep, and once an egg is in a nest it disappears completely behind the front of the straw, so a team can have 22 eggs and an empty-looking nest. The action also lives in a thin strip along the bottom while more than half the screen is empty sky, and on a phone the touch buttons sit right on top of both nests. The start card does not say you pick eggs up by running into them. Fix the hidden eggs, make eggs bigger, and lift the field up the screen first.",
+	"overview": [
+		{
+			"file": "start-screen.png",
+			"caption": "The start card over the field"
+		},
+		{
+			"file": "overview-t3000.png",
+			"caption": "Under way: goose, barn, nests at either end, and a lot of empty sky"
+		},
+		{
+			"file": "late-play.png",
+			"caption": "Late on: Red 22, Blue 12, and no eggs to be seen in either nest"
+		},
+		{
+			"file": "frenzy-announce.png",
+			"caption": "Egg frenzy for the last ten seconds"
+		},
+		{
+			"file": "result-card.png",
+			"caption": "The result card, with both teams listed"
+		}
+	],
+	"changes": [
+		{
+			"id": "minigame-hungry-goose-1",
+			"title": "Show the eggs lying in each nest",
+			"priority": "high",
+			"area": "bug",
+			"effort": "small",
+			"status": "todo",
+			"simple": "Eggs that have been carried home are the score, but you can never see them. The front of each nest is drawn tall enough to hide every egg lying in it, so Red can be on 22 and its nest looks empty. After the change the front of the nest is lower and the eggs peek out over it, so you can watch each pile grow.",
+			"shots": [
+				{
+					"file": "late-play.png",
+					"caption": "Red is on 22 and its nest looks empty",
+					"box": [
+						46,
+						480,
+						128,
+						40
+					]
+				},
+				{
+					"file": "late-play.png",
+					"caption": "Blue has 12 and the same",
+					"box": [
+						786,
+						480,
+						128,
+						40
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/draw/hungryGoose.ts",
+					"line": 56,
+					"match": "const FRONT = 20",
+					"note": "FRONT: how high a nest front is drawn over the bottom of its eggs"
+				},
+				{
+					"file": "src/draw/hungryGoose.ts",
+					"line": 307,
+					"match": "rect(from, ground - FRONT, to - from, FRONT, STRAW)",
+					"note": "front of each bowl, drawn after the eggs"
+				}
+			],
+			"steps": [
+				"An egg is `EGG_HEIGHT` 16 px tall and rests with its bottom on the ground, so a front of 20 px covers all of it. In `src/draw/hungryGoose.ts` change `FRONT` from `20` to `8`.",
+				"Check the front still reads as a bowl: the 2 px lit line at `ground - FRONT`, the body, and the 4 px `STRAW_SHADE` strip at `ground - 4` now leave a 2 px band of straw between them, which is fine. The tufts loop (`ground - FRONT - 4 + Math.round(n * 3) * 2`, 6 tall) now sits at `ground - 12` to `ground - 6`, so lower it by changing `- 4` to `- 2` so the tufts still stick up past the lit line.",
+				"The dark inside of the bowl (`rect(from + 10, ground - 14, ..., 14, STRAW_DARK)`) already sits behind the eggs, so they now read as lying in a dark bowl: leave it.",
+				"If the end rims (`for (const x of [from - 4, to - 8])`) hide an egg at the very edge, leave them: it is the bowl wall.",
+				"Shared code: `FRONT` is only used in this file. Nothing else changes."
+			],
+			"check": "Run `npx tsx .claude/skills/minigame/play.mts shot hungry-goose <s> --players 4 --at 1800 3000`: both nests should show the tops of cream and gold eggs over the straw front, more of them as the score climbs."
+		},
+		{
+			"id": "minigame-hungry-goose-2",
+			"title": "Make the eggs bigger and easier to see",
+			"priority": "high",
+			"area": "art",
+			"effort": "medium",
+			"status": "todo",
+			"simple": "The eggs are only about 6 by 8 pixels on screen, cream on light green, and they look like the daisies on the path and the sheep. A carried egg over a head is just a white speck. After the change each egg gets a darker outline and is a little bigger, so it stands out from the grass at a glance.",
+			"shots": [
+				{
+					"file": "late-play.png",
+					"caption": "Eggs on the path next to daisies: you cannot tell them apart",
+					"box": [
+						340,
+						490,
+						72,
+						30
+					]
+				},
+				{
+					"file": "late-play.png",
+					"caption": "A carried egg, a white speck over a hat",
+					"box": [
+						545,
+						462,
+						70,
+						50
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/kit/farmScenery.ts",
+					"line": 238,
+					"match": "const EGG_ROWS = [",
+					"note": "EGG_ROWS: the 6 by 8 cell egg picture"
+				},
+				{
+					"file": "src/courses/kit/farmScenery.ts",
+					"line": 253,
+					"match": "E: '#f4ecd8',",
+					"note": "EGG colours; GOLDEN_EGG right under it"
+				},
+				{
+					"file": "src/minigames/hungryGoose.ts",
+					"line": 136,
+					"match": "export const EGG_R = 7",
+					"note": "EGG_R: the egg physics radius and drawn half size"
+				}
+			],
+			"steps": [
+				"Redraw `EGG_ROWS` with the `pixel-art` skill as 8 wide by 10 tall (cells of 2 px, so 16 by 20 px), the same egg shape with a 1 cell outline of a new letter `o`, and the same shading rows as now inside it. Keep the pointy end up.",
+				"Add `o: '#6b5a3a'` to the `EGG` letter map, and `o: '#8a5f06'` to `GOLDEN_EGG`. Leave `E`, `e`, `s` as they are.",
+				"`EGG_WIDTH` and `EGG_HEIGHT` come from the rows, so they become 16 and 20 on their own.",
+				"In `src/minigames/hungryGoose.ts` change `EGG_R` from `7` to `9`. The egg drawing in `src/draw/hungryGoose.ts` places the picture at `-EGG_HEIGHT / 2 - 1` so its bottom sits at `y + EGG_R`; with a height of 20 and radius of 9 that is still exact, so nothing to change there.",
+				"Effects of `EGG_R` 9: eggs take more room, so a nest (240 wide) holds about 13 across instead of 17, and `settle` pushes eggs 18 apart instead of 14. `NEST_DEEP` (90) and `LOOSE_MOST` (24) still work. Play a few `sim` games to check scores do not fall much (they were 3 to 13 a side with the restless bot).",
+				"The gold sparkle in `src/draw/hungryGoose.ts` (`snap(e.y) - EGG_R - 4`) follows `EGG_R`, so it moves up with the bigger egg: leave it."
+			],
+			"check": "Take the `late` shot again from `npx tsx .claude/skills/polish/app.mts minigame:hungry-goose <s>/app`: eggs on the path should be clearly outlined and bigger than the daisies, and a carried egg should read as an egg over the head."
+		},
+		{
+			"id": "minigame-hungry-goose-3",
+			"title": "Lift the field up the screen",
+			"priority": "high",
+			"area": "layout",
+			"effort": "medium",
+			"status": "todo",
+			"simple": "The whole game happens in a thin strip at the very bottom, while more than half the screen above is empty sky. The runners are tiny and the eggs hard to see. On a phone the touch buttons sit right on top of both nests, which is where you need to be. After the change the camera looks a little lower so the field sits further up, with the buttons clear of the nests.",
+			"shots": [
+				{
+					"file": "late-play.png",
+					"caption": "The action is in the bottom strip; the top half is empty",
+					"box": [
+						0,
+						0,
+						960,
+						330
+					]
+				},
+				{
+					"file": "phone-start.png",
+					"caption": "On a phone, the buttons cover both nests",
+					"box": [
+						85,
+						318,
+						130,
+						62
+					]
+				},
+				{
+					"file": "phone-start.png",
+					"caption": "The right-hand buttons cover the Blue nest",
+					"box": [
+						630,
+						318,
+						128,
+						62
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/hungryGoose.ts",
+					"line": 91,
+					"match": "const ARENA: Arena = {",
+					"note": "ARENA: its cameraY is 0, and the zoom is 2"
+				},
+				{
+					"file": "src/minigames/hungryGoose.ts",
+					"line": 88,
+					"match": "export const FIELD_TOP = VIEW_HEIGHT * (1 - ZOOM)",
+					"note": "FIELD_TOP: the top of the screen in world y, which the drawing layers use"
+				},
+				{
+					"file": "src/draw/hungryGoose.ts",
+					"line": 44,
+					"match": "const SEEN_HEIGHT = VIEW_HEIGHT * 2",
+					"note": "how tall the sky, field and goose layers are"
+				}
+			],
+			"steps": [
+				"In `ARENA` (`src/minigames/hungryGoose.ts`) change `cameraY: 0` to `cameraY: 150`. `world.ts` sets the camera from `arena.cameraY` at the start (`world.setCameraY(arena.cameraY)`), and the arena camera is held still.",
+				"Change `FIELD_TOP` from `VIEW_HEIGHT * (1 - ZOOM)` to `VIEW_HEIGHT * (1 - ZOOM) + 150`, so the layers drawn in world coordinates (sky, clouds, geese, nests, eggs) keep matching the screen. If `cameraY` turns out to move the view at the zoomed scale, use `75` for both instead.",
+				"Try it and look at the bottom of the screen: the ground, grass and fence should reach the edge with no empty strip. If a gap shows under the field, lower the number until it does not. The aim is for the ground line to sit around y 380 to 400 on a 540 screen, clear of the phone pad (its buttons start at about y 320 of a 390 high phone screen).",
+				"The clouds (`CLOUDS`, y from -480 to -120) and the flock (`y = -360`) were placed for the old view: shift them down by the same amount so none disappear off the top, by adding 150 to each y in `CLOUDS` and to the `-360`.",
+				"Shared code: `FIELD_TOP` is exported and used only by the Hungry Goose drawing. The camera for this arena is only used by this minigame."
+			],
+			"check": "Run `app.mts minigame:hungry-goose` and a phone run (`d.size(844, 390, true)`): the nests and runners should sit in the lower half with sky above, and the touch buttons should not cover a nest."
+		},
+		{
+			"id": "minigame-hungry-goose-4",
+			"title": "Say how to pick up and steal in the start card",
+			"priority": "medium",
+			"area": "text",
+			"effort": "small",
+			"status": "todo",
+			"simple": "The start card never says you grab an egg just by running into it, or that you steal from the other nest by standing in it for a moment. New players have to find that out. After the change the card says it in plain words and still fits.",
+			"shots": [
+				{
+					"file": "start-screen.png",
+					"caption": "The start card text",
+					"box": [
+						265,
+						238,
+						430,
+						120
+					]
+				},
+				{
+					"file": "phone-start.png",
+					"caption": "On a phone the card is already tall",
+					"box": [
+						228,
+						90,
+						390,
+						215
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/hungryGoose.ts",
+					"line": 214,
+					"match": "'A giant goose is laying eggs!",
+					"note": "hungryGoose.blurb"
+				}
+			],
+			"steps": [
+				"Change `blurb` from `'A giant goose is laying eggs! Carry them home to your team’s nest, or steal them from theirs. Bounce on a carrier to make them drop it. Golden eggs are worth 3. Most eggs in your nest after a minute wins!'` to `'A giant goose is laying eggs! Run into one to pick it up, and carry it home to your nest. Stand in the other nest to steal from it, and bounce on anyone carrying to make them drop theirs. Golden eggs are worth 3. Most eggs after a minute wins!'`.",
+				"It is a few words longer: check the card still fits at 960 by 540 and on the phone shot."
+			],
+			"check": "Take the `start` shot again: the card should say run into an egg and stand in the other nest, and still fit in the card."
+		},
+		{
+			"id": "minigame-hungry-goose-5",
+			"title": "Stop the goose turning round at once",
+			"priority": "medium",
+			"area": "animation",
+			"effort": "small",
+			"status": "todo",
+			"simple": "Every egg, the goose picks a side at random and snaps round to face it, so she keeps flipping left and right in an instant. In the egg frenzy she does it several times a second. After the change she stays facing one way for a few eggs before she turns, so it looks like a goose and not a flickering sticker.",
+			"shots": [
+				{
+					"file": "goose-head-right.png",
+					"caption": "Head to the right",
+					"box": [
+						385,
+						325,
+						200,
+						170
+					]
+				},
+				{
+					"file": "goose-head-left.png",
+					"caption": "A moment later: head to the left, no turn between",
+					"box": [
+						385,
+						325,
+						200,
+						170
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/hungryGoose.ts",
+					"line": 439,
+					"match": "const facing: 1 | -1 = Math.random() < 0.5 ? 1 : -1",
+					"note": "lay(): picks which way she faces"
+				}
+			],
+			"steps": [
+				"In `lay()` change the line to `const facing: 1 | -1 = Math.random() < 0.25 ? (show.facing === 1 ? -1 : 1) : show.facing`, so she keeps her way and turns about one egg in four (flipping from the current side, not picking a fresh random one).",
+				"Eggs still go out of the back, `back = -facing`, so the spread stays the same."
+			],
+			"check": "Play to the last ten seconds and take a few shots a moment apart: the goose should face the same way for most of the ten seconds."
+		},
+		{
+			"id": "minigame-hungry-goose-6",
+			"title": "Stop name tags piling up on each other",
+			"priority": "medium",
+			"area": "layout",
+			"effort": "small",
+			"status": "todo",
+			"simple": "Team mates stand almost on top of each other at the start, and tags overlap in play: Other Josh covers Keith, David covers a blue tag. After the change the team mates start further apart, so the tags can be read at the start at least.",
+			"shots": [
+				{
+					"file": "frenzy-tags.png",
+					"caption": "Other Josh covers Keith",
+					"box": [
+						555,
+						440,
+						160,
+						32
+					]
+				},
+				{
+					"file": "late-play.png",
+					"caption": "David covers a blue tag",
+					"box": [
+						146,
+						434,
+						108,
+						36
+					]
+				},
+				{
+					"file": "start-screen.png",
+					"caption": "Tags already touching at the start",
+					"box": [
+						70,
+						440,
+						120,
+						30
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/hungryGoose.ts",
+					"line": 395,
+					"match": "b.x = Math.round(team === 0 ? to + 40 + at * 40 : from - 40 - at * 40)",
+					"note": "start spacing of team mates by their nest"
+				}
+			],
+			"steps": [
+				"Change both `40`s that multiply `at` to `80`: `b.x = Math.round(team === 0 ? to + 40 + at * 80 : from - 40 - at * 80)`.",
+				"With 4 on a team the last is 240 + 40 from the nest, still well inside the walls (the field is 1920 wide and the nests 240 wide).",
+				"Tags are 100 to 140 screen pixels wide and the zoom halves distances, so they will still touch in play. That is a name tag problem shared with the other minigames, not fixed here."
+			],
+			"check": "Take the `start` shot again: each team mate should be a clear gap from the next and their tags should not overlap."
+		},
+		{
+			"id": "minigame-hungry-goose-7",
+			"title": "Mark the start of the egg frenzy with a sound",
+			"priority": "low",
+			"area": "feel",
+			"effort": "small",
+			"status": "todo",
+			"simple": "\"Egg frenzy!\" appears in big letters but nothing is heard, and then the goose honks on every egg, which in the frenzy is several a second. After the change a sound plays when the frenzy starts, and the goose honks only now and then once it has begun.",
+			"shots": [
+				{
+					"file": "frenzy-announce.png",
+					"caption": "The banner shows with no sound",
+					"box": [
+						88,
+						60,
+						300,
+						90
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/hungryGoose.ts",
+					"line": 452,
+					"match": "play('honk')",
+					"note": "lay(): honks on every egg"
+				},
+				{
+					"file": "src/minigames/hungryGoose.ts",
+					"line": 731,
+					"match": "frenzy() || suddenDeath()",
+					"note": "in step(): the lay interval used for the frenzy"
+				}
+			],
+			"steps": [
+				"Add `let frenzyHeard = false` beside `let nextLay = 60`. In `step()`, just before `const t = world.raceTicks()` under `// The goose laying`, add `if (frenzy() && !frenzyHeard) { frenzyHeard = true; play('go') }`.",
+				"In `lay()` change `play('honk')` to `if (!frenzy() || nextId % 3 === 0) play('honk')`, so in the frenzy she honks every third egg."
+			],
+			"check": "Play to the last ten seconds with sound on: one clear sound as the banner appears, and a honk only now and then after."
+		}
+	],
+	"fine": [
+		"The start card, countdown and result card layouts, and the result card listing both teams with their members.",
+		"The barn, silo, sheep, hay bales and the hills: the farm scenery is rich and well made.",
+		"The goose art and her poses (stand, peck, honk, lay), and the flock of geese flying over.",
+		"The big \"Egg frenzy!\" banner: readable and well placed.",
+		"The team boards over each nest: colour, name and big score are readable.",
+		"Popups for steals, drops and +points exist, and each pick-up, drop, home and win has a sound.",
+		"Whole games finish at 1, 4 and 8 players with the bots, and always decide a winner."
+	]
+}

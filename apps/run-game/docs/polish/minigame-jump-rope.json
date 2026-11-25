@@ -1,0 +1,261 @@
+{
+	"kind": "minigame",
+	"id": "jump-rope",
+	"name": "Jump Rope",
+	"reviewed": "2026-11-25",
+	"commit": "44ede93",
+	"summary": "Jump Rope works and is clear to follow: a rope bridge over lava, a rope that speeds up each turn, and the last one jumping wins. The things that most need doing are making the rope easier to see against the dark rock, un-overlapping the name tags, and giving a little feedback when the jumps are going well. The action is also small on screen, and a zoom would help.",
+	"overview": [
+		{
+			"file": "start-screen.png",
+			"caption": "The start card"
+		},
+		{
+			"file": "early-rope.png",
+			"caption": "A few seconds in: four runners, the rope in the air"
+		},
+		{
+			"file": "rope-low.png",
+			"caption": "The rope at the bottom of a turn, with runners sat out"
+		},
+		{
+			"file": "result-card.png",
+			"caption": "The result card"
+		}
+	],
+	"changes": [
+		{
+			"id": "minigame-jump-rope-1",
+			"title": "Make the rope thicker and brighter",
+			"priority": "medium",
+			"area": "art",
+			"effort": "small",
+			"status": "todo",
+			"simple": "The rope is only a thin red thread, and against the dark rock behind the bridge it is easy to lose, which is the one thing you have to watch to play. Drawing it thicker with a bright top edge makes it stand out, so you can see where it is and time your jump.",
+			"shots": [
+				{
+					"file": "rope-thin.png",
+					"caption": "The rope over the dark rock: a thin line, hard to follow",
+					"box": [
+						270,
+						305,
+						425,
+						30
+					]
+				},
+				{
+					"file": "rope-low.png",
+					"caption": "Even low and taut it is thin against the bridge",
+					"box": [
+						270,
+						320,
+						425,
+						55
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/draw/jumpRope.ts",
+					"line": 11,
+					"match": "const ROPE = '#d8342c'",
+					"note": "ROPE colour constant"
+				},
+				{
+					"file": "src/draw/jumpRope.ts",
+					"line": 82,
+					"match": "ctx.fillStyle = ROPE",
+					"note": "in rope(): the per-column fill of the rope and its shade, inside the for (x) loop"
+				}
+			],
+			"steps": [
+				"Add a highlight constant after `ROPE_SHADE` (line 12): `const ROPE_LIT = '#ff7a64'`.",
+				"In `rope()` `draw`, replace the body at lines 82-86 so each column is 3 cells tall instead of 1 plus a shade cell: `ctx.fillStyle = ROPE; ctx.fillRect(x - left, from, CELL, to - from + CELL * 2)`, then the lit top edge `ctx.fillStyle = ROPE_LIT; ctx.fillRect(x - left, from - CELL, CELL, CELL)` (use `from - CELL`, for the first column too), then the shade `ctx.fillStyle = ROPE_SHADE; ctx.fillRect(x - left, to + CELL * 2, CELL, CELL)`.",
+				"The rope's `y` is clamped to `show.floor` on line 77, so the extra cells can poke 4 px under the deck at the bottom of a turn. Clamp with `Math.min(show.floor - CELL * 2, ...)` so it never dips below the deck line.",
+				"Only this drawing changes: the tripping check uses `ropeDrop`, not the pixels, so gameplay is the same. Nothing else in the game uses this file."
+			],
+			"check": "Run `npx tsx .claude/skills/minigame/play.mts shot jump-rope <s> --players 4 --at 600 1800` and look at the rope in both: it should read clearly against the rock, with a lighter top edge, and not sink into the bridge deck."
+		},
+		{
+			"id": "minigame-jump-rope-2",
+			"title": "Stop the name tags piling on each other",
+			"priority": "medium",
+			"area": "layout",
+			"effort": "small",
+			"status": "todo",
+			"simple": "Everyone stands close together on the bridge, so their name tags overlap and some are cut off (\"DAVID\" is half hidden behind \"JOSH\"). Raising every other tag a little keeps each name readable, so you can tell which runner is yours.",
+			"shots": [
+				{
+					"file": "countdown-tags.png",
+					"caption": "Four tags overlapping before the start",
+					"box": [
+						365,
+						308,
+						225,
+						30
+					]
+				},
+				{
+					"file": "early-rope.png",
+					"caption": "DAVID is covered by JOSH",
+					"box": [
+						365,
+						230,
+						130,
+						30
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/jumpRope.ts",
+					"line": 297,
+					"match": "chip: (racer) => (tripped(racer) ? 'Out' : `${jumped(racer)}`),",
+					"note": "the returned MinigameRun object in startJumpRope; add `tagRise` beside `chip`"
+				}
+			],
+			"steps": [
+				"In the object returned by `startJumpRope`, after the `chip` line (297), add a `tagRise` (the hook is documented on `MinigameRun` in `src/minigames/types.ts` line 82 and read in `src/multiplayer/Round.tsx` line 260): `tagRise: (racer) => (racers.filter((r) => r.body.x < racer.body.x || (r.body.x === racer.body.x && racers.indexOf(r) < racers.indexOf(racer))).length % 2) * 24,`",
+				"This lifts every second runner, counted left to right, by 24 px, so neighbouring tags sit on two levels. Tags are about 20 px tall, so 24 clears them. Runners barely move sideways in this game, so the tags will not swap levels often.",
+				"Only Jump Rope changes (the hook is per minigame)."
+			],
+			"check": "Run the `minigame:jump-rope` recipe and look at the countdown shot with four or more players: every name should be readable, in two staggered rows. Also check 8 players with `play.mts shot jump-rope <s> --players 8 --at 30`."
+		},
+		{
+			"id": "minigame-jump-rope-3",
+			"title": "Say when a run of jumps is going well",
+			"priority": "medium",
+			"area": "feedback",
+			"effort": "small",
+			"status": "todo",
+			"simple": "Clearing the rope gives no sign at all: the only count is a small number in the corner of the screen. A \"5 jumps!\" pop-up every fifth jump shows you are doing well and gives the game a sense of building up.",
+			"shots": [
+				{
+					"file": "early-rope.png",
+					"caption": "Jump counts only show in the corner scoreboard",
+					"box": [
+						832,
+						12,
+						115,
+						78
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/jumpRope.ts",
+					"line": 381,
+					"match": "else jumps.set(racer.id, jumped(racer) + 1)",
+					"note": "in step(): a racer clears the rope at the bottom of a turn"
+				}
+			],
+			"steps": [
+				"Replace line 381 `else jumps.set(racer.id, jumped(racer) + 1)` with a block: `else { const n = jumped(racer) + 1; jumps.set(racer.id, n); if (n % 5 === 0) world.popup(`${n} jumps!`, racer.body.x, racer.body.feetY - 90) }`.",
+				"Popups sit at `feetY - 90`, the same height as 'Tripped!' on line 245, so they read as the same kind of message. Every fifth jump keeps it from cluttering with 8 runners, since the turn is under a second late on.",
+				"Do not add a sound per jump: `step()` runs on the Host only, so every runner's jump would play on the Host's speakers."
+			],
+			"check": "Run `play.mts sim jump-rope <s> --players 1` and confirm no errors; then watch a solo game in `app.mts minigame:jump-rope` for a \"5 jumps!\" popup above a runner who clears five turns."
+		},
+		{
+			"id": "minigame-jump-rope-4",
+			"title": "Zoom in on the bridge",
+			"priority": "low",
+			"area": "layout",
+			"effort": "medium",
+			"status": "todo",
+			"simple": "The whole game happens in a strip about a third of the screen wide, and the top half of the screen is empty brown rock. Everyone is tiny, and the rope timing is harder to read. Zooming in a little would make the action fill the screen.",
+			"shots": [
+				{
+					"file": "early-rope.png",
+					"caption": "The action is a small band in the lower middle",
+					"box": [
+						250,
+						290,
+						450,
+						130
+					]
+				},
+				{
+					"file": "phone-play.png",
+					"caption": "Even smaller on a phone held sideways",
+					"box": [
+						270,
+						200,
+						310,
+						110
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/arena.ts",
+					"line": 75,
+					"match": "export function courseArena(",
+					"note": "courseArena: `place` has no zoom, though `Arena` (line 23) has one"
+				},
+				{
+					"file": "src/minigames/jumpRope.ts",
+					"line": 84,
+					"match": "const place = courseArena(",
+					"note": "the arena call: middle, walls, floorOnScreen 400"
+				}
+			],
+			"steps": [
+				"This one needs a try-it-and-look: no minigame zooms in (hungryGoose zooms out to 2) so the camera maths is untested below 1.",
+				"In `courseArena` add `zoom?: number` to the `place` parameter and `zoom: place.zoom` to the returned `arena`. Nothing else changes, as `undefined` means 1.",
+				"In `jumpRope.ts` pass `zoom: 0.75` in the `place` object (line 90-97). Then set the arena `left` so the bridge stays centred: in `courseArena` use `left: place.middle - (VIEW_WIDTH * (place.zoom ?? 1)) / 2`. Re-pick `floorOnScreen` (now 400) until the bridge deck sits about two thirds down.",
+				"Check the walls (`REACH`), holders and the lava at the bottom still fit on screen. If the camera or name tags misbehave when zoomed in, drop the change: it is a nice-to-have."
+			],
+			"check": "Run `play.mts shot jump-rope <s> --players 4 --at 600` and confirm the bridge fills about half the width, the lava is still visible, and the two holders are fully on screen."
+		},
+		{
+			"id": "minigame-jump-rope-5",
+			"title": "Match the two descriptions and say what to press",
+			"priority": "low",
+			"area": "text",
+			"effort": "small",
+			"status": "todo",
+			"simple": "The game has two slightly different descriptions, one shown on its start card and another stored for the course. Using one wording everywhere, and telling people to press up to jump, makes it clear.",
+			"shots": [
+				{
+					"file": "start-screen.png",
+					"caption": "The start card: no word on which button jumps",
+					"box": [
+						270,
+						275,
+						420,
+						50
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/jumpRope.ts",
+					"line": 88,
+					"match": "'Jump the rope as it comes round. Last one jumping wins!',",
+					"note": "the blurb passed to courseArena"
+				},
+				{
+					"file": "src/minigames/jumpRope.ts",
+					"line": 113,
+					"match": "blurb:",
+					"note": "the Minigame blurb, shown on the start card"
+				}
+			],
+			"steps": [
+				"Add above `const place` (line 84): `const BLURB = 'Press up to jump the rope as it comes round under you. It gets faster! Last one jumping wins!'`.",
+				"Replace the string on line 88 with `BLURB`, and the blurb on lines 113-114 with `BLURB`, so they are the same.",
+				"`tagline` (line 112, 'Don’t trip on the rope') stays."
+			],
+			"check": "Run the `minigame:jump-rope` recipe and read the start shot: the card should read the new wording on two lines at most."
+		}
+	],
+	"fine": [
+		"Countdown, go and the 60 second timer all show correctly.",
+		"Result card: placing, \"Lasted 0:02 · 0 jumps\" and the board list match the game.",
+		"The rope winds up slowly then speeds up: no visible jump, and the three-bot games in `sim` all end in 12 to 20 s with one winner.",
+		"The tripped runners sit on the bridge and the winner celebrates.",
+		"Stands, holders and lava art look consistent with Dino Island.",
+		"No errors thrown in the page."
+	]
+}

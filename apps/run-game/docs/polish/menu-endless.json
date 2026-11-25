@@ -1,0 +1,279 @@
+{
+	"kind": "menu",
+	"id": "endless",
+	"name": "Endless run",
+	"reviewed": "2026-11-25",
+	"commit": "44ede93",
+	"summary": "Endless works well: the course select explains it, the start card shows the controls, courses roll on with a fade, and the summary has a medal, a table and online scores. It also works on a phone. What's missing is a sense of progress. Finishing a course says nothing, the screen just goes dark, and the run never says how far along it is, so a player can't see the medals coming. The pause menu's Restart quietly throws away the whole run, and the end-of-run numbers and the scores table are hard to read. The finishing message matters most.",
+	"overview": [
+		{
+			"file": "start-screen.png",
+			"caption": "The first course's start card"
+		},
+		{
+			"file": "hud-running.png",
+			"caption": "Running Haga in Endless"
+		},
+		{
+			"file": "next-course-countdown.png",
+			"caption": "The next course counting down after the fade"
+		},
+		{
+			"file": "scooped-summary.png",
+			"caption": "The run's summary after being scooped on course 2"
+		},
+		{
+			"file": "phone-start.png",
+			"caption": "The start card on a phone held sideways"
+		}
+	],
+	"changes": [
+		{
+			"id": "menu-endless-1",
+			"title": "Say \"course cleared\" between courses",
+			"priority": "high",
+			"area": "feedback",
+			"effort": "medium",
+			"status": "todo",
+			"simple": "Crossing the finish in Endless gives no message at all. The screen just goes dark for a moment and the next course counts down, and the only sign it's a new course is the small name in the corner. After this change, a banner reads \"Haga cleared!\" with \"Next: Kristineberg\" under it while the screen goes dark, so the player knows they did it and where they're going. Every Endless player sees this at every course, and it's the one moment in the mode that should feel like a win.",
+			"shots": [
+				{
+					"file": "finish-fade.png",
+					"caption": "The screen fading out after the finish: nothing says the course was cleared",
+					"box": [
+						280,
+						180,
+						400,
+						180
+					]
+				},
+				{
+					"file": "next-course-countdown.png",
+					"caption": "The next course counting down with no word about it",
+					"box": [
+						0,
+						0,
+						260,
+						60
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/Game.tsx",
+					"line": 794,
+					"match": "{/* In Endless, on to the next course: dark, and in. */}",
+					"note": "Hud: the dark cover, between courses; the banner goes just above it"
+				},
+				{
+					"file": "src/screens/Game.tsx",
+					"line": 908,
+					"match": "fade: {",
+					"note": "`styles.fade`; add a `passBanner` style after it"
+				}
+			],
+			"steps": [
+				"In `Hud` (`Game.tsx`), just before the `{/* In Endless, on to the next course: dark, and in. */}` comment, add a banner that shows only while `props.passing`: `<Show when={props.passing}><div style={styles.passBanner}><div>{world.course.name} cleared!</div><Show when={COURSES[COURSES.findIndex((c) => c.id === world.course.id) + 1]}>{(next) => <div style={styles.passNext}>Next: {next().name}</div>}</Show></div></Show>`. It sits before the fade `div`, so the going-dark covers it, and it fades with the rest.",
+				"Add to `styles`, after `fade`: `passBanner: { position: 'absolute', left: 0, right: 0, top: '38%', 'text-align': 'center', 'font-size': '44px', color: '#ffd23f', 'text-shadow': '0 3px 0 rgba(15, 31, 41, 0.85)' }` and `passNext: { 'margin-top': '8px', 'font-size': '20px', color: '#fff' }`.",
+				"`FINISH_BEAT` (1400 ms) is long enough to read it. Leave it. Only Endless sets `passing`, so no other mode changes. `COURSES` is already imported in `Game.tsx`."
+			],
+			"check": "Run `npx tsx .claude/skills/polish/app.mts endless <scratchpad>/check` and take a shot 900 ms after `window.toFinish()`: it should show \"Haga cleared!\" in yellow with \"Next: Kristineberg\" under it, and by the fully dark frame, nothing."
+		},
+		{
+			"id": "menu-endless-2",
+			"title": "\"Restart\" in the pause menu restarts the whole run",
+			"priority": "medium",
+			"area": "feedback",
+			"effort": "small",
+			"status": "todo",
+			"simple": "Pausing in Endless and picking Restart throws away the whole run and starts again at the first course, with no warning. On course 15, one stray Enter on that button costs minutes of play. After this change the button is called \"Restart run\" in Endless, so it says what it'll do. It's still \"Restart\" on single courses, where it does mean the course.",
+			"shots": [
+				{
+					"file": "pause-menu.png",
+					"caption": "Restart, which in Endless means everything back to course 1",
+					"box": [
+						358,
+						185,
+						244,
+						24
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/Game.tsx",
+					"line": 629,
+					"match": "{ label: 'Restart', choose: props.onRetry },",
+					"note": "The pause menu's first group"
+				},
+				{
+					"file": "src/App.tsx",
+					"line": 173,
+					"match": "const retry = (play: Play): Play => ({",
+					"note": "`retry`: Endless goes back to `endless(play.runner)`, the first course"
+				}
+			],
+			"steps": [
+				"In `Game.tsx` line 629, change `{ label: 'Restart', choose: props.onRetry }` to `{ label: mode.kind === 'endless' ? 'Restart run' : 'Restart', choose: props.onRetry }`.",
+				"Leave `Change course` and `Main menu` as they are; their words already say they leave."
+			],
+			"check": "Run `app.mts endless <scratchpad>/check` and press Escape while running: the pause menu's second line should read \"Restart run\". On `course:haga` it should still read \"Restart\"."
+		},
+		{
+			"id": "menu-endless-3",
+			"title": "Show how far along the run is",
+			"priority": "medium",
+			"area": "feedback",
+			"effort": "small",
+			"status": "todo",
+			"simple": "Nothing in Endless says how far through the run you are. The corner shows \"Endless · Kristineberg\" and the start card shows just \"Endless\", but the goals are 5, 10 and all 20 courses. After this change, the corner reads \"Endless 2/20 · Kristineberg\" and the start card says \"Endless · course 2 of 20\", so the player can see the next medal coming.",
+			"shots": [
+				{
+					"file": "hud-running.png",
+					"caption": "The corner label: no count of courses",
+					"box": [
+						18,
+						15,
+						160,
+						22
+					]
+				},
+				{
+					"file": "start-screen.png",
+					"caption": "The start card: just \"Endless\" over the course name",
+					"box": [
+						430,
+						162,
+						100,
+						24
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/Game.tsx",
+					"line": 736,
+					"match": "? `Endless · ${world.course.name}`",
+					"note": "Hud: the top-left label in Endless"
+				},
+				{
+					"file": "src/screens/Game.tsx",
+					"line": 619,
+					"match": "kicker={mode.kind === 'endless' ? 'Endless' : undefined}",
+					"note": "`RaceStartOverlay`'s small line over the course name"
+				}
+			],
+			"steps": [
+				"In `Game.tsx` line 736, change `` `Endless · ${world.course.name}` `` to `` `Endless ${props.mode.cleared + 1}/${COURSES.length} · ${world.course.name}` ``. `props.mode` is the `endless` case in that branch, so `cleared` is typed.",
+				"In `Game.tsx` line 619, change `'Endless'` to `` `Endless · course ${mode.cleared + 1} of ${COURSES.length}` ``. Only the first course shows this card, since later courses go straight into the countdown, so it reads \"course 1 of 20\" there.",
+				"`RaceStartOverlay` is shared with Multi Player rounds, but `kicker` is only passed here, so nothing else changes."
+			],
+			"check": "Run `app.mts endless <scratchpad>/check`: `endless-start.png` should say \"Endless · course 1 of 20\" and its corner \"Endless 1/20 · Haga\"; `endless-next.png` \"Endless 2/20 · Kristineberg\"."
+		},
+		{
+			"id": "menu-endless-4",
+			"title": "Make the run summary count courses the same way twice",
+			"priority": "low",
+			"area": "text",
+			"effort": "small",
+			"status": "todo",
+			"simple": "After being scooped on the 18th course, the summary says \"got through 17 of 20 courses\" and, a line below, \"18 courses run\" and \"17 new bests\". All three are right, but they look like they disagree, and it never says where the run ended. After this change the second line reads \"Scooped on Midnattsloppet (course 18)\" and the chip reads \"17 new course bests\", so each number says what it counts.",
+			"shots": [
+				{
+					"file": "scooped-summary.png",
+					"caption": "\"1 of 20 courses\" above \"2 courses run\"",
+					"box": [
+						330,
+						152,
+						300,
+						24
+					]
+				},
+				{
+					"file": "scooped-summary.png",
+					"caption": "The run line and its chip, with no word about where it ended",
+					"box": [
+						375,
+						232,
+						210,
+						22
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/Summary.tsx",
+					"line": 356,
+					"match": "{run().length} {run().length === 1 ? 'course' : 'courses'} run",
+					"note": "The run line under the medal"
+				},
+				{
+					"file": "src/screens/Summary.tsx",
+					"line": 360,
+					"match": "{newBests()} new {newBests() === 1 ? 'best' : 'bests'}",
+					"note": "The red chip beside it"
+				}
+			],
+			"steps": [
+				"In `Summary.tsx` line 356, replace the text with `<Show when={!finished()} fallback={`All ${run().length} courses run`}>Scooped on {run()[run().length - 1]?.name} (course {run().length})</Show>`. Guard for an empty `run()`: it's empty only before `placing` arrives, when the whole summary isn't showing yet.",
+				"In line 360, change `` {newBests()} new {newBests() === 1 ? 'best' : 'bests'} `` to `` {newBests()} new course {newBests() === 1 ? 'best' : 'bests'} ``, so it's clear the chip counts courses and not the Endless total, which has its own line below."
+			],
+			"check": "Run `app.mts endless <scratchpad>/check`: `endless-over.png` should read \"Scooped on Kristineberg (course 2)\" and \"1 new course best\" or \"2 new course bests\"."
+		},
+		{
+			"id": "menu-endless-5",
+			"title": "Make the course scores table fit more and say it scrolls",
+			"priority": "medium",
+			"area": "layout",
+			"effort": "medium",
+			"status": "todo",
+			"simple": "At the end of a long run, \"Course scores\" opens a table of up to 20 courses but shows only 5 rows, with nothing to say there are more. The arrow keys move between buttons, so a keyboard player can't scroll it at all. After this change, the medal block is tucked away while the table's open, which fits about two more rows, and the line above it says \"scroll for more\" when some are hidden.",
+			"shots": [
+				{
+					"file": "course-scores-table.png",
+					"caption": "18 courses run, 5 rows showing, no sign of more",
+					"box": [
+						258,
+						192,
+						436,
+						142
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/Summary.tsx",
+					"line": 256,
+					"match": "<Show when={!endless}>",
+					"note": "Single course's medal block: the table's open"
+				},
+				{
+					"file": "src/screens/Summary.tsx",
+					"line": 274,
+					"match": "<Show when={props.placing?.endless}>",
+					"note": "Endless's medal block, hidden while the table is open"
+				},
+				{
+					"file": "src/screens/Summary.tsx",
+					"line": 356,
+					"match": "{run().length} {run().length === 1 ? 'course' : 'courses'} run",
+					"note": "The run line, where the hint goes"
+				}
+			],
+			"steps": [
+				"In `Summary.tsx` line 274, change `<Show when={props.placing?.endless}>` to `<Show when={props.placing?.endless && !props.breakdown}>`, so the medal block goes while the table is open and comes back when it's hidden. The panel is already fixed-height while open (`panelFixed`), so the table takes the room.",
+				"After the run line's text (see change 4), add `<Show when={props.breakdown && run().length > 7}><span style={{ opacity: 0.7 }}> · scroll for more</span></Show>`.",
+				"Keys can't scroll it still. If wanted, a later change can give `tableWrap` `tabindex` and `ref` so Left/Right on the open table scrolls it. That touches `SUMMARY_MOVES` in `Game.tsx`, which every summary uses."
+			],
+			"check": "Run a long Endless run (about ten courses, with `window.toFinish()` each) to the summary and press Course scores: the medal block should be gone, 7 rows show, and the run line says \"scroll for more\"."
+		}
+	],
+	"fine": [
+		"The start card's controls panel and its \"Press any key to start\" prompt",
+		"The bus warning and points in the corner while running",
+		"The phone buttons and start card on a phone, sideways and upright",
+		"The pause menu's layout over a running course",
+		"The summary panel's layout, buttons and focus colour",
+		"The fade between courses: smooth, and the next countdown comes up out of it"
+	]
+}

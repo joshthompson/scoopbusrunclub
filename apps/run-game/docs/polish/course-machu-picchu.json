@@ -1,0 +1,137 @@
+{
+	"kind": "course",
+	"id": "machu-picchu",
+	"name": "Machu Picchu",
+	"reviewed": "2026-11-25",
+	"commit": "44ede93",
+	"summary": "Machu Picchu is already one of the richest courses: a long stone-stair climb with a rope bridge, ruins to run along, a sea of cloud, a cliff to fall off and a finish by the river. What lets it down is the lower half of the screen on the trail, which is a big flat green lawn, and the gorges, which look like black holes instead of rocky canyons. The cloud sea under the citadel is also a pale blank, and nothing tells you how to win the course's special goal, breaking the rope bridge. Fixing the lawn and the gorge would be seen by every player.",
+	"overview": [
+		{ "file": "start-screen.png", "caption": "The start: forest, mountains, the trailhead sign. Looks good." },
+		{ "file": "x3500-gorge.png", "caption": "The rope bridge over the gorge, with the black drop under it." },
+		{ "file": "x13500-sun-gate.png", "caption": "The Sun Gate and the first ruins, with fog coming in." },
+		{ "file": "x17500-terraces.png", "caption": "The citadel's terraces, near the Intihuatana, above the cloud." },
+		{ "file": "x19500-valley.png", "caption": "Down in the valley by the river, near the finish." }
+	],
+	"changes": [
+		{
+			"id": "course-machu-picchu-1",
+			"title": "Make the gorges look like rock, not black holes",
+			"priority": "high",
+			"area": "art",
+			"effort": "small",
+			"status": "todo",
+			"simple": "The gorge under the rope bridge, the broken-bridge ravines and the cliff-path gap all look like flat black rectangles with hard edges. You can't see rock walls or any depth, so the course's best set piece (the rope bridge) looks unfinished. After the change the gorge walls show as pale granite near the top and fade to shadow lower down, so it reads as a deep canyon.",
+			"shots": [
+				{ "file": "x3500-gorge.png", "caption": "The gorge under the rope bridge is black from just under the planks.", "box": [78, 268, 380, 272] },
+				{ "file": "x11500-cliff-gap.png", "caption": "The cliff-path gap is the same black slab.", "box": [288, 215, 310, 325] }
+			],
+			"where": [
+				{ "file": "src/courses/machuPicchu.ts", "line": 957, "match": "gap: 'linear-gradient(to bottom, #6f6a5c, #4a463c 60px, #22261f 150px)',", "note": "course.look.gap, the colour of the drop" },
+				{ "file": "src/courses/machuPicchu.ts", "line": 958, "match": "pit: {", "note": "course.look.pit, the wall, shade and seam colours drawn inside the drop" },
+				{ "file": "src/draw/Backdrop.tsx", "line": 2497, "match": "export const pitDarkening = (rim: number) =>", "note": "shared: darkens every pit to 94% black by PIT_DARK (150px) below the rim; the reason the granite doesn't show" }
+			],
+			"steps": [
+				"In `look.gap` (machuPicchu.ts line 957) change the stops to `'linear-gradient(to bottom, #8d8774, #6a6556 60px, #3c4638 150px, #2f4a4c 260px)'`, so the bottom of the gorge ends in a hint of river rather than flat near-black.",
+				"In `look.pit` change `wall` from `'#9a9483'` to `'#b8b29f'`, `shade` from `'#6a6556'` to `'#8a8470'`, and `seams` from `'rgba(40, 36, 26, 0.35)'` to `'rgba(40, 36, 26, 0.5)'`.",
+				"The darkening is applied by `pitDarkening` in src/draw/Backdrop.tsx (used by every course with a `pit` look: it reaches 0.6 black at 75px below the rim and 0.94 at 150px). If the walls are still too dark after the colour change, do not edit it: instead give `PitLook` an optional `darkness` multiplier in src/courses/types.ts, default 1, multiply the two rgba alphas in `pitDarkening` by it, and set `darkness: 0.55` in Machu Picchu's `pit`. Say what you did in the commit: any other course using `look.pit` stays unchanged only if the default is 1."
+			],
+			"check": "Run the tour at x 3500 and x 11500 (`npx tsx .claude/skills/course-art-pass/tour.mts machu-picchu <s> --as polish 3500 11500`). The gorge walls should show grey granite with dark seams for the first 150 px under the bridge, fading to shadow, not a black slab."
+		},
+		{
+			"id": "course-machu-picchu-2",
+			"title": "Give the lawn below the trail some forest",
+			"priority": "high",
+			"area": "art",
+			"effort": "small",
+			"status": "todo",
+			"simple": "For the whole climb the bottom half of the screen is a big flat green lawn with the same few tufts and stones repeating. The artwork for the cloud forest below the path is there, but it is painted so faintly you can't see it. After the change the treetops and shadows show up clearly, so the slope below the trail looks like the forest dropping away down the mountain.",
+			"shots": [
+				{ "file": "x6500-bare-lawn.png", "caption": "Under the path: flat green with a few faint stones and tufts, repeating.", "box": [0, 280, 960, 260] }
+			],
+			"where": [
+				{ "file": "src/courses/kit/machuPicchuGround.ts", "line": 20, "match": "const CANOPY_MID = 'rgba(40,90,40,0.1)'", "note": "the treetops' body colour, 10% opaque" },
+				{ "file": "src/courses/kit/machuPicchuGround.ts", "line": 19, "match": "const CANOPY_LIT = 'rgba(170,225,120,0.32)'", "note": "lit top of each treetop" },
+				{ "file": "src/courses/kit/machuPicchuGround.ts", "line": 21, "match": "const CANOPY_SHADE = 'rgba(10,40,20,0.28)'", "note": "shaded underside of each treetop" },
+				{ "file": "src/courses/machuPicchu.ts", "line": 949, "match": "[PATH_FRONT + 90, 'rgba(16, 40, 30, 0.07)', true],", "note": "the depth bands laid over the face" }
+			],
+			"steps": [
+				"In machuPicchuGround.ts change `CANOPY_LIT` from `'rgba(170,225,120,0.32)'` to `'rgba(170,225,120,0.5)'`, `CANOPY_MID` from `'rgba(40,90,40,0.1)'` to `'rgba(40,90,40,0.3)'`, and `CANOPY_SHADE` from `'rgba(10,40,20,0.28)'` to `'rgba(10,40,20,0.45)'`.",
+				"In `MACHU_CLOUD_FOREST` (line 103) raise the clumps of treetops from 16 to 24 (`for (let i = 0; i < 16; i++)` to `i < 24`) and the tree ferns from 10 to 14, so a 640 px tile isn't mostly empty lawn. Keep the 640 by 480 tile size.",
+				"The pattern is only used by Machu Picchu's `machu-cloud-forest` layer (machuPicchu.ts line 938), so nothing else changes. Raise the three depth bands at lines 949 to 951 from alphas 0.07 / 0.08 / 0.1 to 0.1 / 0.12 / 0.15 so the lawn also gets darker the further down it goes."
+			],
+			"check": "Run the tour at x 6500 and x 13500 and look at the bottom half: treetop clumps, ferns and granite should be easy to see and the lawn shouldn't read as a flat fill. Also run `app.mts course:machu-picchu` and check `running.png` still lets the runners stand out."
+		},
+		{
+			"id": "course-machu-picchu-3",
+			"title": "Make the cloud under the citadel less of a blank wall",
+			"priority": "medium",
+			"area": "art",
+			"effort": "medium",
+			"status": "todo",
+			"simple": "Through the citadel and the walk to the edge, the bottom third of the screen is a pale, nearly blank wall of cloud. At the edge it is two hard grey stripes between rows of puffs. It's meant to be a sea of cloud far below, but it looks empty and flat. After the change it will get darker and bluer the further down it goes, with a soft haze instead of a hard stripe, so it feels deep.",
+			"shots": [
+				{ "file": "x15300-citadel-cloud.png", "caption": "The bottom 40% under the citadel path is almost one pale colour.", "box": [0, 330, 960, 210] },
+				{ "file": "x18500-cloud-bands.png", "caption": "Two hard grey bands between the rows of cloud puffs.", "box": [37, 295, 923, 160] }
+			],
+			"where": [
+				{ "file": "src/draw/Fog.tsx", "line": 195, "match": "const DEEP_SHADE = '#dde5eb'", "note": "the colour the deep cloud darkens to; only Machu Picchu uses a `deep` deck" },
+				{ "file": "src/draw/Fog.tsx", "line": 196, "match": "const DEEP_SHADING = 700", "note": "how far down it takes to reach `DEEP_SHADE`" }
+			],
+			"steps": [
+				"In Fog.tsx change `DEEP_SHADE` from `'#dde5eb'` to `'#b4c6d4'`, and `DEEP_SHADING` from `700` to `450`, so the deep cloud gets visibly bluer within a screen's height.",
+				"This only changes courses whose `fog.deck` has a `deep` range, which is just Machu Picchu (machuPicchu.ts line 983), so no other course changes.",
+				"For the hard grey bands at the edge (x about 18000 to 18500), look at where the second tile in `deckTiles` (`deck.depth + 20`, line 171) overlaps the first: raise the opacity of the pale back layer in `paintFogDeck` (`const opacity = i ? 0.9 : 1`) to `0.75` so the join between the layers is softer."
+			],
+			"check": "Run the tour at x 15300 and x 18500. The lower part of the screen should go from pale at the cloud's top to a clear blue-grey at the bottom, and the stripe at the edge should be a soft gradient."
+		},
+		{
+			"id": "course-machu-picchu-4",
+			"title": "Tell the player how to break the bridge",
+			"priority": "medium",
+			"area": "feedback",
+			"effort": "small",
+			"status": "todo",
+			"simple": "The course's special goal, 'Break the bridge', shows on the summary screen but nothing in the game says how. The bridge only breaks if you jump on it three times running. After the change a trail sign just before the gorge says 'ROPE BRIDGE: JUMP ON IT' so players can work out what to try.",
+			"shots": [
+				{ "file": "finished-summary.png", "caption": "The goal is listed with no hint how.", "box": [405, 218, 150, 22] }
+			],
+			"where": [
+				{ "file": "src/courses/machuPicchu.ts", "line": 750, "match": "[1560, 'PATALLACTA', '2750 M'],", "note": "the `signs` list in `scenery`, each [along, name, sub]" }
+			],
+			"steps": [
+				"In the `signs` list in `scenery()` add a new entry after the PATALLACTA one: `[2800, 'ROPE BRIDGE', 'JUMP ON IT'],`. `trailSign(name, sub)` draws it the same as the others.",
+				"The gorge starts at 3040 and the Patallacta terraces end near 2850 (the `[2850, 236]` row of `CLIMB`), so 2800 sits just before the bridge: check in the tour at x 3000 that it isn't behind the terrace."
+			],
+			"check": "Run the tour at x 3000 (`... --as polish 3000`): a sign reading ROPE BRIDGE / JUMP ON IT should stand beside the path, not overlapping a terrace or the bridge."
+		},
+		{
+			"id": "course-machu-picchu-5",
+			"title": "Correct the bridge comment: it breaks after three jumps",
+			"priority": "low",
+			"area": "text",
+			"effort": "small",
+			"status": "todo",
+			"simple": "A note in the code says the bridge snaps after five jumps but it is set to three, which will mislead whoever changes it next. After the change the note matches what the game does.",
+			"shots": [
+				{ "file": "x3500-gorge.png", "caption": "The rope bridge the comment is about.", "box": [70, 200, 395, 80] }
+			],
+			"where": [
+				{ "file": "src/courses/machuPicchu.ts", "line": 347, "match": "// It gives under you, and bounces; jump on it five times running and it", "note": "comment above `rope: { give: 14, breaks: BRIDGE_BREAKS }` in `BRIDGE`" }
+			],
+			"steps": [
+				"Change `jump on it five times running and it` to `jump on it three times running and it` on line 347.",
+				"Also line 335's doc comment says 'How many jumps running on the rope bridge it takes, before it snaps' which is right; leave it."
+			],
+			"check": "Read the comment: it says three, matching `BRIDGE_BREAKS = 3`."
+		}
+	],
+	"fine": [
+		"The start: the trailhead, mountains, KM 82 sign, bus and runners are well set out.",
+		"The rope bridge's art and its sag look good.",
+		"The Sun Gate, the ruins and the fog coming in look good and are well built.",
+		"The citadel's terraces, houses and the plaza read clearly and are well layered.",
+		"The finish at Aguas Calientes: river, rail, train and finish banner all look good.",
+		"The start screen, countdown, pause menu and scooped card are the game's standard ones and sit fine over the scenery.",
+		"The thin white waterfall on the far hill is a deliberate touch."
+	]
+}

@@ -1,0 +1,257 @@
+{
+	"kind": "course",
+	"id": "scoop-line",
+	"name": "Scoop Cruises",
+	"reviewed": "2026-11-25",
+	"commit": "44ede93",
+	"summary": "Scoop Cruises is already one of the most finished courses: the quay, the ferry's car deck, corridor, tax-free shop, sun deck, buffet and dance bar, and the burning engine room below decks all read as places, with plenty of small props and a good run of fika, and a bot can finish it. What lets it down is a few bare or repeated patches. The tall white hull under the sun deck is the same row of windows over and over, the cabins' corridor repeats one door and one lamp for nearly a kilometre, the bow hall's info desk is a flat tan box with its sign floating over it, a tree stands inside the finish arch, and the 2 km sign collides with a lifeboat. The finish tree matters most, because everyone who completes the course sees it.",
+	"overview": [
+		{
+			"file": "start-screen.png",
+			"caption": "The start screen on the quay at Slussen: the bus, the terminal, the card with the controls"
+		},
+		{
+			"file": "quay-running.png",
+			"caption": "Five seconds in: the quay, the terminal sign, the cheerers and the ferry's ramp"
+		},
+		{
+			"file": "x6500-tax-free-shop.png",
+			"caption": "The tax-free shop: shelves to hop onto, a sign overhead, the hull below"
+		},
+		{
+			"file": "x8120-engine-hall-fire.png",
+			"caption": "Below decks: the burning engine hall, the hole in the hull and the lifeboat under it"
+		},
+		{
+			"file": "x13500-dance-bar.png",
+			"caption": "The dance bar: stage, disco ball, speakers and a skylight above"
+		},
+		{
+			"file": "x17500-turku-quay.png",
+			"caption": "Turku's quay along the Aura: lindens, a bench, a bike and the Föri stop"
+		}
+	],
+	"changes": [
+		{
+			"id": "course-scoop-line-1",
+			"title": "Keep Turku's trees and benches out of the finish arch",
+			"priority": "high",
+			"area": "bug",
+			"effort": "small",
+			"status": "todo",
+			"simple": "Right at the finish, a green tree stands in the middle of the finish arch, between its two poles, as if it were growing in the finish line. Everyone who completes the course sees it, and it makes the end look like a mistake. After the change the stretch of quay under and just before the arch has nothing planted in it, so the arch frames the runner and Posankka, the pink pig-duck, cleanly.",
+			"shots": [
+				{
+					"file": "x20000-finish.png",
+					"caption": "A linden stands inside the finish arch",
+					"box": [
+						512,
+						364,
+						64,
+						100
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/scoopLine.ts",
+					"line": 1091,
+					"match": "if (x > FINISH + 60 && x < FINISH + 380) continue",
+					"note": "scenery(): the loop along Turku's quay skips pieces near Posankka, but its window starts 60 px after the finish, so a piece at the line itself is kept"
+				},
+				{
+					"file": "src/courses/scoopLine.ts",
+					"line": 1078,
+					"match": "const turkuBits = [",
+					"note": "the rotation of linden, lamp, bench, gull and bike that the loop hands out one by one"
+				}
+			],
+			"steps": [
+				"In `scenery()`, in the `for (let x = flagsTo + 60; x < FINISH + 900; ...)` loop, change `if (x > FINISH + 60 && x < FINISH + 380) continue` to `if (x > FINISH - 140 && x < FINISH + 380) continue`. The finish arch's poles stand at about FINISH - 55 and FINISH + 60, so this clears 140 px before the line.",
+				"Nothing else needs to change. `random()` is called in the loop header, so skipping a piece does not move any other random choice. Pieces after FINISH + 380 each take the next item of `turkuBits`, so up to two of them may swap to the next kind (for example a lamp where there was a bench). That is expected.",
+				"Do not touch `posankkaAt` (line 1098) or `posankkaLawn`: Posankka stays where it is."
+			],
+			"check": "Take the tour frame at x20000 again (`npx tsx .claude/skills/course-art-pass/tour.mts scoop-line <s> --as polish 20000`): there should be no tree, bench, lamp or bike between the two poles of the finish arch."
+		},
+		{
+			"id": "course-scoop-line-2",
+			"title": "Give the ferry's side some life under the sun deck",
+			"priority": "medium",
+			"area": "art",
+			"effort": "medium",
+			"status": "todo",
+			"simple": "Out on the sun deck, more than half of the screen is the ferry's side: the same row of dark windows repeated 7 times down and every 64 px across, with nothing different in any of them. It reads as wallpaper, and the same hull is the backdrop for every room, so it is seen the whole way along. After the change the windows vary: a few are lit warm yellow and a few have a red curtain half drawn, scattered in a pattern that only repeats every 192 px instead of every 64 px, and the portholes at the bottom are spaced the same way. The ship looks lived in.",
+			"shots": [
+				{
+					"file": "x9500-sun-deck.png",
+					"caption": "Seven identical rows of windows fill the lower half of the screen",
+					"box": [
+						0,
+						250,
+						960,
+						290
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/kit/ferryScenery.ts",
+					"line": 50,
+					"match": "export const HULL_TILE = {",
+					"note": "HULL_TILE: the ferry's plated side as a 64 by 600 tile, repeated across the whole course (used as the cave's `rock` and `front` tiles at scoopLine.ts line 1256)"
+				},
+				{
+					"file": "src/courses/kit/ferryScenery.ts",
+					"line": 59,
+					"match": "...Array.from({ length: 10 }, (_, i) => {",
+					"note": "the row of windows drawn for each deck down the tile"
+				},
+				{
+					"file": "src/courses/kit/ferryScenery.ts",
+					"line": 69,
+					"match": "...[12, 44].map(",
+					"note": "the two portholes drawn low down in the tile"
+				}
+			],
+			"steps": [
+				"Make the tile three times wider: in `HULL_TILE` change `width: 64,` to `width: 192,`, in the `svgUrl(` call change `64, 600` to `192, 600`, and change `rect(0, 0, 64, 600, FERRY_WHITE)` to `rect(0, 0, 192, 600, FERRY_WHITE)`.",
+				"In the window row (line 59), make every rect 192 wide: `rect(0, y + 12, 192, 12, GLASS)`, `rect(0, y + 12, 192, 2, GLASS_LIT)` and the seam `rect(0, y + 34, 192, 2, WHITE_SHADE)`. Replace the divider `...[14, 30, 46, 62].map(...)` with `...Array.from({ length: 12 }, (_, k) => rect(14 + k * 16, y + 12, 2, 12, FERRY_WHITE))`.",
+				"Still inside the row, after the dividers, add the variation for each of the 12 panes (a pane starts at `k * 16` and is 14 wide). Lit: where `(i * 5 + k * 7) % 9 === 0`, `rect(k * 16 + 1, y + 14, 12, 9, '#f2dc8a')`. Curtained: where `(i * 3 + k * 5) % 11 === 0` and not lit, `rect(k * 16, y + 13, 14, 6, '#b9503f')`. Do this with a small helper inside the row so the strings are joined into the same array.",
+				"Spread the portholes across the wider tile: change `[12, 44]` to `[12, 44, 76, 108, 140, 172]`. Their y (406) and the stripe, waterline and antifouling rects below must also be 192 wide: `rect(0, STRIPE_Y, 192, 18, FERRY_RED)`, `rect(0, STRIPE_Y + 22, 192, 4, FERRY_RED)`, `rect(0, STRIPE_Y + 40, 192, 2, WHITE_SHADE)`, `rect(0, WATERLINE - 8, 192, 600 - WATERLINE + 8, '#7a1f24')` and `rect(0, WATERLINE - 8, 192, 2, '#5a1418')`.",
+				"Shared code: `HULL_TILE` is also used by the engine room's hull cover in `src/draw/engineRoom.tsx` (the `secret-hull` controller around line 520), which draws the same tile with a pattern offset. A 192 wide tile is a multiple of 64, so it still lines up with the hull beside it, but look at it in the check below."
+			],
+			"check": "Take the tour frames at x8500 and x9500 again: the hull should show a scattering of lit and curtained windows, with no obvious column repeating every 64 px. Then play below decks to the hole (or tour with the below-decks script) and check that the hull cover over the engine room has no visible seam against the hull around the hole."
+		},
+		{
+			"id": "course-scoop-line-3",
+			"title": "Make the bow hall's info desk a real desk",
+			"priority": "medium",
+			"area": "art",
+			"effort": "small",
+			"status": "todo",
+			"simple": "In the hall by the bow, the INFO sign floats in the air about 40 px above a flat tan box, so it does not read as a desk at all, and nobody works there. After the change the sign is held up by two posts to the counter, the counter has a lip and two panels, and a brass service bell sits on it, so it is clearly an info desk.",
+			"shots": [
+				{
+					"file": "x15300-bow-hall.png",
+					"caption": "The INFO sign hangs in mid air over a plain box",
+					"box": [
+						150,
+						270,
+						215,
+						135
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/kit/ferryScenery.ts",
+					"line": 938,
+					"match": "export const bowHallWall: Wall = (width, height, n) =>",
+					"note": "bowHallWall: the bow hall's wall, one panel in three has the info desk (n % 3 === 1)"
+				},
+				{
+					"file": "src/courses/kit/ferryScenery.ts",
+					"line": 974,
+					"match": "rect(40, height - 120, 200, 16, '#1f4f8a'),",
+					"note": "the INFO sign's board, 200 by 16, 104 px above the desk's top"
+				}
+			],
+			"steps": [
+				"In the `n % 3 === 1` branch (the `// The info desk.` block at line 973), keep the sign board at `rect(40, height - 120, 200, 16, '#1f4f8a')` and its `pixelText('INFO', ...)`.",
+				"Add two posts between the sign and the counter, before the counter rects: `rect(44, height - 104, 4, 42, '#1f4f8a')` and `rect(232, height - 104, 4, 42, '#1f4f8a')`.",
+				"Make the counter's lip overhang: change `rect(40, height - 62, 200, 4, '#8a6c4a')` to `rect(36, height - 64, 208, 6, '#d8c9a8')`, and put two darker front panels on the counter, `rect(52, height - 52, 84, 40, '#a3845c')` and `rect(144, height - 52, 84, 40, '#a3845c')`, drawn after the counter's body so they sit on it.",
+				"Add a service bell on the counter: `rect(200, height - 72, 14, 8, '#e2c25a')` and `rect(204, height - 76, 6, 4, '#e2c25a')`.",
+				"Only the info desk panel changes (every third panel of the hall); the seats-and-sign panel and the exit-and-poster panel stay as they are."
+			],
+			"check": "Take the tour frame at x15300 again: the INFO sign should be joined to the counter by two posts, with a lip, two front panels and a bell on the counter."
+		},
+		{
+			"id": "course-scoop-line-4",
+			"title": "Vary the cabins' corridor so it is not one door over and over",
+			"priority": "low",
+			"area": "art",
+			"effort": "medium",
+			"status": "todo",
+			"simple": "The cabins' corridor is 1,800 px long (nearly half a kilometre of running) and every 120 px it is the same brown door, the same number plate and the same wall lamp. Only the numbers change. After the change, on every other panel, one door is swapped for a red fire-hose cabinet, and on the panels in between, one for a plain grey service door, so the eye has something to catch while running down it.",
+			"shots": [
+				{
+					"file": "x3900-corridor.png",
+					"caption": "Door after door, identical but for the number",
+					"box": [
+						0,
+						240,
+						960,
+						165
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/kit/ferryScenery.ts",
+					"line": 741,
+					"match": "export const corridorWall: Wall = (width, height, n) => {",
+					"note": "corridorWall: wallpaper, a rail, a door every 120 px with a number plate and a lamp"
+				},
+				{
+					"file": "src/courses/kit/ferryScenery.ts",
+					"line": 758,
+					"match": "...Array.from({ length: doors }, (_, i) => {",
+					"note": "the map that draws each door, its plate and the lamp after it"
+				}
+			],
+			"steps": [
+				"Inside the map at line 758, after `const number = ...` and before the `return [`, add the two variations as early returns that keep the lamp. Fire-hose cabinet, when `n % 2 === 1 && i === 2`: return `[rect(x, height - 96, 40, 56, '#b52a2a'), rect(x + 6, height - 88, 28, 40, '#e8d9c0'), rect(x + 10, height - 80, 20, 24, '#d8c9a8'), rect(x + 16, height - 74, 8, 12, '#f3f4f1'), rect(x + 84, height - 116, 8, 10, '#fff2b0'), rect(x + 86, height - 106, 4, 4, '#a8794a')].join('')`.",
+				"Service door, when `n % 2 === 0 && i === 1`: return `[rect(x - 2, height - 98, 44, 98, '#5a5f66'), rect(x, height - 96, 40, 96, '#8d949b'), rect(x + 32, height - 52, 4, 6, '#e2c25a'), rect(x + 6, height - 114, 29, 11, '#d9d2c3'), pixelText('CREW', x + 8, height - 112, 1, INK), rect(x + 84, height - 116, 8, 10, '#fff2b0'), rect(x + 86, height - 106, 4, 4, '#a8794a')].join('')`.",
+				"Leave the door numbering alone: `number` still counts every position, so a swapped-out door simply leaves a gap in the numbers, as in a real corridor.",
+				"Note that the secret's door in the engine passage is also marked CREW ONLY (`CREW_SIGN` in `BELOW_LOOK`); a grey CREW door on the corridor is only scenery and never opens, which is fine, but keep it grey so it does not look like the way in."
+			],
+			"check": "Take the tour frames at x3200 and x3900 again: some panels should show a red fire-hose cabinet or a grey CREW door among the brown cabin doors."
+		},
+		{
+			"id": "course-scoop-line-5",
+			"title": "Move the first sun-deck lifeboat off the 2 km sign",
+			"priority": "low",
+			"area": "art",
+			"effort": "small",
+			"status": "todo",
+			"simple": "The yellow 2 KM sign stands exactly where the first lifeboat hangs over the sun deck, so its post and the boat's mast end up tangled together at the left of the screen. After the change the lifeboat hangs a little further along, clear of the sign, so both read on their own.",
+			"shots": [
+				{
+					"file": "x8500-km-sign.png",
+					"caption": "The 2 KM sign and the first lifeboat's davit overlap",
+					"box": [
+						0,
+						95,
+						115,
+						150
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/scoopLine.ts",
+					"line": 748,
+					"match": "for (const at of [420, 1500, 1900])",
+					"note": "PLATFORMS: the three lifeboats on davits over the sun deck, as offsets from the sun deck's start (7700); the first is at 8120, over the 2 km sign at 8200"
+				}
+			],
+			"steps": [
+				"Change `[420, 1500, 1900]` to `[560, 1500, 1900]`. The lifeboat now stands at 8260 to 8400, clear of the sign (about 8170 to 8230).",
+				"Nothing else needs to move: the high-up fika is made from the platform's own `x` and `width` in `layOut()`, so it follows. The lifeboat's neighbour is at 9200, so the hop sequence along the deck is unchanged in spirit."
+			],
+			"check": "Take the tour frame at x8500 again: the 2 KM sign should stand alone to the left of the first lifeboat, with the boat and its fika further right."
+		}
+	],
+	"fine": [
+		"The start screen, countdown, running, pause and scooped screens read cleanly: nothing clipped, the card's key hints match the real controls",
+		"The stern ramp, car deck and the lorry and cars to jump on: solid, with hazard stripes and a deck sign",
+		"The tax-free shop's shelves, GODIS and TAX FREE signs, and the low and high shelves to hop along",
+		"Both stairwells and the sun deck's stairs: the stairs look like stairs and the sign numbers match the cabin numbers",
+		"The sun deck's lifeboats, funnel, loungers, lifebuoys and gulls against the archipelago and the open sea",
+		"The buffet's windows, counters and tables, and the dance bar's stage, lights and karaoke sign",
+		"The engine rooms below decks: the CREW ONLY door, the passage, the engines, the fire, the hole and the lifeboat, and the captain",
+		"Turku's quay, the Föri swinging across the Aura, the skyline and Posankka",
+		"A bot holding right and jumping on a timer finishes the course and gets scooped or falls in the Aura only when its timing is poor, so the difficulty is fair",
+		"Sounds: nothing on this course lands, scores or ends in a way that is missing a sound; the shared pickup, hit and finish sounds all play"
+	]
+}

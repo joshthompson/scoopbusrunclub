@@ -1,0 +1,388 @@
+{
+	"kind": "menu",
+	"id": "podium",
+	"name": "Podium",
+	"reviewed": "2026-11-25",
+	"commit": "44ede93",
+	"summary": "The Podium is a lively end screen: the top three stand on their steps with medals, everyone else runs about in front, and confetti falls. The main fault is the line under the title, which runs behind the Standings panel and is cut off on every game. After that it is small wording problems (a missing space, 'P1' where the game says Starter), a few things that just appear instead of arriving, and a keyboard player who can't reach the second button.",
+	"overview": [
+		{
+			"file": "podium-four.png",
+			"caption": "Four Players, three seconds in"
+		},
+		{
+			"file": "podium-four-running.png",
+			"caption": "Everyone running about on the Podium"
+		},
+		{
+			"file": "podium-eight.png",
+			"caption": "Eight Players: the full Standings and a crowded path"
+		},
+		{
+			"file": "podium-one.png",
+			"caption": "One Player: two bare steps"
+		}
+	],
+	"changes": [
+		{
+			"id": "menu-podium-1",
+			"title": "Stop the hint line running under the Standings",
+			"priority": "high",
+			"area": "layout",
+			"effort": "small",
+			"status": "todo",
+			"simple": "The line under 'Finished!' is too long, so its end ('...jump on the Podium!') disappears behind the Standings panel in the corner and is cut off. Every game ends on this screen, so everybody sees it. After the change the Room's name and round count stay under the title, and the 'run about and jump' hint moves down beside the buttons, where there is space and nothing covers it.",
+			"shots": [
+				{
+					"file": "podium-four.png",
+					"caption": "The hint is cut off by the Standings panel",
+					"box": [
+						195,
+						74,
+						580,
+						28
+					]
+				},
+				{
+					"file": "podium-eight.png",
+					"caption": "Same with eight Players",
+					"box": [
+						195,
+						74,
+						580,
+						28
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/multiplayer/Podium.tsx",
+					"line": 145,
+					"match": "<div style={styles.subtitle}>",
+					"note": "The subtitle div: title, rounds, and the run-about hint in one line"
+				},
+				{
+					"file": "src/multiplayer/Podium.tsx",
+					"line": 200,
+					"match": "<span style={styles.next}>",
+					"note": "The footer's hint text beside the buttons"
+				}
+			],
+			"steps": [
+				"In `Podium` (JSX, lines 145-148) delete the line `{props.controlsFor ? ' · Run about, and jump on the podium!' : ''}` so the subtitle is only `{props.title} · {props.rounds} Round{props.rounds === 1 ? '' : 's'}` (spacing fix is change 2; make both edits together).",
+				"In the footer `<span style={styles.next}>` (line 200), change the text for the Host case from `'Stay as long as you like'` to `props.controlsFor ? 'Run about, and jump on the Podium!' : 'Stay as long as you like'` (capital P: Podium is a glossary term). Keep the other branch `'Back to the lobby when P1’s ready'` unchanged here (see change 3).",
+				"Check the footer still fits at 960 px: text is about 330 px at 18 px plus two buttons (about 170 and 200 px) plus gaps. If it doesn't, drop `styles.next` `font-size` from `'18px'` to `'16px'`.",
+				"Shared code: `Podium` is also used by `Party.tsx` (Host) and `Joined.tsx` (computer joined to a Room). Joined passes no `controlsFor`, so it keeps 'Stay as long as you like' / the P1 line. Nothing else changes."
+			],
+			"check": "Run the `podium` recipe: no text is hidden under the Standings, the subtitle reads 'Test Room · 7 Rounds', and the footer shows 'Run about, and jump on the Podium!' beside both buttons.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "I remove the \"run about...\" text as it's unnecessary",
+					"at": "2026-11-25T15:24"
+				}
+			]
+		},
+		{
+			"id": "menu-podium-2",
+			"title": "Space after the dot in the subtitle",
+			"priority": "medium",
+			"area": "text",
+			"effort": "small",
+			"status": "todo",
+			"simple": "The subtitle reads 'Test Room ·7 Rounds' with a space before the dot but none after it, so the number sticks to the dot. It'll read 'Test Room · 7 Rounds'.",
+			"shots": [
+				{
+					"file": "podium-four.png",
+					"caption": "'·7 ROUNDS' has no space after the dot",
+					"box": [
+						300,
+						76,
+						120,
+						24
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/multiplayer/Podium.tsx",
+					"line": 146,
+					"match": "{props.title} ·{props.rounds} Round",
+					"note": "Subtitle JSX text"
+				}
+			],
+			"steps": [
+				"Line 146: change `{props.title} ·{props.rounds} Round{props.rounds === 1 ? '' : 's'}` to `{props.title} · {props.rounds} Round{props.rounds === 1 ? '' : 's'}` (add one space after `·`)."
+			],
+			"check": "Run the `podium` recipe: the subtitle shows a gap on both sides of the dot.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "fixed",
+					"at": "2026-11-25T15:24"
+				}
+			]
+		},
+		{
+			"id": "menu-podium-3",
+			"title": "Say 'Starter', not 'P1', when waiting to go back",
+			"priority": "medium",
+			"area": "text",
+			"effort": "small",
+			"status": "todo",
+			"simple": "A Player who joined from their own computer, and isn't the Starter, is told 'Back to the lobby when P1’s ready'. The game calls that person the Starter everywhere else, and 'P1' can be the wrong person. It'll say 'Back to the lobby when the Starter’s ready'. This wording isn't in the screenshots, since the recipe only plays the Host's screen.",
+			"shots": [
+				{
+					"file": "podium-four.png",
+					"caption": "The footer hint line (this screen shows the Host's wording; the joined computer's line sits in the same place)",
+					"box": [
+						130,
+						488,
+						245,
+						30
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/multiplayer/Podium.tsx",
+					"line": 203,
+					"match": "'Back to the lobby when P1’s ready'",
+					"note": "Footer hint when there is no onLobby (a joined computer that isn't the Starter)"
+				}
+			],
+			"steps": [
+				"Line 203: change `'Back to the lobby when P1’s ready'` to `'Back to the lobby when the Starter’s ready'` (keep the curly apostrophe).",
+				"Width: the new text is about 60 px longer, and only appears with one button, so the footer still fits."
+			],
+			"check": "Join a Room from a second computer as a non-Starter (the `lobby` / `multi-player` recipes show how), reach the Podium, and read the footer.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "Remove text fully - feels unnecessary to have it at all",
+					"at": "2026-11-25T15:24"
+				}
+			]
+		},
+		{
+			"id": "menu-podium-4",
+			"title": "Confetti already raining when the screen opens",
+			"priority": "low",
+			"area": "animation",
+			"effort": "small",
+			"status": "todo",
+			"simple": "When the Podium appears the sky is nearly empty: each bit of confetti waits up to four seconds before it first falls, so the celebration builds slowly. After the change the confetti is already falling when the screen appears, so it feels like a party from the first moment.",
+			"shots": [
+				{
+					"file": "podium-four.png",
+					"caption": "Three seconds in, only a few bits of confetti are up",
+					"box": [
+						0,
+						0,
+						720,
+						300
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/multiplayer/Podium.tsx",
+					"line": 36,
+					"match": "delay: Math.random() * 4,",
+					"note": "CONFETTI table: each bit's start delay"
+				},
+				{
+					"file": "src/multiplayer/Podium.tsx",
+					"line": 137,
+					"match": "animation: `confetti-fall ${bit.fall}s linear ${bit.delay}s infinite`",
+					"note": "Where the delay is applied"
+				}
+			],
+			"steps": [
+				"Line 36: change `delay: Math.random() * 4,` to `delay: -Math.random() * 5.5,` (negative: each bit starts part-way through its fall; 5.5 is the longest `fall`, 3 + 2.5).",
+				"Nothing else changes; the animation and its keyframes in `src/styles.css` (`confetti-fall`, line 275) stay."
+			],
+			"check": "Run the `podium` recipe: the first shot (3 s in) shows confetti spread over the whole screen, not just a few bits.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "its fine, but can we make it so the screen doesn't start with confetti waiting at the top in the view of the user - it should start just above the screen",
+					"at": "2026-11-25T15:24"
+				}
+			]
+		},
+		{
+			"id": "menu-podium-5",
+			"title": "Let the steps and Standings arrive instead of appearing",
+			"priority": "medium",
+			"area": "animation",
+			"effort": "medium",
+			"status": "todo",
+			"simple": "Only the 'Finished!' title animates in. The three steps, the Players on them and the Standings panel are simply there from the first frame, which makes the big moment feel flat. After the change the steps rise up from the path one after another (third, second, then first), the Players drop onto them, and the Standings panel slides in from the right.",
+			"shots": [
+				{
+					"file": "podium-four.png",
+					"caption": "Steps and Standings are already complete",
+					"box": [
+						235,
+						288,
+						490,
+						132
+					]
+				},
+				{
+					"file": "podium-eight.png",
+					"caption": "Standings panel with no entrance",
+					"box": [
+						722,
+						12,
+						224,
+						236
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/multiplayer/Podium.tsx",
+					"line": 243,
+					"match": "<div style={styles.column}>",
+					"note": "Step's column div: the step image and the runner above it"
+				},
+				{
+					"file": "src/multiplayer/Podium.tsx",
+					"line": 181,
+					"match": "<div style={styles.board}>",
+					"note": "The Standings panel"
+				},
+				{
+					"file": "src/styles.css",
+					"line": 290,
+					"match": "@keyframes title-in",
+					"note": "Where the new keyframes go, after it"
+				}
+			],
+			"steps": [
+				"In `src/styles.css` after `title-in`, add `@keyframes step-rise { from { opacity: 0; transform: translateY(60px); } }` and `@keyframes board-in { from { opacity: 0; transform: translateX(40px); } }`.",
+				"In `Step` (line 243) give `styles.column` an inline `animation: \\`step-rise 0.5s cubic-bezier(0.2, 1.2, 0.4, 1) ${delay}s both\\`, with `delay` 0.5 for place 3, 0.8 for place 2, 1.1 for place 1 (`{ 1: 1.1, 2: 0.8, 3: 0.5 }[props.place]`). Because the runner is inside the column, it rises with its step.",
+				"On `styles.board` (line 181) add `animation: 'board-in 0.4s ease-out 1.4s both'` so it arrives after the steps.",
+				"Check `PodiumPlay` (src/multiplayer/PodiumPlay.tsx) reads each step's position with `getBoundingClientRect` only once the loose runners land; if it reads on mount, runners would be put at the lowered position, so measure the step after the animation (start loose runners at `delay` 1.1 s) or animate only `opacity` instead. Read the file before choosing.",
+				"Shared code: only `Podium.tsx` and `styles.css` change; Host, joined computer and the test Podium all get it."
+			],
+			"check": "Run the `podium` recipe with a shot at 0.4 s and 1.2 s: steps part-way up in order, the board last, and the 3 s shot unchanged from today. Runners still stand on their steps' tops.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "Do this but it should not be with css transition - it should use game engine and the podiums need to be platforms that function as you'd expect",
+					"at": "2026-11-25T15:24"
+				}
+			]
+		},
+		{
+			"id": "menu-podium-6",
+			"title": "Tell a keyboard Player how to leave the Podium",
+			"priority": "low",
+			"area": "feedback",
+			"effort": "small",
+			"status": "todo",
+			"simple": "When someone is running about with the arrow keys, the arrows no longer move between the two buttons (so Enter can't end the Room by accident). That leaves 'Back to the Title' / 'End the Room' reachable only by mouse, and nothing says so. After the change a short hint says which key does what, and Escape and Enter still go back to the lobby.",
+			"shots": [
+				{
+					"file": "podium-four-running.png",
+					"caption": "Arrow-key player running about; the first button looks like the only one",
+					"box": [
+						388,
+						482,
+						440,
+						38
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/multiplayer/Podium.tsx",
+					"line": 107,
+					"match": "const move = arrowsRun() ? undefined : MOVES[event.key]",
+					"note": "Arrows don't move the button choice while someone runs with them"
+				},
+				{
+					"file": "src/multiplayer/Podium.tsx",
+					"line": 200,
+					"match": "<span style={styles.next}>",
+					"note": "Footer hint"
+				}
+			],
+			"steps": [
+				"In `onKey` (line 116-117) add `if (event.key === 'Backspace' && arrowsRun()) buttons[buttons.length - 1].choose()` so there is a key for the last button too, or, if no extra key is wanted, add nothing and only do the hint.",
+				"Footer hint (line 200): when `arrowsRun()`, append ' · Enter: lobby' so the Player knows the highlighted button is Enter's. Keep it short: the footer is tight (see change 1).",
+				"Decide with the owner whether a key for 'End the Room' is wanted at all: ending by accident is why it isn't one today."
+			],
+			"check": "Run the `podium` recipe: with the arrows held, the hint is on screen and, if added, Backspace ends the Podium.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "Buttons are clickable with mouse... but lets just make it so esc or enter returns to lobby - we dont need to support menu items here",
+					"at": "2026-11-25T15:24"
+				}
+			]
+		},
+		{
+			"id": "menu-podium-7",
+			"title": "Glossary says the Podium goes back by itself",
+			"priority": "low",
+			"area": "text",
+			"effort": "small",
+			"status": "todo",
+			"simple": "The game's glossary says the Podium 'goes back to the lobby by itself', but the real screen stays up until the Starter chooses (it says 'Stay as long as you like'). The glossary should say what the game does so nobody builds on the wrong idea.",
+			"shots": [
+				{
+					"file": "podium-four.png",
+					"caption": "The footer: 'Stay as long as you like'",
+					"box": [
+						130,
+						488,
+						245,
+						30
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "../../GLOSSARY.md",
+					"line": 340,
+					"match": "It goes back to the lobby by itself, or when the Starter says.",
+					"note": "Podium entry, last sentence"
+				}
+			],
+			"steps": [
+				"Change `It goes back to the lobby by itself, or when the Starter says.` to `It stays up for as long as everyone likes, and goes back to the lobby when the Starter says.`",
+				"Not a game change: GLOSSARY.md at the repo root."
+			],
+			"check": "Read the Podium entry in GLOSSARY.md beside the Podium's footer text.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "we stopped it returning to the lobby automatically as players were having fun navigating the lobby",
+					"at": "2026-11-25T15:24"
+				}
+			]
+		}
+	],
+	"fine": [
+		"Podium art: the steps, trophy, place signs and medals are crisp, on the 3 px grid, and match the game's palette.",
+		"Haga backdrop behind it is clean, with the steps standing level on the path.",
+		"Standings panel: eight rows fit, 4th onwards use '4TH' text, names ellipsise, and the medals read well.",
+		"Fewer than three Players: the empty steps stand bare, still there to jump on, and look intentional.",
+		"Name tags and hats follow the runners; the top three's tags stay clear of their heads.",
+		"Footer buttons: the chosen one is yellow with the return arrow, and hover moves the choice.",
+		"Sounds: the cheer plays on mount, and select/back/move sounds are on the buttons.",
+		"Page errors: none thrown during the recipe or the one, two and eight Player runs.",
+		"Phone: it is a computer/Host screen, and letterboxes like every other game screen, so no phone-specific fault was raised."
+	]
+}

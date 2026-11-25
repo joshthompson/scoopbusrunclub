@@ -1,0 +1,76 @@
+{
+	"kind": "course",
+	"id": "huddinge",
+	"name": "Huddinge",
+	"reviewed": "2026-11-25",
+	"commit": "44ede93",
+	"summary": "Huddinge is one of the best-looking courses: a proper autumn forest with gold birches, red aspens, dark spruce, falling leaves, a harvester at work, boar, deer, a granite ledge and a finish gate, and nothing threw an error in the page. What lets it down is the same thing as Haga. On the hills, more than half the screen under the path is one bare olive slab with only a few tiny tufts, and the hills here are twice as steep so it is on screen almost all the time. The plants that would fill it already exist in the course's art (a fern and a blueberry bush are drawn but never used). Smaller: the dark band under the nearer ridge of forest ends in a hard line.",
+	"overview": [
+		{ "file": "x500-start-gate.png", "caption": "Just past the start: the gate, the Huddinge name rock and the first runners" },
+		{ "file": "x7700-harvester.png", "caption": "The forest harvester at work, nearly 2 km in" },
+		{ "file": "x11600-ledge-and-deer.png", "caption": "The granite ledge and the second deer, about 2.85 km in" },
+		{ "file": "x20100-finish.png", "caption": "The finish gate, just before the line" }
+	],
+	"changes": [
+		{
+			"id": "course-huddinge-1",
+			"title": "Put plants in the bare grass in front of the path",
+			"priority": "medium",
+			"area": "art",
+			"effort": "small",
+			"status": "todo",
+			"simple": "On Huddinge's hills the bottom half of the screen is just plain olive ground with a few tiny specks, because everything (trees, rocks, signs) stands on or behind the path. It makes the course feel flat and unfinished at the bottom, and the hills are the course's whole idea. After this, now and then a fern, a clump of bracken or a blueberry bush stands in the grass in front of the path, as they already do on Furby Fields and Dino Island, so the lower screen has something going by. The plants are already drawn for Huddinge, they just are not used.",
+			"shots": [
+				{ "file": "x16500-bare-hill.png", "caption": "4 km in, on a hill: the lower 55% of the screen is empty olive", "box": [0, 300, 960, 240] },
+				{ "file": "x3600-first-deer.png", "caption": "Under the first deer: the same bare slab below the path", "box": [0, 370, 960, 170] }
+			],
+			"where": [
+				{ "file": "src/courses/huddinge.ts", "line": 257, "match": "scenery.push(...anthills(), ...fallen(scenery))", "note": "layOut: where the extra scenery passes are added after the trees" },
+				{ "file": "src/courses/huddinge.ts", "line": 142, "match": "function anthills(): Course['scenery'] {", "note": "the pattern to copy: a pass with its own seeded random, so nothing else moves" },
+				{ "file": "src/courses/huddinge.ts", "line": 6, "match": "import { PATH_BACK, PX_PER_M, START_X } from '../game/constants'", "note": "needs PATH_FRONT added to this import" },
+				{ "file": "src/courses/kit/huddingeForest.ts", "line": 148, "match": "export const fern = pixelArt(18, 10, [", "note": "an existing fern (18 by 10 cells), not used by any course" },
+				{ "file": "src/courses/furbyFields.ts", "line": 602, "match": "front: true,", "note": "the pattern to copy: front: true with a negative setBack" }
+			],
+			"steps": [
+				"In `src/courses/huddinge.ts` line 6 add `PATH_FRONT` to the import from `'../game/constants'` (it is exported there beside `PATH_BACK`).",
+				"Add `fern`, `blueberryBush` to the `'./kit/huddingeForest'` import (lines 25 to 34). `bracken` and `autumnBlueberry` are already imported from `huddingeAutumn`.",
+				"Add a function `foreground(): Course['scenery']` beside `anthills`, with its own `const random = seeded(4733)` so no other piece moves. Its list: `const FRONT = [{ asset: fern, height: 20 }, { asset: bracken, height: 24 }, { asset: autumnBlueberry, height: 16 }, { asset: blueberryBush, height: 16 }]` (heights are the cells times the scale of 2: 10, 12, 8 and 8 cells).",
+				"Loop `for (let at = START_X + 300; at < terrain.finishX + 600; at += 260 + random() * 420)`. Skip when `nearHarvester(at)` is true, when `nearDeer(at)` is true, or when `nearLedge(at)` is true. Otherwise pick `const f = FRONT[Math.floor(random() * FRONT.length)]`, `const down = Math.round(random() * 70)` and push `{ x: Math.round(at), asset: f.asset, scale: 2, front: true, setBack: -(PATH_BACK + PATH_FRONT + f.height / 2 + down), filter: TURNED.has(f.asset) ? LEAF_SHADE : SHADE }`.",
+				"Change line 257 to `scenery.push(...anthills(), ...fallen(scenery), ...foreground())`. The foreground is added after `scenery` is filtered for the harvester, so it is not in `fallen`'s trees.",
+				"This only changes Huddinge. The pieces sit below the path's front edge, so nothing hides a runner, obstacle or boost."
+			],
+			"check": "Run `npx tsx .claude/skills/course-art-pass/tour.mts huddinge <s> --as after 3600 7700 16500`. The lower part of each frame should now hold the odd fern, bracken or bush in the grass, none over the path and none near the harvester, the deer or the ledge."
+		},
+		{
+			"id": "course-huddinge-2",
+			"title": "Soften the dark band under the near forest ridge",
+			"priority": "low",
+			"area": "art",
+			"effort": "small",
+			"status": "todo",
+			"simple": "Under the nearer ridge of forest, along the horizon, there is a solid dark brown strip with a hard straight-ish lower edge against the lighter olive field below it. It reads as a stripe rather than as forest floor in shadow. After this, the strip is a little lighter and closer in colour to the field below it, so the forest meets the ground without a visible line.",
+			"shots": [
+				{ "file": "x12900-ridge-band.png", "caption": "The dark strip under the near ridge, ending in a hard edge", "box": [0, 205, 960, 50] }
+			],
+			"where": [
+				{ "file": "src/courses/kit/huddingeAutumnBands.ts", "line": 265, "match": "ground: '#4b4424',", "note": "autumnRidgeNear: the flat colour under its trees" }
+			],
+			"steps": [
+				"In `src/courses/kit/huddingeAutumnBands.ts` line 265, in `autumnRidgeNear`, change `ground: '#4b4424'` to `ground: '#5a5229'`. The band is then about two thirds of the way from the old dark brown to the field's `--grass-green` `#857538` seen through the hill filters.",
+				"Leave `autumnRidgeFar`'s `ground: '#8c8160'` (line 243) alone.",
+				"If the strip still shows a hard edge in the shot, lower the near ridge's `line: 76` to `70` so more of the tree trunks show over the strip. Only Huddinge's ridge changes."
+			],
+			"check": "Run `npx tsx .claude/skills/polish/app.mts course:huddinge <s>/after` and a tour frame at `x12900`: the strip under the near ridge should be a shade lighter and no longer end in a sharp dark line."
+		}
+	],
+	"fine": [
+		"Start screen, countdown, running view, pause menu, finish and scooped cards: all match the rest of the game and read clearly",
+		"The finish gate: the FINISH banner stands across the path as it should",
+		"Autumn colour: palette, hills, sun, clouds and falling leaves all hang together and are clearly different from Haga",
+		"Trees, birches, aspens, rowans, spruce and pines: varied and in good shade tones along the path",
+		"The harvester and its log pile, the granite ledge and the deer (their bark is a joke the collectables list owns)",
+		"Obstacle mix: rocks, branches and mud read clearly and are spaced well, with a clear start and run-in",
+		"The km signs, the anthills, fallen birch logs and leaf drifts at the feet of the trees",
+		"No errors in the page during the recipe or the tour"
+	]
+}

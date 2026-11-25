@@ -1,0 +1,266 @@
+{
+	"kind": "minigame",
+	"id": "red-light-green-light",
+	"name": "Red Light, Green Light",
+	"reviewed": "2026-11-25",
+	"commit": "44ede93",
+	"summary": "A solid, funny minigame: a big doll sings with her back turned, turns with a clear warning, glares and spits a ball at anyone still moving, and the game plays out well against bots (in simulated games with the real bots, usually two to five of eight get across, and games last 20 to 26 seconds). What it needs most is to be easier to see and hear: the runners are tiny and pile on top of each other at the start, their name tags are bigger than they are, nothing makes a sound when she turns round or turns back, the card never tells you how to stop, and on a phone the start card still says to press a key.",
+	"overview": [
+		{
+			"file": "green-light-banner.png",
+			"caption": "Green light: the doll sings with her back turned; the runners are the tiny dots along the path"
+		},
+		{
+			"file": "doll-red-glare.png",
+			"caption": "Red light: the doll glares, the traffic light is red, the runners freeze"
+		},
+		{
+			"file": "pile-knocked-out.png",
+			"caption": "Everyone knocked flat in one pile at the start, with their stars"
+		},
+		{
+			"file": "result-card.png",
+			"caption": "The result card, with the field still showing behind it"
+		}
+	],
+	"changes": [
+		{
+			"id": "minigame-red-light-green-light-1",
+			"title": "Draw the runners bigger",
+			"priority": "high",
+			"area": "layout",
+			"effort": "small",
+			"status": "todo",
+			"simple": "The runners are drawn at half size, so they are only about 25 pixels tall on a 540 pixel screen, and the playground is mostly a huge empty wall. It is hard to see who is who, whether anyone moved, or who crossed the line, and it is worse on a phone. Drawing them at about two thirds size makes the action easier to follow without changing how the game plays.",
+			"shots": [
+				{
+					"file": "doll-red-glare.png",
+					"caption": "Three runners about 25 px tall, under their larger name tags",
+					"box": [
+						210,
+						455,
+						175,
+						45
+					]
+				},
+				{
+					"file": "crossing-the-line.png",
+					"caption": "Runners at the finish line are a few pixels of pile",
+					"box": [
+						765,
+						455,
+						60,
+						55
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/redLightGreenLight.ts",
+					"line": 52,
+					"match": "const FAR = 0.5",
+					"note": "FAR: how big everyone is drawn, set as each racer's body.scale at the start (about line 235)"
+				}
+			],
+			"steps": [
+				"Change `FAR` from `0.5` to `0.7`, and update its comment (\"small, far off down the field\") to say it is \"smaller, a little way off\".",
+				"Nothing else needs to move: the ball target (`b.feetY - 34 * scale`), the dizzy stars and the name tag (`Round.tsx` `tag()`) already read `body.scale`.",
+				"`JOG` (1.3) is a speed in px per tick and does not depend on size, so the pace stays the same; the runners will just look a little quicker. If that feels too fast, leave `JOG` as it is and check with the bots first.",
+				"Only this minigame sets a `scale` of 0.5 this way, so no other game changes."
+			],
+			"check": "Run `app.mts minigame:red-light-green-light` again and look at `early` and `middle`: runners should be clearly readable people about 35 px tall, with the name tags still above their heads and not covering the START sign."
+		},
+		{
+			"id": "minigame-red-light-green-light-2",
+			"title": "Play a sound when she turns round and when she turns back",
+			"priority": "medium",
+			"area": "feedback",
+			"effort": "small",
+			"status": "todo",
+			"simple": "The only warning that she is turning is a banner and the doll moving, and with everyone looking at their runner at the bottom of the screen it is easy to miss. Nothing makes a sound when the light changes, so the game is silent right when you most need to react. A short sound as she starts to turn, another when she is about to glare, and a cheerful one when it goes green again gives the game its rhythm and helps players stop in time.",
+			"shots": [
+				{
+					"file": "doll-red-glare.png",
+					"caption": "She has just turned to glare: nothing in the code plays a sound for this moment",
+					"box": [
+						810,
+						295,
+						125,
+						180
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/redLightGreenLight.ts",
+					"line": 463,
+					"match": "step() {",
+					"note": "step() of the run: add the sound cues here, once the race is running"
+				},
+				{
+					"file": "src/minigames/redLightGreenLight.ts",
+					"line": 258,
+					"match": "let lastFire = Number.NEGATIVE_INFINITY",
+					"note": "In startRedLight: add `let heard = -1` next to this"
+				}
+			],
+			"steps": [
+				"Next to `let lastFire` add `let heard = -1` (the segment index whose sound has been played).",
+				"In `step()`, right after `const light = lightAt(now)` (the second one, line 467), add: `if (light.index !== heard) { heard = light.index; if (light.kind === 'turn') play('whoosh'); else if (light.kind === 'red') play('scan'); else if (light.kind === 'green' && light.index > 0) play('go') }`.",
+				"`whoosh`, `scan` and `go` already exist in `src/sfx.ts` (lines 137, 148, 173). `play` is already imported.",
+				"Do not play a sound for the `fake` segment: the fake-out should stay silent so it works.",
+				"This runs on the host only, as `step()` does; the other screens get their sound the same way they get the ball's `pop` and `stomp` today, so nothing more is needed."
+			],
+			"check": "Play it with sound on: a whoosh as the doll starts to turn, a short blip when she glares, a bright note on each new green. Nothing at the very first green (the countdown's own \"go\" covers it) and nothing on a fake-out."
+		},
+		{
+			"id": "minigame-red-light-green-light-3",
+			"title": "Tell the player how to stop",
+			"priority": "medium",
+			"area": "text",
+			"effort": "small",
+			"status": "todo",
+			"simple": "The start card says to freeze when she turns, but not how: a runner keeps sliding on a moment after you let go, and she shoots anyone still moving. Players find out by being hit. Saying that you can tap the other way to stop short teaches the one trick that matters, and the bots already use it.",
+			"shots": [
+				{
+					"file": "start-card.png",
+					"caption": "The start card: no word on how to stop",
+					"box": [
+						270,
+						250,
+						230,
+						95
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/redLightGreenLight.ts",
+					"line": 169,
+					"match": "'Run for the line while the doll sings, and freeze the moment she turns round! If she sees you move, you get a ball in the face. First across wins!',",
+					"note": "the minigame's blurb, shown on the start card and on the choose-a-run card"
+				}
+			],
+			"steps": [
+				"Change the blurb from `'Run for the line while the doll sings, and freeze the moment she turns round! If she sees you move, you get a ball in the face. First across wins!'` to `'Run for the line while the doll sings, and freeze the moment she turns round: let go, or tap the other way to stop short! If she sees you move, you get a ball in the face. First across wins!'`.",
+				"This is one sentence longer: check it still fits the choose-a-run card on a phone (`How to play` box) without being cut off. If it does not, drop 'First across wins!' there and keep it in the tagline's place."
+			],
+			"check": "Open the start card (`start`) and the choose-a-run card on a phone: the new text is readable in full and the card has not grown past its panel."
+		},
+		{
+			"id": "minigame-red-light-green-light-4",
+			"title": "Say \"Tap to start\" on a phone",
+			"priority": "medium",
+			"area": "phone",
+			"effort": "small",
+			"status": "todo",
+			"simple": "On a phone the minigame start card says \"press any key to start\", but there is no keyboard. Every race start already says \"Tap to start\" on a touch screen; the minigame card should do the same. This affects every minigame, not just this one.",
+			"shots": [
+				{
+					"file": "start-card-phone.png",
+					"caption": "On a phone: \"ADAM: PRESS ANY KEY TO START\"",
+					"box": [
+						296,
+						260,
+						250,
+						20
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/multiplayer/Round.tsx",
+					"line": 190,
+					"match": "? `${props.starter.name || `P${props.starter.number}`}: press any key to start`",
+					"note": "the prompt of the RaceStartOverlay in the Round screen, used by every minigame"
+				}
+			],
+			"steps": [
+				"Change the line to `? `${props.starter.name || `P${props.starter.number}`}: ${touchScreen() ? 'tap to start' : 'press any key to start'}``. `touchScreen` is already imported there (line 34).",
+				"Shared code: this changes the start card of every minigame and Round on a touch screen. The card's text is the only thing that changes.",
+				"Check that a tap on the card does start it on a phone (`RaceStart.tsx`'s comment says a click does)."
+			],
+			"check": "Rerun the one-off phone steps (size 844 x 390, mobile) for any minigame: the card reads \"ADAM: TAP TO START\", and tapping starts the countdown."
+		},
+		{
+			"id": "minigame-red-light-green-light-5",
+			"title": "Spread the runners out at the start",
+			"priority": "medium",
+			"area": "layout",
+			"effort": "small",
+			"status": "todo",
+			"simple": "Everyone starts on exactly the same spot, so the runners are drawn on top of one another and look like one blob, and their name tags overlap too. Giving each one a slightly different spot behind the start line makes four or eight separate runners instead.",
+			"shots": [
+				{
+					"file": "pile-knocked-out.png",
+					"caption": "Every runner on the same pixel, in one pile by the start sign",
+					"box": [
+						36,
+						455,
+						110,
+						45
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/redLightGreenLight.ts",
+					"line": 236,
+					"match": "b.x = STARTS_AT",
+					"note": "the loop that puts every racer at the start, at the top of startRedLight"
+				}
+			],
+			"steps": [
+				"Change the `for (const racer of racers)` loop to `racers.forEach((racer, i) => {` ... `})` (or use `racers.indexOf(racer)`), and replace `b.x = STARTS_AT` with `b.x = STARTS_AT - (i % 5) * 12`.",
+				"That puts up to five side by side from x = start line - 12 down to start line - 60, still short of the start line and inside the wall (`WALLS.left` is the start line - 70). Racers 6 to 8 go back to the front of the row, three of them the same spot as the first three: that is fine, it is still half the overlap.",
+				"The step after (`b.feetY = world.terrain.groundY(b.x)`) already follows `b.x`, so keep it after this line.",
+				"`progressOf` counts from the start line, so a racer at the back is still at 0% and nobody gets a head start."
+			],
+			"check": "Run `shot ... --players 4 8 --at 30` and the app recipe `start`: the runners are visibly separate and the name tags are not all one stacked badge. Check the bots still behave (`sim ... --bot`)."
+		},
+		{
+			"id": "minigame-red-light-green-light-6",
+			"title": "Move the FINISH sign clear of the doll",
+			"priority": "low",
+			"area": "layout",
+			"effort": "small",
+			"status": "todo",
+			"simple": "The FINISH sign is tucked right up against the doll's arm, so the end of its last letter touches her and in some poses it is partly hidden. Nudging the sign to the left gives it room and makes the finish easier to read.",
+			"shots": [
+				{
+					"file": "doll-red-glare.png",
+					"caption": "FINISH sign: its last letter meets the doll's arm",
+					"box": [
+						748,
+						415,
+						90,
+						42
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/draw/redLightGreenLight.ts",
+					"line": 208,
+					"match": "finishX - (FINISH_SIGN.width * CELL) / 2,",
+					"note": "the x of the lights-finish-sign picture in createRedLightGreenLight"
+				}
+			],
+			"steps": [
+				"Change `finishX - (FINISH_SIGN.width * CELL) / 2,` to `finishX - (FINISH_SIGN.width * CELL) / 2 - 16,`, so the sign sits 16 px further left of the line.",
+				"The traffic light is at `FINISH_X - 64` (line 152); with the sign 16 px further left it will sit a little more over it, so move the traffic light the same 16 px: `const lightX = Math.round(FINISH_X - ARENA_LEFT) - 80`.",
+				"The finish line itself (`FINISH_X`) does not move, so the play stays the same."
+			],
+			"check": "Look at `early` and `middle` again: FINISH is fully visible with a gap before the doll, and the traffic light is still beside it, not behind it."
+		}
+	],
+	"fine": [
+		"The doll: front, side and back poses, her sway while singing, her shake while glaring, the \"!\" and her pupils following whoever moves.",
+		"The painted playground wall, bunting, trees, START and FINISH signs and floor lines.",
+		"The ball: flight arc, streaks, burst on landing, bounce off, and the dizzy stars over the knocked-out.",
+		"The big \"Green light!\" and \"Red light!\" banners.",
+		"Bots: in simulated games with the real bots, about half get across and the rest are caught at different times; games end in 20 to 26 seconds with no stalls.",
+		"Result card wording (\"Spotted after 0:02 · 0% of the way\", \"Across at\") and the board chips (Safe / Out / percent).",
+		"Phone touch buttons: left and right are there and the pause button is clear of the HUD."
+	]
+}

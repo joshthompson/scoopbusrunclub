@@ -765,14 +765,7 @@ function Controller(props: {
 												{roomModeInfo(v().roomMode).label} finished ·{' '}
 												{pts(v().points)}
 											</div>
-											<Show
-												when={v().isStarter}
-												fallback={
-													<div style={styles.text}>
-														Stay as long as you like
-													</div>
-												}
-											>
+											<Show when={v().isStarter}>
 												<button
 													type="button"
 													style={styles.bigButton}

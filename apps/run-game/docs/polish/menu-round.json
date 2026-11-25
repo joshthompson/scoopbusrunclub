@@ -1,0 +1,256 @@
+{
+ "kind": "menu",
+ "id": "round",
+ "name": "Multi Player rounds and results",
+ "reviewed": "2026-11-25",
+ "commit": "44ede93",
+ "summary": "The Round screens (start, HUD, pause, Standings, the minigame leaderboard and the pick-a-course screen) are in good shape and match each other. The most noticeable problem is that the minigame leaderboard in the corner is drawn at half size, so it cannot be read while playing. After that come small things: names cut short in the Standings beside a leaderboard, the pick screen's hint missing the down arrow, a timer that gives no sense of urgency, and a Standings box that is as big for two players as for eight.",
+ "overview": [
+  {
+   "file": "race-start.png",
+   "caption": "A race Round's start screen, held for the Starter"
+  },
+  {
+   "file": "race-hud.png",
+   "caption": "A race under way: the HUD, name tags and join badge"
+  },
+  {
+   "file": "race-results.png",
+   "caption": "The Standings after a race"
+  },
+  {
+   "file": "minigame-start.png",
+   "caption": "A minigame Round's start screen"
+  },
+  {
+   "file": "minigame-results.png",
+   "caption": "The Standings after a minigame, its leaderboard beside them"
+  },
+  {
+   "file": "pick-screen.png",
+   "caption": "Pick and Choose: the pick-a-course screen"
+  }
+ ],
+ "changes": [
+  {
+   "id": "menu-round-1",
+   "title": "Make the minigame leaderboard readable while you play",
+   "priority": "high",
+   "area": "layout",
+   "effort": "small",
+   "status": "todo",
+   "simple": "In every minigame Round, the score board in the top right corner is drawn at half size, so the names and scores are about 7 pixels tall and nobody can read who is winning from across the room. It will be drawn at three quarters size, which is readable and still sits in the corner without hiding the arena.",
+   "shots": [
+    {
+     "file": "minigame-board-small.png",
+     "caption": "The leaderboard in the corner: names and chips are tiny",
+     "box": [
+      833,
+      13,
+      112,
+      58
+     ]
+    }
+   ],
+   "where": [
+    {
+     "file": "src/multiplayer/MinigameBoard.tsx",
+     "line": 16,
+     "match": "const BOARD_SCALE = 0.5",
+     "note": "BOARD_SCALE, the scale MinigameBoard shrinks the corner board by"
+    },
+    {
+     "file": "src/multiplayer/MinigameBoard.tsx",
+     "line": 142,
+     "match": "transform: `scale(${BOARD_SCALE})`",
+     "note": "MinigameBoard's style for BoardView, scaled from the top right"
+    }
+   ],
+   "steps": [
+    "Change `BOARD_SCALE` from `0.5` to `0.75`, and update its comment ('half') to 'three quarters'.",
+    "The board is anchored `top right` (`transform-origin: 'top right'`, `right: 16px`), so it grows left and down; nothing else to move. At 8 players with a team minigame it is about 190 px tall at 0.75: check it does not run into the 'Bomb Hat' style announcement area (`styles.announce`, top 22%) in `Round.tsx`.",
+    "`MinigameBoard` is also used on the phone's mirror (`src/multiplayer/Mirror.tsx`) with `textScale`: look there too, the board gets 1.5x bigger than before."
+   ],
+   "check": "Run the `round` recipe or the minigame `--steps` capture again and read the minigame HUD shot: names and the UP/OUT chips should be legible at 960 x 540, with the board still in the top right corner clear of the clock."
+  },
+  {
+   "id": "menu-round-2",
+   "title": "Stop names being cut short in the Standings beside a leaderboard",
+   "priority": "medium",
+   "area": "layout",
+   "effort": "small",
+   "status": "todo",
+   "simple": "After a minigame Round the Standings sit beside the leaderboard in a narrower panel. A long note like 'Lasted 0:02 · 0 jumps' and a wide points column take the room, and the player's name is cut down to 'AD…'. Names will get a fair minimum width, the points column will be narrower, and the note will give way first.",
+   "shots": [
+    {
+     "file": "results-name-cut.png",
+     "caption": "Adam shown as 'AD…' in the Standings",
+     "box": [
+      190,
+      160,
+      400,
+      24
+     ]
+    }
+   ],
+   "where": [
+    {
+     "file": "src/multiplayer/Results.tsx",
+     "line": 325,
+     "match": "name: {",
+     "note": "styles.name, the name in each Standings row"
+    },
+    {
+     "file": "src/multiplayer/Results.tsx",
+     "line": 331,
+     "match": "how: { 'font-size': '13px'",
+     "note": "styles.how, the place and note ('1st · Lasted 0:02 · 0 jumps')"
+    },
+    {
+     "file": "src/multiplayer/Results.tsx",
+     "line": 341,
+     "match": "points: { width: '96px'",
+     "note": "styles.points, the points column"
+    }
+   ],
+   "steps": [
+    "In `styles.points` change `width` from `'96px'` to `'80px'`.",
+    "In `styles.name` change `flex: 1` to `flex: '1 0 96px'` (keeps at least 96 px for the name) and keep the ellipsis.",
+    "In `styles.how` add `'min-width': 0`, `overflow: 'hidden'`, `'text-overflow': 'ellipsis'` and `'flex-shrink': 1` and remove nothing else, so the note is the thing that is shortened. Leave its `13px` size as it is.",
+    "Only the board-beside layout is affected (`panelBeside`); the full-width race Standings have plenty of room. The Podium does not use these styles."
+   ],
+   "check": "Run the `round` recipe (jump rope, 1 player) and read `round-minigame-running`: Adam's name should show in full, with the note shortened with a dot dot dot if anything."
+  },
+  {
+   "id": "menu-round-3",
+   "title": "Say that down moves a row on the pick-a-course screen",
+   "priority": "low",
+   "area": "text",
+   "effort": "small",
+   "status": "todo",
+   "simple": "On the Pick and Choose screen the hint lists left and right to choose and up to pick, but down also works (it jumps a whole row), and the hint never says so. It will say it.",
+   "shots": [
+    {
+     "file": "pick-screen.png",
+     "caption": "The hint line at the bottom lists only left, right and up",
+     "box": [
+      45,
+      505,
+      870,
+      24
+     ]
+    }
+   ],
+   "where": [
+    {
+     "file": "src/multiplayer/CoursePick.tsx",
+     "line": 154,
+     "match": "'← → to choose · ↑ or jump to pick · or click one'",
+     "note": "the hint line's text when this screen picks"
+    },
+    {
+     "file": "src/multiplayer/CoursePick.tsx",
+     "line": 156,
+     "match": "· one of the least raced, at random, if time runs out",
+     "note": "the end of the hint, always shown"
+    }
+   ],
+   "steps": [
+    "Change `'← → to choose · ↑ or jump to pick · or click one'` to `'← → ↓ to choose · ↑ or jump to pick · or click one'`.",
+    "Change the tail `· one of the least raced, at random, if time runs out` to `· if time runs out, one of the least raced is picked at random` so it reads as a sentence.",
+    "The hint is already nearly the screen's width (about 870 px at 16 px): if it wraps, shorten the first part to `'← → ↓ choose · ↑ pick · or click'`."
+   ],
+   "check": "Reach Pick and Choose (lobby: M until 'Pick and Choose', start, finish the first Round) and read the screen: the hint shows the down arrow and still fits on one line."
+  },
+  {
+   "id": "menu-round-4",
+   "title": "Make the pick timer turn red as it runs out",
+   "priority": "low",
+   "area": "feel",
+   "effort": "small",
+   "status": "todo",
+   "simple": "The 20 second timer on the pick-a-course screen looks the same at 19 as at 2, and it only beeps for the last three seconds. It will turn red for the last five seconds so the picker sees that they are about to lose the choice.",
+   "shots": [
+    {
+     "file": "pick-screen.png",
+     "caption": "The timer looks the same however little time is left",
+     "box": [
+      696,
+      15,
+      50,
+      50
+     ]
+    }
+   ],
+   "where": [
+    {
+     "file": "src/multiplayer/CoursePick.tsx",
+     "line": 186,
+     "match": "clock: {",
+     "note": "styles.clock, the timer box"
+    },
+    {
+     "file": "src/multiplayer/CoursePick.tsx",
+     "line": 105,
+     "match": "<span style={styles.clock}>{props.choosing.secondsLeft}</span>",
+     "note": "the timer in the title"
+    }
+   ],
+   "steps": [
+    "On the span at line 105 change the style to `{ ...styles.clock, ...(props.choosing.secondsLeft <= 5 ? { color: 'var(--bus-red, #e0443a)', 'border-color': 'var(--bus-red, #e0443a)' } : {}) }`; `secondsLeft` is a number on this screen (`Choosing`, set in `Party.tsx` line 412).",
+    "The big screen's clock only. The phone's own 'Ns left' text in `Pad.tsx` line 1405 could do the same: out of scope here."
+   ],
+   "check": "Take the pick screen at 4 seconds left: the timer's number and border are red; at 15 they stay yellow and white."
+  },
+  {
+   "id": "menu-round-5",
+   "title": "Shrink the Standings panel when there are few players",
+   "priority": "low",
+   "area": "layout",
+   "effort": "small",
+   "status": "todo",
+   "simple": "With one or two players the Standings box is as tall as it would be for eight, so most of it is a big empty dark rectangle covering the scenery. It will be only as tall as it needs, with a sensible minimum, and grow as players are added.",
+   "shots": [
+    {
+     "file": "results-one-player.png",
+     "caption": "One row in a panel made for eight",
+     "box": [
+      180,
+      190,
+      600,
+      230
+     ]
+    }
+   ],
+   "where": [
+    {
+     "file": "src/multiplayer/Results.tsx",
+     "line": 282,
+     "match": "'align-items': 'stretch'",
+     "note": "styles.columns, which stretches the Standings panel to the full height"
+    },
+    {
+     "file": "src/multiplayer/Results.tsx",
+     "line": 289,
+     "match": "panel: {",
+     "note": "styles.panel"
+    }
+   ],
+   "steps": [
+    "In `styles.columns` change `'align-items'` from `'stretch'` to `'flex-start'`.",
+    "In `styles.panel` add `'min-height': '200px'` and `'max-height': '100%'`; keep `overflow: 'hidden'`, and keep the inner list's `overflow-y: auto` so eight players still scroll if the window is short.",
+    "The leaderboard beside it already has `align-self: flex-start`, so both tops line up."
+   ],
+   "check": "Read the race and minigame Standings with 1, 2 and 8 players: the panel is about 200 px tall for one or two and fills what it needs for eight."
+  }
+ ],
+ "fine": [
+  "The Round start screen: blinking prompt names the Starter, the minigame blurb reads well",
+  "The race HUD: 'Round N · course', 'N of M running', the bus warning and name tags",
+  "The pause menu in a Round, with how to join still showing",
+  "The minigame countdown, clock and announcement text",
+  "The Standings rows, points and '+N' gained, and the buttons with the picked one in yellow",
+  "The pick-a-course grid, preview, blurb and played notes",
+  "No errors in the page during any of the shots"
+ ]
+}
