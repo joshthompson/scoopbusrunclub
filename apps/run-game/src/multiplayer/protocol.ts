@@ -388,6 +388,8 @@ export interface RacerIntro {
 	name?: string
 	colour: string
 	number: number
+	/** Played by the game, not a Player: a robot on their name tag. */
+	bot?: true
 }
 
 /** Someone in the pack: a club member, one of its guests, or anyone with a look. */

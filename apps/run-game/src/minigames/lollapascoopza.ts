@@ -304,8 +304,6 @@ export const lollapascoopza: Minigame = {
 	blurb:
 		'Rock out! Press each arrow as it hits the line to play the song, hold the long ones, and hit double arrows together. Ten in a row doubles your points, up to four times, and your track glows blue. Highest score wins!',
 	tune: 'lollapascoopza',
-	// Everyone's score's over their track, their multiplier under it.
-	pills: false,
 	// The disco ball's found at Midnattsloppet too.
 	collectables: ['hat:punkCap', 'hat:discoBall'],
 	course: arenaCourse(
@@ -373,14 +371,20 @@ const hashText = (text: string) => {
 	return h
 }
 
+/** How wide everyone's tracks are, all together, at most: between the QR code (top left, in a Room) and the leaderboard (top right). */
+const TRACKS_ACROSS = 680
+
 function startLollapascoopza(world: World): MinigameRun {
 	const { racers } = world
 	const ground = world.terrain.groundY(START_X)
 	const podiumTop = ground - PODIUM_TALL
 	const { left, right } = ARENA_WALLS
 	const solo = racers.length === 1
-	const slot = Math.min(150, (right - left) / racers.length)
 	const middle = (left + right) / 2
+	// Everyone's track hung over them, all within `TRACKS_ACROSS` of the
+	// middle: clear of the QR code in the top left and the leaderboard in
+	// the top right, however many are playing.
+	const slot = Math.min(150, TRACKS_ACROSS / racers.length)
 	const rockers = new Map<string, Rocker>()
 	const show: RockShow = {
 		// On the Host; a Remote Player's screen is told (see `apply`).

@@ -58,6 +58,39 @@ export function NameTag(props: {
 }
 
 /**
+ * A robot's head, for a bot, before their name: white, its eyes and mouth
+ * the badge's colour showing through, with the letters' ink shadow. As
+ * tall as the letters, so it sits in line with them.
+ */
+export function RobotIcon() {
+	return (
+		<svg
+			viewBox={`0 0 ${ROBOT[0].length} ${ROBOT.length}`}
+			height="1em"
+			shape-rendering="crispEdges"
+			style={styles.robot}
+			role="img"
+			aria-label="Bot"
+		>
+			<path d={ROBOT_PATH} style={{ fill: 'white' }} />
+		</svg>
+	)
+}
+
+/** The robot, in cells: an antenna, a head with ears, two eyes, a mouth. */
+const ROBOT = [
+	'....X....',
+	'.XXXXXXX.',
+	'XX.XXX.XX',
+	'.XXXXXXX.',
+	'.XX...XX.',
+	'.XXXXXXX.',
+]
+const ROBOT_PATH = ROBOT.flatMap((row, y) =>
+	[...row].map((cell, x) => (cell === 'X' ? `M${x} ${y}h1v1H${x}z` : '')),
+).join('')
+
+/**
  * How far `hat` stands up over the top of `runner` in their first run
  * frame, drawn at `scale`: for their name to go over it. Nothing with no
  * hat, or till their head's been found in the picture (see `headTop`).
@@ -107,6 +140,13 @@ const styles = {
 		'white-space': 'nowrap',
 		border: `${BORDER}px solid var(--ink)`,
 		'text-shadow': '1px 1px 0 var(--ink)',
+	},
+	robot: {
+		display: 'inline-block',
+		'vertical-align': 'top',
+		'margin-right': '0.3em',
+		filter: 'drop-shadow(1px 1px 0 var(--ink))',
+		overflow: 'visible',
 	},
 	arrow: {
 		display: 'block',

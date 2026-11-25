@@ -38,7 +38,9 @@ export function OptionsScreen(props: { onBack: () => void }) {
 					/>
 				</Match>
 				<Match when={!confirming()}>
-					<Panel title="Options" style={{ width: '440px' }}>
+					{/* Wide enough for the longest tune's name, "Midnattsloppet: Sofiakyrkan
+					    Choir", and a sixteen-W high score name, beside their labels. */}
+					<Panel title="Options" style={{ width: '680px' }}>
 						<Menu
 							initial={at()}
 							onChange={setAt}

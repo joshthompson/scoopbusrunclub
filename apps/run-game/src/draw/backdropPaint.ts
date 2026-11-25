@@ -2,7 +2,6 @@ import lightningAsset from '@/assets/background/lightning.png'
 import bg1Asset from '@/assets/misc/bg1.png'
 import bg2Asset from '@/assets/misc/bg2.png'
 import bg3Asset from '@/assets/misc/bg3.png'
-import sunAsset from '@/assets/misc/sun.png'
 import type { BridgeLook, CourseLook } from '../courses/types'
 import { TICK_MS, VIEW_HEIGHT, VIEW_WIDTH } from '../game/constants'
 import { DRAWN_FROM } from '../game/groundColumns'
@@ -39,6 +38,8 @@ import {
 	wrap,
 } from './Backdrop'
 import { paintStadiumBackdrop } from './Stadium'
+import { sun as sunAsset } from './art/sun'
+import { paintAurora } from './aurora'
 import { cycle, easeInOut, keyframed, steps } from './paint/animation'
 import { type ImageOf, paintTiled } from './paint/bands'
 import { type Resolve, filtered } from './paint/css'
@@ -202,7 +203,16 @@ export function createBackdropPainter(world: World, resolve: Resolve) {
 				(next ? 1 - voyageFadeIn(world, next.from) : 1)
 			if (shown <= 0) return
 			const bands = (c: CanvasRenderingContext2D) =>
-				paintHorizon(c, image, leg.horizon, scroll, width, height, grass)
+				paintHorizon(
+					c,
+					image,
+					leg.horizon,
+					scroll,
+					width,
+					height,
+					grass,
+					seconds,
+				)
 			if (shown >= 1) bands(ctx)
 			else inLayer(ctx, shown, bands)
 		})
@@ -240,6 +250,7 @@ function paintHorizon(
 	width: number,
 	height: number,
 	grass: string,
+	seconds: number,
 ) {
 	const band = (
 		asset: string,
@@ -271,6 +282,14 @@ function paintHorizon(
 		sky.addColorStop(1, horizon.sky[1])
 		fillDown(-HORIZON_SKY_OVER, sky)
 	}
+	// The northern lights, in its sky, going by with its far band.
+	if (horizon.aurora)
+		paintAurora(ctx, {
+			top: HORIZON - 100,
+			offset: scroll(0.08),
+			width,
+			seconds,
+		})
 	// Further off still, back to front.
 	for (const b of horizon.farther ?? [])
 		band(b.asset, b.top, b.height, b.parallax)

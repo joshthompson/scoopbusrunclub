@@ -1,0 +1,95 @@
+{
+	"kind": "course",
+	"id": "kristineberg",
+	"name": "Kristineberg",
+	"reviewed": "2026-11-25",
+	"commit": "fda983f",
+	"summary": "Kristineberg is already one of the more finished courses: a running track with a grandstand, flats, trees and floodlights behind it, hurdles, potholes, kids, corgis, km signs, a long jump pit and a big screen at the end, and nothing threw an error. One thing stands out. The grandstand, the biggest thing on every screen, is the same picture every lap, so 5 km looks like one spot.",
+	"overview": [
+		{
+			"file": "x500-start-line.png",
+			"caption": "Just past the start: grandstand, flats, trees, floodlight mast"
+		},
+		{
+			"file": "x11500-tall-hurdles.png",
+			"caption": "Halfway: tall hurdles, and the same grandstand again"
+		},
+		{
+			"file": "x19500-long-jump.png",
+			"caption": "The long jump pit and the big screen"
+		},
+		{
+			"file": "finished-summary.png",
+			"caption": "The finish summary card"
+		}
+	],
+	"changes": [
+		{
+			"id": "course-kristineberg-1",
+			"title": "Vary the grandstand from lap to lap",
+			"priority": "low",
+			"area": "art",
+			"effort": "large",
+			"status": "todo",
+			"simple": "Every lap passes the exact same grandstand, down to the door and the crowd, and it fills half of the screen. Over 5 km it feels like running past one stand over and over, with only the flats behind changing. A second version (a different crowd, a banner or a scoreboard on it) used every other lap would make the laps feel like they go somewhere.",
+			"shots": [
+				{
+					"file": "x4500-stand.png",
+					"caption": "Lap 1: the grandstand",
+					"box": [
+						0,
+						175,
+						517,
+						270
+					]
+				},
+				{
+					"file": "x11500-tall-hurdles.png",
+					"caption": "Later: the identical grandstand",
+					"box": [
+						0,
+						175,
+						517,
+						270
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/draw/Stadium.tsx",
+					"line": 41,
+					"match": "const STAND = image(grandstand)",
+					"note": "the one grandstand picture (CSS version)"
+				},
+				{
+					"file": "src/draw/Stadium.tsx",
+					"line": 90,
+					"match": "for (let x = FIRST_STAND; x < terrain.finishX + 1600; x += LAP) stands.push(x)",
+					"note": "StadiumBackdrop: the stands list, one x per lap"
+				},
+				{
+					"file": "src/draw/Stadium.tsx",
+					"line": 223,
+					"match": "grandstand,",
+					"note": "paintStadiumBackdrop: the same picture, painted each lap (canvas version)"
+				}
+			],
+			"steps": [
+				"Draw `src/assets/stadium/grandstand-b.png` with the `pixel-art` skill, the same 900 by 272 px as `grandstand.png`, same roof and pillars so the join with the ground matches, but a different crowd and a banner along the roof edge.",
+				"In `src/draw/Stadium.tsx` import it and, in `StadiumBackdrop`, make `stands` hold `{ x, alt }` where `alt` is `(index % 2) === 1` and use `alt ? STAND_B : STAND` as the `background-image` (line 156).",
+				"In `paintStadiumBackdrop`, compute the lap index as `first + n` in the loop at line 215 and pass `lap % 2 ? grandstandB : grandstand` at line 223. Keep the two versions in step: the DOM one and the canvas one must pick the same stand for the same lap.",
+				"Stadium.tsx draws the Kristineberg backdrop only (`look.stadium`), so no other course changes."
+			],
+			"check": "Run `npx tsx .claude/skills/course-art-pass/tour.mts kristineberg <s> --as after 4500 11500`: consecutive laps' stands should differ, and the stand should be the same in the live game and the tour."
+		}
+	],
+	"fine": [
+		"The start screen's card, countdown and HUD read cleanly (start-screen, countdown).",
+		"Pause menu, finish summary and scooped card: layout and copy are fine, and they are shared UI not specific to this course.",
+		"Hurdles, tall hurdles, potholes, kids and corgis are all drawn clearly on the track and not hidden behind scenery (x500 to x19500 tour).",
+		"Km signs (1 KM to 4 KM) show progress along the track.",
+		"The long jump pit, its 3 to 10 marks, the big screen with its idle chasing light, and the finish banner read well (x19500, x19900).",
+		"The big screen's legs sit in front of the trees, correctly layered.",
+		"No errors were thrown in the page during the recipe run."
+	]
+}

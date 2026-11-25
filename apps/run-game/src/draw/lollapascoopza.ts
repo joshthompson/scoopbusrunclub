@@ -44,13 +44,17 @@ const CELL = 2
 
 // --- The tracks ------------------------------------------------------------
 
-/** Down the screen: the top of each track, its lanes, its line, its meter and its bottom. */
-export const TRACK_TOP = 96
+/**
+ * Down the screen: the top of each track, its lanes, its line, its meter
+ * and its bottom. Low enough that the scores over the tracks are clear of
+ * the HUD's clock, at the top in the middle.
+ */
+export const TRACK_TOP = 112
 const LANES_TOP = TRACK_TOP + 4
-const LINE_Y = 210
-const METER_TOP = 230
+const LINE_Y = TRACK_TOP + 114
+const METER_TOP = TRACK_TOP + 134
 const METER_TALL = 6
-export const TRACK_BOTTOM = 242
+export const TRACK_BOTTOM = TRACK_TOP + 146
 /** How far ahead of the line the arrows come into sight, in steps of the song. */
 const TRAVEL_STEPS = 8
 const PX_PER_STEP = (LINE_Y - LANES_TOP + 8) / TRAVEL_STEPS

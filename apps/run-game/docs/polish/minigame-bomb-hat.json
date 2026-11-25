@@ -1,0 +1,358 @@
+{
+	"kind": "minigame",
+	"id": "bomb-hat",
+	"name": "Bomb Hat",
+	"reviewed": "2026-11-25",
+	"commit": "fda983f",
+	"summary": "Bomb Hat plays well: the autumn clearing is lovely, the bombs have real character, the passing and the ladders work, and the bots finish whole games without trouble. What lets it down is the moments that should hit hardest. The words in the top-left corner can't be read against the big tree trunk, and nothing says the clock is the fuse. The big \"Mountain goat bomb!\" banner is too wide for the screen. The explosion looks good but has no shake and only a weak, far-off boom, and the start card never mentions the ladders. Players who get blown up early also wait a long time in big games. The most useful fixes are the clock (readable, and labelled), the banner, and the blast.",
+	"overview": [
+		{
+			"file": "early-play.png",
+			"caption": "Four players, ten seconds in: the owl bomb on Adam, its fuse sparking; the ladders, branches and log in the clearing."
+		},
+		{
+			"file": "middle-tag.png",
+			"caption": "A bomb just passed up on the low branch, with \"Tag!\" and three name tags crowding in one spot."
+		},
+		{
+			"file": "blast-frame.png",
+			"caption": "A bomb going off on the left: the burst is big and bright, but the screen does not move."
+		},
+		{
+			"file": "late-play.png",
+			"caption": "Thirty-five seconds in: two players out and sat in the leaves, the purple octopus bomb on Sophie."
+		},
+		{
+			"file": "result-card.png",
+			"caption": "The result card on your own, \"4th of 4\", with \"Lasted 0:15\"."
+		}
+	],
+	"changes": [
+		{
+			"id": "minigame-bomb-hat-1",
+			"title": "Make the corner clock readable over the tree",
+			"priority": "high",
+			"area": "layout",
+			"effort": "small",
+			"status": "done",
+			"simple": "The game's name and the clock sit in the top-left corner, right on top of the big tree trunk. They are dark blue on dark brown bark, so they are almost impossible to read, and the clock is the most important number in the game. After the fix they are pale with a dark outline, like the other dark-backed levels, so they can be read against the sky and the bark alike.",
+			"shots": [
+				{
+					"file": "early-play.png",
+					"caption": "Top-left: \"Bomb Hat\" and \"0:10\" in dark ink on the trunk.",
+					"box": [
+						14,
+						12,
+						100,
+						64
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/bombHat.ts",
+					"line": 220,
+					"match": "'--sky-blue-top': AUTUMN_SKY_TOP,",
+					"note": "bombHat.course's look.palette (the object passed to arenaCourse): the CSS variables the course sets"
+				}
+			],
+			"steps": [
+				"In the `palette` object of `bombHat.course` (the one that already holds `'--sky-blue-top'` to `'--dirt-darker-brown'`), add two entries after `'--dirt-darker-brown'`:",
+				"`'--hud-ink': '#fff4e6'` (the same pale cream `caves.ts` and `slopes.ts` use for their corner text).",
+				"`'--hud-shadow': '2px 0 #3a2410, -2px 0 #3a2410, 0 2px #3a2410, 0 -2px #3a2410'` (a dark brown outline: `src/courses/karolinska.ts` line 964 shows the same pattern with its own colour).",
+				"Nothing else changes: the HUD's `topLeft` style (`src/multiplayer/Round.tsx`, `color: 'var(--hud-ink, var(--ink))'`) already reads these two variables. Only Bomb Hat's palette is touched, so no other minigame changes.",
+				"Confirm after that the HUD sits inside the element that gets the palette (`RaceCanvas` wraps its overlay in the palette's `display: contents` div, so it should)."
+			],
+			"check": "Retake `npx tsx .claude/skills/polish/app.mts minigame:bomb-hat <s>/app` and open `early.png`: \"BOMB HAT\" and the clock should be cream with a dark outline, readable where they cross the trunk."
+		},
+		{
+			"id": "minigame-bomb-hat-2",
+			"title": "Announcement banner too wide for long creature names",
+			"priority": "high",
+			"area": "layout",
+			"effort": "small",
+			"status": "todo",
+			"simple": "Each time a new bomb is lit, a huge yellow banner announces it, such as \"Axolotl bomb!\". It is already nearly as wide as the screen and runs behind both big tree trunks. The longest one, \"Mountain goat bomb!\", is far too wide, so it breaks into two lines and covers the middle of the screen where the action is. After the fix the banner shrinks to fit on one line, and short names stay as big as they are now.",
+			"shots": [
+				{
+					"file": "announce-axolotl.png",
+					"caption": "\"Axolotl bomb!\" already reaches both trunks (13 letters).",
+					"box": [
+						75,
+						110,
+						820,
+						120
+					]
+				},
+				{
+					"file": "announce-longest.png",
+					"caption": "\"Mountain goat bomb!\" swapped in (faded: the test caught it late): it wraps onto a second line.",
+					"box": [
+						85,
+						125,
+						810,
+						190
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/multiplayer/Round.tsx",
+					"line": 464,
+					"match": "'font-size': size(96),",
+					"note": "The announcement <div> in the HUD: the font size is a fixed 96"
+				},
+				{
+					"file": "src/multiplayer/Round.tsx",
+					"line": 622,
+					"match": "announce: {",
+					"note": "styles.announce: no `white-space`, so long text wraps"
+				}
+			],
+			"steps": [
+				"In `styles.announce` (`Round.tsx`, line 598) add `'white-space': 'nowrap'`.",
+				"Change the font size on line 456 from `size(96)` to `size(Math.min(96, Math.floor(800 / (words().length * 0.65))))`. At 96 px a letter is about 62 px wide (0.65 of the font size), and 800 px is the width between the two trunks. \"Axolotl bomb!\" (13 letters) becomes 94, \"Mountain goat bomb!\" (19) becomes 64, and anything up to 12 letters (\"Penguins!\") stays at 96.",
+				"This `<div>` is shared by every minigame that has `announce()` (Potato Rain, Hungry Goose, Jughead, Skate Jam, Red Light Green Light, Iceberg Bump, Fika Defence, Mr Claws, Beach Volleyball). Short ones are unchanged; any longer than 12 letters get a bit smaller instead of wrapping. Look at those games' announcements once after."
+			],
+			"check": "Retake with a one-off steps file that swaps in \"Mountain goat bomb!\" (see `announce-longest.png`): the banner should be one line, no wider than the gap between the trunks."
+		},
+		{
+			"id": "minigame-bomb-hat-3",
+			"title": "Give the bomb going off some weight",
+			"priority": "high",
+			"area": "feel",
+			"effort": "medium",
+			"status": "todo",
+			"simple": "The explosion is the big moment of the game, and it looks great, but it is silent apart from a faint, far-away rumble, and the screen stays perfectly still. After the fix the whole screen gives a short, strong shake when a bomb goes off and a proper close \"boom\" plays, so everyone in the room feels who just got blown up.",
+			"shots": [
+				{
+					"file": "blast-frame.png",
+					"caption": "The burst on the left, the picture steady.",
+					"box": [
+						160,
+						285,
+						150,
+						140
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/bombHat.ts",
+					"line": 496,
+					"match": "play('meteorHit')",
+					"note": "explode(): the blast's sound, a muffled 1.1 s far-off boom from the volcano course"
+				},
+				{
+					"file": "src/draw/RaceView.tsx",
+					"line": 512,
+					"match": "eruptionShake(props.world) + bossShake(props.world)",
+					"note": "RaceCanvas's canvas `transform`: where each effect adds its shake across"
+				},
+				{
+					"file": "src/sfx.ts",
+					"line": 63,
+					"match": "| 'meteorHit'",
+					"note": "the `Sound` type, where a new sound is named"
+				},
+				{
+					"file": "src/sfx.ts",
+					"line": 444,
+					"match": "meteorHit: {",
+					"note": "SOUNDS: each sound's notes; add the new one beside it"
+				}
+			],
+			"steps": [
+				"Sound: in `src/sfx.ts` add `| 'bombBlast'` to the `Sound` type (after `'meteorHit'`, line 63) and an entry in `SOUNDS` after `meteorHit`: `bombBlast: { notes: [[1600, 0.35, 'noise', 1, 0.15], [90, 0.4, 'sine', 0.9, 0.4]], volume: 0.2, chord: true }`: a short crack of noise and a low thump, shorter and closer than `meteorHit` (`[700, 1.1, 'noise', 1, 0.12]` + `[70, 0.9, 'sine', 0.8, 0.5]`). Tune by ear.",
+				"In `explode()` (`bombHat.ts` line 496) change `play('meteorHit')` to `play('bombBlast')`.",
+				"Shake: in `src/draw/bombHat.ts` add and export `bombShake(world: World)`, modelled on `eruptionShake` (`src/draw/eruption.tsx` line 66). It uses `bombOf(world)`: take the newest entry of `show.blasts`, `since = world.raceTicks() - blast.at`; return 0 if there are none or `since > 14`; otherwise `Math.round(Math.sin(since * 2.1) * 7 * (1 - since / 14))`.",
+				"In `RaceView.tsx` line 512 add `+ bombShake(props.world)` to the x sum in the `translate(...)` (after `beastShake(props.world).x`) and import `bombShake` from `./bombHat`. It returns 0 whenever the world is not a game of Bomb Hat, so no other course or minigame is touched. (This file has uncommitted changes in the owner's tree: the line may have moved.)",
+				"Keep the shake short (14 ticks): a bomb goes off every 10 to 15 seconds."
+			],
+			"check": "Take shots with `play.mts shot bomb-hat <s> --players 4 --at 931 934 938`: the picture should be shifted sideways by a few px in the first two and settled in the last. Listen for the new boom with sound on."
+		},
+		{
+			"id": "minigame-bomb-hat-4",
+			"title": "Say that the clock is the fuse",
+			"priority": "medium",
+			"area": "feedback",
+			"effort": "small",
+			"status": "todo",
+			"simple": "The clock at the top is the bomb's fuse, but nothing says so, and it counts down from fifteen again every time a new bomb is lit. It reads like the time left in the game, and between bombs it sits at 0:15 with nothing to tell you why. After the fix it says \"Fuse\" in front of the time, so it's clear what it's counting.",
+			"shots": [
+				{
+					"file": "late-play.png",
+					"caption": "The clock reads \"0:15\" under the game name, with a new bomb just lit (before the clock moved to the middle).",
+					"box": [
+						14,
+						12,
+						100,
+						64
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/multiplayer/Round.tsx",
+					"line": 382,
+					"match": "{clock(timeLeft(minigame()))}",
+					"note": "the HUD's minigame clock, big at the top in the middle"
+				},
+				{
+					"file": "src/minigames/types.ts",
+					"line": 90,
+					"match": "ticksLeft(): number",
+					"note": "MinigameRun: where an optional label for the clock goes"
+				},
+				{
+					"file": "src/minigames/bombHat.ts",
+					"line": 683,
+					"match": "ticksLeft: () =>",
+					"note": "bombHat's MinigameRun: its fuse clock"
+				}
+			],
+			"steps": [
+				"In `src/minigames/types.ts`, under `ticksLeft(): number` (line 90), add an optional field `clockLabel?: string`, with the comment: a word before the clock, if it is not the game's own time, such as Bomb Hat's \"Fuse\".",
+				"In `bombHat.ts` (the object returned by `startBombHat`, next to `ticksLeft`, line 683) add `clockLabel: 'Fuse',`.",
+				"In `Round.tsx` line 382 change the clock text to the label, a space and `clock(timeLeft(minigame()))`: `{minigame().clockLabel ? `${minigame().clockLabel} ` : ''}{clock(timeLeft(minigame()))}`. The clock is centred (`styles.clock`), so \"FUSE 0:15\" stays in the middle at 48 px.",
+				"Every other minigame leaves `clockLabel` unset and looks exactly as it does now."
+			],
+			"check": "Retake the recipe and open `early.png`: the clock at the top in the middle reads \"Fuse 0:10\"."
+		},
+		{
+			"id": "minigame-bomb-hat-5",
+			"title": "Show who is safe after a pass",
+			"priority": "medium",
+			"area": "feedback",
+			"effort": "small",
+			"status": "todo",
+			"simple": "When the bomb is passed on, a small white \"Tag!\" pops up, often tangled up with the name tags around it. Whoever just passed it can't be tagged straight back for a moment, but nothing says so, so it can look like touching them did nothing. After the fix the one who passed it gets a \"Safe!\" over their head, and the \"Tag!\" stands clear of the name tags.",
+			"shots": [
+				{
+					"file": "middle-tag.png",
+					"caption": "\"Tag!\" at the left edge, small and white, beside Alisa's and Anna's name tags.",
+					"box": [
+						75,
+						265,
+						70,
+						45
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/bombHat.ts",
+					"line": 381,
+					"match": "world.popup('Tag!', to.body.x, to.body.feetY - 110)",
+					"note": "pass(): the popup over the new holder"
+				},
+				{
+					"file": "src/minigames/bombHat.ts",
+					"line": 61,
+					"match": "const PASS_COOLDOWN = 40",
+					"note": "how long nobody can pass it on again straight away (the one it came from is safe for twice this)"
+				}
+			],
+			"steps": [
+				"In `pass()` (line 381), keep `world.popup('Tag!', ...)` but raise it to `to.body.feetY - 150` so it clears the name tag over the new holder (the bomb's own `tagRise` raises their tag: see `tagRise` in the object returned by `startBombHat`).",
+				"After it add `world.popup('Safe!', from.body.x, from.body.feetY - 90)`: the one who passed is protected for `PASS_COOLDOWN * 2` (80) ticks (`bomb.from` is reset at that point in `step`). The popup lasts 45 ticks.",
+				"`world.popup` has one size for the whole game (22 px, `styles.popup` in `Round.tsx` and `Game.tsx`), so do not try to make \"Tag!\" bigger there: raising it is enough."
+			],
+			"check": "A pass is hard to hit with `play.mts shot`: use the app recipe (`early.png` / `middle.png`) or a one-off steps file and look at a pass: both words should show, with \"Tag!\" clear of the new holder's name tag."
+		},
+		{
+			"id": "minigame-bomb-hat-6",
+			"title": "Start card: mention the ladders",
+			"priority": "medium",
+			"area": "text",
+			"effort": "small",
+			"status": "todo",
+			"simple": "The start card explains passing the bomb and being slower, but not that there are ladders to climb to the branches (you hold Up at one). Players who don't find them miss most of the places to run. After the fix, one short sentence tells them.",
+			"shots": [
+				{
+					"file": "start-card.png",
+					"caption": "The start card: four lines about the bomb, nothing about the ladders and branches.",
+					"box": [
+						265,
+						250,
+						430,
+						95
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/bombHat.ts",
+					"line": 208,
+					"match": "\"Got the bomb on your head? Touch someone to pass it on before the fuse burns down! It's heavy: you're a little slower. Last one not blown up wins!\"",
+					"note": "bombHat.blurb"
+				}
+			],
+			"steps": [
+				"Change `blurb` from `\"Got the bomb on your head? Touch someone to pass it on before the fuse burns down! It's heavy: you're a little slower. Last one not blown up wins!\"` to `\"Got the bomb on your head? Touch someone to pass it on before the fuse burns down! It's heavy, so you're a little slower. Hold Up at a ladder to climb. Last one not blown up wins!\"`.",
+				"The card grows by about half a line; it has room (the card is about 500 px wide and 280 px tall in the shot).",
+				"The shorter `course` blurb in `arenaCourse(...)` (\"Pass the bomb on before it goes off. Last one standing wins!\") stays as it is."
+			],
+			"check": "Retake the recipe and open `start.png`: the new sentence is there and nothing is clipped."
+		},
+		{
+			"id": "minigame-bomb-hat-7",
+			"title": "Shorter fuses as fewer are left",
+			"priority": "medium",
+			"area": "gameplay",
+			"effort": "large",
+			"status": "todo",
+			"simple": "Every bomb burns for the full fifteen seconds, however few players are left. With eight players a game takes about two minutes, and the first ones blown up sit watching for most of it. After the fix, each new bomb burns a little faster as the field thins: still 15 seconds with a full room, down to about 8 when two are left. Big games are about a quarter quicker, with more tension at the end, and four-player games drop from about 52 seconds to about 35.",
+			"shots": [
+				{
+					"file": "late-play.png",
+					"caption": "Half the players are already out at 35 seconds, with the rest of the game still to sit through.",
+					"box": [
+						833,
+						12,
+						112,
+						72
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/bombHat.ts",
+					"line": 53,
+					"match": "export const FUSE_TICKS = Math.round(15_000 / TICK_MS)",
+					"note": "the one fixed fuse length, used by the rules, the clock, and the drawing"
+				},
+				{
+					"file": "src/minigames/bombHat.ts",
+					"line": 683,
+					"match": "ticksLeft: () =>",
+					"note": "the clock: the fuse length when no bomb is lit"
+				},
+				{
+					"file": "src/draw/bombHat.ts",
+					"line": 95,
+					"match": "const panicking = lit && left * FUSE_TICKS <= PANIC_TICKS",
+					"note": "paintBomb: shaking and fast blinking in the last 3 seconds"
+				}
+			],
+			"steps": [
+				"In `bombHat.ts` replace the fixed length with a function: keep `FUSE_MAX = Math.round(15_000 / TICK_MS)`, add `FUSE_MIN = Math.round(8_000 / TICK_MS)` and `fuseFor(standing: number) = Math.max(FUSE_MIN, Math.min(FUSE_MAX, Math.round((4_000 + 1_500 * standing) / TICK_MS)))`. That gives 15 s with 8 or 7 left, 13 with 6, 11.5 with 5, 10 with 4, 8.5 with 3 and 8 with 2.",
+				"Add `fuse: number` to the `Bomb` interface (the bomb as it is). Set it in `light()` (`bomb.fuse = solo ? FUSE_MAX : fuseFor(up.length)`: solo keeps the full 15 s, a lone runner against the clock), in the initial `bomb` object (`fuse: FUSE_MAX`), and carry it in `frame()` (the `bomb` array, add it last) and `apply()` (read it back, default `FUSE_MAX`) so phones and the Host agree. Update the `Bomb` doc comment and the `bomb` entry in `src/minigames/types.ts` (line ~209) to list the new field.",
+				"Replace every use of `FUSE_TICKS`: `fuseTicksLeft` and `fuseLeft` in `startBombHat` use `bomb.fuse`; `ticksLeft`'s `bomb.holder < 0 ? FUSE_TICKS` becomes `bomb.fuse`; `draw/bombHat.ts` line 95 and its import use `bomb.fuse` (`const { bomb } = show` is already in scope in `paintBomb`). Remove the export if nothing uses it, and update its doc comment (\"15 seconds\") and the one at the top of the file.",
+				"The ticking sound in `step()` (`fuse <= 180 && fuse % 60 === 0`) and `PANIC_TICKS` (180) count back from the fuse's end, so they keep working: with an 8 s fuse the last 3 s is over a third of it, which is right for the end of a game.",
+				"A bigger option the owner may prefer: also cut `BETWEEN_TICKS` (120) to 90. Not included."
+			],
+			"check": "Run `npx tsx .claude/skills/minigame/play.mts sim bomb-hat <s> --players 1 4 8` again and compare with 18 s / 52 s / 120 s now: expect 1 player unchanged, 4 players about 35 s, 8 about 95 s."
+		}
+	],
+	"fine": [
+		"Start card, countdown and pause menu: the card is clean and readable, and the pause menu is the shared one.",
+		"The autumn clearing: the layers, falling leaves, ladders, branches, log, squirrel, toadstools and hedgehog read as one made-for-it place, with no bare or repeated stretch.",
+		"The bombs themselves: eleven distinct creature faces, blinking, getting nervous and shaking in the last 3 seconds, with the fuse burning down and sparking, hopping from head to head.",
+		"The blast, the scraps lying about after and the smoke off whoever got blown up all read well, and the burst is big and bright.",
+		"The holder's name tag rides up over the fuse so the fuse is never hidden.",
+		"Sims: 1, 4 and 8 players all finish (3 games each), a winner is decided, and the bots climb ladders and pass the bomb on; no errors in the page in any run.",
+		"Result card: place, \"Lasted 0:15\" and both buttons are laid out like the other minigames.",
+		"Colours and fonts of the HUD, the leaderboard chips (\"In\", \"Bomb\", \"Out\") and the card match the rest of the game."
+	]
+}

@@ -59,6 +59,8 @@ import detMunchSnowboard from '../assets/runners/det-munch/snowboard.png'
 import detMunchStand from '../assets/runners/det-munch/stand.png'
 import eddieDance from '../assets/runners/eddie/dance.png'
 import eddieFace from '../assets/runners/eddie/face.png'
+import eddieJumpBoard from '../assets/runners/eddie/jump-board.png'
+import eddieJumpSki from '../assets/runners/eddie/jump-ski.png'
 import eddieRun from '../assets/runners/eddie/run.png'
 import eddieSit from '../assets/runners/eddie/sit.png'
 import eddieSkiTuck from '../assets/runners/eddie/ski-tuck.png'
@@ -989,11 +991,15 @@ export const CAPTAIN_PANIC = runFrames(captainPanic, 2)
  * brown feather tips for hands; bright blue ski trousers with a white
  * stripe down the leg, and chunky red-and-white ski boots. His far wing
  * and leg in shadow. Eight frames to his run, for a smooth stride. On skis
- * he's keen, crouched low over his poles. Fall down a creek on The
+ * he's keen, crouched low over his poles; flying off the jumps over The
+ * Slopes' creeks, he's in the ski jumper's flight position, wings out. Fall down a creek on The
  * Slopes, the first time in a run on your own, and he swoops down and
  * carries you on over it, slowly (see `Course['rescuer']`): and he's yours
  * to run as.
  */
+/** Eddie's soaring pose's frames: wide, his wings out. */
+const SOAR_WIDTH = 36
+
 export const EDDIE: Playable = {
 	id: 'bonus:eddie',
 	name: 'Eddie the Eagle',
@@ -1009,6 +1015,20 @@ export const EDDIE: Playable = {
 		snowboard: eddieSnowboard,
 		face: eddieFace,
 		dance: dance(eddieDance, 'eddie'),
+		// Flying off a big jump over a creek: the ski jumper's flight
+		// position, his wings out.
+		soar: {
+			ski: runFrames(eddieJumpSki, 2, SOAR_WIDTH, RUN_HEIGHT) as [
+				string,
+				string,
+			],
+			board: runFrames(eddieJumpBoard, 2, SOAR_WIDTH, RUN_HEIGHT) as [
+				string,
+				string,
+			],
+			width: SOAR_WIDTH,
+			height: RUN_HEIGHT,
+		},
 		// Stars streaming out behind him on skis or a board: a magical exhaust.
 		trail: 'stars',
 		neck: { x: 10, y: 10 },

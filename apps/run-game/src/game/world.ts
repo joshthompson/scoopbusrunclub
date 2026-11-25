@@ -69,6 +69,8 @@ export interface Racer {
 	/** Their colour and Player number in a Round, for telling them apart. */
 	colour?: string
 	number?: number
+	/** Played by the game, not a Player: a robot on their name tag. */
+	bot?: boolean
 	/** Plain state, like the body: why they stopped, and the tick they did. */
 	out?: Out
 	outAt: number
@@ -84,7 +86,7 @@ export interface Racer {
  */
 export type RacerEntry = Pick<
 	Racer,
-	'id' | 'runner' | 'controls' | 'colour' | 'number'
+	'id' | 'runner' | 'controls' | 'colour' | 'number' | 'bot'
 > & { hat?: Hat }
 
 /** The runner, as the physics sees them: `x` is the middle of their feet. */

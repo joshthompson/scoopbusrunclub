@@ -671,6 +671,11 @@ export interface CourseLook {
 		/** Spires and towers rising out of the far band's roofs, behind it: a strip as wide as you like. */
 		spires?: string
 		/**
+		 * The northern lights in its sky, over its far band, rippling and
+		 * shimmering (see `draw/aurora.ts`). The Slopes' at dusk.
+		 */
+		aurora?: boolean
+		/**
 		 * More bands, further off than the far one, behind it: each `height`
 		 * tall, its top at `top`, going by at `parallax` (the far band's is
 		 * 0.08), back to front. Peaks on peaks, fading into the distance.

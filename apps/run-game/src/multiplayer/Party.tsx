@@ -20,6 +20,7 @@ import { Stage } from '../ui/Stage'
 import { CoursePick } from './CoursePick'
 import { JoinBadge } from './JoinBadge'
 import { Lobby } from './Lobby'
+import { type Board, boardOf } from './MinigameBoard'
 import { Podium } from './Podium'
 import { type Placing, Results, standingsOf } from './Results'
 import { Round } from './Round'
@@ -267,6 +268,8 @@ export default function Party(props: { onLeave: () => void }) {
 	const hats = new Map<string, Hat>()
 	const [startingIn, setStartingIn] = createSignal<number>()
 	const [placings, setPlacings] = createSignal<Placing[]>([])
+	/** The last Round's leaderboard, as it ended, if it was a minigame: for the Results. */
+	const [lastBoard, setLastBoard] = createSignal<Board>()
 	const [nextIn, setNextIn] = createSignal(RESULTS_SECONDS)
 	/** Pick and Choose: whose turn it is to pick the next course, by their seat's id; how long they've got; and which they're on. */
 	const [chooser, setChooser] = createSignal<string>()
@@ -693,6 +696,10 @@ export default function Party(props: { onLeave: () => void }) {
 				s.points += placing.points
 			})
 		setPlacings(placed)
+		// Its leaderboard, as it ended, before the world's gone.
+		setLastBoard(
+			game && world ? boardOf(world, game, world.course.name) : undefined,
+		)
 		// Between Rounds, by the clock: the Round's own are done with.
 		setReactions([])
 		world = undefined
@@ -938,6 +945,7 @@ export default function Party(props: { onLeave: () => void }) {
 								nextLabel={lastCourse() ? 'To the Podium' : 'Go now'}
 								placings={placings()}
 								seats={room.everyone()}
+								board={current().minigame ? lastBoard() : undefined}
 								baby={gameMode() === 'baby'}
 								nextIn={nextIn()}
 								onNext={nextRound}

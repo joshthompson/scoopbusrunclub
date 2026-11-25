@@ -4,6 +4,7 @@ import { OUTLINED, OUTLINED_FLAT, Panel } from '../ui/Menu'
 import { RunStrip } from '../ui/RunStrip'
 import { onHover } from '../ui/hover'
 import { ordinal } from './Medal'
+import { type Board, BoardView, flashClock } from './MinigameBoard'
 import { type Seat, seatPlayable } from './room'
 
 /** One Player's place in a Round, and the points it got them. */
@@ -78,6 +79,8 @@ export function Results(props: {
 	nextLabel?: string
 	placings: Placing[]
 	seats: Seat[]
+	/** A minigame's leaderboard, as it ended: beside the Standings. */
+	board?: Board
 	/** Raced in Baby Mode: no bus to beat. */
 	baby?: boolean
 	onNext?: () => void
@@ -92,6 +95,7 @@ export function Results(props: {
 
 	/** Which button's picked: going on, to begin with. */
 	const [picked, setPicked] = createSignal(0)
+	const yellow = flashClock()
 	const lobby = props.onLobby && {
 		label: 'Back to the lobby',
 		choose: () => {
@@ -146,52 +150,65 @@ export function Results(props: {
 				Round {props.round}
 				{props.of ? ` of ${props.of}` : ''} · {props.course}
 			</div>
-			<Panel title="Standings" style={styles.panel}>
-				<div style={styles.standings}>
-					<For each={standings()}>
-						{(seat, i) => (
-							<Row seat={seat} lead={`${i() + 1}.`}>
-								<Show when={placing(seat)}>
-									{(p) => (
-										<span style={styles.how}>
-											{ordinal(p().place)} ·{' '}
-											{p().note ??
-												(p().how === 'won'
-													? 'Last standing'
-													: p().how === 'finished'
-														? props.baby
-															? 'Finished'
-															: 'Beat the bus'
-														: p().how === 'running'
-															? 'Still going'
-															: p().how === 'fallen'
-																? 'Fell'
-																: 'Scooped')}
+			<div style={styles.columns}>
+				<Panel
+					title="Standings"
+					style={{
+						...styles.panel,
+						...(props.board ? styles.panelBeside : {}),
+					}}
+				>
+					<div style={styles.standings}>
+						<For each={standings()}>
+							{(seat, i) => (
+								<Row seat={seat} lead={`${i() + 1}.`}>
+									<Show when={placing(seat)}>
+										{(p) => (
+											<span style={styles.how}>
+												{ordinal(p().place)} ·{' '}
+												{p().note ??
+													(p().how === 'won'
+														? 'Last standing'
+														: p().how === 'finished'
+															? props.baby
+																? 'Finished'
+																: 'Beat the bus'
+															: p().how === 'running'
+																? 'Still going'
+																: p().how === 'fallen'
+																	? 'Fell'
+																	: 'Scooped')}
+											</span>
+										)}
+									</Show>
+									<span style={styles.points}>
+										{seat.points}
+										<span style={styles.gained}>
+											{' '}
+											(+{placing(seat)?.points ?? 0})
 										</span>
-									)}
-								</Show>
-								<span style={styles.points}>
-									{seat.points}
-									<span style={styles.gained}>
-										{' '}
-										(+{placing(seat)?.points ?? 0})
 									</span>
-								</span>
-							</Row>
-						)}
-					</For>
-					<Show when={newcomers().length}>
-						<div style={styles.section}>In from the next Round</div>
-						<For each={newcomers()}>
-							{(seat) => (
-								<Row seat={seat} lead="">
-									<span style={styles.how}>Just joined</span>
 								</Row>
 							)}
 						</For>
-					</Show>
-				</div>
-			</Panel>
+						<Show when={newcomers().length}>
+							<div style={styles.section}>In from the next Round</div>
+							<For each={newcomers()}>
+								{(seat) => (
+									<Row seat={seat} lead="">
+										<span style={styles.how}>Just joined</span>
+									</Row>
+								)}
+							</For>
+						</Show>
+					</div>
+				</Panel>
+				<Show when={props.board}>
+					{(board) => (
+						<BoardView board={board()} yellow={yellow()} style={styles.board} />
+					)}
+				</Show>
+			</div>
 			<div style={styles.next}>
 				{props.next} in {props.nextIn}…
 			</div>
@@ -254,14 +271,33 @@ const styles = {
 		gap: '10px',
 	},
 	title: { ...OUTLINED, 'font-size': '34px' },
+	/**
+	 * The Standings, and a minigame's leaderboard beside them: no wider
+	 * than leaves the corner clear for how to join, and as tall as there's
+	 * room for, so nothing's ever scrolled with as many as can play.
+	 */
+	columns: {
+		display: 'flex',
+		'justify-content': 'center',
+		'align-items': 'stretch',
+		gap: '14px',
+		flex: 1,
+		'min-height': 0,
+		width: '100%',
+		'max-width': '720px',
+	},
 	panel: {
 		width: '600px',
-		flex: 1,
+		'flex-shrink': 0,
 		'min-height': 0,
 		gap: '4px',
 		padding: '14px 18px',
 		overflow: 'hidden',
 	},
+	/** Beside a leaderboard: what's left of the width. */
+	panelBeside: { width: 'auto', flex: 1, 'min-width': 0, 'flex-shrink': 1 },
+	/** A minigame's leaderboard, at the top beside the Standings. */
+	board: { 'align-self': 'flex-start' },
 	/** However many there are, in the panel: scrolled, if there are too many. */
 	standings: {
 		display: 'flex',

@@ -108,6 +108,7 @@ import {
 	createWarnings,
 } from './sprites'
 import { createStairs } from './stairs'
+import { createStarTrails } from './starTrail'
 import { createWreck } from './wreck'
 
 /** The debug menu (see `DebugMenu`), on the dev server only: left out of a build altogether. */
@@ -286,6 +287,8 @@ export function createRaceScene(world: World, step?: (world: World) => void) {
 				...createWreck(world),
 				// A course's rescuer, carrying whoever's fallen on over it.
 				...createRescue(world),
+				// Stars streaming out behind anyone who leaves a trail.
+				...createStarTrails(world),
 				// A toilet on wheels, throwing up the sewage as it goes.
 				...createToiletSpray(world),
 				...createStairs(world),

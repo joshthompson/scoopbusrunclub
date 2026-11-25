@@ -1,0 +1,159 @@
+{
+	"kind": "menu",
+	"id": "options",
+	"name": "Options",
+	"reviewed": "2026-11-25",
+	"commit": "fda983f",
+	"summary": "The Options screen works: every setting changes, Escape goes back, the music picker and the name editor open and return to the right place, and it fits on a phone. The main problem is width. The panel is too narrow for its own values, so the name of the menu music runs out of the highlight and a long high score name spills out of the box. After clearing your data, a little note makes the whole box jump. The confirm text is also small on a phone.",
+	"overview": [
+		{
+			"file": "options-screen.png",
+			"caption": "Options as it first opens, on a computer"
+		},
+		{
+			"file": "menu-music-picker.png",
+			"caption": "The Menu music picker, a wide panel of its own"
+		},
+		{
+			"file": "options-phone.png",
+			"caption": "Options on a phone held sideways (844 × 390)"
+		}
+	],
+	"changes": [
+		{
+			"id": "menu-options-1",
+			"title": "Widen the Options box so its values fit",
+			"priority": "high",
+			"area": "layout",
+			"effort": "small",
+			"status": "done",
+			"simple": "The Options box is too narrow for what it shows. The menu music's name (\"Scoop Bus Run Theme\") squeezes the words \"Menu Music\" so they sit a little left of the other labels, and when the item is highlighted its name pokes out past the yellow bar. A long high score name is worse: sixteen wide letters run right out of the box and over the scenery. Making the box wider gives every setting room, lines the labels up, and keeps the longest tune name and the longest player name inside the bar.",
+			"shots": [
+				{
+					"file": "menu-music-value-overflow.png",
+					"caption": "\"Scoop Bus Run Theme\" runs past the yellow bar, and \"Menu Music\" sits left of the other labels",
+					"box": [
+						290,
+						244,
+						405,
+						40
+					]
+				},
+				{
+					"file": "long-name-overflow.png",
+					"caption": "A sixteen-letter name spills out of the box",
+					"box": [
+						290,
+						326,
+						470,
+						40
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/OptionsScreen.tsx",
+					"line": 43,
+					"match": "<Panel title=\"Options\" style={{ width: '680px' }}>",
+					"note": "The main Options `Panel`'s width, in `OptionsScreen`"
+				}
+			],
+			"steps": [
+				"In `OptionsScreen.tsx` line 41, change the `Panel`'s `width` from `'440px'` to `'580px'`, so it reads `<Panel title=\"Options\" style={{ width: '580px' }}>`. Inside the border and padding that leaves 520px for an item: enough for the label (about 140px), the cursor, the gaps and a 20px value as long as \"The Forests of Huddinge\" (about 265px) or sixteen Ws.",
+				"Leave the `'480px'` on the \"Clear local data?\" panel (line 92) and `Menu.tsx` as they are. Only this one panel gets wider, so nothing else changes. The Options box is still centred by `styles.screen`, and at 580px it is narrower than the 860px Menu music panel."
+			],
+			"check": "Run `npx tsx .claude/skills/polish/app.mts options <scratchpad>/check`. In `options-after-music.png` the whole tune name should sit inside the yellow bar and \"Menu Music\" should start at the same x as \"Sound Effects\". In `options-long-name.png` the sixteen Ws should end inside the box."
+		},
+		{
+			"id": "menu-options-2",
+			"title": "Stop the Options box jumping when data is cleared",
+			"priority": "low",
+			"area": "animation",
+			"effort": "small",
+			"status": "todo",
+			"simple": "After you clear your data, the words \"All cleared.\" appear under the menu, and that makes the whole box grow, so it jumps up and the list moves while the cursor is still on it. Saving a space for the note from the start keeps the box still and the message simply blinks into place.",
+			"shots": [
+				{
+					"file": "cleared-note-jump.png",
+					"caption": "With \"All cleared.\" showing, the box is taller and starts higher than before (its top is at y=48, against 68)",
+					"box": [
+						260,
+						48,
+						440,
+						440
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/OptionsScreen.tsx",
+					"line": 88,
+					"match": "<Show when={cleared()}>",
+					"note": "The \"All cleared.\" note under the main `Menu`"
+				},
+				{
+					"file": "src/screens/OptionsScreen.tsx",
+					"line": 187,
+					"match": "note: {",
+					"note": "`styles.note`, the note's style"
+				}
+			],
+			"steps": [
+				"In `OptionsScreen.tsx`, wrap the `<Show when={cleared()}> ... </Show>` (lines 86 to 88) in `<div style={styles.noteSlot}> ... </div>`.",
+				"Add `noteSlot: { 'min-height': '20px' }` to `styles`, beside `note`. The note is 16px text, so 20px holds one line.",
+				"Nothing else uses `styles.note`, so no other screen changes."
+			],
+			"check": "Run `npx tsx .claude/skills/polish/app.mts options <scratchpad>/check`. In `options-cleared.png` the panel's top edge should be at the same y as in `options.png`."
+		},
+		{
+			"id": "menu-options-3",
+			"title": "Make the clear-data warning easier to read on a phone",
+			"priority": "low",
+			"area": "phone",
+			"effort": "small",
+			"status": "todo",
+			"simple": "On a phone the game is shrunk to fit, and the paragraph that explains what clearing deletes becomes very small, though it is the most important text on that screen. Making it a little bigger, and the box a little wider to keep the lines short, makes it comfortable to read before pressing the red button.",
+			"shots": [
+				{
+					"file": "clear-confirm-phone.png",
+					"caption": "The warning paragraph is about 12px tall on a phone",
+					"box": [
+						270,
+						155,
+						310,
+						55
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/OptionsScreen.tsx",
+					"line": 183,
+					"match": "'font-size': '17px',",
+					"note": "`styles.warning`, the warning paragraph's text size"
+				},
+				{
+					"file": "src/screens/OptionsScreen.tsx",
+					"line": 94,
+					"match": "<Panel title=\"Clear local data?\" style={{ width: '480px' }}>",
+					"note": "The confirm `Panel`'s width"
+				}
+			],
+			"steps": [
+				"In `styles.warning`, change `'font-size'` from `'17px'` to `'20px'`.",
+				"On the confirm `Panel`, change `width` from `'480px'` to `'540px'` so the text stays at three lines.",
+				"Nothing else uses `styles.warning`, so no other screen changes."
+			],
+			"check": "Run `npx tsx .claude/skills/polish/app.mts options <scratchpad>/check`. In `options-clear-phone.png` the paragraph should read clearly and still be three lines, and the box should fit the screen. `options-clear-confirm.png` should look the same but a little wider."
+		}
+	],
+	"fine": [
+		"The first item's wording and the On/Off values read clearly",
+		"Escape from the Menu music picker returns to Options on the Menu music item, with the previous tune back on",
+		"The Menu music picker fits all eight tunes without scrolling, and the picked one stays in view (on phone too)",
+		"The High score name editor looks like the rest of the game and fits on a phone",
+		"The Clear local data confirm opens with the safe answer (\"No, keep them\") picked when using the keyboard",
+		"The Options and confirm screens fit on a phone held sideways",
+		"No errors were thrown in the page"
+	]
+}

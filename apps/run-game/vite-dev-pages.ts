@@ -23,6 +23,13 @@ const PAGES = [
 		file: 'docs/level-checklist.md',
 	},
 	{
+		slug: 'polish',
+		title: 'Polish',
+		description:
+			'Every course, minigame and menu: what would make it feel finished, with screenshots and exactly where in the code.',
+		file: 'src/dev/polish/index.html',
+	},
+	{
 		slug: 'splash',
 		title: 'Splash audition',
 		description:

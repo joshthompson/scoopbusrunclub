@@ -50,9 +50,10 @@ import {
  * of them, a lift at either end, pallets on chain hoists, a crate and oil
  * drums in the yard.
  *
- * - Up over the wall, three old billboard panels, painted white too, each
- *   worth double: got to by a rotten plank that crumbles away under whoever
- *   stands on it. Once it's gone, nobody else is getting up there.
+ * - Up over the wall, three old billboard panels, painted white too. The
+ *   side two worth double, got to by a rotten plank that crumbles away under
+ *   whoever stands on it: once it's gone, nobody else is getting up there.
+ *   The middle one, wider and lower, worth four times, got to by its lift.
  * - Paint cans turn up about the place: pick one up for a big brush, 3
  *   seconds of it.
  * - Bounce on someone's head and they're sat down twice as long as anywhere
@@ -94,19 +95,39 @@ export const WALL_RIGHT = SEEN_WIDTH - PIER
 /** The main wall's white, from just under its upper storey to its concrete foot, as low as a brush reaches, ducking. */
 export const MAIN_TOP = -292
 export const WALL_BOTTOM = 428
+/** A billboard panel: from `x` across the screen, `width` wide, from `top` to `bottom` down the world, on the grid's cells. */
+export interface Panel {
+	x: number
+	width: number
+	top: number
+	bottom: number
+	/** What a cell of it's worth, against one of the main wall's: said on its plate, "x2". */
+	worth: 2 | 4
+	/** Where its plate's middle is, across the screen and down the world: under its middle, if not said. */
+	plate?: { x: number; y: number }
+}
 /**
- * The billboard panels up over it: across the screen, each `PANEL_WIDTH`
- * wide, from `PANEL_TOP` to `PANEL_BOTTOM`. Clear of the top right
- * corner, where the leaderboard is.
+ * The billboard panels up over it, across the screen. Clear of the top
+ * right corner, where the leaderboard is; and the middle one wider and
+ * lower than the others, about as much to paint, under the HUD's clock at
+ * the top in the middle.
  */
-export const PANELS = [200, 852, 1440]
-export const PANEL_WIDTH = 200
-export const PANEL_TOP = -456
-export const PANEL_BOTTOM = -356
-/** What a cell of a panel's worth, against one of the main wall's. */
-export const PANEL_WORTH = 2
+export const PANELS: Panel[] = [
+	{ x: 200, width: 200, top: -456, bottom: -356, worth: 2 },
+	// Only got to by its lift: worth twice the others. Its plate beside it on
+	// the left, clear of the lift's chain and the stone band under it.
+	{
+		x: 800,
+		width: 304,
+		top: -396,
+		bottom: -324,
+		worth: 4,
+		plate: { x: 774, y: -360 },
+	},
+	{ x: 1440, width: 200, top: -456, bottom: -356, worth: 2 },
+]
 /** The grid of cells everything paintable's in: from the top of the panels to the wall's foot. */
-export const WALL_TOP = PANEL_TOP
+export const WALL_TOP = Math.min(...PANELS.map((panel) => panel.top))
 /** How big a cell of paint is, px square: a cell of the art's, twice over. */
 export const WALL_CELL = 4
 export const WALL_COLUMNS = (WALL_RIGHT - WALL_LEFT) / WALL_CELL
@@ -120,8 +141,13 @@ const BRUSH_UP = 14
 const BIG = 2
 /** How long a paint can's big brush lasts. */
 const BIG_TICKS = Math.round(3000 / TICK_MS)
-/** How far a head bounce's burst of paint reaches. */
-export const SPLAT_REACH = 44
+/** How far a head bounce's burst of paint reaches: big, for a bonk. */
+export const SPLAT_REACH = 88
+/** The most heads in a row that make a burst bigger still. */
+const SPLAT_MOST_IN_A_ROW = 5
+/** How much bigger a burst is, the `inARow`th head bounced on without landing: half as big again each time. */
+export const splatScale = (inARow: number) =>
+	1.5 ** (Math.min(Math.max(1, inARow), SPLAT_MOST_IN_A_ROW) - 1)
 /** How long someone's sat down, bounced on: twice anywhere else's. */
 const BONKED_TICKS = 36
 /** How far down the head's top is from the top of the runner's sprite, as for Fruit Kebab's sword. */
@@ -174,11 +200,11 @@ const PLANK_HEIGHT = 8 * TIER
 const LEDGE_HEIGHT = 9 * TIER
 /** Where the side panels' rotten planks are, across the screen: over the top tier's catwalk, under the panel's ledge. */
 const PLANKS = [260, 1500]
-/** The middle panel's lift: up its shaft, cut through the catwalks, between the two halves of its ledge. */
+/** The middle panel's lift: up its shaft, cut through the catwalks, between the two halves of its ledge, as wide as the panel. */
 const SHAFT = 904
 const MIDDLE_LEDGE: [number, number][] = [
-	[836, SHAFT - 836],
-	[SHAFT + PALLET_WIDTH, 68],
+	[PANELS[1].x, SHAFT - PANELS[1].x],
+	[SHAFT + PALLET_WIDTH, PANELS[1].x + PANELS[1].width - SHAFT - PALLET_WIDTH],
 ]
 
 /** A thing to stand on, in its place: a Platform. */
@@ -264,7 +290,10 @@ const PIECES: Piece[] = [
 	),
 	// Each side panel's ledge, and the rotten plank up to it.
 	...[PANELS[0], PANELS[2]].map(
-		(x, i): Piece => ({ ...catwalkAt(x, PANEL_WIDTH, LEDGE_HEIGHT), ledge: i }),
+		(panel, i): Piece => ({
+			...catwalkAt(panel.x, panel.width, LEDGE_HEIGHT),
+			ledge: i,
+		}),
 	),
 	// The middle panel's ledge, in two halves either side of its lift's
 	// shaft; and its lift, waiting in the yard for someone to stand on it,
@@ -312,7 +341,7 @@ const hash = (x: number, y: number) => {
 /**
  * What each cell of the grid is worth: 0 not paintable (brick, round the
  * main wall's ragged edge where the last coat stopped short, behind a
- * catwalk's deck), 1 the main wall, `PANEL_WORTH` a panel.
+ * catwalk's deck), 1 the main wall, a panel its own `worth`.
  */
 export const WALL_WORTH = (() => {
 	const worth = new Uint8Array(WALL_COLUMNS * WALL_ROWS)
@@ -332,12 +361,11 @@ export const WALL_WORTH = (() => {
 				)
 			)
 				continue
-			const panel = PANELS.some(
-				(px) =>
-					x > px && x < px + PANEL_WIDTH && y > PANEL_TOP && y < PANEL_BOTTOM,
+			const panel = PANELS.find(
+				(p) => x > p.x && x < p.x + p.width && y > p.top && y < p.bottom,
 			)
 			if (panel) {
-				worth[r * WALL_COLUMNS + c] = PANEL_WORTH
+				worth[r * WALL_COLUMNS + c] = panel.worth
 				continue
 			}
 			if (y < MAIN_TOP) continue
@@ -417,6 +445,8 @@ export interface Splat {
 	x: number
 	y: number
 	at: number
+	/** How many heads in a row it's off, without landing: bigger each (see `splatScale`). */
+	inARow: number
 }
 
 /** What's to be drawn of a game of Paintbrush. */
@@ -505,8 +535,9 @@ function burst(
 	x: number,
 	y: number,
 	tick: number,
+	inARow: number,
 ) {
-	const reach = SPLAT_REACH / WALL_CELL
+	const reach = (SPLAT_REACH * splatScale(inARow)) / WALL_CELL
 	const cx = x / WALL_CELL
 	const cy = y / WALL_CELL
 	for (let r = Math.floor(cy - reach); r <= cy + reach; r++)
@@ -524,7 +555,8 @@ function burst(
 function paintStroke(show: PaintShow, s: Stroke) {
 	const [tick, who, x0, y0, x1, y1, kind] = s
 	if (kind === 2) {
-		burst(show, who, x1, y1, tick)
+		// A burst's x0 is how many heads in a row it's off.
+		burst(show, who, x1, y1, tick, x0)
 		return
 	}
 	const steps = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 3))
@@ -680,8 +712,10 @@ function startPaintbrush(world: World): MinigameRun {
 			if (by === undefined || nearest > 40) return
 			const x = Math.round(o.x - WALL_X)
 			const y = Math.round(head - WALL_TOP)
-			stroke([world.ticks(), by, x, y, x, y, 2])
-			show.splats.push({ who: by, x: o.x, y: head, at: world.ticks() })
+			// Bigger for each head bounced on in a row, without landing.
+			const inARow = Math.max(1, racers[by].body.combo)
+			stroke([world.ticks(), by, inARow, y, x, y, 2])
+			show.splats.push({ who: by, x: o.x, y: head, at: world.ticks(), inARow })
 			play('squelch')
 		})
 	}
@@ -1170,6 +1204,7 @@ function startPaintbrush(world: World): MinigameRun {
 					Math.round(s.x),
 					Math.round(s.y),
 					s.at,
+					s.inARow,
 				]),
 			}
 		},
@@ -1198,11 +1233,12 @@ function startPaintbrush(world: World): MinigameRun {
 				show.planks[i].gone = gone < 0 ? undefined : gone
 			})
 			setPlanks()
-			show.splats = (a.splats ?? []).map(([who, x, y, at]) => ({
+			show.splats = (a.splats ?? []).map(([who, x, y, at, inARow]) => ({
 				who,
 				x,
 				y,
 				at,
+				inARow: inARow ?? 1,
 			}))
 			for (const racer of racers) racer.body.celebrating = done(racer)
 		},

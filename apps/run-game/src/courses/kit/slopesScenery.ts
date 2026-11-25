@@ -165,29 +165,6 @@ function stars(count: number, low: number, seed: number) {
 }
 
 /**
- * The northern lights: curtains of green hanging in the sky, brighter along
- * their lower edges, pink at their tops, shimmering.
- */
-function aurora() {
-	const a = wave(71, 26, 22, [1, 2, 3])
-	const b = wave(72, 40, 16, [2, 3, 5])
-	let curtains = ''
-	for (let x = 0; x < W; x += 2) {
-		const top = Math.round(a(x) / 2) * 2
-		const length =
-			Math.round((26 + 18 * Math.sin((x / W) * TAU * 3 + 1)) / 2) * 2
-		const glow = 0.18 + 0.14 * Math.sin((x / W) * TAU * 7)
-		curtains += `<rect x="${x}" y="${Math.max(0, top - 10)}" width="2" height="10" fill="rgba(255,120,210,${(glow * 0.5).toFixed(2)})"/>`
-		curtains += `<rect x="${x}" y="${top}" width="2" height="${length}" fill="rgba(90,240,170,${glow.toFixed(2)})"/>`
-		curtains += `<rect x="${x}" y="${top + length - 4}" width="2" height="4" fill="rgba(170,255,210,${(glow + 0.25).toFixed(2)})"/>`
-		// A second, fainter, behind.
-		const second = Math.round(b(x) / 2) * 2
-		curtains += `<rect x="${x}" y="${second}" width="2" height="18" fill="rgba(80,210,200,${(glow * 0.45).toFixed(2)})"/>`
-	}
-	return `<g>${curtains}<animate attributeName="opacity" values="0.75;1;0.85;1;0.75" dur="7s" repeatCount="indefinite"/></g>`
-}
-
-/**
  * A band of forest nearer still, below the horizon, its pines' snowy tops
  * along its top, and snow on down under it: what's down the hill, looking
  * down it, rather than nothing. Clear over its top, for what's behind.
@@ -339,7 +316,6 @@ const DUSK: NonNullable<CourseLook['horizon']> = {
 		W,
 		H,
 		stars(70, 70, 35) +
-			aurora() +
 			fells(duskFar, '#5b6ea8', '#3b4a80') +
 			forest(wave(36, 128, 6, [4, 9]), '#22304f', 70, 37),
 	),
@@ -357,6 +333,8 @@ const DUSK: NonNullable<CourseLook['horizon']> = {
 		},
 	],
 	sky: ['#0a1230', '#e49aa6'],
+	// The northern lights, over the fells, rippling (see `draw/aurora.ts`).
+	aurora: true,
 }
 
 export const SLOPES_HORIZONS = { FELL, FOREST, DUSK }

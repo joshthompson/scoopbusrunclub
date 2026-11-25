@@ -129,8 +129,6 @@ export const beachVolleyball: Minigame = {
 	blurb:
 		'Two teams, a net and a big floaty ball: run or jump into it to send it over. It comes down on your side, they score. It gets smaller and quicker the longer a point goes on. First team to 3 wins!',
 	tune: 'slopes',
-	// Its board's up top, and who's in the sea says who's out.
-	pills: false,
 	collectables: ['hat:redTeamHat', 'hat:blueTeamHat'],
 	course: arenaCourse(
 		'beach-volleyball',
@@ -223,6 +221,7 @@ function startBeachVolleyball(world: World): MinigameRun {
 			colour: '#8a96a0',
 			number: racers.length + 1,
 			outAt: 0,
+			bot: true,
 		}
 		racers.push(teamBot)
 	}
@@ -472,6 +471,15 @@ function startBeachVolleyball(world: World): MinigameRun {
 		id: 'beach-volleyball',
 		ticksLeft,
 		chip: (racer) => `${TEAM_NAMES[teamOf(racer)]} ${points[teamOf(racer)]}`,
+		teams: () =>
+			TEAM_NAMES.map((name, team) => ({
+				name,
+				colour: TEAM_COLOURS[team],
+				score: `${points[team]}`,
+				members: racers
+					.filter((r) => teamOf(r) === team)
+					.map((racer) => ({ racer })),
+			})),
 		timeNote: (racer) =>
 			won(racer) ? `Won ${score(racer)}` : `Lost ${score(racer)}`,
 		placeOf: (racer) => {

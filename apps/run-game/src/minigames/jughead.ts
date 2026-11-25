@@ -16,6 +16,7 @@ import {
 	VIEW_HEIGHT,
 	VIEW_WIDTH,
 } from '../game/constants'
+import { TEAM_COLOURS } from '../game/teams'
 import { type Racer, type World, bodyHeight, startingBody } from '../game/world'
 import type { Controls } from '../input'
 import { CLUB } from '../runners/playable'
@@ -548,6 +549,7 @@ function startJughead(world: World): MinigameRun {
 			colour: '#8a96a0',
 			number: racers.length + 1,
 			outAt: 0,
+			bot: true,
 		}
 		racers.push(extra)
 	}
@@ -1202,6 +1204,17 @@ function startJughead(world: World): MinigameRun {
 		// in their team's colour.
 		chip: pouredSaid,
 		score: (racer) => poured.get(racer.id) ?? 0,
+		// Each team's tank, and what each on it has poured in, most first.
+		teams: () =>
+			TEAM_NAMES.map((name, team) => ({
+				name,
+				colour: TEAM_COLOURS[team],
+				score: `${Math.floor(pctOf(show.tanks[team]))}%`,
+				members: racers
+					.filter((r) => teamOf(r) === team)
+					.sort((a, b) => (poured.get(b.id) ?? 0) - (poured.get(a.id) ?? 0))
+					.map((racer) => ({ racer, chip: pouredSaid(racer) })),
+			})),
 		nameColour: (racer) => TEAM_TEXT[teamOf(racer)],
 		// Only the other team's heads to bounce on, and their jugs to spill:
 		// jumping onto a teammate, they go past.

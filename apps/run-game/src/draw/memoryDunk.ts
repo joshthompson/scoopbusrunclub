@@ -42,8 +42,8 @@ const SEA_OVER = 0.6
 /** How tall a platform is: its doors, then its body, down to just over the water. */
 const DECK = 12
 const BODY = 50
-/** The board, hung up over the middle platforms. */
-const BOARD = { x: 360, y: 28, w: 240, h: 124 }
+/** The board, hung up over the middle platforms: under the HUD's clock, at the top in the middle. */
+const BOARD = { x: 360, y: 76, w: 240, h: 124 }
 /** Where the sea's horizon is, out beyond the platforms. */
 const HORIZON = 236
 

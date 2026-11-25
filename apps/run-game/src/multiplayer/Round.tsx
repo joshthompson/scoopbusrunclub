@@ -40,7 +40,7 @@ import { PauseMenu, SOUND_ITEMS } from '../screens/PauseMenu'
 import { RaceStartOverlay, createRaceStart } from '../ui/RaceStart'
 import { Stage } from '../ui/Stage'
 import { MinigameBoard } from './MinigameBoard'
-import { NameTag, hatRise } from './NameTag'
+import { NameTag, RobotIcon, hatRise } from './NameTag'
 import type { ShownReaction } from './protocol'
 import { ReactionsLayer } from './reactions'
 
@@ -173,7 +173,6 @@ export function Round(props: {
 							number={props.number}
 							of={props.of}
 							solo={!!props.solo}
-							pills={props.minigame?.pills}
 							onPause={() => pause(true)}
 							corner={props.corner}
 							reactions={props.reactions}
@@ -214,6 +213,10 @@ export function Round(props: {
 									],
 								]}
 							/>
+							{/* How to join, still, over the pause menu. */}
+							<Show when={props.corner}>
+								<div style={styles.pausedCorner}>{props.corner}</div>
+							</Show>
 						</Show>
 						{props.solo?.over}
 					</>
@@ -239,8 +242,6 @@ export function RoundHud(props: {
 	reactions?: ShownReaction[]
 	/** Played on your own: no Round number, just what it is. */
 	solo?: boolean
-	/** Whether to show the leaderboard, everyone's chip: see `Minigame['pills']`. */
-	pills?: boolean
 }) {
 	const { world } = props
 	const size = (px: number) => `${px * (props.textScale ?? 1)}px`
@@ -333,6 +334,10 @@ export function RoundHud(props: {
 		return Math.abs(to - was) < 0.01 ? to : was + (to - was) * CORNER_FADE
 	}, 1)
 
+	/** "Round 2 of 5", or "Round 7" in a Backyard Ultra. */
+	const roundWords = () =>
+		`Round ${props.number}${props.of ? ` of ${props.of}` : ''}`
+
 	/** A minigame's clock, stopped where it was once it's decided. */
 	let stoppedAt: number | undefined
 	const timeLeft = (minigame: MinigameRun) => {
@@ -356,37 +361,37 @@ export function RoundHud(props: {
 						{props.corner}
 					</div>
 				</Show>
-				<div>
-					<div style={{ 'font-size': size(18), opacity: 0.8 }}>
-						<Show when={!props.solo} fallback={world.course.name}>
-							Round {props.number}
-							{props.of ? ` of ${props.of}` : ''} · {world.course.name}
-						</Show>
+				{/* A race's: a minigame has its name on its leaderboard instead. */}
+				<Show when={!world.minigame}>
+					<div>
+						<div style={{ 'font-size': size(18), opacity: 0.8 }}>
+							<Show when={!props.solo} fallback={world.course.name}>
+								{roundWords()} · {world.course.name}
+							</Show>
+						</div>
+						<div style={{ 'font-size': size(28), 'margin-top': '4px' }}>
+							{left()} of {world.racers.length} running
+						</div>
 					</div>
-					<Show
-						when={world.minigame}
-						fallback={
-							<div style={{ 'font-size': size(28), 'margin-top': '4px' }}>
-								{left()} of {world.racers.length} running
-							</div>
-						}
-					>
-						{(minigame) => (
-							<>
-								<div style={{ 'font-size': size(28), 'margin-top': '4px' }}>
-									{clock(timeLeft(minigame()))}
-								</div>
-							</>
-						)}
-					</Show>
-				</div>
+				</Show>
 			</div>
-			{/* A minigame's leaderboard, top right, under any pause button. */}
-			<Show when={props.pills !== false && world.minigame}>
+			{/* A minigame's clock, big at the top in the middle, readable over anything. */}
+			<Show when={world.minigame}>
+				{(minigame) => (
+					<div style={{ ...styles.clock, 'font-size': size(48) }}>
+						{clock(timeLeft(minigame()))}
+					</div>
+				)}
+			</Show>
+			{/* A minigame's leaderboard, top right, under any pause button. Not
+			    once it's over: the screen after it has it, bigger. */}
+			<Show when={!roundOver(world) && world.minigame}>
 				{(minigame) => (
 					<MinigameBoard
 						world={world}
 						minigame={minigame()}
+						title={world.course.name}
+						kicker={props.solo ? undefined : roundWords()}
 						textScale={props.textScale}
 						top={props.onPause && touchScreen() ? 68 : 14}
 					/>
@@ -433,6 +438,9 @@ export function RoundHud(props: {
 								transform: 'translate(-50%, -100%)',
 							}}
 						>
+							<Show when={racer.bot}>
+								<RobotIcon />
+							</Show>
 							{racer.runner.name}
 						</NameTag>
 					</Show>
@@ -563,6 +571,22 @@ const styles = {
 		gap: '14px',
 		color: 'var(--hud-ink, var(--ink))',
 		'text-shadow': 'var(--hud-shadow, none)',
+		// Over the name tags (`z-index: 1`): how to join, its QR code, in front of anyone under it.
+		'z-index': 2,
+	},
+	/** A minigame's clock: white, outlined in ink, so it reads over any arena. */
+	clock: {
+		position: 'absolute',
+		top: '14px',
+		left: '50%',
+		transform: 'translateX(-50%)',
+		color: 'white',
+		'text-shadow':
+			'3px 0 var(--ink), -3px 0 var(--ink), 0 3px var(--ink), 0 -3px var(--ink), 3px 3px 0 var(--ink), -3px -3px 0 var(--ink), 3px -3px 0 var(--ink), -3px 3px 0 var(--ink)',
+		'font-variant-numeric': 'tabular-nums',
+		'white-space': 'nowrap',
+		// Over the name tags, as the leaderboard is.
+		'z-index': 2,
 	},
 	/** How to join, over the sky: its own colours, whatever the course's. */
 	corner: {
@@ -617,6 +641,13 @@ const styles = {
 		'text-shadow':
 			'5px 0 var(--ink), -5px 0 var(--ink), 0 5px var(--ink), 0 -5px var(--ink), 6px 8px 0 rgba(15, 31, 41, 0.45)',
 		'pointer-events': 'none',
+	},
+	/** How to join, over the pause menu, where it is in the HUD (see `RoundHud`'s `corner`). */
+	pausedCorner: {
+		position: 'absolute',
+		top: '10px',
+		left: '10px',
+		'z-index': 3,
 	},
 	blurb: {
 		'font-size': '18px',

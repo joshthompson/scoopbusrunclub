@@ -1,15 +1,11 @@
 import bg1Asset from '@/assets/misc/bg1.png'
 import bg2Asset from '@/assets/misc/bg2.png'
 import bg3Asset from '@/assets/misc/bg3.png'
-import cloud1Asset from '@/assets/misc/cloud1.png'
-import cloud2Asset from '@/assets/misc/cloud2.png'
 import flower1Asset from '@/assets/misc/flower1.png'
 import flower2Asset from '@/assets/misc/flower2.png'
 import house1Asset from '@/assets/misc/house1.png'
 import house2Asset from '@/assets/misc/house2.png'
-import pathAsset from '@/assets/misc/path.png'
 import shrub1Asset from '@/assets/misc/shrub1.png'
-import sunAsset from '@/assets/misc/sun.png'
 import { For, type JSX, Show } from 'solid-js'
 import gooseWingsDownAsset from '../assets/flyers/goose-wings-down.png'
 import gooseWingsUpAsset from '../assets/flyers/goose-wings-up.png'
@@ -25,6 +21,13 @@ import {
 	parkLamp,
 } from '../courses/kit/hagaScenery'
 import { busStyle } from '../draw/art/busStyle'
+import { bigCloud, cloud, smallCloud } from '../draw/art/clouds'
+import {
+	HAGA_PATH_HEIGHT,
+	HAGA_PATH_WIDTH,
+	hagaPath,
+} from '../draw/art/hagaPath'
+import { sun as sunAsset } from '../draw/art/sun'
 import { VIEW_HEIGHT } from '../game/constants'
 import { customRunners } from '../runners/customRunners'
 import { guests } from '../runners/guests'
@@ -438,9 +441,9 @@ export function MenuBackdrop() {
 			/>
 			<For
 				each={[
-					{ asset: cloud1Asset, y: 170, duration: 70, delay: 0 },
-					{ asset: cloud2Asset, y: 220, duration: 95, delay: -40 },
-					{ asset: cloud1Asset, y: 250, duration: 120, delay: -90 },
+					{ asset: bigCloud, y: 166, duration: 70, delay: 0 },
+					{ asset: cloud, y: 218, duration: 95, delay: -40 },
+					{ asset: smallCloud, y: 252, duration: 120, delay: -90 },
 				]}
 			>
 				{(cloud) => (
@@ -545,10 +548,10 @@ export function MenuBackdrop() {
 				}}
 			/>
 			<Band
-				asset={pathAsset}
+				asset={hagaPath}
 				top={PATH_TOP}
-				height={67}
-				imageWidth={637}
+				height={HAGA_PATH_HEIGHT}
+				imageWidth={HAGA_PATH_WIDTH}
 				speed={90}
 			/>
 			<Strip

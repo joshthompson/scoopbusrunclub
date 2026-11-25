@@ -270,8 +270,6 @@ export const memoryDunk: Minigame = {
 	blurb:
 		'Remember the shapes! Be on the right platform when the trapdoors open, or it’s a dunk in the sea. Every round’s one shape longer.',
 	tune: 'haga',
-	// Its board's up top, and who's in the sea says who's out.
-	pills: false,
 	collectables: [],
 	course: {
 		...arenaCourse(

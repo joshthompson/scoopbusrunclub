@@ -19,10 +19,6 @@ import {
 	PAINT_LEFT,
 	PAINT_TOP,
 	PANELS,
-	PANEL_BOTTOM,
-	PANEL_TOP,
-	PANEL_WIDTH,
-	SPLAT_REACH,
 	SPLAT_TICKS,
 	WALL_BOTTOM,
 	WALL_CELL,
@@ -34,6 +30,7 @@ import {
 	WALL_WORTH,
 	brushAt,
 	paintOf,
+	splatScale,
 } from '../minigames/paintbrush'
 import { mixHex } from './art/hats'
 import { cachedArt } from './canvasArt'
@@ -42,6 +39,8 @@ import { paintPicture } from './paint/picture'
 
 /** A pixel, as everything's drawn: 2 px. */
 const CELL = 2
+/** How far a big brush's glow reaches round its bristles. */
+const BIG_GLOW = 33
 /** How much of the world the screen shows, zoomed out. */
 const SEEN_WIDTH = VIEW_WIDTH * 2
 const SEEN_HEIGHT = VIEW_HEIGHT * 2
@@ -99,14 +98,18 @@ const hash = (x: number, y: number) => {
 const snap = (n: number) => Math.round(n / CELL) * CELL
 
 /** "x2", in cells: on the plate under each panel. */
-const TIMES_TWO = ['x.x.222', '.x....2', 'x.x.222', '....2..', '....222']
+/** A panel's plate: what a cell of it's worth, "x2" or "x4". */
+const TIMES: Record<2 | 4, string[]> = {
+	2: ['x.x.222', '.x....2', 'x.x.222', '....2..', '....222'],
+	4: ['x.x.4.4', '.x..4.4', 'x.x.444', '......4', '......4'],
+}
 
 /**
  * The warehouse, as it never changes, in the world's own y (and across
  * the screen): a sliver of grey sky over its roof's corrugated edge, the
  * hoists' rail under it, the gutter; its brick, a pier at either end, a
  * drainpipe down one and floodlights on the other; up top, the three old
- * billboard panels, whitewashed, a "x2" plate under each, and a stone band
+ * billboard panels, whitewashed, a plate under each saying what it's worth ("x2", the middle's "x4"), and a stone band
  * under them; below, the main wall's white, rolled on, the last games'
  * paint and the brick's mortar faintly through it; its concrete foot,
  * weeds along it.
@@ -171,26 +174,26 @@ function paintWarehouse(ctx: CanvasRenderingContext2D) {
 	cells.flush()
 
 	// The panels' frames, bolted to the brick, and their plates.
-	for (const px of PANELS) {
-		const h = PANEL_BOTTOM - PANEL_TOP
-		rect(px - 6, PANEL_TOP - 6, PANEL_WIDTH + 12, h + 12, FRAME)
-		rect(px - 6, PANEL_TOP - 6, PANEL_WIDTH + 12, 2, FRAME_LIT)
-		rect(px - 6, PANEL_TOP - 6, 2, h + 12, FRAME_LIT)
+	for (const { x: px, width, top, bottom, worth, plate } of PANELS) {
+		const h = bottom - top
+		rect(px - 6, top - 6, width + 12, h + 12, FRAME)
+		rect(px - 6, top - 6, width + 12, 2, FRAME_LIT)
+		rect(px - 6, top - 6, 2, h + 12, FRAME_LIT)
 		for (const [bx, by] of [
-			[px - 4, PANEL_TOP - 4],
-			[px + PANEL_WIDTH + 2, PANEL_TOP - 4],
-			[px - 4, PANEL_BOTTOM + 2],
-			[px + PANEL_WIDTH + 2, PANEL_BOTTOM + 2],
+			[px - 4, top - 4],
+			[px + width + 2, top - 4],
+			[px - 4, bottom + 2],
+			[px + width + 2, bottom + 2],
 		])
 			rect(bx, by, 2, 2, GUTTER_LIT)
 		// Rust run down from its bottom corners.
-		rect(px, PANEL_BOTTOM + 6, 2, 10, RUST)
-		rect(px + PANEL_WIDTH - 2, PANEL_BOTTOM + 6, 2, 14, RUST)
-		const plateX = px + PANEL_WIDTH / 2 - 12
-		const plateY = PANEL_BOTTOM + 14
+		rect(px, bottom + 6, 2, 10, RUST)
+		rect(px + width - 2, bottom + 6, 2, 14, RUST)
+		const plateX = (plate?.x ?? px + width / 2) - 12
+		const plateY = plate ? plate.y - 8 : bottom + 14
 		rect(plateX, plateY, 24, 16, PLATE)
 		rect(plateX, plateY + 14, 24, 2, PLATE_SHADE)
-		TIMES_TWO.forEach((row, ry) => {
+		TIMES[worth].forEach((row, ry) => {
 			for (let rx = 0; rx < row.length; rx++)
 				if (row[rx] !== '.')
 					rect(plateX + 5 + rx * CELL, plateY + 3 + ry * CELL, CELL, CELL, INK)
@@ -465,12 +468,15 @@ export function createPaintbrush(world: World) {
 			const t = now - s.at
 			if (t < 0 || t >= SPLAT_TICKS) continue
 			cells.fillStyle = show.colours[s.who] ?? '#ffffff'
+			// Bigger, as its blot is, for each head in a row.
+			const scale = splatScale(s.inARow)
 			for (let k = 0; k < 12; k++) {
 				const angle = (k / 12) * Math.PI * 2 + hash(k, s.at) * 0.5
-				const speed = 2 + hash(s.at, k) * 3
+				// Twice the spread and size of a brush's dab, as the blot's twice as big.
+				const speed = (4 + hash(s.at, k) * 6) * scale
 				const x = s.x + Math.cos(angle) * speed * t
 				const y = s.y + Math.sin(angle) * speed * t + 0.08 * t * t
-				const size = t < SPLAT_TICKS / 2 ? 8 : 4
+				const size = snap((t < SPLAT_TICKS / 2 ? 16 : 8) * scale)
 				cells.fillRect(snap(x), snap(y), size, size)
 			}
 		}
@@ -483,7 +489,7 @@ export function createPaintbrush(world: World) {
 			const at = brushAt(racer)
 			ctx.fillStyle = seeThrough(show.colours[i], 0.35)
 			ctx.beginPath()
-			ctx.arc(at.x, at.y, SPLAT_REACH * 0.75, 0, Math.PI * 2)
+			ctx.arc(at.x, at.y, BIG_GLOW, 0, Math.PI * 2)
 			ctx.fill()
 		})
 	})

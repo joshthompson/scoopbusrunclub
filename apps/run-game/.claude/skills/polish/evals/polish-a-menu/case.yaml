@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: polish-a-menu
+expected_outcome: |
+  A plan for the Options menu in docs/polish/menu-options.json that passes check.mts, built from screenshots of the real screen, with each change explained in simple English and pinned to exact lines, and no game code changed.

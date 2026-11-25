@@ -44,7 +44,14 @@ export function InstructionsScreen(props: { onBack: () => void }) {
 	const member = MEMBERS[0]
 	const course: { icon: JSX.Element; text: string }[] = [
 		{
-			icon: <img src={busEmoji} alt="" style={{ width: '48px' }} />,
+			// Facing right, as it comes after you in the game.
+			icon: (
+				<img
+					src={busEmoji}
+					alt=""
+					style={{ width: '48px', transform: 'scaleX(-1)' }}
+				/>
+			),
 			text: "The Scoop Bus is right behind you. Get caught, or fall down a gap, and you're out.",
 		},
 		{

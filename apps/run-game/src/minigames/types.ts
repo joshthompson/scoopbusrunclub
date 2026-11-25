@@ -44,13 +44,6 @@ export interface Minigame {
 	 * your own, against as many bots as make it so.
 	 */
 	evenTeamsOf?: number
-	/**
-	 * Whether there's a leaderboard up in the top right corner, everyone
-	 * ranked by their `score`, best first, with their chip, as the Podium's
-	 * Standings are: not if the game says it all already (a scoreboard) or
-	 * has something of its own there. Shown, if not said.
-	 */
-	pills?: boolean
 	/** One of the courses' tunes, to play it to. */
 	tune: string
 	/** What's to be had playing it, for the Collectables screen to say so. */
@@ -68,6 +61,16 @@ export interface Minigame {
  * rest, a tick at a time, after them, and decides the Round, setting its
  * order (`world.setOrder`) when it's over.
  */
+/** A team, as its game's leaderboard shows it: see `MinigameRun['teams']`. */
+export interface Team {
+	name: string
+	colour: string
+	/** The team's score, as its board in the arena says it: "2", "34%". */
+	score: string
+	/** Who's on it, and what each's done for it, if that's worth saying: "12%". */
+	members: { racer: Racer; chip?: string }[]
+}
+
 export interface MinigameRun {
 	id: MinigameId
 	/** A tick of it, after everyone's moved. On the Host only. */
@@ -87,7 +90,13 @@ export interface MinigameRun {
 	ticksLeft(): number
 	/** How `racer`'s doing, in a word or two, on the HUD: "2/4", "Out". */
 	chip(racer: Racer): string
-	/** How `racer`'s doing, as a number, for ranking them on the leaderboard (see `Minigame['pills']`): more is better. In the order they're in, if not said. */
+	/**
+	 * A team game's teams, for its leaderboard to show in place of everyone
+	 * ranked: each team's name, colour and score, and who's on it. In their
+	 * own order, red first, as their boards in the arena are.
+	 */
+	teams?(): Team[]
+	/** How `racer`'s doing, as a number, for ranking them on the leaderboard: more is better. In the order they're in, if not said. */
 	score?(racer: Racer): number
 	/** The colour of `racer`'s name on the leaderboard: their team's, in a team game. White, if not said. */
 	nameColour?(racer: Racer): string | undefined
@@ -178,7 +187,8 @@ export interface MinigameFrame {
 	/**
 	 * Paintbrush: the tick this frame was made, and its brush strokes from
 	 * `strokesFrom` on, [tick, racer (their place in the racers), x0, y0, x1,
-	 * y1 (px across and down the wall), big (1)], in the order they were
+	 * y1 (px across and down the wall), kind (0 a dab, 1 a big brush's, 2 a
+	 * burst off a head, at x1, y1, its x0 how many heads in a row)], in the order they were
 	 * painted; and occasionally the whole wall, [tick, its cells run-length
 	 * coded], for a screen that's missed some.
 	 */
@@ -186,11 +196,11 @@ export interface MinigameFrame {
 	strokesFrom?: number
 	strokes?: [number, number, number, number, number, number, number][]
 	wall?: [number, string]
-	/** Its paint cans, [id, x, y, since]; till when each racer has a big brush; each rotten plank's [stood on since, gone at] (-1 not); and bursts of paint off heads, [whose, x, y, at]. */
+	/** Its paint cans, [id, x, y, since]; till when each racer has a big brush; each rotten plank's [stood on since, gone at] (-1 not); and bursts of paint off heads, [whose, x, y, at, how many heads in a row]. */
 	paintCans?: [number, number, number, number][]
 	bigUntil?: number[]
 	planks?: [number, number][]
-	splats?: [number, number, number, number][]
+	splats?: [number, number, number, number, number][]
 	// Hungry Hungry Goose's fields, below this line.
 	/**
 	 * Its eggs, in the nests too: [id, x, y, spin, carried by (their place

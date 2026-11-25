@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Polish</title>
+<link rel="stylesheet" href="/src/dev/polish/style.css">
+</head>
+<body>
+<main>
+	<header class="top">
+		<div>
+			<h1>Polish</h1>
+			<p class="lede">Every course, minigame and menu, gone over for what would make it feel finished. Each change says what to do in plain words, and exactly where in the code. Plans are written by the <code>polish</code> skill to <code>docs/polish/</code>.</p>
+		</div>
+		<div class="stats" id="stats"></div>
+	</header>
+	<div class="filters" id="filters">
+		<label>Show
+			<select id="status">
+				<option value="todo">To do</option>
+				<option value="done">Done</option>
+				<option value="skipped">Skipped</option>
+				<option value="all">Everything</option>
+			</select>
+		</label>
+		<label>Priority
+			<select id="priority"><option value="all">Any</option></select>
+		</label>
+		<label>Kind of change
+			<select id="area"><option value="all">Any</option></select>
+		</label>
+		<label class="grow">Search
+			<input id="search" type="search" placeholder="Words in a change, a file name…">
+		</label>
+	</div>
+	<div class="layout">
+		<nav class="parts" id="parts" aria-label="Parts of the game"></nav>
+		<section class="view" id="view" aria-live="polite"></section>
+	</div>
+</main>
+<dialog id="zoom" aria-label="Screenshot, full size"><figure></figure><p>Click anywhere or press Esc to close</p></dialog>
+<div id="toast" role="status"></div>
+<script type="module" src="/src/dev/polish/page.ts"></script>
+</body>
+</html>

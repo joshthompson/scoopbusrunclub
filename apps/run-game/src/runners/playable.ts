@@ -103,6 +103,19 @@ export interface Playable {
 		 */
 		ownHat?: OwnHat
 		/**
+		 * Flying off a big jump on skis or a snowboard, over one of a course's
+		 * Gaps (The Slopes' creeks): a pose of their own, two frames, on
+		 * skis and on a board, each `width` by `height` of their own pixels,
+		 * the skis or board drawn in. Eddie the Eagle's, in the ski jumper's
+		 * flight position, his wings out (see `soaring` in `draw/sprites.tsx`).
+		 */
+		soar?: {
+			ski: [string, string]
+			board: [string, string]
+			width: number
+			height: number
+		}
+		/**
 		 * Something streaming out behind them on skis or a snowboard: Eddie
 		 * the Eagle's stars, a magical exhaust (see `draw/starTrail.ts`).
 		 */

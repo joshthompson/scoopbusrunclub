@@ -1,0 +1,183 @@
+{
+	"kind": "menu",
+	"id": "title",
+	"name": "Title screen",
+	"reviewed": "2026-11-25",
+	"commit": "fda983f",
+	"summary": "The title screen is in good shape: the bouncing logo, the Haga scene running behind it and the menu all work, with the keyboard and on a phone. What's left is small. The scene shows faintly through the menu's box, Credits can't be reached without a mouse, the corner links are tiny on a phone, and the tagline has the only straight apostrophe in the game.",
+	"overview": [
+		{
+			"file": "title-screen.png",
+			"caption": "The title screen as it first loads, on a computer"
+		},
+		{
+			"file": "title-high-scores-picked.png",
+			"caption": "Two down the menu with the arrow keys: High Scores picked"
+		},
+		{
+			"file": "title-phone.png",
+			"caption": "On a phone held sideways (844 × 390)"
+		}
+	],
+	"changes": [
+		{
+			"id": "menu-title-1",
+			"title": "Make the title menu's box solid",
+			"priority": "medium",
+			"area": "art",
+			"effort": "small",
+			"status": "todo",
+			"simple": "The dark box behind the main menu is slightly see-through. The houses, trees, lamp post and flying geese of the scene behind it show as faint shapes between the words, and the geese move. Making this one box solid gives the menu a calm, even background that's easier to read. The boxes on other screens stay as they are.",
+			"shots": [
+				{
+					"file": "title-screen.png",
+					"caption": "Houses, trees, a lamp post and geese showing through the menu",
+					"box": [304, 200, 352, 220]
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/TitleScreen.tsx",
+					"line": 27,
+					"match": "style={{ width: '360px', 'margin-top': '10px', padding: '14px 18px' }}",
+					"note": "The title menu's `Panel` and its own style"
+				},
+				{
+					"file": "src/ui/Menu.tsx",
+					"line": 233,
+					"match": "background: 'rgba(15, 31, 41, 0.92)',",
+					"note": "`styles.panel`, the background every `Panel` shares (leave it)"
+				}
+			],
+			"steps": [
+				"In `TitleScreen.tsx`, add `background: 'rgba(15, 31, 41, 0.98)'` to the `Panel`'s `style`, so it reads `style={{ width: '360px', 'margin-top': '10px', padding: '14px 18px', background: 'rgba(15, 31, 41, 0.98)' }}`. `Panel` spreads `props.style` after `styles.panel` (`Menu.tsx` line 19), so this wins for this panel only.",
+				"Leave `styles.panel`'s `0.92` in `Menu.tsx` as it is. Seventeen other screens use `Panel`, and the pause menu sits over a race where seeing the course through it may be wanted. Each of those gets its own review."
+			],
+			"check": "Run `npx tsx .claude/skills/polish/app.mts title <scratchpad>/check`. In `title.png`, nothing from the scene should show behind the menu's words, only flat dark blue."
+		},
+		{
+			"id": "menu-title-2",
+			"title": "Let the arrow keys reach Credits",
+			"priority": "low",
+			"area": "consistency",
+			"effort": "medium",
+			"status": "todo",
+			"simple": "Everything on the title screen can be picked with the arrow keys and Enter, except Credits in the bottom corner, which only a mouse click opens. After this change, pressing down past Options lights Credits up in the same yellow as a picked menu item, and Enter opens it. Pressing up goes back to Options.",
+			"shots": [
+				{
+					"file": "title-screen.png",
+					"caption": "Credits, outside the menu: only a mouse can open it",
+					"box": [8, 506, 72, 26]
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/TitleScreen.tsx",
+					"line": 29,
+					"match": "<Menu",
+					"note": "The title menu"
+				},
+				{
+					"file": "src/screens/TitleScreen.tsx",
+					"line": 43,
+					"match": "<button type=\"button\" style={styles.credits} onClick={props.onCredits}>",
+					"note": "The corner Credits button"
+				},
+				{
+					"file": "src/screens/TitleScreen.tsx",
+					"line": 73,
+					"match": "credits: {",
+					"note": "`styles.credits`"
+				},
+				{
+					"file": "src/ui/Menu.tsx",
+					"line": 70,
+					"match": "if (props.onLeave && off) return props.onLeave(by)",
+					"note": "`Menu`'s `onLeave`: down off the bottom calls it, instead of wrapping round"
+				}
+			],
+			"steps": [
+				"In `TitleScreen`, add `const [onCredits, setOnCredits] = createSignal(false)`, importing `createSignal`, `onCleanup` from `solid-js` and `play` from `../sfx`.",
+				"Give the `<Menu` two more props: `active={!onCredits()}` and `onLeave={(way) => { if (way === 1) setOnCredits(true) }}`. With `onLeave` set, Up from Single Player no longer wraps round to Options, and just stays put.",
+				"Add a `keydown` listener on `window` at the top of `TitleScreen`'s body, so it's registered before the `Menu`'s, and remove it in `onCleanup`. While `onCredits()` is true: on `ArrowUp`, `w` or `W`, call `setOnCredits(false)` and `play('move')`. On `Enter` or space, call `play('select')` and `props.onCredits()`. In both cases call `event.preventDefault()` and `event.stopImmediatePropagation()`, so the `Menu`'s listener doesn't take the same key and move up from Options.",
+				"Add `creditsSelected: { background: '#ffd23f', color: 'var(--ink)', 'text-shadow': 'none', padding: '2px 6px', 'box-shadow': '2px 2px 0 #b33a2a' }` to `styles`. That's the yellow of `itemSelected` in `Menu.tsx`. Spread it into the button's style while `onCredits()` is true: `style={{ ...styles.credits, ...(onCredits() ? styles.creditsSelected : {}) }}`."
+			],
+			"check": "With a steps file (`--steps`): from the title, press `ArrowDown` six times and shoot. Credits should be yellow, and no menu item picked. Press `ArrowUp` and shoot: Options should be picked, not Instructions. Press `ArrowDown`, then `Enter`: the Credits screen should open."
+		},
+		{
+			"id": "menu-title-3",
+			"title": "Bigger tap areas for the corner links on phones",
+			"priority": "low",
+			"area": "phone",
+			"effort": "small",
+			"status": "todo",
+			"simple": "On a phone, the whole screen shrinks to fit, and the Credits and scoopbus.run links in the bottom corners end up as a few millimetres of text, hard to hit with a finger. Making their text slightly bigger, and the area you can tap around each one much bigger, makes them easy to tap. They stay where they are.",
+			"shots": [
+				{
+					"file": "title-phone.png",
+					"caption": "Credits on a phone: about 40 × 8 pixels of text",
+					"box": [80, 364, 54, 22]
+				},
+				{
+					"file": "title-phone.png",
+					"caption": "And scoopbus.run, the same",
+					"box": [678, 364, 84, 22]
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/TitleScreen.tsx",
+					"line": 73,
+					"match": "credits: {",
+					"note": "`styles.credits`"
+				},
+				{
+					"file": "src/screens/TitleScreen.tsx",
+					"line": 84,
+					"match": "footer: {",
+					"note": "`styles.footer`, the scoopbus.run link"
+				}
+			],
+			"steps": [
+				"In `styles.credits`, set `'font-size'` from `'14px'` to `'16px'`, and `padding` from `0` to `'12px 10px'`. Move it by the padding, so the text stays put: `left` from `'16px'` to `'6px'`, and `bottom` from `'10px'` to `'-2px'`.",
+				"In `styles.footer`, set `'font-size'` from `'14px'` to `'16px'`, and add `padding: '12px 10px'` and `display: 'inline-block'`. Set `right` from `'16px'` to `'6px'`, and `bottom` from `'10px'` to `'-2px'`.",
+				"If menu-title-2 is done first, keep `creditsSelected`'s own `padding: '2px 6px'` off. The bigger padding here already gives the yellow room."
+			],
+			"check": "Run `npx tsx .claude/skills/polish/app.mts title <scratchpad>/check`. In `title-phone.png`, both links should be in the same place, a little bigger. In a steps file at `d.size(844, 390, true)`, `document.querySelector('a[href=\"https://scoopbus.run\"]').getBoundingClientRect().height` should be at least 30."
+		},
+		{
+			"id": "menu-title-4",
+			"title": "A curly apostrophe in the tagline",
+			"priority": "low",
+			"area": "text",
+			"effort": "small",
+			"status": "todo",
+			"simple": "The line under the logo, “Run for your life. Don't get scooped.”, uses a straight apostrophe. Everywhere else the game uses a curly one, like in “Don’t trip on the rope”, so this one line looks slightly different from the rest. It should be curly to match.",
+			"shots": [
+				{
+					"file": "title-screen.png",
+					"caption": "The tagline, with the game's only straight apostrophe",
+					"box": [274, 108, 410, 30]
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/TitleScreen.tsx",
+					"line": 25,
+					"match": "<div style={styles.tagline}>Run for your life. Don't get scooped.</div>",
+					"note": "The tagline"
+				}
+			],
+			"steps": [
+				"Change `Don't` to `Don’t` (U+2019), so the line reads `<div style={styles.tagline}>Run for your life. Don’t get scooped.</div>`."
+			],
+			"check": "Running `grep -rnE \">[^<{]*[A-Za-z]'[a-z][^<]*<\" src/screens src/ui src/multiplayer` should find nothing, and the title shot's tagline should look the same, with the curly mark."
+		}
+	],
+	"fine": [
+		"The letterbox bars on a phone are the game's ink colour, not white, and look intended.",
+		"The logo's bounce and the scene behind it (bus, runners, geese) move smoothly, with no seams or jumps over four seconds.",
+		"Moving down the menu with the arrows: the yellow highlight and its arrow follow cleanly, and each move plays `move`.",
+		"No errors in the page."
+	]
+}

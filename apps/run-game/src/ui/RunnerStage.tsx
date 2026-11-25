@@ -1,5 +1,9 @@
-import pathAsset from '@/assets/misc/path.png'
 import { type JSX, Show } from 'solid-js'
+import {
+	HAGA_PATH_HEIGHT,
+	HAGA_PATH_WIDTH,
+	hagaPath,
+} from '../draw/art/hagaPath'
 
 /**
  * The little patch of Haga a runner is shown off on: sky, grass and, unless
@@ -69,10 +73,11 @@ const styles = {
 		left: 0,
 		right: 0,
 		bottom: '-20px',
-		height: '67px',
-		'background-image': `url(${pathAsset})`,
+		height: `${HAGA_PATH_HEIGHT}px`,
+		'background-image': `url(${hagaPath})`,
 		'background-repeat': 'repeat-x',
-		'--band': '637px',
-		animation: 'band-scroll 5s linear infinite',
+		'--band': `${HAGA_PATH_WIDTH}px`,
+		// As fast as it went by when it was 637 px a loop in 5 s.
+		animation: `band-scroll ${(HAGA_PATH_WIDTH * 5) / 637}s linear infinite`,
 	},
 } satisfies Record<string, JSX.CSSProperties>

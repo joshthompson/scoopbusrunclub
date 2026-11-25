@@ -4,6 +4,12 @@ import { type Action, type Controls, anyControls, setTouch } from '../input'
 import { type Minigame, botsFor } from '../minigames'
 import { IDLE } from '../minigames/types'
 import { ordinal } from '../multiplayer/Medal'
+import {
+	type Board,
+	BoardView,
+	boardOf,
+	flashClock,
+} from '../multiplayer/MinigameBoard'
 import { Round } from '../multiplayer/Round'
 import { CLUB, type Playable } from '../runners/playable'
 import { soloBots } from '../saved/settings'
@@ -43,7 +49,12 @@ export function SoloMinigame(props: {
 }) {
 	let world: World | undefined
 	/** How it went, once it's over: where you came, and what it says of you. */
-	const [result, setResult] = createSignal<{ place: string; said: string }>()
+	const [result, setResult] = createSignal<{
+		place: string
+		said: string
+		/** Its leaderboard, as it ended. */
+		board?: Board
+	}>()
 	/** The bots: the club, but you, at random. */
 	const bots = [...CLUB]
 		.filter((runner) => runner.id !== props.runner.id)
@@ -77,6 +88,7 @@ export function SoloMinigame(props: {
 					controls: botControls(`bot-${i}`),
 					colour: COLOURS[i + 1],
 					number: i + 2,
+					bot: true,
 				})),
 			]}
 			starter={{
@@ -105,6 +117,10 @@ export function SoloMinigame(props: {
 								? 'You won!'
 								: `${ordinal(at + 1)} of ${order.length}`,
 					said: you && game ? (game.timeNote(you) ?? game.note(you)) : '',
+					board:
+						world && game
+							? boardOf(world, game, props.minigame.name)
+							: undefined,
 				})
 			}}
 			onLobby={props.onBack}
@@ -124,6 +140,7 @@ export function SoloMinigame(props: {
 									name={props.minigame.name}
 									place={said().place}
 									result={said().said}
+									board={said().board}
 									onAgain={props.onAgain}
 									onBack={props.onBack}
 								/>
@@ -136,15 +153,22 @@ export function SoloMinigame(props: {
 	)
 }
 
-/** How it went, over the game, and what's next: the arrows or WASD between them, Enter for another go, Esc to choose another. */
+/**
+ * How it went, over the game: where you came and what it says of you,
+ * beside its leaderboard as it ended, bigger than in the corner. And
+ * what's next: the arrows or WASD between them, Enter for another go, Esc
+ * to choose another.
+ */
 function Result(props: {
 	name: string
 	place: string
 	result: string
+	board?: Board
 	onAgain: () => void
 	onBack: () => void
 }) {
 	const [picked, setPicked] = createSignal(0)
+	const yellow = flashClock()
 	const buttons = [
 		{
 			label: 'Play again',
@@ -180,11 +204,27 @@ function Result(props: {
 	return (
 		<div style={styles.shade}>
 			<Panel style={styles.panel}>
-				<div style={styles.name}>{props.name}</div>
-				<div style={styles.result}>{props.place}</div>
-				<Show when={props.result}>
-					<div style={styles.said}>{props.result}</div>
-				</Show>
+				<div style={styles.columns}>
+					<div style={styles.how}>
+						{/* Its name's over its leaderboard, if there is one. */}
+						<Show when={!props.board}>
+							<div style={styles.name}>{props.name}</div>
+						</Show>
+						<div style={styles.result}>{props.place}</div>
+						<Show when={props.result}>
+							<div style={styles.said}>{props.result}</div>
+						</Show>
+					</div>
+					<Show when={props.board}>
+						{(board) => (
+							<BoardView
+								board={board()}
+								yellow={yellow()}
+								style={styles.board}
+							/>
+						)}
+					</Show>
+				</div>
 				<div style={styles.buttons}>
 					<For each={buttons}>
 						{(button, i) => (
@@ -224,6 +264,25 @@ const styles = {
 		gap: '14px',
 		padding: '22px 30px',
 		'min-width': '360px',
+	},
+	/** Where you came and the leaderboard, side by side: never too tall for the screen. */
+	columns: {
+		display: 'flex',
+		gap: '28px',
+		'align-items': 'center',
+	},
+	how: {
+		display: 'flex',
+		'flex-direction': 'column',
+		'align-items': 'center',
+		gap: '14px',
+		'min-width': '220px',
+	},
+	/** The leaderboard, set in the panel: no frame of its own over the panel's. */
+	board: {
+		background: 'rgba(255, 255, 255, 0.06)',
+		border: '2px solid rgba(255, 255, 255, 0.25)',
+		'box-shadow': 'none',
 	},
 	name: { 'font-size': '20px', opacity: 0.8 },
 	result: { ...OUTLINED, color: '#ffd23f', 'font-size': '40px' },

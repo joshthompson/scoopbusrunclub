@@ -46,7 +46,7 @@ export const playableBy = (minigame: Minigame, players: number) =>
 export type { Minigame, MinigameId }
 
 /** The fewest and most bots that can play a minigame with you, on your own. */
-export const FEWEST_BOTS = 2
+export const FEWEST_BOTS = 1
 export const MOST_BOTS = 7
 
 /**

@@ -146,6 +146,7 @@ export default function Mirror(props: {
 			controls: () => NOTHING_HELD,
 			colour: intro.colour,
 			number: intro.number,
+			bot: intro.bot,
 		})),
 		{
 			round: true,
@@ -510,7 +511,6 @@ export default function Mirror(props: {
 							world={world}
 							number={start.round}
 							reactions={reactions()}
-							pills={minigameById(start.minigame)?.pills}
 							// Small on a phone: everything on it bigger.
 							textScale={props.textScale ?? Math.min(2.2, 0.9 / scale())}
 						/>

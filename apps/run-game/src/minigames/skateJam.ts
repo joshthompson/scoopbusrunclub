@@ -208,7 +208,7 @@ export interface Skater {
 	air: boolean
 	/** How they're turned in the air, in degrees: as the ramp was, taking off, then turned by left and right held, and settling level. */
 	airTilt: number
-	/** Which way they face: the way they're rolling. */
+	/** Which way they face: the way they're rolling, or in the air, turned at its top to the way they're drifting. */
 	facing: 1 | -1
 	/** On the rail: grinding it, since when; which grind it is now (its place in `GRINDS`), and how many they've done on it. */
 	grind?: number
@@ -658,6 +658,10 @@ function startSkateJam(world: World): MinigameRun {
 			const under = (angleAt(s.x) * 180) / Math.PI
 			s.airTilt += Math.max(-SETTLE, Math.min(SETTLE, under - s.airTilt))
 			const wasY = s.y
+			// At the top of the air: turned round, to face the way they're
+			// drifting, so they come back down the ramp forwards.
+			if (!wiped && s.vy < 0 && s.vy + AIR_GRAVITY >= 0 && Math.abs(s.vx) > 0.1)
+				s.facing = s.vx > 0 ? 1 : -1
 			s.vy += AIR_GRAVITY
 			s.x += s.vx
 			s.y += s.vy

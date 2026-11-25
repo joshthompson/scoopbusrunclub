@@ -527,7 +527,7 @@ export function CourseSelect(props: {
 									>
 										▶
 									</button>
-									<span>bots</span>
+									<span>{bots(game()) === 1 ? 'bot' : 'bots'}</span>
 								</div>
 							</div>
 						</div>

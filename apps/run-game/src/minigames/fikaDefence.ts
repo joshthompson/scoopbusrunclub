@@ -21,7 +21,7 @@ import {
 	VIEW_WIDTH,
 } from '../game/constants'
 import type { FikaItem } from '../game/fika'
-import { teamHat } from '../game/teams'
+import { TEAM_COLOURS, teamHat } from '../game/teams'
 import { type Racer, type World, bodyHeight, startingBody } from '../game/world'
 import type { Controls } from '../input'
 import { CLUB } from '../runners/playable'
@@ -281,8 +281,6 @@ export const fikaDefence: Minigame = {
 	blurb:
 		'Geese, gulls, squirrels and a moose are after your team’s fika! Bounce on geese, jump into gulls, catch squirrels, shove the moose. Carry dropped fika home. Most fika on your table after a minute wins!',
 	tune: 'haga',
-	// The tables' boards say it all.
-	pills: false,
 	collectables: ['hat:redTeamHat', 'hat:blueTeamHat'],
 	course: {
 		...arenaCourse(
@@ -346,6 +344,7 @@ function startFikaDefence(world: World): MinigameRun {
 			colour: '#8a96a0',
 			number: racers.length + 1,
 			outAt: 0,
+			bot: true,
 		}
 		racers.push(teamBot)
 	}
@@ -1115,6 +1114,15 @@ function startFikaDefence(world: World): MinigameRun {
 		id: 'fika-defence',
 		ticksLeft,
 		chip: (racer) => `${TEAM_NAMES[teamOf(racer)]} ${counts()[teamOf(racer)]}`,
+		teams: () =>
+			TEAM_NAMES.map((name, team) => ({
+				name,
+				colour: TEAM_COLOURS[team],
+				score: `${counts()[team]}`,
+				members: racers
+					.filter((r) => teamOf(r) === team)
+					.map((racer) => ({ racer })),
+			})),
 		score: (racer) => {
 			const i = racers.indexOf(racer)
 			return counts()[teamOf(racer)] * 1000 + shooed[i] * 10 + saved[i]

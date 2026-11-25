@@ -2,11 +2,8 @@ import lightningAsset from '@/assets/background/lightning.png'
 import bg1Asset from '@/assets/misc/bg1.png'
 import bg2Asset from '@/assets/misc/bg2.png'
 import bg3Asset from '@/assets/misc/bg3.png'
-import cloud1Asset from '@/assets/misc/cloud1.png'
-import cloud2Asset from '@/assets/misc/cloud2.png'
 import house1Asset from '@/assets/misc/house1.png'
 import house2Asset from '@/assets/misc/house2.png'
-import sunAsset from '@/assets/misc/sun.png'
 import { For, type JSX, Show } from 'solid-js'
 import tree1Asset from '../assets/scenery/tree1.png'
 import tree2Asset from '../assets/scenery/tree2.png'
@@ -41,6 +38,8 @@ import type { Block } from '../game/terrain'
 import { type World, isCaught } from '../game/world'
 import { SeaGround } from './Sea'
 import { StadiumBackdrop } from './Stadium'
+import { bigCloud, cloud, smallCloud } from './art/clouds'
+import { sun as sunAsset } from './art/sun'
 import { backMerlonCaps, backMerlons } from './battlements'
 
 /**
@@ -68,9 +67,9 @@ const MOUNTAIN_ROOM = 240
 const layer: JSX.CSSProperties = { position: 'absolute', left: 0, right: 0 }
 
 export const CLOUDS = [
-	{ asset: cloud1Asset, x: 80, y: 60 },
-	{ asset: cloud2Asset, x: 520, y: 100 },
-	{ asset: cloud1Asset, x: 900, y: 40 },
+	{ asset: cloud, x: 80, y: 60 },
+	{ asset: smallCloud, x: 520, y: 100 },
+	{ asset: bigCloud, x: 900, y: 40 },
 ]
 
 /** Room off either edge for a cloud to go out of sight before it wraps round. */

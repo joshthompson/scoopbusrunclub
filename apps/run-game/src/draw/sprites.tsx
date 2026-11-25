@@ -302,7 +302,6 @@ import {
 	isGeyser,
 	paintGeyser,
 } from './space'
-import { STAR_TRAIL_REACH, paintStarTrail } from './starTrail'
 import { paintXray, xrayed } from './xray'
 
 /**
@@ -382,6 +381,15 @@ const WAITING_LOOK = 50
 const SOAP_FORM = 14
 const SOAP_POP = 12
 
+/**
+ * How far before a Gap someone flying off a big jump is soaring, from its
+ * near edge (off the kicker before it), and how far past its far edge;
+ * and how fast their soaring pose's frames flutter.
+ */
+const SOAR_BEFORE = 160
+const SOAR_AFTER = 80
+const SOAR_FLUTTER_MS = 160
+
 export function createPlayer(world: World, racer: Racer = world.racers[0]) {
 	/** Up on a corgi's back, or a llama's, riding one: or stood up on a skateboard. */
 	const { saddle, stood } = rideLook(world.course)
@@ -421,8 +429,6 @@ export function createPlayer(world: World, racer: Racer = world.racers[0]) {
 	let wasDancing = false
 	/** On skis or a snowboard: which, if so. `body` isn't a signal: reading the tick keeps this up to date. */
 	const board = createMemo(() => (world.ticks() >= 0 ? body.board : 0))
-	/** Where they were when last drawn: how fast they're going, for a trail behind them. */
-	let trailFrom: number | undefined
 	/** Crouched on them: curled up in a trick, or in a heap, wiped out. */
 	const crouched = (b: Body) => curled(b) || b.wipeout > 0
 	// Sat down, ducking or riding a corgi; or crouched on skis. `body` isn't
@@ -449,6 +455,27 @@ export function createPlayer(world: World, racer: Racer = world.racers[0]) {
 	/** Stood up on skis, not a snowboard, in their ski pose, if they've one: poles in hand. */
 	const onSkis = () =>
 		world.ticks() >= 0 && !!stance() && !tucked() && !ducking()
+	/**
+	 * Flying off a big jump on skis or a board, over one of the course's Gaps,
+	 * not in a trick, in their pose for it, if they've one (see `soar`):
+	 * Eddie, wings out, as a ski jumper flies. `body` isn't a signal: reading
+	 * the tick keeps this up to date.
+	 */
+	const soaring = () =>
+		world.ticks() >= 0 &&
+		!!sprite.soar &&
+		body.board > 0 &&
+		!body.grounded &&
+		!body.trick &&
+		body.wipeout === 0 &&
+		!racer.out &&
+		world.terrain.gaps.some(
+			(g) => body.x > g.from - SOAR_BEFORE && body.x < g.to + SOAR_AFTER,
+		)
+	/** Which of their soaring poses: on skis, or a board. */
+	const soarFrames = () =>
+		sprite.soar &&
+		(boardOf(body.board).kind === 'skis' ? sprite.soar.ski : sprite.soar.board)
 	/** How they stand on what's under their feet: skis, a snowboard, or a skateboard, in their snowboard stance. */
 	const stance = () =>
 		body.skate ? sprite.snowboard : stanceOf(sprite, body.board)
@@ -561,6 +588,7 @@ export function createPlayer(world: World, racer: Racer = world.racers[0]) {
 			...(skiTuck ? [skiTuck] : []),
 			...(skiStance ? [skiStance] : []),
 			...(sprite.snowboard ? [sprite.snowboard] : []),
+			...(sprite.soar ? [...sprite.soar.ski, ...sprite.soar.board] : []),
 			...(dance?.frames ?? []),
 			...(swim?.frames ?? []),
 			...(dive ? [dive] : []),
@@ -582,17 +610,22 @@ export function createPlayer(world: World, racer: Racer = world.racers[0]) {
 							width: dance.width * RUNNER_SCALE,
 							height: dance.height * RUNNER_SCALE,
 						}
-					: diving() && dive
-						? poseSize(dive, sprite)
-						: swimming() || diving()
-							? swimSize
-							: tucked()
-								? poseSize(skiTuck, sprite)
-								: ducking()
-									? poseSize(sit, sprite)
-									: onSkis()
-										? poseSize(stance(), sprite)
-										: runSize
+					: soaring() && sprite.soar
+						? {
+								width: sprite.soar.width * RUNNER_SCALE,
+								height: sprite.soar.height * RUNNER_SCALE,
+							}
+						: diving() && dive
+							? poseSize(dive, sprite)
+							: swimming() || diving()
+								? swimSize
+								: tucked()
+									? poseSize(skiTuck, sprite)
+									: ducking()
+										? poseSize(sit, sprite)
+										: onSkis()
+											? poseSize(stance(), sprite)
+											: runSize
 			return {
 				id: `player-${racer.id}`,
 				// Beach Volleyball's left team, on the far side of its net as it
@@ -606,19 +639,21 @@ export function createPlayer(world: World, racer: Racer = world.racers[0]) {
 				frames: () =>
 					dancing() && dance
 						? dance.frames
-						: diving() && dive
-							? [dive]
-							: (swimming() || diving()) && swim
-								? swim.frames
-								: tucked() && skiTuck
-									? [skiTuck]
-									: ducking() && sit
-										? [sit]
-										: onSkis()
-											? [stance() ?? stand ?? run[0]]
-											: (standing() || lying()) && stand
-												? [stand]
-												: run,
+						: soaring()
+							? (soarFrames() ?? run)
+							: diving() && dive
+								? [dive]
+								: (swimming() || diving()) && swim
+									? swim.frames
+									: tucked() && skiTuck
+										? [skiTuck]
+										: ducking() && sit
+											? [sit]
+											: onSkis()
+												? [stance() ?? stand ?? run[0]]
+												: (standing() || lying()) && stand
+													? [stand]
+													: run,
 				...createObjectSignal(undefined as number | undefined, 'frame'),
 				// Run sprites face left, the way the header's runners run.
 				...createObjectSignal(-1, 'xScale'),
@@ -652,21 +687,8 @@ export function createPlayer(world: World, racer: Racer = world.racers[0]) {
 				right: Math.max(0, (SKATEBOARD_WIDTH - runSize.width) / 2),
 				bottom: SKATEBOARD_SADDLE + KICKED_DOWN,
 			},
-			// A trail streaming out behind them, if they've one.
-			sprite.trail ? STAR_TRAIL_REACH : {},
 		),
 		draw({ ctx, drawDefault, image, $, $currentFrame }) {
-			// Stars streaming out behind them, on skis or a board: behind them,
-			// so under their picture. Going as fast as they went since last drawn.
-			const speed = Math.abs(body.x - (trailFrom ?? body.x))
-			trailFrom = body.x
-			if (sprite.trail === 'stars' && board() > 0 && !xrayed(world))
-				paintStarTrail(ctx, {
-					width: $.width(),
-					height: $.height(),
-					speed,
-					now: world.ticks(),
-				})
 			// Lit up by lightning, in a storm: seen through to their bones.
 			if (xrayed(world) && racer.out !== 'scooped') {
 				const frames = $.frames?.() ?? []
@@ -732,7 +754,8 @@ export function createPlayer(world: World, racer: Racer = world.racers[0]) {
 				const on = board()
 				const spraying = sprayFor(!!on && spray(), now)
 				const sparking = sparksFor(!!on && sparks(), now)
-				if (on)
+				// Soaring: their skis or board are in their picture.
+				if (on && !soaring())
 					paintBoardUnder(ctx, image, {
 						board: on,
 						width,
@@ -986,6 +1009,14 @@ export function createPlayer(world: World, racer: Racer = world.racers[0]) {
 				)
 			}
 			wasDancing = isDancing
+			// Soaring off a big jump: level, the pose leans as a ski jumper
+			// does, its wings fluttering.
+			if (soaring()) {
+				$.setRotation(0)
+				$.setFrame(undefined)
+				$.setState('play')
+				$.setFrameInterval(SOAR_FLUTTER_MS)
+			}
 			if (diving() && dive) {
 				// Diving in: stood tall, arms up, turned over head first, and
 				// on down head first the faster they fall.

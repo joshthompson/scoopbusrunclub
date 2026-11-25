@@ -213,8 +213,6 @@ export const hungryGoose: Minigame = {
 	blurb:
 		'A giant goose is laying eggs! Carry them home to your team’s nest, or steal them from theirs. Bounce on a carrier to make them drop it. Golden eggs are worth 3. Most eggs in your nest after a minute wins!',
 	tune: 'haga',
-	// The nests' boards say it all.
-	pills: false,
 	collectables: ['hat:redTeamHat', 'hat:blueTeamHat'],
 	course: {
 		...arenaCourse(
@@ -358,6 +356,7 @@ function startHungryGoose(world: World): MinigameRun {
 			colour: '#8a96a0',
 			number: racers.length + 1,
 			outAt: 0,
+			bot: true,
 		}
 		racers.push(teamBot)
 	}
@@ -639,6 +638,15 @@ function startHungryGoose(world: World): MinigameRun {
 		ticksLeft,
 		chip: (racer) =>
 			`${TEAM_NAMES[teamOf(racer)]} ${show.nests[teamOf(racer)]}`,
+		teams: () =>
+			TEAM_NAMES.map((name, team) => ({
+				name,
+				colour: TEAM_COLOURS[team],
+				score: `${show.nests[team]}`,
+				members: racers
+					.filter((r) => teamOf(r) === team)
+					.map((racer) => ({ racer })),
+			})),
 		score: (racer) =>
 			show.nests[teamOf(racer)] * 1000 + carried[racers.indexOf(racer)],
 		note: (racer) => {
