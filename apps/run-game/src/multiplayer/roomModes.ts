@@ -54,7 +54,7 @@ export const ROOM_MODES: RoomModeInfo[] = [
 	{
 		mode: 'pick',
 		label: 'Pick and Choose',
-		note: 'Anyone picks: turns at random',
+		note: 'A random Player picks',
 		about: 'Someone at random picks each course, as long as you like',
 		repeats: true,
 		picks: true,

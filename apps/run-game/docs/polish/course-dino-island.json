@@ -193,8 +193,8 @@
 			"priority": "low",
 			"area": "art",
 			"effort": "small",
-			"status": "todo",
-			"simple": "In the forest, the lower half of the screen is flat grass with a few tufts. The big ferns that are meant to go by in front of the path come only every 500 to 1,000 px. A few more would make the forest feel thicker as you run through it.",
+			"status": "done",
+			"simple": "In the forest, the lower half of the screen is flat grass with only a few tufts. Nothing grows down in that grass: the big close-up ferns stand up on the path's front edge, so they keep 160 px clear of the path and every pickup and rarely land in the forest at all. A low row of smaller plants — a tree-fern sapling, a horsetail clump, a cone cycad — stood well down in the grass in front of the path, too low to reach it, would thicken the forest floor as you run through it without ever covering the path or a pickup.",
 			"shots": [
 				{
 					"file": "x3500-egg-nest.png",
@@ -222,15 +222,30 @@
 					"file": "src/courses/dinoIsland.ts",
 					"line": 520,
 					"match": "for (let x = START_X + 600; x < VOLCANO.from; x += 520 + random() * 520) {",
-					"note": "scenery(): the big close-up ferns in front of the path"
+					"note": "scenery(): the big close-up ferns, foot on the path edge (setBack -(PATH_BACK + PATH_FRONT + 34), front). The new low row goes in its own loop just after this one (after line 531)."
+				},
+				{
+					"file": "src/courses/dinoIsland.ts",
+					"line": 444,
+					"match": "const [monkeyPuzzle, ginkgo, horsetails, coneCycad, sapling, fallenLog] =",
+					"note": "The short plants for the low row are already destructured here: `sapling`, `horsetails`, `coneCycad`."
+				},
+				{
+					"file": "src/courses/kit/dinoForest.ts",
+					"line": 1037,
+					"match": "// A clump of giant horsetails: 22 by 44.",
+					"note": "FLORA_MORE: horsetails (22x44), cone cycad (30x40) and the tree-fern sapling (16x24) are the three shortest plants — leafy, no tall trunk."
 				}
 			],
 			"steps": [
-				"Change the step at line 494 from `520 + random() * 520` to `320 + random() * 300`.",
-				"This shares `random()` with everything built after it, so give the loop its own `const near = seeded(6503)` and call `near()` here, so nothing else moves.",
-				"`FOREGROUND_CLEAR` (160) already keeps them off the fika and the nest."
+				"Leave the near-foreground loop (line 520) as it is: those big ferns belong up on the path edge. Add a separate low row after it, just after line 531.",
+				"Give the new loop its own random so nothing laid out after it moves: `const grass = seeded(6503)` (6500 and 6502 are taken; 6503 is free).",
+				"Build the low set from the shorts already in scope: `const undergrowth = [sapling, horsetails, coneCycad]`.",
+				"Loop densely across the forest, skipping the diplodocus and pond like the others: `let u = 0` then `for (let x = START_X + 300; x < VOLCANO.from; x += 150 + grass() * 170) { if (x > DIPLO - 300 && x < POND.to + 300) continue; pieces.push({ x: Math.round(x), asset: undergrowth[u++ % undergrowth.length], scale: 1.5, setBack: -(PATH_BACK + PATH_FRONT + 70), front: true }) }`.",
+				"No `clearOf` / `FOREGROUND_CLEAR` check: the setBack (-70 past the path front) stands them well down in the grass, so even the tallest clump's crown at scale 1.5 stays at or below the path's front edge — they never cover the path or a pickup. If the crowns do creep onto the path in the check, deepen the setBack (more negative) rather than adding clearance.",
+				"Keep them in the forest only: the loop stops at `VOLCANO.from`, so the burnt volcano, pond and beach are untouched."
 			],
-			"check": "Run `tour.mts dino-island <s> x1500 x3500`: a big fern or cycad passes in the grass roughly every other screen, none covering a pickup.",
+			"check": "Run `app.mts course:dino-island` and `tour.mts dino-island <s> x1500 x3500`: small plants dot the grass in front of the path roughly every screen, none rising onto the path or over a pickup.",
 			"thread": [
 				{
 					"by": "claude",
@@ -238,6 +253,18 @@
 					"text": "Not made: closer spacing can't fill the grass, so I've left the code as it was.\n\n- The near ferns don't stand down in the grass. They stand on the path's front edge and rise over the runner's legs, so they have to keep 160 px clear of everything in the way and every pickup.\n- From 800 to 3,330 px something is in the way, or to be had, every 100 to 300 px. No spot there is clear, so not one near fern can stand anywhere in the first forest. With the closer spacing, the whole forest gets one (at 7,935) instead of two.\n- The bare part in the shots is the grass *below* the path (y 300 to 540), which these ferns never reach wherever they go.\n\nTo fill it instead: a second row of ferns, cycads and horsetails stood well down in the grass, far enough below the path that they never cover it, so they need no clearance. Say if you want that, and I'll rewrite this change for it.",
 					"at": "2026-11-25T22:39",
 					"asks": true
+				},
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "do that then",
+					"at": "2026-11-26T10:33"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Rewritten for the second row. The change now adds a low row of smaller plants — a tree-fern sapling, a horsetail clump and a cone cycad — stood well down in the grass in front of the path, in their own loop after the big ferns. Because they sit below the path they need no clearance, so they can fall every screen or so and thicken the forest floor, while being set far enough down that their crowns never reach the path or a pickup. The big ferns stay up on the path edge as they were.",
+					"at": "2026-11-26T10:39"
 				}
 			]
 		}

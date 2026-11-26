@@ -40,7 +40,11 @@ export function statusText(view: PadView) {
 			if (view.minigame)
 				return view.place ? `${ordinal(view.place)}${of}` : 'Done!'
 			const word = view.gameMode === 'baby' ? 'Finished!' : 'Beat the bus!'
-			return view.place ? `${word} ${ordinal(view.place)}${of}` : word
+			if (!view.place) return word
+			// Between Rounds the big words say how they did: here, just where they came.
+			return view.stage === 'results'
+				? `${ordinal(view.place)}${of}`
+				: `${word} ${ordinal(view.place)}${of}`
 		}
 		case 'won':
 			return 'You won!'

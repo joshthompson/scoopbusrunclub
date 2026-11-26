@@ -8,8 +8,10 @@ import {
 	createEffect,
 	createMemo,
 	createSignal,
+	on,
 	onCleanup,
 } from 'solid-js'
+import { touchScreen } from '../input'
 import {
 	type CustomRunner,
 	MAX_RUNNER_NAME_LENGTH,
@@ -65,7 +67,18 @@ export function RunnerEditor(props: {
 	/** The selected row, or the buttons under them. */
 	const [selection, setSelection] = createSignal<Row | 'actions'>(ROWS[0])
 	const [action, setAction] = createSignal<Action>('save')
-	const [confirming, setConfirming] = createSignal(false)
+	/** A question over the editor: deleting the runner, or leaving with changes. */
+	const [confirming, setConfirming] = createSignal<
+		false | 'delete' | 'discard'
+	>(false)
+	/** Why Save did nothing. */
+	const [problem, setProblem] = createSignal<string>()
+	// What the runner was on opening: anything else is worth asking before
+	// throwing away.
+	const startName = name()
+	const startAvatar = JSON.stringify(avatar())
+	const dirty = () =>
+		name() !== startName || JSON.stringify(avatar()) !== startAvatar
 
 	const rows = createMemo(() =>
 		ROWS.filter(
@@ -83,7 +96,26 @@ export function RunnerEditor(props: {
 	const frames = createMemo(() => createRunnerFrames(avatar()))
 
 	let nameInput: HTMLInputElement | undefined
+	let stageEl: HTMLDivElement | undefined
 	const rowElements = new Map<Row, HTMLElement>()
+
+	// A little hop whenever the look changes, so every press shows. Not on
+	// opening.
+	createEffect(
+		on(
+			avatar,
+			() =>
+				stageEl?.animate(
+					[
+						{ transform: 'scale(1)' },
+						{ transform: 'scale(1.06)' },
+						{ transform: 'scale(1)' },
+					],
+					{ duration: 180, easing: 'steps(3)' },
+				),
+			{ defer: true },
+		),
+	)
 
 	// The selected row going (the bald have no hair colour) leaves the
 	// selection on the row above it.
@@ -142,9 +174,11 @@ export function RunnerEditor(props: {
 	const save = () => {
 		const trimmed = name().trim()
 		if (!trimmed) {
-			// Nobody to save without a name: back to it, with a shake.
+			// Nobody to save without a name: back to it, with a shake, and
+			// saying so.
 			play('back')
 			setSelection(ROWS[0])
+			setProblem('Give your runner a name first')
 			nameInput?.animate(
 				[0, -6, 6, -6, 6, 0].map((x) => ({ transform: `translateX(${x}px)` })),
 				{ duration: 300, easing: 'steps(6)' },
@@ -160,20 +194,26 @@ export function RunnerEditor(props: {
 		saveCustomRunner(runner)
 		props.onSave(runner)
 	}
-	const cancel = () => {
+	const leave = () => {
 		play('back')
 		props.onCancel()
+	}
+	/** Leaving: straight away, unless something's changed that'd be lost. */
+	const cancel = () => {
+		if (!dirty()) return leave()
+		play('select')
+		setConfirming('discard')
 	}
 	const doAction = (which: Action) => {
 		if (which === 'save') return save()
 		if (which === 'cancel') return cancel()
 		play('select')
 		if (which === 'random') setAvatar(randomAvatar(avatar()))
-		if (which === 'delete') setConfirming(true)
+		if (which === 'delete') setConfirming('delete')
 	}
 
 	const onKey = (event: KeyboardEvent) => {
-		// The delete question's menu has the keys while it's up.
+		// The question's menu has the keys while it's up.
 		if (confirming()) return
 		const typing = !!nameInput && document.activeElement === nameInput
 		const key = event.key
@@ -218,6 +258,8 @@ export function RunnerEditor(props: {
 	}
 
 	const shownName = () => name().trim() || 'Your name'
+	/** On a touch screen: rows tall enough to tap in. */
+	const big = touchScreen()
 
 	return (
 		<div style={styles.screen}>
@@ -231,16 +273,18 @@ export function RunnerEditor(props: {
 			</div>
 
 			<Panel style={styles.preview}>
-				<RunnerStage>
-					<RunStrip
-						run={frames().frames.run ?? []}
-						width={frames().width}
-						height={frames().height}
-						scale={4}
-						stride={0.42}
-						style={{ position: 'relative', 'margin-bottom': '22px' }}
-					/>
-				</RunnerStage>
+				<div ref={stageEl} style={{ width: '100%' }}>
+					<RunnerStage>
+						<RunStrip
+							run={frames().frames.run ?? []}
+							width={frames().width}
+							height={frames().height}
+							scale={4}
+							stride={0.42}
+							style={{ position: 'relative', 'margin-bottom': '22px' }}
+						/>
+					</RunnerStage>
+				</div>
 				<div
 					style={{
 						...styles.previewName,
@@ -264,6 +308,10 @@ export function RunnerEditor(props: {
 									ref={(el) => rowElements.set(row, el)}
 									style={{
 										...styles.row,
+										...(big ? styles.rowBig : {}),
+										...(big && row.kind === 'colour'
+											? styles.rowColourBig
+											: {}),
 										...(isSelected() ? styles.rowSelected : {}),
 									}}
 									onMouseEnter={onHover(() => select(row))}
@@ -293,9 +341,10 @@ export function RunnerEditor(props: {
 														placeholder="Who's running?"
 														autocomplete="off"
 														spellcheck={false}
-														onInput={(event) =>
+														onInput={(event) => {
 															setName(event.currentTarget.value)
-														}
+															setProblem(undefined)
+														}}
 														onFocus={() => setSelection(row)}
 													/>
 													<span style={styles.counter}>
@@ -328,6 +377,10 @@ export function RunnerEditor(props: {
 						}}
 					</For>
 				</div>
+
+				<Show when={problem()}>
+					<div style={styles.problem}>{problem()}</div>
+				</Show>
 
 				<div style={styles.actions}>
 					<For each={actions()}>
@@ -363,26 +416,47 @@ export function RunnerEditor(props: {
 				back
 			</div>
 
-			<Show when={confirming() && props.runner}>
-				{(runner) => (
-					<div style={styles.confirm}>
-						<Panel title="Delete them?" style={{ width: '440px' }}>
-							<p style={styles.warning}>
-								{runner().name} will be gone for good.
-							</p>
-							<Menu
-								items={[
-									{
-										label: 'No, keep them',
-										choose: () => setConfirming(false),
-									},
-									{ label: 'Yes, delete them', choose: remove },
-								]}
-								onBack={() => setConfirming(false)}
-							/>
-						</Panel>
-					</div>
-				)}
+			<Show when={confirming()}>
+				<div style={styles.confirm}>
+					<Switch>
+						<Match when={confirming() === 'delete' && props.runner}>
+							{(runner) => (
+								<Panel title="Delete them?" style={{ width: '440px' }}>
+									<p style={styles.warning}>
+										<span style={styles.warningName}>{runner().name}</span> will
+										be gone for good.
+									</p>
+									<Menu
+										items={[
+											{
+												label: 'No, keep them',
+												choose: () => setConfirming(false),
+											},
+											{ label: 'Yes, delete them', choose: remove },
+										]}
+										onBack={() => setConfirming(false)}
+									/>
+								</Panel>
+							)}
+						</Match>
+						<Match when={confirming() === 'discard'}>
+							<Panel title="Throw this away?" style={{ width: '440px' }}>
+								<p style={styles.warning}>Your changes will be lost.</p>
+								<Menu
+									items={[
+										{
+											label: 'No, keep going',
+											choose: () => setConfirming(false),
+										},
+										// The menu's already made its sound.
+										{ label: 'Yes, throw it away', choose: props.onCancel },
+									]}
+									onBack={() => setConfirming(false)}
+								/>
+							</Panel>
+						</Match>
+					</Switch>
+				</div>
 			</Show>
 		</div>
 	)
@@ -400,6 +474,8 @@ function ChoiceRow(props: {
 	avatar: Avatar
 	onCycle: (by: number) => void
 }) {
+	const big = touchScreen()
+	const arrow = { ...styles.arrow, ...(big ? styles.arrowBig : {}) }
 	const current = () =>
 		props.row.options.find(
 			(option) => option.value === props.row.get(props.avatar),
@@ -410,7 +486,7 @@ function ChoiceRow(props: {
 			<span style={styles.value}>
 				<button
 					type="button"
-					style={styles.arrow}
+					style={arrow}
 					aria-label={`Previous ${props.row.label.toLowerCase()}`}
 					onClick={() => props.onCycle(-1)}
 				>
@@ -419,7 +495,7 @@ function ChoiceRow(props: {
 				<span style={styles.choice}>{current()}</span>
 				<button
 					type="button"
-					style={styles.arrow}
+					style={arrow}
 					aria-label={`Next ${props.row.label.toLowerCase()}`}
 					onClick={() => props.onCycle(1)}
 				>
@@ -439,12 +515,20 @@ function ColourRow(props: {
 	avatar: Avatar
 	onPick: (value: string) => void
 }) {
+	/** On a touch screen: finger-sized swatches, wrapping onto a second line. */
+	const big = touchScreen()
 	const current = () => props.row.get(props.avatar)
 	const isCustom = () => !props.row.palette.includes(current())
 	return (
 		<>
 			<span style={styles.label}>{props.row.label}</span>
-			<span style={{ ...styles.value, gap: '3px' }}>
+			<span
+				style={{
+					...styles.value,
+					gap: '3px',
+					...(big ? styles.swatchesBig : {}),
+				}}
+			>
 				<For each={props.row.palette}>
 					{(colour) => (
 						<button
@@ -455,6 +539,7 @@ function ColourRow(props: {
 								background: colour || 'transparent',
 								...(colour === NONE ? styles.swatchNone : {}),
 								...(current() === colour ? styles.swatchPicked : {}),
+								...(big ? styles.swatchBig : {}),
 							}}
 							onClick={() => props.onPick(colour)}
 						/>
@@ -467,6 +552,7 @@ function ColourRow(props: {
 						...(isCustom()
 							? { ...styles.swatchPicked, background: current() }
 							: {}),
+						...(big ? styles.swatchBig : {}),
 					}}
 					title="Any colour"
 				>
@@ -583,6 +669,16 @@ const styles = {
 		'white-space': 'nowrap',
 		cursor: 'pointer',
 	},
+	rowBig: {
+		height: '38px',
+	},
+	/** A touch screen's colour row: tall enough for two lines of swatches. */
+	rowColourBig: {
+		height: 'auto',
+		'min-height': '38px',
+		'padding-top': '4px',
+		'padding-bottom': '4px',
+	},
 	rowSelected: {
 		background: '#ffd23f',
 		color: 'var(--ink)',
@@ -620,6 +716,11 @@ const styles = {
 		border: 'none',
 		color: 'inherit',
 		'font-size': '14px',
+	},
+	/** On a touch screen: a finger's worth to hit. */
+	arrowBig: {
+		padding: '8px 14px 4px',
+		'font-size': '20px',
 	},
 	choice: {
 		width: '150px',
@@ -659,6 +760,15 @@ const styles = {
 		border: '2px solid var(--ink)',
 		'box-shadow': '0 0 0 1px rgba(255, 255, 255, 0.6)',
 		'flex-shrink': 0,
+	},
+	/** On a touch screen: wrapping, like the phone controller's editor. */
+	swatchesBig: {
+		'flex-wrap': 'wrap',
+		'row-gap': '6px',
+	},
+	swatchBig: {
+		width: '28px',
+		height: '28px',
 	},
 	swatchNone: {
 		background:
@@ -702,11 +812,20 @@ const styles = {
 	},
 	actionDelete: {
 		'margin-left': 'auto',
+		// The one that can't be undone: red, till it's picked.
+		color: '#ff6b5e',
+		'border-color': '#ff6b5e',
 	},
 	actionSelected: {
 		background: '#ffd23f',
 		color: 'var(--ink)',
+		'border-color': 'white',
 		'box-shadow': '2px 2px 0 #b33a2a',
+	},
+	problem: {
+		'text-align': 'center',
+		color: '#ffd23f',
+		'font-size': '16px',
 	},
 	hint: {
 		...OUTLINED_FLAT,
@@ -732,5 +851,10 @@ const styles = {
 		'font-size': '17px',
 		'line-height': 1.35,
 		'text-align': 'center',
+	},
+	/** A name's always in the pixel font, as everywhere else it's shown. */
+	warningName: {
+		'font-family': 'var(--font-pixel)',
+		'font-size': '19px',
 	},
 } satisfies Record<string, JSX.CSSProperties>

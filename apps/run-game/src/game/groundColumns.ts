@@ -18,6 +18,15 @@ export const SMOOTH_COLUMNS = 30
 export const columnMiddle = (i: number) =>
 	DRAWN_FROM + i * GROUND_STEP + GROUND_STEP / 2
 
+/**
+ * The edge between the columns whose middles are short of `x` and those at
+ * or past it: where the Ground really stops at a Gap's `from`, and starts
+ * again at its `to`, since a column's left out by its middle.
+ */
+export const columnEdge = (x: number) =>
+	DRAWN_FROM +
+	Math.ceil((x - DRAWN_FROM - GROUND_STEP / 2) / GROUND_STEP) * GROUND_STEP
+
 /** The ground's top in column `i`: none over a Gap. */
 export function columnTop(terrain: Terrain, i: number) {
 	const middle = columnMiddle(i)

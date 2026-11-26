@@ -1,19 +1,16 @@
 import { createController, createObjectSignal } from 'scoopjs'
 import type { JSX } from 'solid-js'
 import {
-	FINISH_LINE,
-	FINISH_LINE_HEIGHT,
-	FINISH_LINE_WIDTH,
 	FINISH_SIGN,
 	PLAYGROUND_WALL,
 	PLAY_CYPRESS,
 	PLAY_CYPRESS_HEIGHT,
 	PLAY_CYPRESS_WIDTH,
+	PLAY_PATH,
+	PLAY_PATH_SHADE,
 	PLAY_TREE,
 	PLAY_TREE_HEIGHT,
 	PLAY_TREE_WIDTH,
-	START_LINE,
-	START_LINE_WIDTH,
 	START_SIGN,
 	WALL_HEIGHT,
 	WALL_WIDTH,
@@ -26,10 +23,14 @@ import {
 	DOLL_X,
 	FINISH_X,
 	FIRE_TICKS,
+	LANES_BACK,
+	LANES_FRONT,
 	type Light,
 	type LightsShow,
 	START_LINE_X,
+	floorY,
 	lightsOf,
+	spreadX,
 } from '../minigames/redLightGreenLight'
 import {
 	BALL_SIZE,
@@ -62,6 +63,13 @@ const GREEN_OFF = '#264a2c'
 /** The dizzy stars, over whoever's been knocked flat. */
 const DIZZY = '#ffe36a'
 const INK = '#2b2722'
+/** The lines painted on the floor, and the shadows on it. */
+const PAINT = '#fffaf0'
+const PAINT_SHADE = '#e6dfcc'
+const LANE_LINE = 'rgba(255, 250, 240, 0.55)'
+const SHADOW = 'rgba(80, 50, 20, 0.22)'
+/** The lanes' floor, between the start and finish lines: painted a touch darker. */
+const LANE_FLOOR = 'rgba(190, 130, 70, 0.12)'
 
 /** A rect, snapped to the 2 px grid. */
 const rect = (
@@ -210,26 +218,85 @@ export function createRedLightGreenLight(world: World) {
 			FINISH_SIGN.width * CELL,
 			FINISH_SIGN.height * CELL,
 		),
-		// The lines, painted across the floor, behind everyone.
-		still(
-			'lights-start-line',
-			'boost',
-			START_LINE,
-			startX - START_LINE_WIDTH,
-			back,
-			START_LINE_WIDTH * CELL,
-			FINISH_LINE_HEIGHT * CELL,
-		),
-		still(
-			'lights-finish-line',
-			'boost',
-			FINISH_LINE,
-			finishX - FINISH_LINE_WIDTH,
-			back,
-			FINISH_LINE_WIDTH * CELL,
-			FINISH_LINE_HEIGHT * CELL,
-		),
 	]
+
+	/**
+	 * The floor, behind everyone, in perspective: a lane each, one behind
+	 * another, between the start and finish lines, which slant out toward
+	 * the front; and everyone's shadow, in their lane.
+	 */
+	const floor = layer('lights-floor', 'boost', (ctx) => {
+		world.ticks()
+		const n = Math.max(1, show.racers.length)
+		/** Across the screen, `x` along the floor at screen row `y`. */
+		const across = (x: number, y: number) => spreadX(x, depthAt(y)) - ARENA_LEFT
+		// Its far edge, in shade, and the floor in front of it, a touch
+		// lighter toward the front: it comes toward you.
+		rect(ctx, 0, LANES_BACK - 4, VIEW_WIDTH, 4, PLAY_PATH_SHADE)
+		for (let y = LANES_BACK; y < VIEW_HEIGHT; y += CELL) {
+			const near = Math.min(1, (y - LANES_BACK) / (LANES_FRONT - LANES_BACK))
+			rect(
+				ctx,
+				0,
+				y,
+				VIEW_WIDTH,
+				CELL,
+				near < 0.15 ? PLAY_PATH_SHADE : PLAY_PATH,
+			)
+		}
+		// The lanes, start line to finish line, painted.
+		for (let y = LANES_BACK; y < LANES_FRONT; y += CELL) {
+			const from = across(START_LINE_X, y)
+			rect(ctx, from, y, across(FINISH_X, y) - from, CELL, LANE_FLOOR)
+		}
+		// The lines between the lanes, and along their front and back.
+		for (let k = 0; k <= n; k++) {
+			const y = floorY(k / n)
+			const from = across(START_LINE_X, y)
+			rect(
+				ctx,
+				from,
+				y - CELL / 2,
+				across(FINISH_X, y) - from,
+				CELL,
+				k === 0 || k === n ? PAINT_SHADE : LANE_LINE,
+			)
+		}
+		// The start line: a white stripe in dashes, slanting out toward you.
+		for (let y = LANES_BACK; y < LANES_FRONT; y += CELL) {
+			if (Math.floor((y - LANES_BACK) / CELL) % 6 >= 4) continue
+			const x = across(START_LINE_X, y)
+			rect(ctx, x - 4, y, 6, CELL, PAINT)
+			rect(ctx, x + 2, y, 2, CELL, PAINT_SHADE)
+		}
+		// The finish line: two columns of black and white squares.
+		for (let y = LANES_BACK; y < LANES_FRONT; y += CELL) {
+			const x = across(FINISH_X, y)
+			const row = Math.floor((y - LANES_BACK) / 8)
+			for (let col = 0; col < 2; col++)
+				rect(
+					ctx,
+					x - 8 + col * 8,
+					y,
+					8,
+					CELL,
+					(row + col) % 2 === 0 ? INK : PAINT,
+				)
+		}
+		// Everyone's shadow, on the floor in their lane, under them even in
+		// the air; not once they're lying on it.
+		for (const racer of show.racers) {
+			const b = racer.body
+			if (racer.out === 'scooped' || b.trippedAt !== undefined) continue
+			const depth = show.depths.get(racer.id) ?? 0
+			const scale = b.scale ?? 1
+			const x = spreadX(b.x, depth) - ARENA_LEFT
+			const y = floorY(depth)
+			const w = 26 * scale
+			rect(ctx, x - w / 2, y - 2, w, 4, SHADOW)
+			rect(ctx, x - w / 2 + 4, y - 4, w - 8, 2, SHADOW)
+		}
+	})
 
 	/** The doll, her traffic light and her singing, behind everyone. */
 	const doll = layer('lights-doll', 'platform', (ctx, image, now) => {
@@ -311,8 +378,9 @@ export function createRedLightGreenLight(world: World) {
 			const b = racer.body
 			const age = t - at
 			if (age < 0 || age > BALL_TICKS + 24) continue
-			const tx = b.x - ARENA_LEFT
-			const ty = b.feetY - 34 * (b.scale ?? 1)
+			const shift = show.shift(racer)
+			const tx = b.x + shift.x - ARENA_LEFT
+			const ty = b.feetY + shift.y - 34 * (b.scale ?? 1)
 			if (age < BALL_TICKS) {
 				const u = age / BALL_TICKS
 				const at = (u: number) => ({
@@ -358,8 +426,9 @@ export function createRedLightGreenLight(world: World) {
 			const b = racer.body
 			if (b.trippedAt === undefined || t - b.trippedAt < 6) continue
 			const scale = b.scale ?? 1
-			const cx = b.x - ARENA_LEFT
-			const cy = b.feetY - 30 * scale - 8
+			const shift = show.shift(racer)
+			const cx = b.x + shift.x - ARENA_LEFT
+			const cy = b.feetY + shift.y - 30 * scale - 8
 			for (let k = 0; k < 3; k++) {
 				const a = t / 7 + (k * Math.PI * 2) / 3
 				paintStar(
@@ -371,8 +440,12 @@ export function createRedLightGreenLight(world: World) {
 		}
 	})
 
-	return [...furniture, doll, front]
+	return [...furniture, floor, doll, front]
 }
+
+/** How far back the floor is, at screen row `y`: 0 at the nearest lane's front edge, 1 at the farthest's back. */
+const depthAt = (y: number) =>
+	Math.max(0, Math.min(1, (y - LANES_FRONT) / (LANES_BACK - LANES_FRONT)))
 
 /** Which of her poses she's in, by where she is in her cycle. */
 function pose(
@@ -407,10 +480,14 @@ function lookAt(show: LightsShow, fromX: number, fromY: number, t: number) {
 		if (racer.out || b.trippedAt !== undefined || show.crossedAt.has(racer.id))
 			continue
 		if (b.grounded && Math.abs(b.vx) < 1.4) continue
-		const dx = b.x - ARENA_LEFT - fromX
+		const shift = show.shift(racer)
+		const dx = b.x + shift.x - ARENA_LEFT - fromX
 		if (Math.abs(dx) < best) {
 			best = Math.abs(dx)
-			nearest = { dx, dy: b.feetY - 30 * (b.scale ?? 1) - fromY }
+			nearest = {
+				dx,
+				dy: b.feetY + shift.y - 30 * (b.scale ?? 1) - fromY,
+			}
 		}
 	}
 	if (nearest)

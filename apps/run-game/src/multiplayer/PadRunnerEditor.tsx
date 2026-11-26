@@ -50,7 +50,15 @@ export function PadRunnerEditor(props: {
 	const [avatar, setAvatar] = createSignal<Avatar>(
 		props.runner?.avatar ?? DEFAULT_AVATAR,
 	)
+	/** As they came in: anything else is theirs to lose by going Back. */
+	const start = JSON.stringify([avatar(), name()])
 	const [confirming, setConfirming] = createSignal(false)
+	/** Going Back with changes: asked first, so a mis-tap doesn't lose them. */
+	const [leaving, setLeaving] = createSignal(false)
+	const back = () => {
+		if (JSON.stringify([avatar(), name()]) === start) props.onCancel()
+		else setLeaving(true)
+	}
 	const [missingName, setMissingName] = createSignal(false)
 	const frames = createMemo(() => createRunnerFrames(avatar()))
 	const rows = createMemo(() =>
@@ -178,22 +186,47 @@ export function PadRunnerEditor(props: {
 	return (
 		<div style={styles.screen}>
 			<div style={styles.top}>
-				<button type="button" style={styles.topButton} onClick={props.onCancel}>
-					← Back
-				</button>
-				<div style={styles.title}>
-					{props.runner ? 'Change runner' : 'Make a runner'}
-				</div>
-				<button
-					type="button"
-					style={styles.topButton}
-					onClick={() => {
-						navigator.vibrate?.(10)
-						setAvatar(randomAvatar(avatar()))
-					}}
+				<Show
+					when={leaving()}
+					fallback={
+						<>
+							<button type="button" style={styles.topButton} onClick={back}>
+								← Back
+							</button>
+							<div style={styles.title}>
+								{props.runner ? 'Change runner' : 'Make a runner'}
+							</div>
+							<button
+								type="button"
+								style={styles.topButton}
+								onClick={() => {
+									navigator.vibrate?.(10)
+									setAvatar(randomAvatar(avatar()))
+								}}
+							>
+								Random
+							</button>
+						</>
+					}
 				>
-					Random
-				</button>
+					<button
+						type="button"
+						style={styles.topButton}
+						onClick={() => setLeaving(false)}
+					>
+						Stay
+					</button>
+					<div style={{ ...styles.title, ...styles.titleAsking }}>
+						Leave without saving?
+					</div>
+					<button
+						type="button"
+						style={styles.topButton}
+						onClick={props.onCancel}
+					>
+						Leave
+					</button>
+				</Show>
 			</div>
 
 			<div style={{ ...styles.body, ...(wide() ? styles.bodyWide : {}) }}>
@@ -348,6 +381,15 @@ const styles = {
 		'border-bottom': '3px solid rgba(255, 255, 255, 0.2)',
 	},
 	title: { 'font-size': '20px', 'white-space': 'nowrap' },
+	/** A question, between its two answers: on two lines if it must, so both fit. */
+	titleAsking: {
+		flex: 1,
+		'min-width': 0,
+		'font-size': '17px',
+		'line-height': 1.15,
+		'white-space': 'normal',
+		'text-align': 'center',
+	},
 	topButton: {
 		'min-height': '40px',
 		padding: '4px 12px 5px',

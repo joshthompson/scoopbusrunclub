@@ -1141,8 +1141,8 @@ const MINIGAME_MOMENTS: Record<
 		}
 	},
 	'iceberg-bump': async (d, name) => {
-		// Stand still: the penguins come at about 13 s.
-		await d.wait(7000)
+		// Stand still: the penguins come at 8 s, a couple after "early".
+		await d.wait(2200)
 		for (let i = 0; i < 6 && !(await isOver(d)); i++) {
 			await d.shot(`penguins-${i + 1}`, `${name}: the penguins come`)
 			await d.wait(450)

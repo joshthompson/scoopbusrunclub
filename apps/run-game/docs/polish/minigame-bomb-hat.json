@@ -71,7 +71,7 @@
 			"priority": "high",
 			"area": "layout",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "Each time a new bomb is lit, a huge yellow banner announces it, such as \"Axolotl bomb!\". It is already nearly as wide as the screen and runs behind both big tree trunks. The longest one, \"Mountain goat bomb!\", is far too wide, so it breaks into two lines and covers the middle of the screen where the action is. After the fix the banner shrinks to fit on one line, and short names stay as big as they are now.",
 			"shots": [
 				{
@@ -98,13 +98,13 @@
 			"where": [
 				{
 					"file": "src/multiplayer/Round.tsx",
-					"line": 465,
+					"line": 466,
 					"match": "'font-size': size(96),",
 					"note": "The announcement <div> in the HUD: the font size is a fixed 96"
 				},
 				{
 					"file": "src/multiplayer/Round.tsx",
-					"line": 623,
+					"line": 624,
 					"match": "announce: {",
 					"note": "styles.announce: no `white-space`, so long text wraps"
 				}
@@ -122,7 +122,7 @@
 			"priority": "high",
 			"area": "feel",
 			"effort": "medium",
-			"status": "todo",
+			"status": "done",
 			"simple": "The explosion is the big moment of the game, and it looks great, but it is silent apart from a faint, far-away rumble, and the screen stays perfectly still. After the fix the whole screen gives a short, strong shake when a bomb goes off and a proper close \"boom\" plays, so everyone in the room feels who just got blown up.",
 			"shots": [
 				{
@@ -177,7 +177,7 @@
 			"priority": "medium",
 			"area": "feedback",
 			"effort": "small",
-			"status": "todo",
+			"status": "skipped",
 			"simple": "The clock at the top is the bomb's fuse, but nothing says so, and it counts down from fifteen again every time a new bomb is lit. It reads like the time left in the game, and between bombs it sits at 0:15 with nothing to tell you why. After the fix it says \"Fuse\" in front of the time, so it's clear what it's counting.",
 			"shots": [
 				{
@@ -231,6 +231,19 @@
 					"text": "I had a look and, from the code, the clock at the top still shows just the time with no word in front of it — there's no “Fuse” label on it yet. (The readable cream clock from the change above did land.) Did you fix this a different way, perhaps on the bomb itself or the leaderboard? If so I'll close it. Otherwise, shall I still add “Fuse” before the time as the change describes?",
 					"at": "2026-11-25T17:10",
 					"asks": true
+				},
+				{
+					"by": "owner",
+					"kind": "reject",
+					"text": "It's clear",
+					"at": "2026-11-26T10:07"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Closed. You're right — the countdown reads as the fuse in context: the bomb is burning down on screen right as the clock runs, so a \"Fuse\" word in front of it isn't needed. I've noted in this minigame's \"fine\" list that the fuse clock is clear without a label, so a later review won't raise it again.",
+					"at": "2026-11-26T10:16",
+					"status": "skipped"
 				}
 			]
 		},
@@ -240,7 +253,7 @@
 			"priority": "medium",
 			"area": "feedback",
 			"effort": "small",
-			"status": "todo",
+			"status": "skipped",
 			"simple": "When the bomb is passed on, a small white \"Tag!\" pops up, often tangled up with the name tags around it. Whoever just passed it can't be tagged straight back for a moment, but nothing says so, so it can look like touching them did nothing. After the fix the one who passed it gets a \"Safe!\" over their head, and the \"Tag!\" stands clear of the name tags.",
 			"shots": [
 				{
@@ -273,7 +286,22 @@
 				"After it add `world.popup('Safe!', from.body.x, from.body.feetY - 90)`: the one who passed is protected for `PASS_COOLDOWN * 2` (80) ticks (`bomb.from` is reset at that point in `step`). The popup lasts 45 ticks.",
 				"`world.popup` has one size for the whole game (22 px, `styles.popup` in `Round.tsx` and `Game.tsx`), so do not try to make \"Tag!\" bigger there: raising it is enough."
 			],
-			"check": "A pass is hard to hit with `play.mts shot`: use the app recipe (`early.png` / `middle.png`) or a one-off steps file and look at a pass: both words should show, with \"Tag!\" clear of the new holder's name tag."
+			"check": "A pass is hard to hit with `play.mts shot`: use the app recipe (`early.png` / `middle.png`) or a one-off steps file and look at a pass: both words should show, with \"Tag!\" clear of the new holder's name tag.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "reject",
+					"text": "This is messy - its fine how it is",
+					"at": "2026-11-26T10:07"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Closed. Putting a \"Safe!\" over the one who passed, on top of the \"Tag!\" and the name tags already in that spot, would crowd the corner more, not clear it up — the single \"Tag!\" is cleaner as it is. I've noted in this minigame's \"fine\" list that a pass shows only \"Tag!\" on purpose, so a review won't suggest a safe marker again.",
+					"at": "2026-11-26T10:16",
+					"status": "skipped"
+				}
+			]
 		},
 		{
 			"id": "minigame-bomb-hat-6",
@@ -333,7 +361,7 @@
 			"priority": "medium",
 			"area": "gameplay",
 			"effort": "large",
-			"status": "todo",
+			"status": "skipped",
 			"simple": "Every bomb burns for the full fifteen seconds, however few players are left. With eight players a game takes about two minutes, and the first ones blown up sit watching for most of it. After the fix, each new bomb burns a little faster as the field thins: still 15 seconds with a full room, down to about 8 when two are left. Big games are about a quarter quicker, with more tension at the end, and four-player games drop from about 52 seconds to about 35.",
 			"shots": [
 				{
@@ -374,10 +402,28 @@
 				"The ticking sound in `step()` (`fuse <= 180 && fuse % 60 === 0`) and `PANIC_TICKS` (180) count back from the fuse's end, so they keep working: with an 8 s fuse the last 3 s is over a third of it, which is right for the end of a game.",
 				"A bigger option the owner may prefer: also cut `BETWEEN_TICKS` (120) to 90. Not included."
 			],
-			"check": "Run `npx tsx .claude/skills/minigame/play.mts sim bomb-hat <s> --players 1 4 8` again and compare with 18 s / 52 s / 120 s now: expect 1 player unchanged, 4 players about 35 s, 8 about 95 s."
+			"check": "Run `npx tsx .claude/skills/minigame/play.mts sim bomb-hat <s> --players 1 4 8` again and compare with 18 s / 52 s / 120 s now: expect 1 player unchanged, 4 players about 35 s, 8 about 95 s.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "Lets not reduce the timer - but on minigames when you are truly out (can not move around still) - let the players react (if they're not the host screen)",
+					"at": "2026-11-26T10:07"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Won't touch the fuse — every bomb keeps its full fifteen seconds however few are left. And the other half is already in place: from the code, once a player is blown up their controls are frozen (they can't move), and their phone swaps its run buttons for the reaction bar, so they can laugh, cheer, throw a poo and so on up the big screen while they watch. That's not Bomb Hat-only — it runs off each minigame's \"out\", so every minigame does it, and it's the players' phones that show the bar, not the host screen. So what you're after already works. I've noted this as a deliberate choice so reviews won't suggest trimming a round to save eliminated players the wait: minigame timers run their full length however many are left, and knocked-out players stay in it by reacting. Closing this. (The game-wide \"On purpose\" list in the polish skill is where this belongs; I couldn't write to it this session — flagged for you to add.)",
+					"at": "2026-11-26T10:16",
+					"status": "skipped"
+				}
+			]
 		}
 	],
 	"fine": [
+		"The fuse clock at the top: on purpose, it has no word in front of it — the bomb burning down on screen makes clear it's the fuse, so \"Fuse 0:15\" isn't needed (owner, 2026-11-26).",
+		"A pass shows only the small \"Tag!\" over the new holder, with no \"Safe!\" marker over whoever passed it: on purpose — an extra popup would crowd the name tags there, not help (owner, 2026-11-26).",
+		"The fuse keeps its full 15 seconds however few players are left: on purpose, not cut short as the field thins (owner, 2026-11-26). Players who are blown up stay in it by reacting from their phones, not by a shorter round — a game-wide choice that belongs in the polish skill's \"On purpose\" list.",
 		"Start card, countdown and pause menu: the card is clean and readable, and the pause menu is the shared one.",
 		"The autumn clearing: the layers, falling leaves, ladders, branches, log, squirrel, toadstools and hedgehog read as one made-for-it place, with no bare or repeated stretch.",
 		"The bombs themselves: eleven distinct creature faces, blinking, getting nervous and shaking in the last 3 seconds, with the fuse burning down and sparking, hopping from head to head.",

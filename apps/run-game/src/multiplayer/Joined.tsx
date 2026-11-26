@@ -116,8 +116,15 @@ function CodeEntry(props: {
 	onBack: () => void
 }) {
 	const [typed, setTyped] = createSignal('')
+	/** A short code entered: the box shakes, for why nothing happened. */
+	const [shaking, setShaking] = createSignal(false)
 	const join = () => {
-		if (typed().length !== CODE_LENGTH) return play('back')
+		if (typed().length !== CODE_LENGTH) {
+			play('back')
+			setShaking(true)
+			setTimeout(() => setShaking(false), 300)
+			return
+		}
 		play('select')
 		props.onCode(typed())
 	}
@@ -135,11 +142,16 @@ function CodeEntry(props: {
 			<div style={styles.title}>Join Game</div>
 			<Panel style={styles.codePanel}>
 				<div style={styles.panelText}>
-					Type the Room Code from the big screen
+					{`Type the ${CODE_LENGTH}-letter Room Code from the big screen`}
 				</div>
 				<input
 					ref={(input) => onMount(() => input.focus())}
-					style={styles.codeInput}
+					class="code-box"
+					placeholder={'·'.repeat(CODE_LENGTH)}
+					style={{
+						...styles.codeInput,
+						...(shaking() ? { animation: 'shake 0.3s' } : {}),
+					}}
 					value={typed()}
 					maxLength={CODE_LENGTH}
 					autocomplete="off"
@@ -160,10 +172,10 @@ function CodeEntry(props: {
 				>
 					Join ↵
 				</button>
+				<div style={styles.panelHint}>
+					On a phone? Scan the QR code on the big screen instead.
+				</div>
 			</Panel>
-			<div style={styles.hint}>
-				On a phone? Scan the QR code on the big screen instead.
-			</div>
 			<button type="button" style={styles.button} onClick={back}>
 				← Back
 			</button>
@@ -512,7 +524,17 @@ function InRoom(props: {
 							</Message>
 						</Match>
 						<Match when={!view() || !room()}>
-							<Message title={joining().title} text={joining().text}>
+							<Message
+								title={
+									<>
+										{joining().title}
+										<Show when={!joining().failed}>
+											<Dots />
+										</Show>
+									</>
+								}
+								text={joining().text}
+							>
 								<Show when={joining().failed}>
 									<button
 										type="button"
@@ -739,8 +761,22 @@ function WatchChoice(props: {
 	)
 }
 
+/** Dots that come and go, one to three: still trying. */
+function Dots() {
+	const [n, setN] = createSignal(1)
+	const timer = setInterval(() => setN((n) => (n % 3) + 1), 400)
+	onCleanup(() => clearInterval(timer))
+	return (
+		<span
+			style={{ display: 'inline-block', width: '3ch', 'text-align': 'left' }}
+		>
+			{'.'.repeat(n())}
+		</span>
+	)
+}
+
 function Message(props: {
-	title: string
+	title: JSX.Element | string
 	text: string
 	children?: JSX.Element
 }) {
@@ -782,12 +818,13 @@ const styles = {
 	title: { ...OUTLINED, 'font-size': '40px' },
 	hint: { ...OUTLINED_FLAT, 'font-size': '18px', 'max-width': '560px' },
 	codePanel: {
-		width: '380px',
+		width: '420px',
 		'align-items': 'center',
 		gap: '14px',
 		padding: '18px',
 	},
 	panelText: { 'font-size': '18px' },
+	panelHint: { 'font-size': '14px', opacity: 0.75, 'max-width': '320px' },
 	codeInput: {
 		width: '220px',
 		padding: '10px 0 6px',

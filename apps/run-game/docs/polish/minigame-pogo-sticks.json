@@ -6,11 +6,26 @@
 	"commit": "44ede93",
 	"summary": "Pogo Sticks is in good shape: the car park looks right, the sticks squash and tip nicely, the bots play it sensibly (they last 17 to 24 seconds against each other and 40 to 50 on their own) and a game always ends properly. What lets it down is small stuff. August turns up pushing his baby buggy while standing on a pogo stick. Nothing under the sticks shows how high anyone is, so it is hard to line up a head-bounce. The Boing! pop-up hides behind a name tag. The game never says that holding jump gives a big bounce, which is the whole way to knock people over, and bouncing makes no sound at all. The result card says Lasted 0:00 for anyone who falls in the first second.",
 	"overview": [
-		{ "file": "start-screen.png", "caption": "The start screen: the rules card sits over the car park, the sticks wait underneath" },
-		{ "file": "countdown.png", "caption": "The countdown, with names over everyone and the scoreboard top right" },
-		{ "file": "early-boing.png", "caption": "A few seconds in: two have already fallen and lie where they landed" },
-		{ "file": "six-players-t200.png", "caption": "Six players, bots playing: some are in the air, some in the far lane, nothing marks the ground below them" },
-		{ "file": "result-card.png", "caption": "The result card at the end of a four-player game" }
+		{
+			"file": "start-screen.png",
+			"caption": "The start screen: the rules card sits over the car park, the sticks wait underneath"
+		},
+		{
+			"file": "countdown.png",
+			"caption": "The countdown, with names over everyone and the scoreboard top right"
+		},
+		{
+			"file": "early-boing.png",
+			"caption": "A few seconds in: two have already fallen and lie where they landed"
+		},
+		{
+			"file": "six-players-t200.png",
+			"caption": "Six players, bots playing: some are in the air, some in the far lane, nothing marks the ground below them"
+		},
+		{
+			"file": "result-card.png",
+			"caption": "The result card at the end of a four-player game"
+		}
 	],
 	"changes": [
 		{
@@ -19,13 +34,27 @@
 			"priority": "high",
 			"area": "text",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "Right now the game only says to lean the other way when you tip. It never says that holding jump as you land gives a huge bounce, or that landing on someone's head knocks them over. That is the best part of the game, and new players will not find it. After this, the rules card names the keys and the big bounce, so everyone knows what to press.",
 			"shots": [
-				{ "file": "start-screen.png", "caption": "The rules card: no mention of jump", "box": [270, 262, 420, 62] }
+				{
+					"file": "start-screen.png",
+					"caption": "The rules card: no mention of jump",
+					"box": [
+						270,
+						262,
+						420,
+						62
+					]
+				}
 			],
 			"where": [
-				{ "file": "src/minigames/pogoSticks.ts", "line": 133, "match": "'Keep your balance on a pogo stick: lean the other way when you tip. Bump the others over! Last one standing wins!',", "note": "`blurb` of `pogoSticks`, shown on the start screen" }
+				{
+					"file": "src/minigames/pogoSticks.ts",
+					"line": 133,
+					"match": "'Keep your balance on a pogo stick: lean the other way when you tip. Bump the others over! Last one standing wins!',",
+					"note": "`blurb` of `pogoSticks`, shown on the start screen"
+				}
 			],
 			"steps": [
 				"Change the `blurb` string from `'Keep your balance on a pogo stick: lean the other way when you tip. Bump the others over! Last one standing wins!'` to `'Keep your balance on a pogo stick: lean the other way when you tip. Hold jump as you land to bounce high, and land on heads to knock people over! Last one standing wins!'`.",
@@ -40,14 +69,33 @@
 			"priority": "high",
 			"area": "art",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "The sticks bounce high, up to the far lane and over the car, but nothing on the ground shows where they are about to land. It is hard to tell how high someone is, or to line up a head-bounce. After this, each stick has a soft dark oval on the ground beneath it that shrinks as they go up, so height and landing spot are clear at a glance.",
 			"shots": [
-				{ "file": "six-players-t200.png", "caption": "Three players mid-bounce with no ground mark; one looks to be in the far lane", "box": [200, 260, 310, 240] }
+				{
+					"file": "six-players-t200.png",
+					"caption": "Three players mid-bounce with no ground mark; one looks to be in the far lane",
+					"box": [
+						200,
+						260,
+						310,
+						240
+					]
+				}
 			],
 			"where": [
-				{ "file": "src/draw/pogoSticks.ts", "line": 45, "match": "for (const racer of world.racers) {", "note": "the per-racer draw loop in `createPogoSticks`; the shadow is drawn first, before the tube" },
-				{ "file": "src/minigames/pogoSticks.ts", "line": 41, "match": "export const SPRING = 24", "note": "`PogoShow.ground` already holds the ground y; the draw can read it as `show.ground`" }
+				{
+					"file": "src/draw/pogoSticks.ts",
+					"line": 45,
+					"match": "for (const racer of world.racers) {",
+					"note": "the per-racer draw loop in `createPogoSticks`; the shadow is drawn first, before the tube"
+				},
+				{
+					"file": "src/minigames/pogoSticks.ts",
+					"line": 41,
+					"match": "export const SPRING = 24",
+					"note": "`PogoShow.ground` already holds the ground y; the draw can read it as `show.ground`"
+				}
 			],
 			"steps": [
 				"In `draw` in `src/draw/pogoSticks.ts`, just after `const p = show.pogos.get(racer.id)` / `if (!p) continue`, and before the stick is drawn, add a shadow when they are up (`p.fellAt === undefined`). Use the stick's foot: `const foot = b.feetY + SPRING - p.squash` (their feet plus the spring), `const height = Math.max(0, show.ground - foot)`.",
@@ -64,15 +112,43 @@
 			"priority": "medium",
 			"area": "bug",
 			"effort": "large",
-			"status": "todo",
+			"status": "done",
 			"simple": "When August plays, he is drawn on his pogo stick still pushing his baby buggy, a big black pram beside him that swings about as he tips. It looks like a mistake, and it makes him a wider target than anyone else. After this, he stands on the stick with his hands on the handlebar like everyone else.",
 			"shots": [
-				{ "file": "six-players-t200.png", "caption": "August (navy shirt) on his stick with his buggy next to the car", "box": [640, 300, 120, 90] },
-				{ "file": "six-players-t500.png", "caption": "The same, higher up in the air", "box": [445, 285, 100, 60] }
+				{
+					"file": "six-players-t200.png",
+					"caption": "August (navy shirt) on his stick with his buggy next to the car",
+					"box": [
+						640,
+						300,
+						120,
+						90
+					]
+				},
+				{
+					"file": "six-players-t500.png",
+					"caption": "The same, higher up in the air",
+					"box": [
+						445,
+						285,
+						100,
+						60
+					]
+				}
 			],
 			"where": [
-				{ "file": "src/runners/playable.ts", "line": 327, "match": "stand: MEMBER_STANDS[member] ?? runner.frames.stand?.[0],", "note": "member sprites: `stand` is a 50 x 30 picture including the buggy for August (`src/assets/stand/august.png`)" },
-				{ "file": "src/draw/sprites.tsx", "line": 655, "match": "? [stand]", "note": "the frame choice in the runner's sprite, where the standing pose is picked" }
+				{
+					"file": "src/runners/playable.ts",
+					"line": 327,
+					"match": "stand: MEMBER_STANDS[member] ?? runner.frames.stand?.[0],",
+					"note": "member sprites: `stand` is a 50 x 30 picture including the buggy for August (`src/assets/stand/august.png`)"
+				},
+				{
+					"file": "src/draw/sprites.tsx",
+					"line": 655,
+					"match": "? [stand]",
+					"note": "the frame choice in the runner's sprite, where the standing pose is picked"
+				}
 			],
 			"steps": [
 				"Draw a new pose with the `pixel-art` skill: August standing with both hands up and forward as if on a handlebar, knees slightly bent, no buggy. 23 x 30 cells, facing left like the run strip, shaded like `src/assets/stand/august.png`, saved as `src/assets/pogo/august.png`.",
@@ -90,20 +166,55 @@
 			"priority": "medium",
 			"area": "feel",
 			"effort": "small",
-			"status": "todo",
-			"simple": "Hopping on a pogo stick makes no sound at all, apart from falls and bumps. The big bounce, the main move, goes up in silence. After this, a big bounce gets a short jump sound as it leaves the ground, so the player hears it work. Ordinary little hops stay quiet so eight players do not make a racket.",
+			"status": "done",
+			"simple": "Hopping on a pogo stick makes no sound at all, apart from falls and bumps. After this, every bounce off the spring makes a short, quiet springy boing as it leaves the ground, so each hop is heard. It is kept quiet so eight players bouncing at once do not make a racket.",
 			"shots": [
-				{ "file": "six-players-t200.png", "caption": "Bouncers in the air: the only sounds in the game are falls, bumps and the finish", "box": [200, 260, 310, 240] }
+				{
+					"file": "six-players-t200.png",
+					"caption": "Bouncers in the air: the only sounds in the game are falls, bumps and the finish",
+					"box": [
+						200,
+						260,
+						310,
+						240
+					]
+				}
 			],
 			"where": [
-				{ "file": "src/minigames/pogoSticks.ts", "line": 489, "match": "p.vy = -(big ? BOUNCE_BIG : BOUNCE)", "note": "in `step`, the spring letting go at the end of the contact" }
+				{
+					"file": "src/minigames/pogoSticks.ts",
+					"line": 489,
+					"match": "p.vy = -(big ? BOUNCE_BIG : BOUNCE)",
+					"note": "in `step`, the spring letting go at the end of the contact: every bounce passes here"
+				},
+				{
+					"file": "src/sfx.ts",
+					"line": 138,
+					"match": "jump: { notes: [[300, 0.12, 'square']], volume: 0.05, slide: 2.2 },",
+					"note": "`SOUNDS`, where the new quiet `boing` goes; and `'jump'` sits in the `Sound` union above (line 15)"
+				}
 			],
 			"steps": [
-				"After line 489 add `if (big) play('jump')`. `big` is already in scope (`const big = !!held?.up`, line 483).",
-				"`'jump'` is already an allowed sound in `src/sfx.ts`; no new sound needed. If it sounds too plain, add a `'boing'` entry in `SOUNDS` in `src/sfx.ts` (a sine sliding up from 220 Hz to 660 Hz over 0.15 s, volume 0.06) and use it instead.",
-				"Bots also hold jump for big bounces; to keep it from getting loud with eight players, play it only when `!world.preview` and only for `racer.controls` that is not a bot if that flag exists, otherwise leave as is and judge by ear."
+				"Add a new `'boing'` sound: in `src/sfx.ts` add `| 'boing'` to the `Sound` union (next to `'jump'`, line 15), and a `boing` entry to `SOUNDS` near `jump`: `boing: { notes: [[200, 0.08, 'sine']], volume: 0.03, slide: 2.4 }` — a soft sine sliding up from 200 Hz to 480 Hz over 0.08 s, quiet at 0.03.",
+				"In `step` in `src/minigames/pogoSticks.ts`, right after `p.vy = -(big ? BOUNCE_BIG : BOUNCE)` (line 489), add `play('boing')`, so every bounce sounds, big or small. `play` is already imported.",
+				"Keep it the one quiet sound for every bounce, as asked: no louder variant for a big bounce, the extra height already sets those apart. Previews already run under `hush`, so they stay silent.",
+				"Judge the volume by ear with six to eight players: if the bounces pile up, drop `boing`'s `volume` toward 0.02."
 			],
-			"check": "Play a round with 4 players and listen: a big bounce has a sound, little hops are silent. (The test browser is muted, so check by ear in a normal browser.)"
+			"check": "Play a round with 4 to 8 players and listen: every bounce makes a soft springy boing, quiet enough that many at once don't drown the game out. (The test browser is muted, so check by ear in a normal browser.)",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "lets try to make a \"small\" version for all bounces",
+					"at": "2026-11-26T09:38"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Rewrote it so every bounce sounds, not just the big one. It adds a new quiet springy boing (a soft sine sliding up over 0.08s, volume 0.03) and plays it each time the spring lets go. It's the same one sound for big and small bounces, kept very quiet so six to eight players bouncing at once don't drown the game out; there's a note to drop the volume further if it piles up. Left open to try by ear.",
+					"at": "2026-11-26T09:59"
+				}
+			]
 		},
 		{
 			"id": "minigame-pogo-sticks-5",
@@ -111,13 +222,27 @@
 			"priority": "medium",
 			"area": "layout",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "When one player lands on another's head, the word Boing! appears right on top of the victim's name tag, which covers half of it. After this, the word sits above the name tag where it can be read.",
 			"shots": [
-				{ "file": "early-boing.png", "caption": "BOING! half hidden behind David's name tag", "box": [445, 350, 100, 45] }
+				{
+					"file": "early-boing.png",
+					"caption": "BOING! half hidden behind David's name tag",
+					"box": [
+						445,
+						350,
+						100,
+						45
+					]
+				}
 			],
 			"where": [
-				{ "file": "src/minigames/pogoSticks.ts", "line": 509, "match": "world.popup('Boing!', o.x, head - 20)", "note": "in the head-landing loop in `step`" }
+				{
+					"file": "src/minigames/pogoSticks.ts",
+					"line": 509,
+					"match": "world.popup('Boing!', o.x, head - 20)",
+					"note": "in the head-landing loop in `step`"
+				}
 			],
 			"steps": [
 				"Change `head - 20` to `head - 62` so the pop-up appears above the 30 px name tag that floats over the head.",
@@ -131,16 +256,45 @@
 			"priority": "low",
 			"area": "text",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "Someone who falls over in the first second is told Lasted 0:00, which reads like a glitch. Short times will show a tenth of a second (Lasted 0.8 s) so every score looks like a real number.",
 			"shots": [
-				{ "file": "result-card.png", "caption": "Fourth place: Lasted 0:00", "box": [290, 262, 135, 28] }
+				{
+					"file": "result-card.png",
+					"caption": "Fourth place: Lasted 0:00",
+					"box": [
+						290,
+						262,
+						135,
+						28
+					]
+				}
 			],
 			"where": [
-				{ "file": "src/minigames/pogoSticks.ts", "line": 372, "match": "if (at !== undefined) return `Lasted ${clock(at, 'down')}`", "note": "`timeNote`, the text on the result card" },
-				{ "file": "src/minigames/pogoSticks.ts", "line": 235, "match": "solo ? `Lasted ${clock(p.fellAt, 'down')}` : 'Timber!',", "note": "the solo pop-up when you fall" },
-				{ "file": "src/minigames/pogoSticks.ts", "line": 286, "match": "? `Lasted ${clock(p.fellAt ?? 0, 'down')}`", "note": "the solo winner pop-up" },
-				{ "file": "src/minigames/pogoSticks.ts", "line": 420, "match": ": `Lasted ${clock(at, 'down')}`", "note": "the solo `note`" }
+				{
+					"file": "src/minigames/pogoSticks.ts",
+					"line": 372,
+					"match": "if (at !== undefined) return `Lasted ${clock(at, 'down')}`",
+					"note": "`timeNote`, the text on the result card"
+				},
+				{
+					"file": "src/minigames/pogoSticks.ts",
+					"line": 235,
+					"match": "solo ? `Lasted ${clock(p.fellAt, 'down')}` : 'Timber!',",
+					"note": "the solo pop-up when you fall"
+				},
+				{
+					"file": "src/minigames/pogoSticks.ts",
+					"line": 286,
+					"match": "? `Lasted ${clock(p.fellAt ?? 0, 'down')}`",
+					"note": "the solo winner pop-up"
+				},
+				{
+					"file": "src/minigames/pogoSticks.ts",
+					"line": 420,
+					"match": ": `Lasted ${clock(at, 'down')}`",
+					"note": "the solo `note`"
+				}
 			],
 			"steps": [
 				"Add a helper above `startPogoSticks`: `const lasted = (ticks: number) => ticks * TICK_MS < 10_000 ? `${(Math.floor((ticks * TICK_MS) / 100) / 10).toFixed(1)} s` : clock(ticks, 'down')` (`TICK_MS` is already imported).",
@@ -151,26 +305,60 @@
 		},
 		{
 			"id": "minigame-pogo-sticks-7",
-			"title": "Warn when someone is about to fall off",
+			"title": "Warn when someone is about to fall off, and fall 10° later",
 			"priority": "low",
 			"area": "feedback",
 			"effort": "medium",
-			"status": "todo",
-			"simple": "The sticks are small on screen, so a player cannot easily tell how close they are to falling until it is too late. After this, a small red exclamation mark flashes over anyone who is nearly over, so they know to lean back now.",
+			"status": "done",
+			"simple": "The sticks are small on screen, so a player cannot easily tell how close they are to falling until it is too late. After this, a small red exclamation mark flashes over anyone who is nearly over, so they know to lean back now. And the angle you can lean to before you topple goes up by 10 degrees on each side, so there is a little more room to catch it once you've seen the warning.",
 			"shots": [
-				{ "file": "six-players-t500.png", "caption": "Runners tipped at different angles: nothing says which is about to go", "box": [395, 335, 100, 130] }
+				{
+					"file": "six-players-t500.png",
+					"caption": "Runners tipped at different angles: nothing says which is about to go",
+					"box": [
+						395,
+						335,
+						100,
+						130
+					]
+				}
 			],
 			"where": [
-				{ "file": "src/draw/pogoSticks.ts", "line": 91, "match": "// Its rubber foot.", "note": "after the stick is drawn, inside the per-racer loop" },
-				{ "file": "src/minigames/pogoSticks.ts", "line": 69, "match": "const FALLS_AT = 0.8", "note": "needs exporting for the draw to read" }
+				{
+					"file": "src/draw/pogoSticks.ts",
+					"line": 91,
+					"match": "// Its rubber foot.",
+					"note": "after the stick is drawn, inside the per-racer loop"
+				},
+				{
+					"file": "src/minigames/pogoSticks.ts",
+					"line": 69,
+					"match": "const FALLS_AT = 0.8",
+					"note": "needs exporting for the draw to read; and its value goes up by 10 degrees each side"
+				}
 			],
 			"steps": [
-				"Change line 69 to `export const FALLS_AT = 0.8` and import it in `src/draw/pogoSticks.ts` with `SPRING` (line 6).",
-				"After the rubber foot loop, add: when `p.fellAt === undefined && Math.abs(p.lean) > FALLS_AT * 0.65 && world.ticks() % 12 < 7`, draw a `!` of cells in `#ff3b30` above their head, not turned with them: a 2 x 5 cell bar plus a 2 x 2 cell dot, 4 px apart, centred on `b.x - ARENA_LEFT`, with its bottom at `b.feetY - tall - 12`.",
+				"Change line 69 to `export const FALLS_AT = 0.975` and update its comment to note the degrees. This both exports it for the draw and makes falling more forgiving: 0.8 rad is about 46 degrees over; plus 10 degrees each side (10 degrees is 0.175 rad) gives about 56 degrees, so 0.975. It is used symmetrically (`Math.abs(p.lean) >= FALLS_AT`), so both sides get the same extra room.",
+				"Import `FALLS_AT` in `src/draw/pogoSticks.ts` with `SPRING` (line 6).",
+				"After the rubber foot loop, add: when `p.fellAt === undefined && Math.abs(p.lean) > FALLS_AT * 0.65 && world.ticks() % 12 < 7`, draw a `!` of cells in `#ff3b30` above their head, not turned with them: a 2 x 5 cell bar plus a 2 x 2 cell dot, 4 px apart, centred on `b.x - ARENA_LEFT`, with its bottom at `b.feetY - tall - 12`. The warning threshold scales with `FALLS_AT`, and so does the saving curve (`saving`, line 445), so they still line up after the change.",
 				"Use plain `ctx.fillRect` on the 2 px grid (`Math.round(v / CELL) * CELL`), like `cell` does.",
 				"Do not warn when the game is over (`world.order()`)."
 			],
-			"check": "Take the six-player shot at several ticks: anyone leaning past about two thirds of the way over has a flashing red mark above them."
+			"check": "Take the six-player shot at several ticks: anyone leaning past about two thirds of the way over has a flashing red mark above them, and runners can lean a touch further (about 56 degrees) before they topple. Re-check balance by ear or by watching a bot-only round: a few seconds longer per game is expected, not a lot.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "yes, lets also increase the time you fall by 10° on both sides though",
+					"at": "2026-11-26T09:38"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Kept the warning mark and added the forgiveness you asked for. The fall angle goes up by 10 degrees on each side: FALLS_AT moves from 0.8 rad (about 46 degrees) to 0.975 rad (about 56 degrees). It's used symmetrically, so both sides get the same extra room, and the warning threshold and the saving curve both scale off FALLS_AT so they still line up. Noted that games will run a few seconds longer, worth a balance check by ear. Left open.",
+					"at": "2026-11-26T09:59"
+				}
+			]
 		}
 	],
 	"fine": [

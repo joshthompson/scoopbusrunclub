@@ -50,6 +50,8 @@ export interface Playable {
 		ski?: string
 		/** Stood on a snowboard, knees bent, arms out for balance: their stand pose, if they've not one. */
 		snowboard?: string
+		/** Stood on a pogo stick, hands up on its handlebar: their stand pose, if they've not one. */
+		pogo?: string
 		/**
 		 * Curled up on skis in the air, in a forward roll or a grab, poles
 		 * under their arms: their sit pose, if they've not one.
@@ -165,6 +167,16 @@ const MEMBER_SKIS = byMember(
 )
 const MEMBER_SNOWBOARDS = byMember(
 	import.meta.glob<string>('../assets/board/*.png', {
+		eager: true,
+		import: 'default',
+	}),
+)
+/**
+ * Members' pogo stick poses, `assets/pogo/<member>.png`, for those whose
+ * stand pose won't do on one: August's has his buggy in it.
+ */
+const MEMBER_POGOS = byMember(
+	import.meta.glob<string>('../assets/pogo/*.png', {
 		eager: true,
 		import: 'default',
 	}),
@@ -328,6 +340,7 @@ export const MEMBERS: Playable[] = (Object.keys(runners) as RunnerName[])
 				ski: MEMBER_SKIS[member] ?? poses?.ski,
 				skiTuck: MEMBER_SKI_TUCKS[member] ?? poses?.skiTuck,
 				snowboard: MEMBER_SNOWBOARDS[member] ?? poses?.snowboard,
+				pogo: MEMBER_POGOS[member],
 				swim: MEMBER_SWIMS[member],
 				dive: MEMBER_DIVES[member],
 				face: runner.frames.face?.[0],

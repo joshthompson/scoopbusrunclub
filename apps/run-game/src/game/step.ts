@@ -239,6 +239,8 @@ import { wakeZombies, zombieAt } from './zombies'
 const SPIDER_GIVE = 14
 /** How long a popup stays up. */
 export const POPUP_TICKS = 45
+/** How far a popup floats up the screen, a tick. */
+export const POPUP_RISE = 0.8
 /** How long a cheerer's bubble stays up. */
 const CHEER_TICKS = 70
 /** How long a Ring stays lit up, flown through. */

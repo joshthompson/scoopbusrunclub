@@ -375,6 +375,8 @@ export function ReactionBar(props: {
 	/** Over the buttons. */
 	title?: string
 }) {
+	/** The one just tapped, shown pressed a moment: an iPhone doesn't buzz. */
+	const [sent, setSent] = createSignal<Reaction>()
 	return (
 		<div style={styles.bar}>
 			<Show when={props.title}>
@@ -386,10 +388,15 @@ export function ReactionBar(props: {
 						<button
 							type="button"
 							aria-label={LABELS[reaction]}
-							style={styles.button}
+							style={{
+								...styles.button,
+								...(sent() === reaction ? styles.sent : {}),
+							}}
 							onClick={() => {
 								navigator.vibrate?.(8)
 								props.onReact(reaction)
+								setSent(reaction)
+								setTimeout(() => sent() === reaction && setSent(undefined), 160)
 							}}
 						>
 							<ReactionArt reaction={reaction} scale={2} />
@@ -451,4 +458,6 @@ const styles = {
 		padding: 0,
 		'touch-action': 'manipulation',
 	},
+	/** Just tapped: yellow and pressed in, as the arrow buttons are. */
+	sent: { background: '#ffd23f', transform: 'translate(3px, 3px)' },
 } satisfies Record<string, JSX.CSSProperties>

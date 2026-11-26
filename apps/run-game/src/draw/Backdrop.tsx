@@ -30,6 +30,7 @@ import {
 import {
 	DRAWN_FROM,
 	GROUND_STEP,
+	columnEdge,
 	columnMiddle,
 	columnTop,
 	smoothedTop,
@@ -978,9 +979,13 @@ export function groundPits(world: View) {
 		const near = terrain.groundY(gap.from - 1) - PATH_BACK
 		const far = terrain.groundY(gap.to) - PATH_BACK
 		const pitLook = world.course.look?.pit
+		// Out to the columns the Ground leaves out, not the Gap's own ends:
+		// one of those part way across a column leaves a sliver with neither,
+		// and the backdrop showing down it.
+		const from = columnEdge(gap.from)
 		return {
-			left: gap.from - DRAWN_FROM,
-			width: gap.to - gap.from,
+			left: from - DRAWN_FROM,
+			width: columnEdge(gap.to) - from,
 			// From the lower bank's back edge; or, with walls drawn in it,
 			// from the higher one's, its top cut across from one to the other.
 			top: pitLook ? Math.min(near, far) : Math.max(near, far),

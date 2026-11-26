@@ -38,7 +38,7 @@
 			"priority": "high",
 			"area": "feedback",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "The clock at the top does not say how long the game has left. It counts down to the next speed-up, then jumps back up to 0:15 four times, and before the song starts it shows 0:19. Nobody can tell how far through the game they are or when it ends, and the result screen says 0:00 at the end of what looks like a different countdown. After the change the clock counts down the whole song from about a minute to 0:00, and the big FASTER! message on the screen already announces each speed-up.",
 			"shots": [
 				{
@@ -84,7 +84,7 @@
 			"priority": "medium",
 			"area": "layout",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "Before the song starts, the big screen is meant to say what is playing, but the words NOW PLAYING and the song's name sit right where the players' name tags hover, so they are hidden or cut up. The countdown number then lands on top of the festival title as well. After the change the song's name sits higher on the screen, above the tags, so you can read what you are about to play.",
 			"shots": [
 				{
@@ -121,7 +121,7 @@
 			"priority": "medium",
 			"area": "phone",
 			"effort": "medium",
-			"status": "todo",
+			"status": "done",
 			"simple": "The tracks show the arrows left, down, up, right, but on a phone the four on-screen buttons are laid out left and right on the left thumb, and down and up on the right thumb. So the third arrow along a track is the first button under the right thumb, and the player has to translate in their head on every note. After the change, on this minigame the four buttons run left, down, up, right across the bottom, in the same order as the arrows on the track, and each one is tinted its lane's colour (pink, blue, green, orange) so it's obvious at a glance which button is which.",
 			"shots": [
 				{
@@ -185,7 +185,7 @@
 			"priority": "low",
 			"area": "art",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "When you play a note, a square ring flies out of the arrow. It grows past the edge of the track and draws over the next player's arrows and the gap between tracks, which makes the neighbour's lane look busy or hit when it is not. After the change the burst is cut off at the edge of its own track, so each player's flash stays their own.",
 			"shots": [
 				{
@@ -221,7 +221,7 @@
 			"priority": "low",
 			"area": "text",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "The start card's description is six lines of capital letters, with the last word, \"wins!\", left alone on a line. It explains four ideas (arrows, long notes, double arrows, the glowing multiplier) before the player has seen a single arrow. After the change it says the three things you need, in four lines.",
 			"shots": [
 				{
@@ -255,7 +255,7 @@
 			"priority": "low",
 			"area": "art",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "Once the song is going, the stage screen is drawn with a small NOW PLAYING label above the song name, but the players' tracks hang over that part of the screen and cover it, so it is drawn for nothing. After the change the label is gone and only the song's name shows, as it does today.",
 			"shots": [
 				{

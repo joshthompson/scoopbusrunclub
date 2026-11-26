@@ -7,7 +7,7 @@ import {
 	PLAY_SKY_TOP,
 } from '../courses/kit/redLightScenery'
 import { seeded } from '../courses/kit/seeded'
-import { TICK_MS } from '../game/constants'
+import { GROUND_Y, TICK_MS, VIEW_WIDTH } from '../game/constants'
 import type { Racer, World } from '../game/world'
 import type { Controls } from '../input'
 import { play } from '../sfx'
@@ -48,11 +48,39 @@ const WALLS = { left: ARENA_LEFT + 40, right: ARENA_LEFT + 802 }
 /** Where everyone starts, all together, just behind the start line. */
 const STARTS_AT = START_LINE_X - 12
 
-/** How big everyone's drawn: small, far off down the field, the doll huge. */
-const FAR = 0.5
+/**
+ * How big everyone's drawn, in the nearest lane and the farthest: smaller,
+ * a little way off, the doll huge.
+ */
+const NEAR = 0.8
+const BACK = 0.62
+/**
+ * The lanes, across the floor, on the screen: where the nearest lane's near
+ * edge is, and the farthest's far edge, just in front of the doll's feet.
+ */
+export const LANES_FRONT = GROUND_Y + 46
+export const LANES_BACK = GROUND_Y - 12
+/**
+ * The floor in perspective: how much further out from the middle of the
+ * screen the nearest edge is spread than the farthest, which is where
+ * everything really is. So the start and finish lines slant, and someone
+ * in a near lane is drawn a little further out along it than someone at
+ * the back, crossing it at the same moment.
+ */
+export const SPREAD = 0.1
+const MIDDLE_X = ARENA_LEFT + VIEW_WIDTH / 2
+
+/** Where something `x` across, `depth` back (0 the nearest, 1 the farthest), is drawn across the screen. */
+export const spreadX = (x: number, depth: number) =>
+	MIDDLE_X + (x - MIDDLE_X) * (1 + SPREAD * (1 - depth))
+/** Where on the screen the floor is, `depth` back (0 the nearest, 1 the farthest). */
+export const floorY = (depth: number) =>
+	LANES_FRONT + (LANES_BACK - LANES_FRONT) * depth
+/** The middle of lane `i` of `n`, as a depth: the first nearest. */
+export const laneDepth = (i: number, n: number) => (i + 0.5) / n
 /**
  * How fast anyone can run in it: a jog, not a sprint, and slower than that,
- * small and far off as they are. The track's short,
+ * a little way off as they are. The track's short,
  * and flat out they'd be across in two seconds; and a jog's a speed they
  * can stop from, coasting, in the time she gives them.
  */
@@ -155,6 +183,10 @@ export interface LightsShow {
 	spots: [number, number][]
 	/** When each racer crossed the line, by id. */
 	crossedAt: Map<string, number>
+	/** Each racer's lane, by id, as a depth: 0 the nearest, 1 the farthest. */
+	depths: Map<string, number>
+	/** How far from where `racer` is they're drawn: back in their lane. */
+	shift(racer: Racer): { x: number; y: number }
 }
 const shows = new WeakMap<World, LightsShow>()
 
@@ -218,19 +250,35 @@ function startRedLight(world: World): MinigameRun {
 			index: cursor,
 		}
 	}
+	const ground = world.terrain.groundY(STARTS_AT)
+	const depths = new Map<string, number>()
 	const show: LightsShow = {
 		racers,
 		lightAt,
 		spots: [],
 		crossedAt: new Map(),
+		depths,
+		// Only ever drawn so: everyone's really on the one line, the same
+		// distance along it, so it stays fair.
+		shift: (racer) => {
+			const depth = depths.get(racer.id) ?? 0
+			return {
+				x: spreadX(racer.body.x, depth) - racer.body.x,
+				y: floorY(depth) - ground,
+			}
+		},
 	}
 	shows.set(world, show)
 
-	// Everyone together just behind the start line, facing the doll:
-	// small, far off down the field from her.
-	for (const racer of racers) {
+	// Everyone together just behind the start line, facing the doll, each
+	// in a lane of their own, one behind another up the floor: the first
+	// nearest, biggest and lowest, the last farthest back, smallest and
+	// highest. Only drawn so: all of them really on the one spot.
+	racers.forEach((racer, i) => {
 		const b = racer.body
-		b.scale = FAR
+		const depth = laneDepth(i, racers.length)
+		depths.set(racer.id, depth)
+		b.scale = NEAR - (NEAR - BACK) * depth
 		b.trippedAt = undefined
 		b.tilt = undefined
 		b.x = STARTS_AT
@@ -238,6 +286,11 @@ function startRedLight(world: World): MinigameRun {
 		b.floor = b.feetY
 		b.grounded = true
 		b.facing = 1
+	})
+	/** A popup over `racer`'s head, where they're drawn. */
+	const popupOver = (racer: Racer, text: string, up: number) => {
+		const at = show.shift(racer)
+		world.popup(text, racer.body.x + at.x, racer.body.feetY + at.y - up)
 	}
 
 	const solo = racers.length === 1
@@ -256,6 +309,8 @@ function startRedLight(world: World): MinigameRun {
 	/** Whose ball's been dealt with. */
 	const landed = new Set<number>()
 	let lastFire = Number.NEGATIVE_INFINITY
+	/** Which of her stretches has had its sound: a whoosh as she turns, a blip as she glares, a note on each new green. */
+	let heard = -1
 
 	/**
 	 * How far along someone's got, start line to finish line, as a share:
@@ -299,10 +354,10 @@ function startRedLight(world: World): MinigameRun {
 		b.vx = KNOCK_BACK
 		b.vy = KNOCK_UP
 		b.grounded = false
-		world.popup(
+		popupOver(
+			racer,
 			solo ? `Spotted at ${clock(b.trippedAt, 'down')}` : 'Spotted!',
-			b.x,
-			b.feetY - 100,
+			100,
 		)
 		play('stomp')
 	}
@@ -336,7 +391,8 @@ function startRedLight(world: World): MinigameRun {
 		world.decidedAt = world.ticks()
 		for (const r of waiting) timedOut.add(r.id)
 		const winner = order[0]
-		world.popup(
+		popupOver(
+			winner,
 			solo
 				? crossed(winner)
 					? `Crossed in ${took(winner)}!`
@@ -346,8 +402,7 @@ function startRedLight(world: World): MinigameRun {
 				: crossed(winner)
 					? `${winner.runner.name} wins!`
 					: 'Nobody made it!',
-			winner.body.x,
-			winner.body.feetY - 120,
+			120,
 		)
 		play('finished')
 	}
@@ -387,6 +442,7 @@ function startRedLight(world: World): MinigameRun {
 
 	return {
 		id: 'red-light-green-light',
+		shift: show.shift,
 		ticksLeft,
 		chip: (racer) =>
 			crossed(racer) ? 'Safe' : out(racer) ? 'Out' : percent(racer),
@@ -464,6 +520,20 @@ function startRedLight(world: World): MinigameRun {
 			if (world.phase() !== 'running') return
 			const now = world.raceTicks()
 			const light = lightAt(now)
+			// A sound as each stretch begins: a green only once she's turned
+			// back (never the very first, the countdown's "go" is that), and
+			// never a fake-out, nor the green after it, which stay quiet. Not
+			// once it's over.
+			if (light.index !== heard && !world.order()) {
+				heard = light.index
+				if (light.kind === 'turn') play('whoosh')
+				else if (light.kind === 'red') play('scan')
+				else if (
+					light.kind === 'green' &&
+					schedule[light.index - 1]?.kind === 'away'
+				)
+					play('go')
+			}
 			// Anyone moving while she's watching, once she's had time to look.
 			if (
 				!world.order() &&
@@ -498,10 +568,10 @@ function startRedLight(world: World): MinigameRun {
 				if (!spotted(racer)) b.vx = Math.max(-JOG, Math.min(JOG, b.vx))
 				if (!crossed(racer) && !spotted(racer) && b.x >= FINISH_X) {
 					show.crossedAt.set(racer.id, now)
-					world.popup(
+					popupOver(
+						racer,
 						solo ? `Crossed in ${clock(now, 'down')}` : 'Safe!',
-						b.x,
-						b.feetY - 100,
+						100,
 					)
 					play('cheer')
 				}

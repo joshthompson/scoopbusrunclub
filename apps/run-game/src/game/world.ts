@@ -333,6 +333,8 @@ export interface Body {
 	trippedAt?: number
 	/** Drawn stood up straight, whatever they're doing: on a pogo stick, say. */
 	standStill?: boolean
+	/** On a pogo stick: drawn in their pogo pose, if they've one (see `Playable['sprite']['pogo']`). */
+	pogo?: boolean
 	/** Drawn tipped this far, in degrees, clockwise, about their middle: a minigame's say. */
 	tilt?: number
 	/** Drawn at this share of their size: small, far off, in Red Light, Green Light. Full size, if not said. */

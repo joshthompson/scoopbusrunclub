@@ -70,6 +70,14 @@ code {
 h1 {
 	margin: 0 0 4px;
 }
+/* The title, stats and filters, kept in sight: `--head` is its height, set by page.ts. */
+.head {
+	position: sticky;
+	top: 0;
+	z-index: 2;
+	background: var(--bg);
+	padding: 12px 0 16px;
+}
 .top {
 	display: flex;
 	gap: 24px;
@@ -113,10 +121,6 @@ h1 {
 	background: var(--panel);
 	border: 1px solid var(--line);
 	border-radius: 8px;
-	margin-bottom: 16px;
-	position: sticky;
-	top: 0;
-	z-index: 2;
 }
 .filters label {
 	display: grid;
@@ -126,6 +130,14 @@ h1 {
 }
 .filters .grow {
 	flex: 1 1 200px;
+}
+.filters .toggle {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	min-height: 32px;
+	font-size: 13px;
+	color: inherit;
 }
 select,
 input,
@@ -158,15 +170,18 @@ button:hover {
 		position: static !important;
 		max-height: 40vh !important;
 	}
-	.filters {
+	.head {
 		position: static;
+	}
+	.change {
+		scroll-margin-top: 8px !important;
 	}
 }
 
 .parts {
 	position: sticky;
-	top: 76px;
-	max-height: calc(100vh - 92px);
+	top: var(--head, 0px);
+	max-height: calc(100vh - var(--head, 0px) - 16px);
 	overflow-y: auto;
 	font-size: 14px;
 	border-right: 1px solid var(--line);
@@ -276,7 +291,7 @@ tr.unreviewed td {
 	border-radius: 10px;
 	padding: 16px;
 	margin-bottom: 18px;
-	scroll-margin-top: 80px;
+	scroll-margin-top: calc(var(--head, 0px) + 8px);
 }
 .change.done,
 .change.skipped {

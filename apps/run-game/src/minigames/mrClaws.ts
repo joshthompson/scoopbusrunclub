@@ -15,6 +15,7 @@ import {
 	VIEW_WIDTH,
 } from '../game/constants'
 import type { CrabPose } from '../game/hats'
+import { POPUP_RISE, POPUP_TICKS } from '../game/step'
 import type { Terrain } from '../game/terrain'
 import type { Racer, World } from '../game/world'
 import type { Controls } from '../input'
@@ -129,6 +130,8 @@ const SWIM_IN = 24
 /** How long a splash or a Clash is drawn for. */
 export const SPLASH_TICKS = 40
 export const CLASH_TICKS = 24
+/** How far apart, up and down, words popping up in one spot are stacked: a word's height and a bit. */
+const POPUP_GAP = 26
 
 /** Where each slice is, `side` -1 left or 1 right, `i` 0 against the core to 4 at the edge: its inner and outer x. */
 export function sliceSpan(side: number, i: number) {
@@ -221,7 +224,7 @@ export const mrClaws: Minigame = {
 	name: 'Mr Claws',
 	tagline: 'Pinch them into the sea',
 	blurb:
-		'Crab on your head: up to Pinch, down to Guard. Grab someone and Drop them in the Sea! Last one on top wins.',
+		'Crab on your head: up to Pinch, down to Guard. Grab someone and Drop them in the Sea! Grabbed? Mash to wriggle free. Last one on top wins.',
 	tune: 'dino-island:sea',
 	collectables: ['hat:crabHat'],
 	course: {
@@ -266,6 +269,15 @@ function startMrClaws(world: World): MinigameRun {
 	const clawOf = (racer: Racer) => claws.get(racer.id) as Claw
 	const now = () => world.raceTicks()
 	const solo = racers.length === 1
+	/**
+	 * When it ended, by the race's ticks: how long anyone left on top
+	 * lasted. On a phone, first seen once it's over, close enough.
+	 */
+	let overAt = -1
+	const endedAt = () => {
+		if (overAt < 0 && world.order()) overAt = now()
+		return overAt
+	}
 
 	// Everyone on top, spread out across it, facing in, in a Crab Hat (the
 	// Room puts back whatever they had on, after).
@@ -309,6 +321,22 @@ function startMrClaws(world: World): MinigameRun {
 	}
 	/** How tall `racer` is, drawn: their sprite, stood up. */
 	const tall = (racer: Racer) => racer.runner.sprite.height * RUNNER_SCALE
+	/**
+	 * A word popped up over `x`, `y`: stepped up over any still showing
+	 * there, where they've floated up to by now, so none overlap.
+	 */
+	const say = (text: string, x: number, y: number) => {
+		const ticks = world.ticks()
+		const near = world
+			.popups()
+			.filter((p) => ticks - p.born < POPUP_TICKS && Math.abs(p.x - x) < 80)
+			.map((p) => p.y - (ticks - p.born) * POPUP_RISE)
+			.sort((a, b) => b - a)
+		let at = y
+		for (const shown of near)
+			if (Math.abs(shown - at) < POPUP_GAP) at = shown - POPUP_GAP
+		world.popup(text, x, at)
+	}
 
 	/** `racer` shoved `dir`, by `by`, theirs if it puts them in. */
 	function shove(racer: Racer, dir: number, by: Racer) {
@@ -360,7 +388,8 @@ function startMrClaws(world: World): MinigameRun {
 		const k = clawOf(by)
 		k.carrying = racer
 		k.carryingSince = now()
-		world.popup('Grabbed!', racer.body.x, racer.body.feetY - 90)
+		say('Grabbed!', racer.body.x, racer.body.feetY - 90)
+		play('scooped')
 	}
 
 	/** `racer`'s Pinch, its claws right out: a Clash, a Guard shoved, a Grab, or nothing. */
@@ -396,7 +425,7 @@ function startMrClaws(world: World): MinigameRun {
 			k.pinchAt = -1
 			const y = Math.min(b.feetY - tall(racer), o.feetY - tall(target))
 			show.clashes.push({ x: (b.x + o.x) / 2, y, at: world.ticks() })
-			world.popup('Clash!', (b.x + o.x) / 2, y - 40)
+			say('Clash!', (b.x + o.x) / 2, y - 40)
 			play('clash')
 			return
 		}
@@ -405,7 +434,7 @@ function startMrClaws(world: World): MinigameRun {
 			shove(target, away, racer)
 			k.guard -= GUARD_BLOCK
 			if (k.guard <= 0) breakGuard(target)
-			else world.popup('Blocked!', o.x, o.feetY - 70)
+			else say('Blocked!', o.x, o.feetY - 70)
 			play('stomp')
 			return
 		}
@@ -418,7 +447,7 @@ function startMrClaws(world: World): MinigameRun {
 		const c = clawOf(racer)
 		c.guard = 0
 		c.broken = true
-		world.popup('Guard broken!', racer.body.x, racer.body.feetY - 70)
+		say('Guard broken!', racer.body.x, racer.body.feetY - 70)
 		play('smash')
 	}
 
@@ -516,6 +545,7 @@ function startMrClaws(world: World): MinigameRun {
 		const order = [...racers].sort((a, b) => placeOf(a) - placeOf(b))
 		world.setOrder(order)
 		world.decidedAt = world.ticks()
+		overAt = now()
 		const winner = order[0]
 		const shared = order.filter((r) => placeOf(r) === 1).length > 1
 		world.popup(
@@ -571,7 +601,7 @@ function startMrClaws(world: World): MinigameRun {
 				b.x = a.x
 				letGo(racer, inwards * 2.5)
 				b.vy = -3
-				world.popup('Free!', b.x, b.feetY - 60)
+				say('Free!', b.x, b.feetY - 60)
 				play('pop')
 				return
 			}
@@ -619,7 +649,8 @@ function startMrClaws(world: World): MinigameRun {
 			if (held.up && !c.was.up && !decided) {
 				const dropped = c.carrying
 				letGo(dropped, b.vx * 0.8 + b.facing, racer)
-				world.popup('Drop!', dropped.body.x, dropped.body.feetY - 50)
+				say('Drop!', dropped.body.x, dropped.body.feetY - 50)
+				play('whoosh')
 				return
 			}
 			return
@@ -650,6 +681,7 @@ function startMrClaws(world: World): MinigameRun {
 		const t = now()
 		stack.half = halfAt(t)
 		for (let i = 0; i < SLICES; i++) {
+			if (t === wobblesAt(i)) play('groan')
 			if (t !== fallsAt(i)) continue
 			for (const side of [-1, 1]) {
 				const { from, to } = sliceSpan(side, i)
@@ -763,16 +795,18 @@ function startMrClaws(world: World): MinigameRun {
 			down: held.down && canGuard(racer),
 		}),
 		tagRise: (racer) => (clawOf(racer).carrying ? 74 : 16),
-		chip: (racer) => (inSea(racer) ? 'Out' : String(clawOf(racer).drops)),
+		// While it's played, Drops, or Out; once it's over, how long each lasted on top.
+		chip: (racer) => {
+			const c = clawOf(racer)
+			const ended = endedAt()
+			if (ended >= 0) return clock(inSea(racer) ? c.inSeaAt : ended, 'down')
+			return inSea(racer) ? 'Out' : String(c.drops)
+		},
 		score: (racer) =>
 			inSea(racer) ? clawOf(racer).inSeaAt : 1_000_000 + clawOf(racer).drops,
 		placeOf,
-		timeNote: (racer) => {
-			const c = clawOf(racer)
-			if (inSea(racer)) return `Lasted ${clock(c.inSeaAt, 'down')}`
-			if (!world.order()) return undefined
-			return `${placeOf(racer) === 1 ? 'Won' : 'Survived'}, dropped ${c.drops}`
-		},
+		// How long they lasted is in the leaderboard, once it's over.
+		timeNote: () => '',
 		bot,
 		note: (racer) => {
 			const c = clawOf(racer)

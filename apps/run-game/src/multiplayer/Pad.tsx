@@ -175,7 +175,7 @@ function CodeEntry(props: {
 			}
 		>
 			<div style={styles.centre}>
-				<div style={styles.heading}>Join a Room</div>
+				<div style={styles.heading}>Join Game</div>
 				<Show when={props.rejoin}>
 					{(code) => (
 						<button
@@ -206,10 +206,12 @@ function CodeEntry(props: {
 						}}
 					/>
 					<label style={styles.nameField}>
-						<span style={styles.nameLabel}>Room code</span>
+						<span style={styles.nameLabel}>Room Code</span>
 						<input
 							ref={codeInput}
+							class="pad-name"
 							style={styles.codeInput}
+							placeholder="ABCD"
 							value={typed()}
 							maxLength={CODE_LENGTH}
 							autocapitalize="characters"
@@ -226,7 +228,12 @@ function CodeEntry(props: {
 				</div>
 				<button
 					type="button"
-					style={styles.smallButton}
+					style={{
+						...styles.bigButton,
+						...(typed().length === CODE_LENGTH
+							? styles.readyOn
+							: styles.startOff),
+					}}
 					disabled={typed().length !== CODE_LENGTH}
 					onClick={join}
 				>
@@ -552,7 +559,10 @@ function Controller(props: {
 				</Message>
 			</Match>
 			<Match when={!view()}>
-				<Message title={joining().title} text={joining().text}>
+				<Message
+					title={joining().failed ? joining().title : `${joining().title}…`}
+					text={joining().text}
+				>
 					<Show
 						when={joining().failed}
 						fallback={
@@ -783,22 +793,19 @@ function Controller(props: {
 											</button>
 										</div>
 										{/* Running about on the Podium, on the big screen. */}
-										<ArrowPad press={press} />
+										<ArrowPad press={press} bottom />
 									</Match>
 									<Match when={true}>
 										{/* Between Rounds, or waiting for the next one. Picking the next
 										course ahead, its list scrolls, the Starter's buttons kept in view. */}
-										<div
-											style={{
-												...styles.lobby,
-												...(pickingAhead() ? { 'min-height': 0 } : {}),
-											}}
-										>
+										<div style={styles.lobby}>
 											<Show
 												when={pickingAhead()}
 												fallback={
 													<>
-														<div style={styles.heading}>{statusText(v())}</div>
+														<div style={styles.heading}>
+															{betweenHeading(v())}
+														</div>
 														<div style={styles.text}>{betweenText(v())}</div>
 													</>
 												}
@@ -816,7 +823,7 @@ function Controller(props: {
 														title={
 															v().stage === 'round'
 																? 'Cheer them on'
-																: 'How was that?'
+																: undefined
 														}
 														onReact={react}
 													/>
@@ -872,7 +879,7 @@ function Controller(props: {
 								fallback={
 									<Show
 										when={spectating()}
-										fallback={<ArrowPad press={press} />}
+										fallback={<ArrowPad press={press} bottom />}
 									>
 										<div style={{ ...styles.lobby, ...styles.reactions }}>
 											<ReactionBar title="Cheer them on" onReact={react} />
@@ -978,80 +985,112 @@ function LobbyScreen(props: {
 }) {
 	/** Ready: who they are and where they'll watch kept as they are, till they're not. */
 	const locked = () => props.view.ready && !props.view.starter
+	/** Scrolled to the bottom, or all of it fits: no more to say there's more. */
+	const [atEnd, setAtEnd] = createSignal(false)
+	let scroller: HTMLDivElement | undefined
+	const measure = () => {
+		if (scroller)
+			setAtEnd(
+				scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 8,
+			)
+	}
+	onMount(() => {
+		if (!scroller) return
+		// The phone turned, or a list grown or gone: measured again.
+		const observer = new ResizeObserver(measure)
+		observer.observe(scroller)
+		if (scroller.firstElementChild) observer.observe(scroller.firstElementChild)
+		onCleanup(() => observer.disconnect())
+	})
 	return (
 		<>
-			<div style={styles.scroll}>
-				<div style={styles.scrolled}>
-					<div
-						style={{ ...styles.youCard, ...(locked() ? styles.locked : {}) }}
-					>
-						<button
-							type="button"
-							style={styles.youRunner}
-							aria-label="Change runner"
-							disabled={locked()}
-							onClick={props.onChangeRunner}
-						>
-							<Show when={props.runner}>
-								{(runner) => (
-									<RunStrip
-										run={runner().sprite.run}
-										width={runner().sprite.width}
-										height={runner().sprite.height}
-										scale={2.5}
-										stride={0.9}
-										// Centred if it fits; if not, its front (on the left) kept.
-										style={{ 'margin-bottom': '8px', 'margin-inline': 'auto' }}
-									/>
-								)}
-							</Show>
-						</button>
-						<div style={styles.youWords}>
-							<NameField
-								name={props.name}
-								placeholder={props.runner?.name ?? ''}
-								onName={props.onName}
-								disabled={locked()}
-							/>
-							<div style={styles.runsAs}>
-								Running as {props.runner?.name ?? '…'}
-							</div>
+			<div style={styles.scrollRoom}>
+				<div ref={scroller} style={styles.scroll} onScroll={measure}>
+					<div style={styles.scrolled}>
+						<div style={styles.youCard}>
 							<button
 								type="button"
-								style={styles.outlineButton}
+								style={styles.youRunner}
+								aria-label="Change runner"
 								disabled={locked()}
 								onClick={props.onChangeRunner}
 							>
-								Change runner
+								<Show when={props.runner}>
+									{(runner) => (
+										<RunStrip
+											run={runner().sprite.run}
+											width={runner().sprite.width}
+											height={runner().sprite.height}
+											scale={2.5}
+											stride={0.9}
+											// Centred if it fits; if not, its front (on the left) kept.
+											style={{
+												'margin-bottom': '8px',
+												'margin-inline': 'auto',
+											}}
+										/>
+									)}
+								</Show>
 							</button>
+							{/* Ready: their runner kept bright, only the things to change greyed. */}
+							<div
+								style={{
+									...styles.youWords,
+									...(locked() ? styles.locked : {}),
+								}}
+							>
+								<NameField
+									name={props.name}
+									placeholder={props.runner?.name ?? ''}
+									onName={props.onName}
+									disabled={locked()}
+								/>
+								<div style={styles.runsAs}>
+									Running as {props.runner?.name ?? '…'}
+								</div>
+								<button
+									type="button"
+									style={styles.outlineButton}
+									disabled={locked()}
+									onClick={props.onChangeRunner}
+								>
+									Change runner
+								</button>
+							</div>
 						</div>
+
+						<WatchToggle
+							mode={props.mode}
+							onMode={props.onMode}
+							disabled={locked()}
+						/>
+
+						<Show when={props.view.starter}>
+							{(starter) => (
+								<Starter
+									starter={starter()}
+									onMode={props.onRoomMode}
+									onGameMode={props.onGameMode}
+									onRoundKind={props.onRoundKind}
+								/>
+							)}
+						</Show>
+
+						<button
+							type="button"
+							style={styles.leaveLink}
+							onClick={props.onLeave}
+						>
+							Leave the Room
+						</button>
 					</div>
-
-					<WatchToggle
-						mode={props.mode}
-						onMode={props.onMode}
-						disabled={locked()}
-					/>
-
-					<Show when={props.view.starter}>
-						{(starter) => (
-							<Starter
-								starter={starter()}
-								onMode={props.onRoomMode}
-								onGameMode={props.onGameMode}
-								onRoundKind={props.onRoundKind}
-							/>
-						)}
-					</Show>
-
-					<button
-						type="button"
-						style={styles.leaveLink}
-						onClick={props.onLeave}
-					>
-						Leave the Room
-					</button>
 				</div>
+				{/* The Starter's lists run on past Start: saying so, till they're seen. */}
+				<Show when={props.view.starter && !atEnd()}>
+					<div style={styles.moreBelow}>
+						<span style={styles.moreBelowTag}>More below ↓</span>
+					</div>
+				</Show>
 			</div>
 
 			<div style={styles.footer}>
@@ -1251,32 +1290,38 @@ function Starter(props: {
 					}}
 				</For>
 			</div>
-			<div style={styles.sectionTitle}>How to race?</div>
-			<div style={styles.modeList}>
-				<For each={GAME_MODES}>
-					{(m) => {
-						const on = () => props.starter.gameMode === m.mode
-						return (
-							<button
-								type="button"
-								aria-pressed={on()}
-								style={{ ...styles.modeCard, ...(on() ? styles.readyOn : {}) }}
-								onClick={() => !on() && props.onGameMode(m.mode)}
-							>
-								<span style={styles.modeMark}>
-									<Show when={on()}>
-										<span style={styles.modeDot} />
-									</Show>
-								</span>
-								<span style={styles.modeWords}>
-									<span style={styles.modeLabel}>{m.label}</span>
-									<span style={styles.modeAbout}>{m.about}</span>
-								</span>
-							</button>
-						)
-					}}
-				</For>
-			</div>
+			{/* Only races are raced: minigames have no Scoop Mode or Baby Mode. */}
+			<Show when={props.starter.roundKind !== 'minigames'}>
+				<div style={styles.sectionTitle}>How to race?</div>
+				<div style={styles.modeList}>
+					<For each={GAME_MODES}>
+						{(m) => {
+							const on = () => props.starter.gameMode === m.mode
+							return (
+								<button
+									type="button"
+									aria-pressed={on()}
+									style={{
+										...styles.modeCard,
+										...(on() ? styles.readyOn : {}),
+									}}
+									onClick={() => !on() && props.onGameMode(m.mode)}
+								>
+									<span style={styles.modeMark}>
+										<Show when={on()}>
+											<span style={styles.modeDot} />
+										</Show>
+									</span>
+									<span style={styles.modeWords}>
+										<span style={styles.modeLabel}>{m.label}</span>
+										<span style={styles.modeAbout}>{m.about}</span>
+									</span>
+								</button>
+							)
+						}}
+					</For>
+				</div>
+			</Show>
 			<div style={styles.sectionTitle}>How far?</div>
 			<div style={styles.modeList}>
 				<For each={ROOM_MODES}>
@@ -1441,6 +1486,16 @@ function ChoosingScreen(props: {
 			</Show>
 		</div>
 	)
+}
+
+/**
+ * Between Rounds, the big words: how they did in a race ("Beat the bus!"),
+ * with the bar over it saying where they came, so it isn't said twice.
+ */
+function betweenHeading(view: PadView) {
+	if (view.stage === 'results' && view.status === 'finished' && !view.minigame)
+		return view.gameMode === 'baby' ? 'Finished!' : 'Beat the bus!'
+	return statusText(view)
 }
 
 /** Between Rounds: their points, and what's next. */
@@ -1654,6 +1709,40 @@ const styles = {
 	},
 	readyOn: { background: '#ffd23f', color: 'var(--ink)' },
 	startOff: { opacity: 0.45 },
+	/** Round the lobby's scrolling part: room for the strip saying there's more. */
+	scrollRoom: {
+		position: 'relative',
+		flex: 1,
+		'min-height': 0,
+		display: 'flex',
+		'flex-direction': 'column',
+	},
+	/** Over the bottom of the lobby, above Start: there's more down there. */
+	moreBelow: {
+		position: 'absolute',
+		left: 0,
+		right: 0,
+		bottom: 0,
+		height: '36px',
+		display: 'flex',
+		'align-items': 'flex-end',
+		// To the right, clear of the lists' titles on the left.
+		'justify-content': 'flex-end',
+		'padding-right': '24px',
+		'padding-bottom': '6px',
+		'box-sizing': 'border-box',
+		'pointer-events': 'none',
+		background:
+			'linear-gradient(to bottom, transparent, rgba(15, 31, 41, 0.35))',
+	},
+	/** On a tag of its own, so it doesn't read as part of a list's title. */
+	moreBelowTag: {
+		padding: '3px 10px 4px',
+		background: 'var(--ink)',
+		color: 'white',
+		border: '2px solid white',
+		'font-size': '14px',
+	},
 	/** The lobby: scrolled, if it doesn't fit, and in the middle if it does. */
 	scroll: {
 		flex: 1,
@@ -1969,13 +2058,19 @@ const styles = {
 		'line-height': 1.1,
 		'text-align': 'right',
 	},
+	/** Between Rounds: in the middle if it fits, and scrolled from the top if not (a phone on its side). */
 	lobby: {
 		flex: 1,
+		'min-height': 0,
 		display: 'flex',
 		'flex-direction': 'column',
 		'align-items': 'center',
-		'justify-content': 'center',
+		'justify-content': 'safe center',
 		gap: '16px',
+		'padding-block': '12px',
+		'box-sizing': 'border-box',
+		'overflow-y': 'auto',
+		'touch-action': 'pan-y',
 	},
 	/** At the Podium: how it went, over the buttons to run about with. */
 	podium: {
@@ -2039,15 +2134,15 @@ const styles = {
 		'z-index': 3,
 	},
 	pauseButton: {
-		width: '40px',
-		height: '40px',
+		width: '48px',
+		height: '48px',
 		'flex-shrink': 0,
 		padding: '4px 0 0',
 		background: 'rgba(255, 255, 255, 0.85)',
 		border: '3px solid var(--ink)',
 		color: 'var(--ink)',
 		'font-family': 'var(--font-pixel)',
-		'font-size': '18px',
+		'font-size': '22px',
 		'line-height': 1,
 		'text-shadow': 'none',
 	},

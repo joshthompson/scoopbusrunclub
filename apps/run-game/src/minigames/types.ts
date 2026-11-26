@@ -81,6 +81,12 @@ export interface MinigameRun {
 	 */
 	tagRise?(racer: Racer): number
 	/**
+	 * How far from where `racer` is they're drawn, in px, their name tag
+	 * too: Red Light, Green Light's lanes, one behind another up the floor.
+	 * Only drawn so, never moved. Right where they are, if not said.
+	 */
+	shift?(racer: Racer): { x: number; y: number }
+	/**
 	 * What `racer` holding `held` comes to, for running about: Mr Claws'
 	 * up is a Pinch, not a jump, so the engine's told it's not held. As
 	 * held, if not said. On the Host only.
@@ -118,7 +124,11 @@ export interface MinigameRun {
 	 * For Single Player, where you play against them. On the Host only.
 	 */
 	bot(racer: Racer): Controls
-	/** How long `racer` took, or lasted, if that's said: "Lasted 0:37", for the Single Player result. */
+	/**
+	 * How long `racer` took, or lasted, if that's said: "Lasted 0:37", for
+	 * the Single Player result. `''` to say nothing at all, as it's in the
+	 * leaderboard; `note`, if not said.
+	 */
 	timeNote(racer: Racer): string | undefined
 	/**
 	 * Where `racer` came, 1 the first, in a game where places are shared: a
@@ -157,13 +167,24 @@ export interface MinigameFrame {
 	rope?: number
 	tripped?: number[]
 	jumps?: number[]
+	/** What a holder's saying: [who (0 left, 1 right), the words, when they began, by the race's ticks]. */
+	says?: [number, string, number]
 	/** Pogo Sticks: each racer's [x, y, lean, squash, fell at (-1 not), fell to]. */
 	pogos?: [number, number, number, number, number, number][]
 	/** Iceberg Bump: the iceberg's [tilt, bob], and when each racer went in the sea (-1 not). */
 	berg?: [number, number]
 	inSea?: number[]
-	/** Its penguins: [id, x, y, vx, vy, stage (0 leaping, 1 sliding, 2 diving), emperor (1)]; and splashes, [x, at]. */
-	penguins?: [number, number, number, number, number, number, number?][]
+	/** Its penguins: [id, x, y, vx, vy, stage (0 leaping, 1 sliding, 2 diving), emperor (1), scale]; and splashes, [x, at]. */
+	penguins?: [
+		number,
+		number,
+		number,
+		number,
+		number,
+		number,
+		number?,
+		number?,
+	][]
 	splashes?: [number, number][]
 	/**
 	 * Beach Volleyball's ball, [x, y, radius, spin]; each team's points; each

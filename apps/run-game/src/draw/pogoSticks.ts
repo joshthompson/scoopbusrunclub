@@ -3,7 +3,7 @@ import type { JSX } from 'solid-js'
 import { RUNNER_SCALE, VIEW_HEIGHT, VIEW_WIDTH } from '../game/constants'
 import type { World } from '../game/world'
 import { ARENA_LEFT } from '../minigames/arena'
-import { SPRING, pogoOf } from '../minigames/pogoSticks'
+import { FALLS_AT, SPRING, pogoOf } from '../minigames/pogoSticks'
 
 /** A pixel, as everything's drawn: 2 px. */
 const CELL = 2
@@ -19,6 +19,13 @@ const HANDS_DOWN = 0.08
 /** How wide its handlebar and footrests are, either side, in px. */
 const BAR_HALF = 9
 const PEG_HALF = 7
+/** Their shadow on the tarmac: its rows' widths, in px, up close; how dark, and how dark up high. */
+const SHADOW_ROWS = [16, 24, 16]
+const SHADOW = 'rgba(0,0,0,0.28)'
+const SHADOW_HIGH = 'rgba(0,0,0,0.18)'
+/** Nearly off: a red `!` over them, flashing, past this share of the way over. */
+const WARN = '#ff3b30'
+const WARN_AT = 0.65
 
 /**
  * Pogo Sticks, drawn: each of them on their stick, in front of them, tipped
@@ -49,6 +56,21 @@ export function createPogoSticks(world: World) {
 					const tall = racer.runner.sprite.height * RUNNER_SCALE
 					// About their middle, turned as they're drawn.
 					const cx = b.x - ARENA_LEFT
+					// Still up: their shadow on the tarmac under the stick's foot,
+					// smaller and fainter the higher they are.
+					if (p.fellAt === undefined) {
+						const foot = b.feetY + SPRING - p.squash
+						const height = Math.max(0, show.ground - foot)
+						const scale = Math.max(0.4, 1 - height / 160)
+						const y = Math.round(show.ground / CELL) * CELL
+						const x = Math.round(cx / CELL) * CELL
+						ctx.fillStyle = height > 80 ? SHADOW_HIGH : SHADOW
+						SHADOW_ROWS.forEach((wide, row) => {
+							const half =
+								Math.max(1, Math.round((wide * scale) / 2 / CELL)) * CELL
+							ctx.fillRect(x - half, y + (row - 1) * CELL, half * 2, CELL)
+						})
+					}
 					const cy = b.feetY - tall / 2
 					const turn = ((b.tilt ?? 0) * Math.PI) / 180
 					const cos = Math.cos(turn)
@@ -92,6 +114,25 @@ export function createPogoSticks(world: World) {
 					for (let down = bottom - 4; down <= bottom; down += CELL / 2) {
 						cell(-CELL, down, FOOT)
 						cell(0, down, FOOT)
+					}
+					// Nearly off: a red `!` over their head, flashing, upright, so
+					// they know to lean back now.
+					if (
+						p.fellAt === undefined &&
+						!world.order() &&
+						Math.abs(p.lean) > FALLS_AT * WARN_AT &&
+						world.ticks() % 12 < 7
+					) {
+						const x = Math.round(cx / CELL) * CELL - CELL
+						const bottom = Math.round((b.feetY - tall - 12) / CELL) * CELL
+						ctx.fillStyle = WARN
+						ctx.fillRect(x, bottom - CELL * 2, CELL * 2, CELL * 2)
+						ctx.fillRect(
+							x,
+							bottom - CELL * 2 - 4 - CELL * 5,
+							CELL * 2,
+							CELL * 5,
+						)
 					}
 				}
 			},

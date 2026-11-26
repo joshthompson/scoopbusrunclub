@@ -30,7 +30,7 @@
 	"changes": [
 		{
 			"id": "menu-multi-player-1",
-			"status": "todo",
+			"status": "done",
 			"title": "Say the Room Code is four letters, and answer a short code",
 			"priority": "high",
 			"area": "feedback",
@@ -88,7 +88,7 @@
 		},
 		{
 			"id": "menu-multi-player-2",
-			"status": "todo",
+			"status": "done",
 			"title": "Move the \"On a phone?\" line into the panel, off the bus",
 			"priority": "medium",
 			"area": "layout",
@@ -130,7 +130,7 @@
 		},
 		{
 			"id": "menu-multi-player-3",
-			"status": "todo",
+			"status": "done",
 			"title": "Make the Joining page show it is still looking",
 			"priority": "medium",
 			"area": "animation",
@@ -171,7 +171,7 @@
 		},
 		{
 			"id": "menu-multi-player-4",
-			"status": "todo",
+			"status": "done",
 			"title": "Tidy the Multi Player hint sentence",
 			"priority": "low",
 			"area": "text",
@@ -205,7 +205,7 @@
 		},
 		{
 			"id": "menu-multi-player-5",
-			"status": "todo",
+			"status": "done",
 			"title": "Call it Join Game on the phone page too",
 			"priority": "low",
 			"area": "consistency",
@@ -239,7 +239,7 @@
 		},
 		{
 			"id": "menu-multi-player-6",
-			"status": "todo",
+			"status": "done",
 			"title": "Make the Multi Player menu readable on a phone",
 			"priority": "medium",
 			"area": "phone",

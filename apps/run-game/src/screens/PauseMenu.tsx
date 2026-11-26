@@ -1,5 +1,6 @@
 import { For, type JSX, Show, createSignal, onCleanup } from 'solid-js'
 import { debugMenuOpen } from '../draw/debugOpen'
+import { touchScreen } from '../input'
 import { effectsOn, musicOn, setEffectsOn, setMusicOn } from '../saved/settings'
 import { play } from '../sfx'
 import { onHover } from '../ui/hover'
@@ -41,6 +42,8 @@ export function PauseMenu(props: {
 	title?: string
 	/** Under it: how to close it. */
 	hint?: string
+	/** The race behind it darkened, as the start screen and summary do: not if it carries on. */
+	dim?: boolean
 }) {
 	const items = () => props.groups.flat()
 	const [selected, setSelected] = createSignal(0)
@@ -77,6 +80,7 @@ export function PauseMenu(props: {
 		<div
 			style={{
 				...styles.backdrop,
+				...(props.dim ? { background: 'var(--overlay-black-50)' } : {}),
 				...(debugMenuOpen() ? { display: 'none' } : {}),
 			}}
 		>
@@ -114,7 +118,10 @@ export function PauseMenu(props: {
 						</>
 					)}
 				</For>
-				<div style={styles.hint}>{props.hint ?? 'Esc or P to resume'}</div>
+				<div style={styles.hint}>
+					{props.hint ??
+						(touchScreen() ? 'Tap Resume to carry on' : 'Esc or P to resume')}
+				</div>
 			</div>
 		</div>
 	)

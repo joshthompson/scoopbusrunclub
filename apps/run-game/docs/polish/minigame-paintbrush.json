@@ -30,7 +30,7 @@
 			"priority": "high",
 			"area": "feedback",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "The three billboards up top are worth double and quadruple, which is the whole reason to climb to them. The only hint is a tiny yellow plate under each, so small on screen that it reads as a yellow smudge, not as x2 or x4. Making the plates bigger, with bigger numbers, means players can see at a glance that those panels are worth the climb.",
 			"shots": [
 				{
@@ -105,7 +105,7 @@
 			"priority": "medium",
 			"area": "text",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "The start card's blurb is wordier than it needs to be, filling six lines of small capitals. Tightening it to short, plain sentences — your hat paints the wall, grab cans, climb to the panels before the planks crumble, most wall wins — makes it quicker to read before the game starts.",
 			"shots": [
 				{
@@ -153,7 +153,7 @@
 			"priority": "medium",
 			"area": "feedback",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "The two small brown planks at the wall's edges are the only way up to the side panels, but they look like part of the scenery: a thin brown bar among the grey catwalks. Nothing says 'go here'. A small bobbing arrow above each plank, until it crumbles, would show that it's a route and that time's limited.",
 			"shots": [
 				{
@@ -257,7 +257,7 @@
 			"priority": "medium",
 			"area": "gameplay",
 			"effort": "medium",
-			"status": "todo",
+			"status": "done",
 			"simple": "The panels are worth the most, but in the test games almost no one painted them: bots mostly scribble over the middle of the wall, so a human who climbs gets an easy lead and the big prizes are empty. Giving bots a push towards the ledges makes them contest the panels, and the game more even.",
 			"shots": [
 				{
@@ -302,7 +302,7 @@
 			"priority": "medium",
 			"area": "feedback",
 			"effort": "medium",
-			"status": "todo",
+			"status": "skipped",
 			"simple": "When the minute ends, the result card covers the middle of the wall: the very picture everyone has spent a minute painting. The player never gets to see the finished artwork or who got where. Holding the card back for about two seconds after time's up, with the winner's popup showing, lets them look at what they made.",
 			"shots": [
 				{
@@ -339,7 +339,22 @@
 				"This is shared code: every minigame's card timing could change, so add it as an opt-in and only set it in Paintbrush.",
 				"During the wait the winner's `world.popup(...)` (line 797) and the celebrate pose (`b.celebrating = done(racer)`, line 1175) are shown, so the pause isn't dead."
 			],
-			"check": "Play a game with play.mts or the app recipe's `result` step: time's up, a two second hold on the whole wall and the winner's popup, then the card."
+			"check": "Play a game with play.mts or the app recipe's `result` step: time's up, a two second hold on the whole wall and the winner's popup, then the card.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "reject",
+					"text": "its fine",
+					"at": "2026-11-26T11:06"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Closed. You're happy for the result card to come up straight away when the minute ends, so I've dropped the idea of holding it back to let players admire the finished wall. I've noted in this plan that the card appearing the moment time's up is on purpose, so a later review won't raise it again. No other minigame has a change like this, so there's nothing else it touches.",
+					"at": "2026-11-26T11:10",
+					"status": "skipped"
+				}
+			]
 		},
 		{
 			"id": "minigame-paintbrush-7",
@@ -347,7 +362,7 @@
 			"priority": "low",
 			"area": "feedback",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "Paint cans sit for fifteen seconds and then disappear with no warning, so a player running for one can find it gone. Having the can flicker for its last three seconds tells them to hurry, or that it's too late.",
 			"shots": [
 				{
@@ -390,6 +405,7 @@
 		"Bots and humans all get on the wall and `sim` games end at 62.5 s with a winner for 1, 4 and 8 players.",
 		"Sounds are in place for cans (fika), head bounces (squelch), crumbling planks (rubble, stalactite) and the win (finished).",
 		"The start card leaving the panels' bonus unspoken: on purpose — the card gives the basics and lets players find the scoring themselves.",
+		"The result card coming up the moment the minute ends, over the painted wall: on purpose — no hold to admire the finished picture first.",
 		"No errors thrown in the page."
 	]
 }

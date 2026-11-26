@@ -11,6 +11,7 @@ import { COURSES } from '../courses'
 import { ENDLESS, endlessMedalFor } from '../courses/endless'
 import type { Course } from '../courses/types'
 import { RaceCanvas, createRaceScene } from '../draw/RaceView'
+import { LANE_COLOURS } from '../draw/lollapascoopza'
 import { COLLECTABLES } from '../game/collectables'
 import { PX_PER_M, VIEW_HEIGHT, VIEW_WIDTH } from '../game/constants'
 import { stillFollowed } from '../game/followers'
@@ -18,7 +19,7 @@ import type { Hat } from '../game/hats'
 import { longJumpMetres } from '../game/longJump'
 import { type Medal, medalFor } from '../game/medals'
 import { busParkedFor } from '../game/space'
-import { POPUP_TICKS, onScreen, stepWorld } from '../game/step'
+import { POPUP_RISE, POPUP_TICKS, onScreen, stepWorld } from '../game/step'
 import { type World, createWorld } from '../game/world'
 import { type Action, anyControls, setTouch, touchScreen } from '../input'
 import {
@@ -50,6 +51,7 @@ import { reach } from '../saved/progress'
 import { unlockRunner } from '../saved/unlocked'
 import { play } from '../sfx'
 import { ArrowPad } from '../ui/ArrowPad'
+import { CourseProgress } from '../ui/CourseProgress'
 import {
 	ControlKeys,
 	RaceStartOverlay,
@@ -491,6 +493,8 @@ export function Game(props: {
 	})
 
 	const [paused, setPaused] = createSignal(false)
+	/** In Endless, the pause menu asking first whether to throw the whole run away. */
+	const [confirmRestart, setConfirmRestart] = createSignal(false)
 	/**
 	 * On its start screen, or under way; not while it's got ready, and over
 	 * once the result's up: there's nothing to pause.
@@ -499,6 +503,7 @@ export function Game(props: {
 	const resume = () => {
 		// Jumping with Space to pick "Resume" shouldn't jump on the way back in.
 		world.body.wasUp = true
+		setConfirmRestart(false)
 		setPaused(false)
 	}
 	// Pausing is the engine's: with a modal up, the scene stops ticking and
@@ -616,26 +621,57 @@ export function Game(props: {
 										? `${props.course.name} parkrun`
 										: props.course.name
 								}
-								kicker={mode.kind === 'endless' ? 'Endless' : undefined}
+								kicker={
+									mode.kind === 'endless'
+										? `Endless · course ${mode.cleared + 1} of ${COURSES.length}`
+										: undefined
+								}
 								prompt={startPrompt()}
 							>
 								<ControlKeys />
 							</RaceStartOverlay>
 							<Show when={paused()}>
-								<PauseMenu
-									groups={[
-										[
-											{ label: 'Resume', choose: resume },
-											{ label: 'Restart', choose: props.onRetry },
-										],
-										SOUND_ITEMS,
-										[
-											{ label: 'Change course', choose: props.onCourses },
-											{ label: 'Change runner', choose: props.onQuit },
-										],
-										[{ label: 'Main menu', choose: props.onMenu }],
-									]}
-								/>
+								{/* In Endless, Restart throws the whole run away: asked first, "No" picked. */}
+								<Show
+									when={confirmRestart()}
+									fallback={
+										<PauseMenu
+											dim
+											groups={[
+												[
+													{ label: 'Resume', choose: resume },
+													mode.kind === 'endless'
+														? {
+																label: 'Restart run',
+																choose: () => setConfirmRestart(true),
+															}
+														: { label: 'Restart', choose: props.onRetry },
+												],
+												SOUND_ITEMS,
+												[
+													{ label: 'Change course', choose: props.onCourses },
+													{ label: 'Change runner', choose: props.onQuit },
+												],
+												[{ label: 'Main menu', choose: props.onMenu }],
+											]}
+										/>
+									}
+								>
+									<PauseMenu
+										dim
+										title="Restart run?"
+										hint="Esc to keep running"
+										groups={[
+											[
+												{ label: 'No, keep running', choose: resume },
+												{
+													label: 'Yes, restart the run',
+													choose: props.onRetry,
+												},
+											],
+										]}
+									/>
+								</Show>
 							</Show>
 						</>
 					}
@@ -733,12 +769,16 @@ function Hud(props: {
 			<div style={styles.topLeft}>
 				<div style={{ 'font-size': '18px', opacity: 0.8 }}>
 					{props.mode.kind === 'endless'
-						? `Endless · ${world.course.name}`
+						? `Endless ${props.mode.cleared + 1}/${COURSES.length} · ${world.course.name}`
 						: world.course.parkrun
 							? `${world.course.name} parkrun`
 							: world.course.name}
 				</div>
 				<div style={styles.score}>{points(world.score())}</div>
+				{/* How far round: their head along a bar to the finish. */}
+				<Show when={world.phase() === 'running'}>
+					<CourseProgress world={world} />
+				</Show>
 			</div>
 			{/* On a touch screen, the pause button: with a keyboard, it's Esc or P. */}
 			<div style={styles.topRight}>
@@ -777,7 +817,7 @@ function Hud(props: {
 							style={{
 								...styles.popup,
 								left: `${at().x}px`,
-								top: `${at().y - 24 - (world.ticks() - popup.born) * 0.8}px`,
+								top: `${at().y - 24 - (world.ticks() - popup.born) * POPUP_RISE}px`,
 								opacity: 1 - (world.ticks() - popup.born) / POPUP_TICKS,
 							}}
 						>
@@ -790,6 +830,22 @@ function Hud(props: {
 					)
 				}}
 			</For>
+
+			{/* In Endless, the course just finished, and where next: under the dark, so it goes with it. */}
+			<Show when={props.passing}>
+				<div style={styles.passBanner}>
+					<div>{world.course.name} cleared!</div>
+					<Show
+						when={
+							COURSES[
+								COURSES.findIndex((course) => course.id === world.course.id) + 1
+							]
+						}
+					>
+						{(next) => <div style={styles.passNext}>Next: {next().name}</div>}
+					</Show>
+				</div>
+			</Show>
 
 			{/* In Endless, on to the next course: dark, and in. */}
 			<div
@@ -832,7 +888,8 @@ function Hud(props: {
 				)}
 			</Show>
 
-			<Show when={props.buttons}>
+			{/* Not once it's over: there's nothing left for them to do. */}
+			<Show when={props.buttons && !world.result()}>
 				<TouchControls />
 			</Show>
 		</div>
@@ -841,7 +898,10 @@ function Hud(props: {
 
 /** On-screen buttons, on touch screens only. */
 /** On a touch screen, the four buttons along the bottom: single player's, and a minigame's on your own. */
-export function TouchControls() {
+export function TouchControls(props: {
+	/** In the order the lanes run, ← ↓ ↑ →, each its lane's colour: Lollapascoopza's. */
+	inLaneOrder?: boolean
+}) {
 	const coarse = touchScreen()
 	const button = (action: Action, label: string, place: JSX.CSSProperties) => (
 		<button
@@ -862,10 +922,25 @@ export function TouchControls() {
 	)
 	return (
 		<Show when={coarse}>
-			{button('left', '←', { left: '16px' })}
-			{button('right', '→', { left: '112px' })}
-			{button('down', '↓', { right: '112px' })}
-			{button('up', '↑', { right: '16px' })}
+			<Show
+				when={props.inLaneOrder}
+				fallback={
+					<>
+						{button('left', '←', { left: '16px' })}
+						{button('right', '→', { left: '112px' })}
+						{button('down', '↓', { right: '112px' })}
+						{button('up', '↑', { right: '16px' })}
+					</>
+				}
+			>
+				{button('left', '←', { left: '16px', background: LANE_COLOURS[0][0] })}
+				{button('down', '↓', { left: '112px', background: LANE_COLOURS[1][0] })}
+				{button('up', '↑', { right: '112px', background: LANE_COLOURS[2][0] })}
+				{button('right', '→', {
+					right: '16px',
+					background: LANE_COLOURS[3][0],
+				})}
+			</Show>
 		</Show>
 	)
 }
@@ -911,6 +986,23 @@ const styles = {
 		background: 'var(--ink)',
 		'pointer-events': 'none',
 	},
+	/** In Endless, between courses: the one just cleared, over the finish. */
+	passBanner: {
+		position: 'absolute',
+		left: 0,
+		right: 0,
+		top: '38%',
+		'text-align': 'center',
+		'font-size': '44px',
+		color: '#ffd23f',
+		'text-shadow': '0 3px 0 rgba(15, 31, 41, 0.85)',
+	},
+	/** Under it, the course coming up. */
+	passNext: {
+		'margin-top': '8px',
+		'font-size': '20px',
+		color: '#fff',
+	},
 	hud: {
 		position: 'absolute',
 		inset: 0,
@@ -942,13 +1034,13 @@ const styles = {
 	},
 	pauseButton: {
 		'pointer-events': 'auto',
-		width: '40px',
-		height: '40px',
-		padding: '4px 0 0',
+		width: '60px',
+		height: '60px',
+		padding: '6px 0 0',
 		background: 'rgba(255, 255, 255, 0.6)',
 		border: '3px solid var(--ink)',
 		color: 'var(--ink)',
-		'font-size': '18px',
+		'font-size': '24px',
 		'line-height': 1,
 	},
 	busWarning: {

@@ -8,6 +8,7 @@ import { rideLook } from '../draw/rideLook'
 import { PX_PER_M } from '../game/constants'
 import { type Medal, medalScores } from '../game/medals'
 import type { BonusKind, Result, World } from '../game/world'
+import { touchScreen } from '../input'
 import { ONLINE, type Tally } from '../online/runScores'
 import type { Playable } from '../runners/playable'
 import { identity } from '../saved/identity'
@@ -201,12 +202,22 @@ export function Summary(props: {
 				buttons[i] = el
 			}}
 			type="button"
-			style={{ ...style, ...(i === props.picked ? picked : {}) }}
+			style={{
+				...style,
+				// A thumb's worth on a touch screen, shrunk to fit as the game is.
+				...(touchScreen()
+					? style === styles.primary
+						? styles.touchTargetBig
+						: styles.touchTarget
+					: {}),
+				...(i === props.picked ? picked : {}),
+			}}
 			onMouseEnter={onHover(() => props.onPick(i))}
 			onClick={action.choose}
 		>
 			{action.label}
-			{i === props.picked ? ' ↵' : ''}
+			{/* Enter to pick it: not on a touch screen, with no Enter. */}
+			{i === props.picked && !touchScreen() ? ' ↵' : ''}
 		</button>
 	)
 
@@ -244,7 +255,12 @@ export function Summary(props: {
 						>
 							<Show
 								when={finished()}
-								fallback={`${world.runner.name} made it ${km(props.result.distance)} km of ${world.course.name}`}
+								fallback={
+									// Not "0.00 km": they didn't make it anywhere.
+									props.result.distance / PX_PER_M < 50
+										? `${world.runner.name} never left the start`
+										: `${world.runner.name} made it ${km(props.result.distance)} km of ${world.course.name}`
+								}
 							>
 								{world.runner.name} beat the bus by{' '}
 								{metres(props.result.busGap)}
@@ -271,7 +287,7 @@ export function Summary(props: {
 					</Show>
 					{/* In Endless, its own medal too: for how many courses the run's
 					    got through, and what each takes. */}
-					<Show when={props.placing?.endless}>
+					<Show when={!props.breakdown && props.placing?.endless}>
 						{(run) => (
 							<div style={styles.medal}>
 								<MedalArt medal={run().medal} scale={3} />
@@ -353,11 +369,22 @@ export function Summary(props: {
 				<Show when={endless}>
 					<div style={styles.runLine}>
 						<span>
-							{run().length} {run().length === 1 ? 'course' : 'courses'} run
+							{/* Where the run ended, the course it ended on counted too. */}
+							<Show
+								when={!finished()}
+								fallback={`All ${run().length} courses run`}
+							>
+								{props.result.kind === 'fallen'
+									? 'Fell'
+									: props.result.kind !== 'finished' && props.result.smashed
+										? 'Smashed'
+										: 'Scooped'}{' '}
+								on {run()[run().length - 1]?.name} (course {run().length})
+							</Show>
 						</span>
 						<Show when={newBests()}>
 							<span style={styles.newBest}>
-								{newBests()} new {newBests() === 1 ? 'best' : 'bests'}
+								{newBests()} new course {newBests() === 1 ? 'best' : 'bests'}
 							</span>
 						</Show>
 					</div>
@@ -743,6 +770,9 @@ const styles = {
 		border: '2px solid rgba(255, 255, 255, 0.35)',
 		'font-size': '14px',
 	},
+	/** On a touch screen, the small buttons a thumb's height: only just, as nothing here may scroll. */
+	touchTarget: { 'min-height': '48px', padding: '3px 14px' },
+	touchTargetBig: { 'min-height': '56px' },
 	linkOn: {
 		background: '#ffd23f',
 		color: 'var(--ink)',

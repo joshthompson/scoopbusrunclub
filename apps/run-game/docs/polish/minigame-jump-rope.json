@@ -30,7 +30,7 @@
 			"priority": "medium",
 			"area": "art",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "The rope is only a thin red thread, and against the dark rock behind the bridge it is easy to lose, which is the one thing you have to watch to play. Drawing it thicker with a bright top edge makes it stand out, so you can see where it is and time your jump.",
 			"shots": [
 				{
@@ -82,7 +82,7 @@
 			"priority": "medium",
 			"area": "layout",
 			"effort": "medium",
-			"status": "todo",
+			"status": "done",
 			"simple": "When runners stand close together — most of all on the Jump Rope bridge — their name tags overlap and some get hidden (\"DAVID\" sits half behind \"JOSH\"). Rather than nudging tags in just this one game, every runner's tag will lift onto a second level when it would cover its neighbour, wherever names are shown, and glide smoothly between levels instead of snapping, so names stay readable without jumping about.",
 			"shots": [
 				{
@@ -109,19 +109,19 @@
 			"where": [
 				{
 					"file": "src/multiplayer/Round.tsx",
-					"line": 250,
+					"line": 251,
 					"match": "const tag = (racer: Racer) => {",
 					"note": "RoundHud's tag position: where the de-overlap level is worked out"
 				},
 				{
 					"file": "src/multiplayer/Round.tsx",
-					"line": 431,
+					"line": 433,
 					"match": "<NameTag",
 					"note": "the name tag drawn for every runner; apply the lift here"
 				},
 				{
 					"file": "src/multiplayer/Round.tsx",
-					"line": 438,
+					"line": 440,
 					"match": "transform: 'translate(-50%, -100%)',",
 					"note": "the tag's transform, where the lift is added"
 				},
@@ -160,9 +160,9 @@
 			"title": "Say when a run of jumps is going well",
 			"priority": "medium",
 			"area": "feedback",
-			"effort": "small",
-			"status": "todo",
-			"simple": "Clearing the rope gives no sign at all: the only count is a small number in the corner of the screen. A \"5 jumps!\" pop-up every fifth jump shows you are doing well and gives the game a sense of building up.",
+			"effort": "medium",
+			"status": "done",
+			"simple": "Clearing the rope gives no sign at all: the only count is a small number in the corner. After the change the two rope holders call out what's happening in little speech bubbles over their heads — \"Nice rhythm!\" when a run is going well, who went down when someone trips (\"Down you go, David!\"), \"2 of you tripped!\" when a few fall at once — with the odd bit of flavour between, and once in a blue moon something completely off-topic. It makes the holders feel part of the game and gives a sense of the run building and breaking.",
 			"shots": [
 				{
 					"file": "early-rope.png",
@@ -178,17 +178,71 @@
 			"where": [
 				{
 					"file": "src/minigames/jumpRope.ts",
-					"line": 381,
-					"match": "else jumps.set(racer.id, jumped(racer) + 1)",
-					"note": "in step(): a racer clears the rope at the bottom of a turn"
+					"line": 152,
+					"match": "export interface RopeShow {",
+					"note": "RopeShow: add the line being said now, so the draw can show it and it can be synced to phones"
+				},
+				{
+					"file": "src/minigames/jumpRope.ts",
+					"line": 239,
+					"match": "function trip(racer: Racer) {",
+					"note": "trip(): called once per racer who misses a turn; the per-turn block that calls it is where the count comes from"
+				},
+				{
+					"file": "src/minigames/jumpRope.ts",
+					"line": 377,
+					"match": "for (const racer of jumping()) {",
+					"note": "the once-a-turn block (to line 382): each racer trips or clears; collect who tripped this turn and pick a line"
+				},
+				{
+					"file": "src/minigames/jumpRope.ts",
+					"line": 386,
+					"match": "frame(): MinigameFrame {",
+					"note": "frame()/apply() (to line ~401): sync the current line, the way rope/tripped/jumps are, so phones see the bubble"
+				},
+				{
+					"file": "src/minigames/types.ts",
+					"line": 163,
+					"match": "jumps?: number[]",
+					"note": "the Jump Rope frame fields: add `says`"
+				},
+				{
+					"file": "src/draw/jumpRope.ts",
+					"line": 136,
+					"match": "return [",
+					"note": "the controllers drawn for the game: add a speech-bubble controller over the speaking holder"
+				},
+				{
+					"file": "src/draw/interview.ts",
+					"line": 74,
+					"match": "const bubble = createController({",
+					"note": "the pattern to copy: a `flyer` controller drawing paintBubble over whoever's speaking"
 				}
 			],
 			"steps": [
-				"Replace line 381 `else jumps.set(racer.id, jumped(racer) + 1)` with a block: `else { const n = jumped(racer) + 1; jumps.set(racer.id, n); if (n % 5 === 0) world.popup(`${n} jumps!`, racer.body.x, racer.body.feetY - 90) }`.",
-				"Popups sit at `feetY - 90`, the same height as 'Tripped!' on line 245, so they read as the same kind of message. Every fifth jump keeps it from cluttering with 8 runners, since the turn is under a second late on.",
-				"Do not add a sound per jump: `step()` runs on the Host only, so every runner's jump would play on the Host's speakers."
+				"Add to `RopeShow` (line 152): `says?: { who: number; text: string; at: number }` — the holder talking (0 left, 1 right), the words, and the race-tick it began. One line at a time; a new one replaces it.",
+				"In `startJumpRope`, add a `say` helper, rate-limited so bubbles don't pile up: `let lastSay = -999; let nextHolder = 0; function say(text: string) { const now = world.raceTicks(); if (now - lastSay < SAY_GAP) return; lastSay = now; show.says = { who: nextHolder, text, at: now }; nextHolder = 1 - nextHolder }`, with `const SAY_GAP = 70` (just over a second) and `const SAY_FOR = 110` (how long a bubble stays). Alternating `who` shares the talking between the two holders.",
+				"Collect who tripped each turn. In the once-a-turn block (lines 377-382) make a `const fell: Racer[] = []` before the loop and push in the trip branch (`if (racer.body.feetY > under - CLEARANCE) { trip(racer); fell.push(racer) } else jumps.set(...)`). After the loop pick a line: if `fell.length >= 2` say `` `${fell.length} of you tripped!` ``; else if `fell.length === 1 && racers.length > 1` say a knocked-over remark with the name, one of `['Down you go, {n}!', 'Ooh, {n}!', 'Rope got {n}!']` with `{n}` = `fell[0].runner.name`; else (a clean turn) now and then an encouragement from `['Nice rhythm!', 'Keep it up!', 'Quick feet!', 'Look at you go!']`. Gate the encouragement behind a counter so it isn't every turn.",
+				"Add flavour and the rare off-topic line on a clean turn (instead of an encouragement, about 1 in 6 — `Math.random` is banned in the game loop, so seed the pick off the tick, e.g. `(world.raceTicks() >> 4) % 6 === 0`): pick from a flavour list `['Lovely day for it', 'Mind the rope!', 'Higher!', 'Still going?']`, and about 1 in 5 of those from a truly-unrelated list `['Did you feed the cat?', 'I left the oven on', 'Is it Tuesday already?', 'Nice shoes']`. Keep the lists short and friendly.",
+				"Sync the line to phones. Add `says?: [number, string, number]` ([who, text, at-tick]) to the Jump Rope frame in `types.ts` (after line 163). In `frame()` return `says: show.says ? [show.says.who, show.says.text, show.says.at] : undefined`; in `apply()` set `show.says = a.says ? { who: a.says[0], text: a.says[1], at: a.says[2] } : show.says`. Clear a stale line in `step()`: `if (show.says && world.raceTicks() - show.says.at > SAY_FOR) show.says = undefined`.",
+				"Draw the bubble. In `src/draw/jumpRope.ts`, import `paintBubble, bubbleReach` from `./Bubble` and add a controller (copy the shape of `interview.ts` line 74) to the returned list (line 136): a `flyer` positioned over `show.holders[show.says.who]`, its `draw` reading `show.says` and calling `paintBubble(ctx, show.says.text, { width, size: 16, mirrored: holder.body.facing < 0 })`; nothing drawn when `show.says` is unset. Use `bubbleReach` for `drawReach` so a wide line isn't clipped.",
+				"Do not add a sound per line: `step()` runs on the Host only, so it would only play on the Host's speakers. The bubble is enough."
 			],
-			"check": "Run `play.mts sim jump-rope <s> --players 1` and confirm no errors; then watch a solo game in `app.mts minigame:jump-rope` for a \"5 jumps!\" popup above a runner who clears five turns."
+			"check": "Run `play.mts sim jump-rope <s> --players 8` and confirm no errors. Then watch `app.mts minigame:jump-rope`: as the rope speeds up, speech bubbles should pop over the holders — encouragement on a good run, a named remark when one person trips, \"N of you tripped!\" when several go at once, the odd flavour or off-topic line — and never two bubbles stacked. Open a phone mirror and confirm the same bubbles show there.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "Let's make it come in speech bubbles from one or the other rope holders with the occasional bit of flavour too. Maybe they remark specifically when someone is knocked over or show messages like \"2 of you tripped!\".\n\nOccasionally something truly unrelated also",
+					"at": "2026-11-26T10:19"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Reworked along those lines. Instead of a corner-style \"5 jumps!\" pop-up, the two rope holders now call things out in speech bubbles over their heads (reusing the game's existing bubble drawing): encouragement when a run is going well, a named remark when someone's knocked over (\"Down you go, David!\"), \"2 of you tripped!\" when several fall on the same turn, a bit of flavour between, and once in a while something completely off-topic. They take turns talking and are rate-limited so bubbles never stack. The lines are synced to phones the way the rope and trips already are. It's a bigger job than the original pop-up, so I've raised the effort to medium.",
+					"at": "2026-11-26T10:30"
+				}
+			]
 		},
 		{
 			"id": "minigame-jump-rope-4",
@@ -196,8 +250,8 @@
 			"priority": "low",
 			"area": "layout",
 			"effort": "medium",
-			"status": "todo",
-			"simple": "The whole game happens in a strip about a third of the screen wide, and the top half of the screen is empty brown rock. Everyone is tiny, and the rope timing is harder to read. Zooming in a little would make the action fill the screen.",
+			"status": "done",
+			"simple": "The whole game happens in a strip about a third of the screen wide, with the top half empty brown rock; everyone is tiny and the rope timing is hard to read. After the change the camera zooms in so the bridge fills more of the screen — with the lava in the crater kept clearly in view below it. While we're there, the lava's crust is drawn as flat brown bars that don't follow its heaving surface, so it reads as odd straight brown lines across the molten rock; that gets fixed so the crust rides the surface.",
 			"shots": [
 				{
 					"file": "early-rope.png",
@@ -232,15 +286,37 @@
 					"line": 84,
 					"match": "const place = courseArena(",
 					"note": "the arena call: middle, walls, floorOnScreen 400"
+				},
+				{
+					"file": "src/draw/lava.ts",
+					"line": 84,
+					"match": "for (let i = 0; i < CRUSTS; i++) {",
+					"note": "the crust patches (to line 99): drawn as flat bars at a fixed `top + 2`, not following the surface's heave — the 'weird brown lines'"
 				}
 			],
 			"steps": [
-				"This one needs a try-it-and-look: no minigame zooms in (hungryGoose zooms out to 2) so the camera maths is untested below 1.",
-				"In `courseArena` add `zoom?: number` to the `place` parameter and `zoom: place.zoom` to the returned `arena`. Nothing else changes, as `undefined` means 1.",
-				"In `jumpRope.ts` pass `zoom: 0.75` in the `place` object (line 90-97). Then set the arena `left` so the bridge stays centred: in `courseArena` use `left: place.middle - (VIEW_WIDTH * (place.zoom ?? 1)) / 2`. Re-pick `floorOnScreen` (now 400) until the bridge deck sits about two thirds down.",
-				"Check the walls (`REACH`), holders and the lava at the bottom still fit on screen. If the camera or name tags misbehave when zoomed in, drop the change: it is a nice-to-have."
+				"The zoom needs a try-it-and-look: no minigame zooms in (hungryGoose zooms out to 2) so the camera maths is untested below 1.",
+				"In `courseArena` add `zoom?: number` to the `place` parameter and `zoom: place.zoom` to the returned `arena`; `undefined` means 1, so nothing else changes.",
+				"In `jumpRope.ts` pass `zoom: 0.75` in the `place` object (lines 90-97). Set the arena `left` so the bridge stays centred: in `courseArena` use `left: place.middle - (VIEW_WIDTH * (place.zoom ?? 1)) / 2`. Re-pick `floorOnScreen` (now 400) until the bridge deck sits about two thirds down and the crater lava is still clearly in frame below it — keeping the lava in is the point, so check it at 0.75 before settling the number.",
+				"Check the walls (`REACH`), the two holders and the lava at the bottom all still fit on screen. If the camera or name tags misbehave when zoomed in, drop the zoom: it is a nice-to-have. The lava fix below stands on its own either way.",
+				"Fix the lava's 'weird brown lines'. In `src/draw/lava.ts` the crust patches (lines 84-99) are drawn as flat rectangles at a constant `top + 2`, while the lava surface heaves per column (`y = top + heave`, lines 67-74). Against the bright churning surface the dark-brown crust (`CRUST` #5a1a0e, `CRUST_LIT` #8a2a12) reads as straight brown lines floating across it — clearest once zoomed in. Draw each crust patch column by column instead, offsetting each 2 px cell by the same `heave` at its x so the crust rides the surface: replace the three flat `fillRect`s at `top + 2` with a loop over `x` within the patch that computes `heave` (the line 68-70 formula) and draws at `top + heave + 2`. Keep the lit top edge and the bright crack in the middle.",
+				"This lava change is in the shared lava drawing, so it also tidies the lava on the Dino Island race; that is fine and wanted."
 			],
-			"check": "Run `play.mts shot jump-rope <s> --players 4 --at 600` and confirm the bridge fills about half the width, the lava is still visible, and the two holders are fully on screen."
+			"check": "Run `play.mts shot jump-rope <s> --players 4 --at 600` and confirm the bridge fills more of the width with the holders fully on screen and the crater lava still visible below the deck. Look closely at the lava (zoomed in it is clearest): the crust should ripple along the molten surface with no flat straight brown lines across it. Check the same lava on a Dino Island race shot.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "Okay, but keep the lava in and also check the lava is rendering okay, seems to be some weird brown lines on it.",
+					"at": "2026-11-26T10:19"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Will do both. The zoom now spells out that the crater lava must stay clearly in frame below the bridge — I've made keeping it in the point of picking the floor height, not an afterthought. On the brown lines: they're the lava's crust. In the lava drawing the crust patches are flat bars at a fixed height while the molten surface heaves up and down per column, so the dark-brown crust sits as straight lines floating across the bright lava — which shows up most when zoomed in. The plan now redraws each crust patch so it rides the surface instead of cutting a straight line; since it's the shared lava code, it tidies the Dino Island race lava too. I've pointed the where at the exact crust loop. Worth confirming on a zoomed screenshot once it's in.",
+					"at": "2026-11-26T10:30"
+				}
+			]
 		},
 		{
 			"id": "minigame-jump-rope-5",
@@ -248,7 +324,7 @@
 			"priority": "low",
 			"area": "text",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "The game has two slightly different descriptions, one shown on its start card and another stored for the course. Using one wording everywhere, and telling people to press up to jump, makes it clear.",
 			"shots": [
 				{

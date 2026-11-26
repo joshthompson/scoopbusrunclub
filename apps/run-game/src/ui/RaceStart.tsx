@@ -271,5 +271,5 @@ const styles = {
 	},
 	wideKey: { 'font-size': '14px', padding: '9px 8px 0' },
 	action: { 'font-size': '22px' },
-	detail: { 'font-size': '13px', opacity: 0.75 },
+	detail: { 'font-size': '16px', opacity: 0.85 },
 } satisfies Record<string, JSX.CSSProperties>

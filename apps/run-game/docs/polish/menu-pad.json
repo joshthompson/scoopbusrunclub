@@ -30,7 +30,7 @@
 			"priority": "high",
 			"area": "bug",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "Turn a phone on its side after a round and the screen is too short for everything on it. The bottom row of reaction buttons is cut off, and the \"Next Round now\" button, which only the player who started the room can press, is off the bottom with no way to get to it. After the fix the screen scrolls, so everything can be reached. The \"How was that?\" heading over the reaction buttons also goes, since the emoji buttons already read as reactions.",
 			"shots": [
 				{
@@ -93,7 +93,7 @@
 			"priority": "medium",
 			"area": "text",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "After a round the phone says \"Beat the bus! 1st of 1\" in the red bar and again as a big title, with nothing new under it. The long words also squash the room code onto two lines, so the red bar grows taller for this screen only and the page jumps. After the fix the red bar shows just the place, \"1st of 1\", the big title says how they did (\"Beat the bus!\"), the points and round sit on the line below, and the bar stays the same height.",
 			"shots": [
 				{
@@ -164,7 +164,7 @@
 			"priority": "medium",
 			"area": "feedback",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "On the join screen the main button, Join, is small and looks the same whether it works or not, and the code box is a big empty white square with no hint of what goes in it. After the fix, Join is faded until the code is complete, then turns yellow and bigger, and the box shows faint \"ABCD\" so it is clear it wants four letters.",
 			"shots": [
 				{
@@ -233,7 +233,7 @@
 			"priority": "medium",
 			"area": "feel",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "Tap a reaction and the only feedback is a buzz. An iPhone does not buzz from a web page at all, so there the button does nothing you can see, and you cannot tell if it sent. After the fix the button flashes yellow and sinks in for a moment, like the arrow buttons already do.",
 			"shots": [
 				{
@@ -281,7 +281,7 @@
 			"priority": "medium",
 			"area": "layout",
 			"effort": "medium",
-			"status": "todo",
+			"status": "done",
 			"simple": "The player who starts the room has three lists of settings: what to play, how to race and how far. Only the first fits. The second's title is cut by the Start button, and the third (how far, which decides how long the whole thing lasts) is completely hidden until you happen to scroll. After the fix a \"more below\" strip sits above Start until you reach the bottom.",
 			"shots": [
 				{
@@ -338,7 +338,7 @@
 			"priority": "low",
 			"area": "art",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "Once you tap Ready, the whole top card is faded and turned grey, so your runner nearly disappears and the card looks broken, not \"locked in\". After the fix the card keeps your runner in full colour, and only the buttons are greyed.",
 			"shots": [
 				{
@@ -378,7 +378,7 @@
 			"priority": "low",
 			"area": "phone",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "On an upright phone the four arrows sit in the middle of the screen, with a big empty area above and below. A thumb has to stretch up to them. After the fix they sit at the bottom, where thumbs rest, and the empty space is above.",
 			"shots": [
 				{
@@ -412,7 +412,7 @@
 			"priority": "low",
 			"area": "text",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "When the Starter picks Minigames, the lobby still asks \"How to race?\" with Scoop Mode and Baby Mode, but minigames have no racing. That makes the Starter wonder whether it matters. After the fix the question is only shown when races are in the room: Races or Mixup.",
 			"shots": [
 				{
@@ -446,7 +446,7 @@
 			"priority": "low",
 			"area": "phone",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "The Starter's pause button in the top bar is a small 40-pixel square, next to the words \"Run!\". It is easy to miss with a thumb that is busy on the arrows. After the fix it is a comfortable 48 pixels.",
 			"shots": [
 				{
@@ -480,7 +480,7 @@
 			"priority": "low",
 			"area": "feedback",
 			"effort": "medium",
-			"status": "todo",
+			"status": "done",
 			"simple": "In the runner maker, tapping \"Back\" in the top corner throws away everything you picked without asking, so a mis-tap loses the lot. After the fix, Back asks \"Leave without saving?\" if anything has changed.",
 			"shots": [
 				{

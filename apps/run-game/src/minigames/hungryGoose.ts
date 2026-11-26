@@ -83,14 +83,16 @@ const TEAM_BOT = 'goose-bot'
 /** How far zoomed out it's seen: twice as wide. */
 const ZOOM = 2
 export const SEEN_WIDTH = VIEW_WIDTH * ZOOM
-/** The screen's left edge and its top, along and up the world: the goose in its middle, the field at its bottom. */
+/** How far further down the world the camera looks: the field lifted a little off the screen's bottom, a band of ground under it (half as far on the screen, zoomed out). */
+export const LOOK_DOWN = 180
+/** The screen's left edge and its top, along and up the world: the goose in its middle, the field near its bottom. */
 export const FIELD_LEFT = START_X - SEEN_WIDTH / 2
-export const FIELD_TOP = VIEW_HEIGHT * (1 - ZOOM)
+export const FIELD_TOP = VIEW_HEIGHT * (1 - ZOOM) + LOOK_DOWN
 /** Where the goose stands: on the mound in the middle. */
 export const GOOSE_X = START_X
 const ARENA: Arena = {
 	left: FIELD_LEFT,
-	cameraY: 0,
+	cameraY: LOOK_DOWN,
 	walls: { left: FIELD_LEFT + 100, right: FIELD_LEFT + SEEN_WIDTH - 100 },
 	zoom: ZOOM,
 }
@@ -133,7 +135,7 @@ export const GOOSE_STANDS = groundY(GOOSE_X)
 
 // --- Eggs ----------------------------------------------------------------------
 /** How big an egg is, as the physics has it: round, this far across from its middle. */
-export const EGG_R = 7
+export const EGG_R = 9
 /** How eggs fall, bounce off the ground, and roll (what they keep of their speed along it, a tick). */
 const FALL = 0.4
 const GROUND_BOUNCE = 0.3
@@ -411,6 +413,8 @@ function startHungryGoose(world: World): MinigameRun {
 	shows.set(world, show)
 	let nextId = 0
 	let nextLay = 60
+	/** Whether the egg frenzy's start has been sounded. */
+	let frenzyHeard = false
 	/** How many eggs each racer's carried home, and taken from the other nest, by their place in the racers. */
 	const carried = racers.map(() => 0)
 	const stolen = racers.map(() => 0)
@@ -449,7 +453,8 @@ function startHungryGoose(world: World): MinigameRun {
 			spin: 0,
 			golden: Math.random() < GOLDEN,
 		})
-		play('honk')
+		// In the frenzy she honks only now and then: every third egg.
+		if (!frenzy() || nextId % 3 === 0) play('honk')
 	}
 
 	/** Each nest's eggs, counted: what's lying in it. */
@@ -719,7 +724,12 @@ function startHungryGoose(world: World): MinigameRun {
 					play('stomp')
 				})
 
-				// The goose laying, quicker as it goes on, and quickest at the end.
+				// The goose laying, quicker as it goes on, and quickest at the end:
+				// the frenzy's start sounded, as its banner goes up.
+				if (frenzy() && !frenzyHeard) {
+					frenzyHeard = true
+					play('go')
+				}
 				const t = world.raceTicks()
 				if (t >= nextLay) {
 					const loose = show.eggs.filter(

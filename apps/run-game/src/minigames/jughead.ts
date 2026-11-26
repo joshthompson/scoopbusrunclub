@@ -75,8 +75,13 @@ const ANNOUNCED_FOR = 90
 
 /** Each team's colour, as text on the HUD: Red's and Blue's, light enough to read on its dark board. */
 const TEAM_TEXT = ['#ff6f66', '#7aa2ff']
-/** The fewest playing: bots make it up to this, and to an even number, so the teams are even. */
+/**
+ * The fewest playing: bots make it up to this, and to an even number, so
+ * the teams are even. On your own (one Player, the rest bots), just you
+ * and a bot will do, one on one.
+ */
 const FEWEST = 4
+const FEWEST_ON_YOUR_OWN = 2
 /** The bots that make the teams up: their ids, `jug-bot-0` on, so every screen finds them. */
 const TEAM_BOT = 'jug-bot'
 /**
@@ -229,6 +234,8 @@ const SHOVE = 0.09
 const SHOVE_DRAG = 0.9
 /** How far up or down off each other they can be and still push: not one on the other's head. */
 const SHOVE_HIGH = 24
+/** How far apart a team stand to begin with, bunched up. */
+const CLUSTER_STEP = 24
 
 /** A jug of water, as it is: how full, its surface's tilt and how fast it's tipping, and whether it's been said it's full. */
 export interface Jug {
@@ -311,11 +318,11 @@ export interface Jet {
 }
 /** What's said as each mishap starts. */
 export const MISHAPS = [
-	'The toilet’s erupting!',
+	'Toilet erupts!',
 	'A sink’s burst!',
-	'The urinal’s squirting!',
+	'A valve blows!',
 	'A pipe’s burst!',
-	'The cistern’s gone!',
+	'Cistern’s gone!',
 ]
 
 /** How long a stream warns, dripping, before it runs; how long one runs, to begin with and at the end: not long, so they keep moving. */
@@ -324,7 +331,7 @@ const STREAM_FIRST = Math.round(4_000 / TICK_MS)
 const STREAM_LAST = Math.round(2_800 / TICK_MS)
 /** How long after a spout stops it's left alone: the next starts somewhere else. */
 const SPOUT_REST = 90
-/** How many streams at once, to begin with and from halfway, for four playing; and three more for every four more, their tanks as much bigger. */
+/** How many streams at once, to begin with and from halfway, for four playing; and three more for every four more, their tanks as much bigger; one fewer, two playing, one on one. */
 const STREAMS_FIRST = 2
 const STREAMS_LATER = 3
 const STREAMS_FROM = 4
@@ -451,6 +458,11 @@ export interface JugShow {
 	flood: number
 	/** Which team each's on, by their id: 0 Red, the left, 1 Blue, the right. */
 	teams: Map<string, number>
+	/**
+	 * Each side's colour, Red's then Blue's, for their jugs' straps and their
+	 * tank: the team colours, or, one on one, the two Players' own.
+	 */
+	teamColours: string[]
 	/** How full each team's tank is, in jugs; and the line on it, how many fill it: a jug for everyone on the team. */
 	tanks: [number, number]
 	target: number
@@ -500,9 +512,9 @@ export const jughead: Minigame = {
 	name: 'Jughead',
 	tagline: 'Fill your team’s tank',
 	blurb:
-		'Red against Blue! Fill the jug on your head under the leaky pipes, then carry it to your team’s tank and stand under the sucker to empty it in. Run too fast or stop too hard and it sloshes out. Bounce on the other team’s heads to spill theirs. First team to fill their tank to the line wins!',
+		'Red against Blue! Catch water in the jug on your head, then stand under your team’s sucker to empty it. Run too fast or stop too hard and it sloshes out. Bounce on the other team’s heads to spill theirs. First tank to the line wins!',
 	tune: 'sewers',
-	evenTeamsOf: FEWEST,
+	evenTeamsOf: FEWEST_ON_YOUR_OWN,
 	collectables: [],
 	course: arenaCourse(
 		'jughead',
@@ -534,10 +546,14 @@ function pickBot(racers: Racer[]) {
 
 function startJughead(world: World): MinigameRun {
 	const { racers } = world
-	// The teams made up, even and four at least, with bots. On a phone,
-	// they're there already, sent with everyone else.
+	// The teams made up, even and four at least (two, on your own), with
+	// bots. On a phone, they're there already, sent with everyone else.
 	const players = racers.filter((r) => !teamBot(r))
-	const want = Math.max(FEWEST, players.length + (players.length % 2))
+	const onYourOwn = racers.filter((r) => !r.bot).length === 1
+	const want = Math.max(
+		onYourOwn ? FEWEST_ON_YOUR_OWN : FEWEST,
+		players.length + (players.length % 2),
+	)
 	for (let k = 0; racers.length < want; k++) {
 		const id = `${TEAM_BOT}-${k}`
 		if (racers.some((r) => r.id === id)) continue
@@ -561,6 +577,7 @@ function startJughead(world: World): MinigameRun {
 		jets: [],
 		flood: 0,
 		teams: new Map(),
+		teamColours: [...TEAM_COLOURS],
 		tanks: [0, 0],
 		// A jug for everyone on a team.
 		target: racers.length / 2,
@@ -580,18 +597,32 @@ function startJughead(world: World): MinigameRun {
 	}
 	const teamOf = (racer: Racer) => teams.get(racer.id) ?? 0
 	const mates = (team: number) => racers.filter((r) => teamOf(r) === team)
+	// One on one, there's no Red and Blue to learn: each side's the Player
+	// on it, in their own colour, by name.
+	const twoPlayer = players.length === 2
+	const playerOn = (team: number) => players.find((p) => teamOf(p) === team)
+	const sideName = (team: number) =>
+		(twoPlayer && playerOn(team)?.runner.name) || TEAM_NAMES[team]
+	/** The sides' colours, from who's on which: again on a phone, once the Host's teams come. */
+	const colourSides = () => {
+		show.teamColours = [0, 1].map((team) => {
+			const own = twoPlayer ? playerOn(team)?.colour : undefined
+			// Their own only as "#rrggbb", for lighting and shading it.
+			return own && /^#[0-9a-f]{6}$/i.test(own) ? own : TEAM_COLOURS[team]
+		})
+	}
+	colourSides()
 
-	// Each team spread out over their own half, facing in, their hats off:
-	// the jug's on their head.
+	// Each team bunched up in the middle of their own half, so it's plain
+	// who's with who, facing in, their hats off: the jug's on their head.
 	const { left: LEFT, right: RIGHT } = ARENA_WALLS
 	const HALF = (RIGHT - LEFT) / 2
 	for (const team of [0, 1]) {
 		const on = mates(team)
+		const cx = Math.round(LEFT + team * HALF + HALF / 2)
 		on.forEach((racer, i) => {
 			const b = racer.body
-			b.x = Math.round(
-				LEFT + team * HALF + 40 + ((HALF - 80) * (i + 0.5)) / on.length,
-			)
+			b.x = cx + Math.round((i - (on.length - 1) / 2) * CLUSTER_STEP)
 			b.feetY = world.terrain.groundY(b.x)
 			b.floor = b.feetY
 			b.grounded = true
@@ -661,10 +692,10 @@ function startJughead(world: World): MinigameRun {
 		const streams = show.jets.filter(
 			(j) => j.kind === 'stream' && j.until > now,
 		).length
-		// One more, for a crowd.
+		// More, for a crowd; one fewer, one on one, their tanks half the size.
 		const want =
 			(p < 0.5 ? STREAMS_FIRST : STREAMS_LATER) +
-			Math.max(0, Math.floor(((racers.length - STREAMS_FROM) * 3) / 4))
+			Math.trunc(((racers.length - STREAMS_FROM) * 3) / 4)
 		if (streams < want) {
 			const x = freeSpout(now)
 			if (x !== undefined) {
@@ -886,6 +917,7 @@ function startJughead(world: World): MinigameRun {
 			now - (jug.saidAt ?? -SPLOSH_EVERY) >= SPLOSH_EVERY
 		) {
 			jug.saidAt = now
+			play('splashOther')
 			world.popup(
 				SPLOSHES[Math.floor(Math.random() * SPLOSHES.length)],
 				b.x,
@@ -1019,8 +1051,8 @@ function startJughead(world: World): MinigameRun {
 						? 'You win!'
 						: 'You lose!'
 					: filledIt
-						? `${TEAM_NAMES[team]} filled their tank!`
-						: `${TEAM_NAMES[team]} wins!`
+						? `${sideName(team)} filled their tank!`
+						: `${sideName(team)} wins!`
 		// Over the winners' end, in from their tank.
 		const x =
 			team < 0
@@ -1204,33 +1236,42 @@ function startJughead(world: World): MinigameRun {
 		// in their team's colour.
 		chip: pouredSaid,
 		score: (racer) => poured.get(racer.id) ?? 0,
-		// Each team's tank, and what each on it has poured in, most first.
+		// Each team's tank, and what each on it has poured in, most first:
+		// on their own, one on one, just the tank, under their name.
 		teams: () =>
-			TEAM_NAMES.map((name, team) => ({
-				name,
-				colour: TEAM_COLOURS[team],
-				score: `${Math.floor(pctOf(show.tanks[team]))}%`,
-				members: racers
-					.filter((r) => teamOf(r) === team)
-					.sort((a, b) => (poured.get(b.id) ?? 0) - (poured.get(a.id) ?? 0))
-					.map((racer) => ({ racer, chip: pouredSaid(racer) })),
-			})),
-		nameColour: (racer) => TEAM_TEXT[teamOf(racer)],
+			[0, 1].map((team) => {
+				const on = mates(team)
+				return {
+					name: sideName(team),
+					colour: show.teamColours[team],
+					score: `${Math.floor(pctOf(show.tanks[team]))}%`,
+					members:
+						on.length < 2
+							? []
+							: on
+									.sort(
+										(a, b) => (poured.get(b.id) ?? 0) - (poured.get(a.id) ?? 0),
+									)
+									.map((racer) => ({ racer, chip: pouredSaid(racer) })),
+				}
+			}),
+		nameColour: (racer) => {
+			const team = teamOf(racer)
+			const colour = show.teamColours[team]
+			// The team colours lightened to read on the board; a Player's own as it is.
+			return colour === TEAM_COLOURS[team] ? TEAM_TEXT[team] : colour
+		},
 		// Only the other team's heads to bounce on, and their jugs to spill:
 		// jumping onto a teammate, they go past.
 		bounces: (racer, other) => teamOf(racer) !== teamOf(other),
 		note: (racer) => {
 			const mine = `poured ${pouredSaid(racer)}`
-			if (winner === undefined) return `${TEAM_NAMES[teamOf(racer)]} · ${mine}`
+			if (winner === undefined) return `${sideName(teamOf(racer))} · ${mine}`
 			if (winner < 0) return `Drew ${tanksSaid(racer)} · ${mine}`
 			return `${won(racer) ? 'Won' : 'Lost'} ${tanksSaid(racer)} · ${mine}`
 		},
-		timeNote: (racer) =>
-			winner === undefined
-				? undefined
-				: winner < 0
-					? `Drew ${tanksSaid(racer)}`
-					: `${won(racer) ? 'Won' : 'Lost'} ${tanksSaid(racer)}`,
+		// Nothing under "You Won" on your own: the tanks are on the leaderboard.
+		timeNote: () => '',
 		placeOf: (racer) => {
 			if (winner === undefined || winner < 0) return 1
 			const order = world.order() ?? []
@@ -1385,6 +1426,7 @@ function startJughead(world: World): MinigameRun {
 				const racer = racers[i]
 				if (racer) teams.set(racer.id, team)
 			})
+			if (a.teams) colourSides()
 			if (a.tanks) {
 				const to = b?.tanks ?? a.tanks
 				show.tanks = [

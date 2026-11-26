@@ -568,10 +568,19 @@ const BRANCH_SETTLE = 700
 function settleBranches(obstacles: Obstacle[]) {
 	const half = BRANCH_WIDTH / 2
 	const middle = (x: number) => x - BRANCH_BEHIND + half
+	/** Clear of the platforms, or its trunk and limb are drawn over their walls. */
+	const clear = (x: number) =>
+		!PLATFORMS.some(
+			(p) =>
+				p.x + p.width + 20 > x - BRANCH_BEHIND &&
+				p.x - 20 < x - BRANCH_BEHIND + BRANCH_WIDTH,
+		)
 	obstacles.forEach((o, i) => {
-		if (o.kind !== 'branch' || level(middle(o.x), half)) return
+		if (o.kind !== 'branch') return
+		if (level(middle(o.x), half) && clear(o.x)) return
 		const free = (x: number) =>
 			level(middle(x), half) &&
+			clear(x) &&
 			!busy(x - START_X) &&
 			!obstacles.some((p) => p !== o && Math.abs(p.x - x) < 300)
 		for (let d = 10; d <= BRANCH_SETTLE; d += 10)
@@ -924,7 +933,8 @@ export const machuPicchu: CourseDefinition = {
 		horizonRise: 110,
 		horizonTrees: false,
 		ground: [
-			[-PATH_BACK - VERGE, 'url(#machu-verge)'],
+			[-PATH_BACK - VERGE, 'url(#machu-verge-edge)'],
+			[-PATH_BACK - VERGE + 2, 'url(#machu-verge)'],
 			[-PATH_BACK, 'url(#machu-path-edge)'],
 			[-PATH_BACK + 4, 'url(#machu-path)'],
 			[-PATH_BACK + 4, 'url(#machu-paving)'],

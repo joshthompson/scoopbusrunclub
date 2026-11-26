@@ -42,7 +42,7 @@ import { paintPicture } from './paint/picture'
 /** A pixel, as everything's drawn: 2 px. */
 const CELL = 2
 /** How see-through the sea is, over what's under it: the iceberg's bulk, anyone swimming. */
-const SEA_OVER = 0.6
+const SEA_OVER = 0.45
 /** Floes drifting by, out on the water behind: [x, y, how fast]. */
 const FLOES = [
 	[90, 372, 0.05],
@@ -181,9 +181,11 @@ export function createIcebergBump(world: World) {
 			ctx.translate(Math.round(p.x - ARENA_LEFT), Math.round(p.y))
 			ctx.rotate(turn)
 			ctx.scale(heading, 1)
-			// An emperor's bigger.
-			const width = p.emperor ? EMPEROR_PENGUIN_WIDTH : PENGUIN_WIDTH
-			const height = p.emperor ? EMPEROR_PENGUIN_HEIGHT : PENGUIN_HEIGHT
+			// An emperor's bigger; and near the end, bigger still.
+			const size = p.scale ?? 1
+			const width = (p.emperor ? EMPEROR_PENGUIN_WIDTH : PENGUIN_WIDTH) * size
+			const height =
+				(p.emperor ? EMPEROR_PENGUIN_HEIGHT : PENGUIN_HEIGHT) * size
 			paintPicture(
 				ctx,
 				image,

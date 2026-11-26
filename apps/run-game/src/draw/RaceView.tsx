@@ -28,7 +28,7 @@ import {
 import { createBeachVolleyball } from './beachVolleyball'
 import { createBigScreen } from './bigScreen'
 import { createBoars } from './boars'
-import { createBombHat } from './bombHat'
+import { bombShake, createBombHat } from './bombHat'
 import { createCoaster } from './coaster'
 import { createCoffinRide } from './crypt'
 import { debugMenuOpen } from './debugOpen'
@@ -509,7 +509,7 @@ export function RaceCanvas(props: {
 					style={{
 						// Its size is the camera's, which takes in more zoomed out
 						// (to fit a Round's Players in): shrunk back to fill the screen.
-						transform: `translate(${eruptionShake(props.world) + bossShake(props.world) + beastShake(props.world).x - punchIn().x}px, ${beastShake(props.world).y - punchIn().y}px) scale(${punchIn().scale / zoom()})`,
+						transform: `translate(${eruptionShake(props.world) + bossShake(props.world) + beastShake(props.world).x + bombShake(props.world) - punchIn().x}px, ${beastShake(props.world).y - punchIn().y}px) scale(${punchIn().scale / zoom()})`,
 						'transform-origin': '0 0',
 						background: 'transparent',
 						// Black against a burning sky, in its silhouetted stretch.

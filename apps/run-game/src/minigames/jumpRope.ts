@@ -55,6 +55,35 @@ const HANDS_UP = 30
 const HANDS_IN = 10
 /** How high their stands are, the lower of the two: the other's taller, level with it. */
 const STAND_HEIGHT = 44
+/**
+ * The holders' calling out, in a bubble over one or the other: at most a
+ * line this often (just over a second; half that, for someone going
+ * down), each up this long.
+ */
+const SAY_GAP = 70
+export const SAY_FOR = 110
+/** A good run: a line of encouragement every this many turns nobody trips on. */
+const CHEER_EVERY = 3
+/** What they call out: a good run, someone going down ({n}), and the rest. */
+const CHEERS = ['Nice rhythm!', 'Keep it up!', 'Quick feet!', 'Look at you go!']
+const KNOCKED = ['Down you go, {n}!', 'Ooh, {n}!', 'Rope got {n}!']
+const FLAVOUR = [
+	'Lovely day for it',
+	'Mind the rope!',
+	'Higher!',
+	'Still going?',
+]
+const OFF_TOPIC = [
+	'Did you feed the cat?',
+	'I left the oven on',
+	'Is it Tuesday already?',
+	'Nice shoes',
+]
+/** The longest of them, for the bubble's room. */
+export const SAYS_MOST = Math.max(
+	...[...CHEERS, ...FLAVOUR, ...OFF_TOPIC].map((line) => line.length),
+	...KNOCKED.map((line) => line.length + 8),
+)
 
 const { CRATER } = DINO
 /** Where the holders stand: on the rims, either end of the bridge. */
@@ -80,22 +109,28 @@ const ROPE_HALF = (HOLDERS_AT[1] - HOLDERS_AT[0]) / 2 - HANDS_IN
  * end: in where it still swings down low, under knee height.
  */
 const REACH = 0.6
+/**
+ * How it's seen: zoomed in on the bridge, the holders either end still on
+ * the screen; its deck this far down the screen, the crater's lava under it.
+ */
+const ZOOM = 0.75
+const FLOOR_ON_SCREEN = 310
 
-const place = courseArena(
-	dinoIsland,
-	'jump-rope',
-	'Jump Rope',
-	'Jump the rope as it comes round. Last one jumping wins!',
-	{
-		middle: ROPE_MIDDLE,
-		walls: {
-			left: ROPE_MIDDLE - ROPE_HALF * REACH,
-			right: ROPE_MIDDLE + ROPE_HALF * REACH,
-		},
-		// Up the screen, so the lava in the crater shows under the bridge.
-		floorOnScreen: 400,
+/** What it is, on its start card and for its course: one wording, both. */
+const BLURB =
+	'Press up to jump the rope. It gets faster! Last one jumping wins!'
+
+const place = courseArena(dinoIsland, 'jump-rope', 'Jump Rope', BLURB, {
+	middle: ROPE_MIDDLE,
+	walls: {
+		left: ROPE_MIDDLE - ROPE_HALF * REACH,
+		right: ROPE_MIDDLE + ROPE_HALF * REACH,
 	},
-)
+	// Zoomed in on the bridge, everyone bigger; and up the screen, so the
+	// lava in the crater shows under it.
+	zoom: ZOOM,
+	floorOnScreen: FLOOR_ON_SCREEN,
+})
 
 /**
  * Its bridge kept rigid, not giving under whoever's on it: everyone jumping
@@ -110,8 +145,7 @@ export const jumpRope: Minigame = {
 	id: 'jump-rope',
 	name: 'Jump Rope',
 	tagline: 'Don’t trip on the rope',
-	blurb:
-		'Jump the rope as it comes round under you. It gets faster! Last one jumping wins!',
+	blurb: BLURB,
 	tune: 'dino-island:volcano',
 	collectables: [],
 	course,
@@ -158,6 +192,8 @@ export interface RopeShow {
 	/** How far round the rope is: 0 at the bottom of each turn, on up and round from there. */
 	turn: number
 	hands: { left: number; right: number; y: number }
+	/** What one of them's calling out: which (0 left, 1 right), the words, and when they began, by the race's ticks. */
+	says?: { who: number; text: string; at: number }
 }
 const shows = new WeakMap<World, RopeShow>()
 
@@ -235,6 +271,44 @@ function startJumpRope(world: World): MinigameRun {
 	const solo = racers.length === 1
 	/** How long a turn takes now: quicker every time it comes round. */
 	let turnTicks = TURN_FIRST
+
+	/**
+	 * One of the holders calling `text` out, taking turns: not too soon
+	 * after the last line, so they never pile up; someone going down
+	 * (`news`) sooner.
+	 */
+	let lastSay = Number.NEGATIVE_INFINITY
+	let nextHolder = 0
+	function say(text: string, news = false) {
+		const now = world.raceTicks()
+		if (now - lastSay < (news ? SAY_GAP / 2 : SAY_GAP)) return
+		lastSay = now
+		show.says = { who: nextHolder, text, at: now }
+		nextHolder = 1 - nextHolder
+	}
+	/** One of `lines`, picked by the race's tick: the same on every screen it's sent to. */
+	const pick = (lines: string[], salt: number) =>
+		lines[((world.raceTicks() >> 2) + salt) % lines.length]
+	/** How many turns in a row nobody's tripped on. */
+	let cleanTurns = 0
+	/** What they call out after a turn, with `fell` tripped on it. */
+	function remark(fell: Racer[]) {
+		if (fell.length >= 2) {
+			cleanTurns = 0
+			say(`${fell.length} of you tripped!`, true)
+		} else if (fell.length === 1) {
+			cleanTurns = 0
+			// On your own, the popup says how long you lasted.
+			if (!solo) say(pick(KNOCKED, 0).replace('{n}', fell[0].runner.name), true)
+		} else if (++cleanTurns % CHEER_EVERY === 0) {
+			// Going well: now and then a bit of flavour instead, and once in
+			// a blue moon, something else altogether.
+			const now = world.raceTicks()
+			if ((now >> 4) % 6 === 0)
+				say((now >> 2) % 5 === 0 ? pick(OFF_TOPIC, 1) : pick(FLAVOUR, 2))
+			else say(pick(CHEERS, cleanTurns / CHEER_EVERY))
+		}
+	}
 
 	function trip(racer: Racer) {
 		const b = racer.body
@@ -374,13 +448,20 @@ function startJumpRope(world: World): MinigameRun {
 				// middle, so out towards the ends it takes less of a jump.
 				play('whoosh')
 				turnTicks = Math.max(TURN_QUICKEST, turnTicks * TURN_SPEEDUP)
+				const fell: Racer[] = []
 				for (const racer of jumping()) {
 					// At the bottom, a turn on: taut.
 					const under = HANDS_Y + ropeDrop(racer.body.x, Math.PI * 2)
-					if (racer.body.feetY > under - CLEARANCE) trip(racer)
-					else jumps.set(racer.id, jumped(racer) + 1)
+					if (racer.body.feetY > under - CLEARANCE) {
+						trip(racer)
+						fell.push(racer)
+					} else jumps.set(racer.id, jumped(racer) + 1)
 				}
+				remark(fell)
 			}
+			// Said and done with: gone.
+			if (show.says && world.raceTicks() - show.says.at > SAY_FOR)
+				show.says = undefined
 			decide()
 		},
 		frame(): MinigameFrame {
@@ -388,12 +469,14 @@ function startJumpRope(world: World): MinigameRun {
 				rope: Math.round(show.turn * 1000) / 1000,
 				tripped: racers.map((r) => r.body.trippedAt ?? -1),
 				jumps: racers.map(jumped),
+				says: show.says && [show.says.who, show.says.text, show.says.at],
 			}
 		},
 		apply(a, b, share) {
 			const from = a.rope ?? show.turn
 			const to = b?.rope ?? from
 			show.turn = from + (to - from) * share
+			show.says = a.says && { who: a.says[0], text: a.says[1], at: a.says[2] }
 			racers.forEach((racer, i) => {
 				const at = a.tripped?.[i] ?? -1
 				racer.body.trippedAt = at < 0 ? undefined : at

@@ -1,15 +1,17 @@
 import { createController, createObjectSignal } from 'scoopjs'
 import type { JSX } from 'solid-js'
-import { VIEW_HEIGHT } from '../game/constants'
-import type { World } from '../game/world'
-import { ropeDrop, ropeOf } from '../minigames/jumpRope'
+import { RUNNER_SCALE, VIEW_HEIGHT } from '../game/constants'
+import type { Racer, World } from '../game/world'
+import { SAYS_MOST, SAY_FOR, ropeDrop, ropeOf } from '../minigames/jumpRope'
+import { bubbleReach, paintBubble } from './Bubble'
 import { createPlayer } from './sprites'
 
 /** A pixel, as everything's drawn: 2 px. */
 const CELL = 2
-/** The rope: a skipping rope's red, and darker underneath. */
+/** The rope: a skipping rope's red, thick, lit along its top and darker underneath. */
 const ROPE = '#d8342c'
 const ROPE_SHADE = '#8a1f1a'
+const ROPE_LIT = '#ff7a64'
 /** Its wooden handles, in the holders' hands. */
 const HANDLE = '#b07a3e'
 /** The stands they're up on: wood, lit along its tops, shaded under. */
@@ -27,6 +29,8 @@ const LEG = 4
  * goes by where it reaches (see `ropeDrop`).
  */
 const DRAGS = 8
+/** How big the holders' words are, in their bubbles. */
+const SAYS_SIZE = 16
 
 /**
  * Jump Rope, drawn: its two holders, either end, up on wooden stands
@@ -69,20 +73,26 @@ export function createJumpRope(world: World) {
 				const middle = (hands.left + hands.right) / 2
 				const half = (hands.right - hands.left) / 2
 				for (let x = hands.left; x <= hands.right; x += CELL) {
-					// Down to the bridge's deck, and no further: dragging along
-					// it a little, at the bottom of its turn.
+					// Down to the bridge's deck, and no further, all of its
+					// thickness: dragging along it a little, at the bottom of its turn.
 					const u = (x - middle) / half
 					const drag =
 						DRAGS * Math.max(0, Math.cos(turn)) * Math.max(0, 1 - u * u)
-					const y = Math.min(show.floor, hands.y + ropeDrop(x, turn) + drag)
+					const y = Math.min(
+						show.floor - CELL * 2,
+						hands.y + ropeDrop(x, turn) + drag,
+					)
 					const at = Math.round((y - top) / CELL) * CELL
 					// Joined up with the step before: no gaps where it's steep.
 					const from = was === undefined ? at : Math.min(was, at)
 					const to = was === undefined ? at : Math.max(was, at)
+					// Three cells thick, lit along its top, shaded under.
 					ctx.fillStyle = ROPE
-					ctx.fillRect(x - left, from, CELL, to - from + CELL)
+					ctx.fillRect(x - left, from, CELL, to - from + CELL * 2)
+					ctx.fillStyle = ROPE_LIT
+					ctx.fillRect(x - left, from - CELL, CELL, CELL)
 					ctx.fillStyle = ROPE_SHADE
-					ctx.fillRect(x - left, to + CELL, CELL, CELL)
+					ctx.fillRect(x - left, to + CELL * 2, CELL, CELL)
 					was = at
 				}
 			},
@@ -133,10 +143,58 @@ export function createJumpRope(world: World) {
 				ctx.fillRect(0, BOARD - CELL, STAND_WIDTH, CELL)
 			},
 		})
+	/** What a holder's calling out, in a bubble over their head, while they are. */
+	const saying = () => {
+		const says = show.says
+		if (!says || world.raceTicks() - says.at > SAY_FOR) return undefined
+		return { ...says, holder: show.holders[says.who] }
+	}
+	/** Whoever's saying it, or the left one: the bubble's kept over them. */
+	const speaker = () => saying()?.holder ?? show.holders[0]
+	const wideOf = (holder: Racer) => holder.runner.sprite.width * RUNNER_SCALE
+	const bubble = createController({
+		init: () => ({
+			id: 'rope-says',
+			// Over everyone.
+			type: 'flyer',
+			x: () => {
+				world.ticks()
+				const holder = speaker()
+				return Math.round(holder.body.x - wideOf(holder) / 2)
+			},
+			y: () => {
+				world.ticks()
+				const holder = speaker()
+				return Math.round(
+					holder.body.feetY - holder.runner.sprite.height * RUNNER_SCALE,
+				)
+			},
+			width: () => {
+				world.ticks()
+				return wideOf(speaker())
+			},
+			height: () => CELL,
+		}),
+		drawReach: bubbleReach(
+			Math.min(...show.holders.map(wideOf)),
+			SAYS_SIZE,
+			SAYS_MOST,
+		),
+		draw({ ctx }) {
+			world.ticks()
+			const said = saying()
+			if (!said) return
+			paintBubble(ctx, said.text, {
+				width: wideOf(said.holder),
+				size: SAYS_SIZE,
+			})
+		},
+	})
 	return [
 		...show.stands.map(stand),
 		...show.holders.map((holder) => createPlayer(world, holder)),
 		rope(false),
 		rope(true),
+		bubble,
 	]
 }

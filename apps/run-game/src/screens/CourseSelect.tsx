@@ -87,6 +87,26 @@ export function CourseSelect(props: {
 	const picked = () => COURSES.find((course) => course.id === props.selected)
 	const pickedGame = () => minigameOf(props.selected)
 
+	/**
+	 * Endless picked: its preview goes through every course that's open, one
+	 * after another, since it's every course in turn. Locked ones are left
+	 * out, as their own previews are.
+	 */
+	const TOUR_EVERY = 3000
+	const [tour, setTour] = createSignal(0)
+	const touring = () => COURSES.filter((_, i) => isUnlocked(i))
+	createEffect(() => {
+		if (props.selected !== 'endless') return
+		// From the first again, each time it's picked.
+		setTour(0)
+		const timer = setInterval(() => setTour((n) => n + 1), TOUR_EVERY)
+		onCleanup(() => clearInterval(timer))
+	})
+	const toured = () => {
+		const shown = touring()
+		return shown.length ? shown[tour() % shown.length] : COURSES[0]
+	}
+
 	/** How tall the preview can be, measured off the room it's been left. */
 	const [windowHeight, setWindowHeight] = createSignal(165)
 	let observer: ResizeObserver | undefined
@@ -99,6 +119,14 @@ export function CourseSelect(props: {
 		observer.observe(el)
 	}
 	onCleanup(() => observer?.disconnect())
+
+	/** A locked course chosen: its Locked box shakes, so it's plain why nothing happened. */
+	const [shaking, setShaking] = createSignal(false)
+	const shake = () => {
+		if (shaking()) return
+		setShaking(true)
+		setTimeout(() => setShaking(false), 250)
+	}
 	const open = (choice: RunChoice) =>
 		choice === 'endless' ||
 		// Minigames are always there to play.
@@ -106,7 +134,10 @@ export function CourseSelect(props: {
 		isUnlocked(COURSES.findIndex((course) => course.id === choice))
 
 	const choose = (choice: RunChoice) => {
-		if (!open(choice)) return play('back')
+		if (!open(choice)) {
+			shake()
+			return play('back')
+		}
 		play('select')
 		const practise = COURSES.find((course) => course.id === choice)
 		const game = minigameOf(choice)
@@ -337,7 +368,7 @@ export function CourseSelect(props: {
 					    still locked: no seeing it till it's been got to. */}
 					<Show
 						when={
-							open(props.selected) && !pickedGame() && (picked() ?? COURSES[0])
+							open(props.selected) && !pickedGame() && (picked() ?? toured())
 						}
 						keyed
 					>
@@ -363,7 +394,12 @@ export function CourseSelect(props: {
 					<Show
 						when={open(props.selected)}
 						fallback={
-							<div style={styles.lock}>
+							<div
+								style={{
+									...styles.lock,
+									...(shaking() ? { animation: 'shake 0.25s' } : {}),
+								}}
+							>
 								<span>Locked</span>
 								<span style={styles.lockedNote}>
 									Finish {before(picked() as Course)} to unlock{' '}
@@ -377,7 +413,13 @@ export function CourseSelect(props: {
 							style={styles.go}
 							onClick={() => choose(props.selected)}
 						>
-							{touchScreen() ? 'Run ▶' : 'Enter to run!'}
+							{touchScreen()
+								? pickedGame()
+									? 'Play ▶'
+									: 'Run ▶'
+								: pickedGame()
+									? 'Enter to play!'
+									: 'Enter to run!'}
 						</button>
 					</Show>
 				</div>
@@ -537,10 +579,12 @@ export function CourseSelect(props: {
 
 			<div style={styles.hint}>
 				{touchScreen()
-					? 'Tap a run to see it · tap Run ▶ to start'
+					? 'Tap one to see it · tap Run ▶ or Play ▶ to start'
 					: pickedGame()
 						? '↑ ↓ to pick · ← → bots · Enter to play · Esc to change runner'
-						: '↑ ↓ to pick · Enter to run · Esc to change runner'}
+						: picked() && !open(props.selected)
+							? `↑ ↓ to pick · Locked: finish ${before(picked() as Course)} first · Esc to change runner`
+							: '↑ ↓ to pick · Enter to run · Esc to change runner'}
 			</div>
 		</div>
 	)
@@ -795,16 +839,16 @@ const styles = {
 	bots: {
 		display: 'flex',
 		'align-items': 'center',
-		gap: '8px',
+		gap: '10px',
 		'margin-top': '4px',
 	},
 	botsButton: {
-		padding: '0 8px',
+		padding: '0 14px',
 		background: 'var(--ink)',
 		color: 'white',
 		border: '2px solid white',
-		'font-size': '14px',
-		'line-height': '22px',
+		'font-size': '16px',
+		'line-height': '30px',
 	},
 	botsCount: {
 		...OUTLINED_FLAT,
@@ -815,8 +859,11 @@ const styles = {
 	},
 	rowDetail: {
 		'font-family': '"Cabin", sans-serif',
-		'font-size': '12px',
-		opacity: 0.75,
+		'font-size': '13px',
+		opacity: 0.85,
+		'white-space': 'nowrap',
+		overflow: 'hidden',
+		'text-overflow': 'ellipsis',
 	},
 	section: {
 		...OUTLINED_FLAT,

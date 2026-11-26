@@ -1,200 +1,367 @@
 {
-  "kind": "minigame",
-  "id": "mr-claws",
-  "name": "Mr Claws",
-  "reviewed": "2026-11-25",
-  "commit": "44ede93",
-  "summary": "Mr Claws is already in very good shape: the sea stack at sundown, the puffins and gulls, the crab hats that change pose and colour as Guard wears out, the crumbling edges and the splashes all read well, and nothing threw an error. What's left is small. The sounds for being Grabbed, Dropped and for an edge starting to wobble are missing, the Struggle meter sits on top of the crab's claws instead of clear above them, the name tags and pop-up words pile up when players bunch together, and the splash column is a flat block. The start card also never says you can mash to wriggle free.",
-  "overview": [
-    { "file": "start-screen.png", "caption": "The start card over the stack, four players" },
-    { "file": "early-crowded.png", "caption": "A few seconds in: everyone bunched on top, tags and words overlapping" },
-    { "file": "slices-falling.png", "caption": "The outer slices breaking off into the Sea" },
-    { "file": "core-only.png", "caption": "Near the end: only the core is left on top" }
-  ],
-  "changes": [
-    {
-      "id": "minigame-mr-claws-1",
-      "title": "Sounds for Grab, Drop and an edge starting to wobble",
-      "priority": "medium",
-      "area": "feel",
-      "effort": "small",
-      "status": "todo",
-      "simple": "Right now being picked up in a claw, being thrown off the edge, and the warning shake of a slice about to fall are all silent; only the later crash is heard. Giving the Grab and the Drop a sound, and the shaking edge a low creaking groan, makes the big moments of the game land with weight and warns players the ground is about to go.",
-      "shots": [
-        { "file": "grab-meter.png", "caption": "A Grab: a runner held up in the claws, with no sound of its own", "box": [330, 200, 130, 110] },
-        { "file": "wobble-gap.png", "caption": "A slice shaking before it falls: silent until it breaks off", "box": [736, 346, 46, 144] }
-      ],
-      "where": [
-        { "file": "src/minigames/mrClaws.ts", "line": 363, "match": "world.popup('Grabbed!', racer.body.x, racer.body.feetY - 90)", "note": "end of grab(): add the sound after this popup" },
-        { "file": "src/minigames/mrClaws.ts", "line": 622, "match": "world.popup('Drop!', dropped.body.x, dropped.body.feetY - 50)", "note": "in stepRacer's carrying branch: add the sound after this popup" },
-        { "file": "src/minigames/mrClaws.ts", "line": 653, "match": "if (t !== fallsAt(i)) continue", "note": "crumble(): add a wobble sound before this line" }
-      ],
-      "steps": [
-        "In `grab()`, directly after `world.popup('Grabbed!', ...)`, add `play('scooped')` (the sliding-down square note already used for being scooped).",
-        "In `stepRacer`, directly after `world.popup('Drop!', ...)`, add `play('whoosh')`.",
-        "In `crumble()`, as the first line inside the `for (let i = 0; i < SLICES; i++)` loop (before `if (t !== fallsAt(i)) continue`), add `if (t === wobblesAt(i)) play('groan')`. Both sides wobble on the same tick, so it plays once per slice.",
-        "All three names (`scooped`, `whoosh`, `groan`) already exist in `src/sfx.ts`; `play` is already imported in this file. If `scooped` is too long for a Grab that often happens twice a second, use `stumble` instead."
-      ],
-      "check": "Run `npx tsx .claude/skills/polish/app.mts minigame:mr-claws <s>/out` and listen with sound on in a real tab: a Grab, a Drop and the first wobble (at 30 s left) each make a sound. The shots should look the same."
-    },
-    {
-      "id": "minigame-mr-claws-2",
-      "title": "Put the Struggle meter clear above the claws",
-      "priority": "medium",
-      "area": "layout",
-      "effort": "small",
-      "status": "todo",
-      "simple": "The little bar that shows how close a held runner is to wriggling free is drawn right across the crab's claws and the runner lying in them, so it looks like a black smudge and is hard to read. Lifting it up above the crab makes it a clear bar over the scene, so whoever is held can see how close they are to getting free.",
-      "shots": [
-        { "file": "grab-meter.png", "caption": "The meter is the dark bar crossing the claws", "box": [372, 226, 56, 18] }
-      ],
-      "where": [
-        { "file": "src/draw/mrClaws.ts", "line": 326, "match": "const y =", "note": "effects layer, Struggle meters: where the bar's top is worked out" }
-      ],
-      "steps": [
-        "In the Struggle meters loop (`for (const racer of world.racers)` in the `effects` layer), the bar's y is `Math.round((b.feetY - (racer.runner.sprite.height * RUNNER_SCALE) / 2 - 34) / CELL) * CELL`. Change the `- 34` to `- 70`, so the bar sits about 36 px higher, above the raised claws.",
-        "Check the held runner's own name tag (`tagRise` is 74 for a carrier, in `src/minigames/mrClaws.ts`) doesn't now sit on the bar: if it does, raise `tagRise` for a carrier from `74` to `96`.",
-        "This is the only thing that uses the meter, so nothing else changes."
-      ],
-      "check": "Take the `play.mts shot mr-claws <s> --players 4 --at 600` frame again: the bar should be a clear strip above the claws, not across them."
-    },
-    {
-      "id": "minigame-mr-claws-3",
-      "title": "Stop pop-up words piling on top of each other",
-      "priority": "medium",
-      "area": "feedback",
-      "effort": "medium",
-      "status": "todo",
-      "simple": "When two things happen at once in the same spot (a Block and a Drop, a Clash and a Grab) their words are drawn on top of each other and neither can be read. Making a new word sit higher when another is already showing nearby keeps each message readable, so players can tell what just happened.",
-      "shots": [
-        { "file": "popups-overlap.png", "caption": "\"Blocked!\" and another word drawn over each other", "box": [183, 172, 112, 30] }
-      ],
-      "where": [
-        { "file": "src/minigames/mrClaws.ts", "line": 363, "match": "world.popup('Grabbed!'", "note": "grab()" },
-        { "file": "src/minigames/mrClaws.ts", "line": 399, "match": "world.popup('Clash!'", "note": "snap(), Clash" },
-        { "file": "src/minigames/mrClaws.ts", "line": 408, "match": "else world.popup('Blocked!'", "note": "snap(), Guard blocks" },
-        { "file": "src/minigames/mrClaws.ts", "line": 421, "match": "world.popup('Guard broken!'", "note": "breakGuard()" },
-        { "file": "src/minigames/mrClaws.ts", "line": 622, "match": "world.popup('Drop!'", "note": "carrying branch" },
-        { "file": "src/minigames/mrClaws.ts", "line": 574, "match": "world.popup('Free!'", "note": "Struggled free" }
-      ],
-      "steps": [
-        "Inside `startMrClaws` (just after `const tall = ...`, line 311) add a helper: `const say = (text: string, x: number, y: number) => { const near = world.popups().filter((p) => world.ticks() - p.born < 50 && Math.abs(p.x - x) < 80 && Math.abs(p.y - y) < 26).length; world.popup(text, x, y - near * 26) }`. Check `Popup`'s fields in `src/game/world.ts` (line ~733: `id, text, x, y, born`) and use its real lifetime in place of `50` (the number of ticks a popup shows).",
-        "Replace `world.popup(` with `say(` in the six places listed under `where` (Grabbed!, Clash!, Blocked!, Guard broken!, Free!, Drop!). Leave 'Splash!', 'Lasted ...' and the winner popups on `world.popup`: they're at the Sea and the end.",
-        "Nothing outside this file changes; `world.popup` itself stays as it is."
-      ],
-      "check": "Play a 4-player game with `play.mts shot mr-claws <s> --players 4 --at 600 900 1200` or the polish recipe with 4 on screen: when a Block lands as a Drop, the two words should be stacked, not overlapping."
-    },
-    {
-      "id": "minigame-mr-claws-4",
-      "title": "Stagger name tags when players bunch up",
-      "priority": "medium",
-      "area": "layout",
-      "effort": "small",
-      "status": "todo",
-      "simple": "When the players crowd into the middle of the stack their name tags land on top of each other, and one name (here Other Josh) is almost completely hidden behind another. Nudging each tag up a step when someone close by already has theirs there keeps every name readable.",
-      "shots": [
-        { "file": "early-crowded.png", "caption": "Mikael's tag covers Other Josh's", "box": [224, 172, 122, 32] }
-      ],
-      "where": [
-        { "file": "src/minigames/mrClaws.ts", "line": 765, "match": "tagRise: (racer) => (clawOf(racer).carrying ? 74 : 16),", "note": "the minigame's tagRise: how far up each racer's name tag is lifted" }
-      ],
-      "steps": [
-        "Replace the line with: `tagRise: (racer) => { if (clawOf(racer).carrying) return 74; const mine = racers.indexOf(racer); const crowd = onTop().filter((r) => r !== racer && racers.indexOf(r) < mine && Math.abs(r.body.x - racer.body.x) < 60 && !clawOf(r).carriedBy).length; return 16 + Math.min(crowd, 3) * 16 }`.",
-        "That lifts each tag by 16 px per player to its left in the list who stands within 60 px (tag width is roughly 90-120 px, so 60 px of centre-to-centre distance is where they start to overlap), at most 3 steps. Tweak 60 up to 90 if tags still touch.",
-        "`onTop` is defined earlier in `startMrClaws`, so it is in scope. `tagRise` is per-racer, called each frame in `src/multiplayer/Round.tsx` (line ~260), so nothing else is affected."
-      ],
-      "check": "Re-run the recipe's `early` shot (or `play.mts shot mr-claws <s> --players 4 --at 300`) with players bunched: each tag should be readable, stepped one above another.",
-      "thread": [
-        {
-          "by": "claude",
-          "kind": "proposal",
-          "action": "close",
-          "from": "minigame-paintbrush-4",
-          "text": "On Paintbrush the owner said a general fix for name-tag overlap is coming, so staggering tags inside one minigame isn't needed. This change nudges Mr Claws' tags up when players bunch, the same idea, so the general fix would cover it. Worth closing, unless you'd rather keep it as a stopgap until that lands.",
-          "at": "2026-11-25T22:23"
-        }
-      ]
-    },
-    {
-      "id": "minigame-mr-claws-5",
-      "title": "Tell players they can mash to wriggle free",
-      "priority": "medium",
-      "area": "text",
-      "effort": "small",
-      "status": "todo",
-      "simple": "The start card explains Pinch, Guard, Grab and Drop but never says what to do when you're the one who's been Grabbed. The only clue is a small bar. Adding a few words about mashing to wriggle free means a first-time player isn't stuck waiting to be thrown in.",
-      "shots": [
-        { "file": "start-screen.png", "caption": "The blurb says nothing about getting free", "box": [265, 262, 462, 70] }
-      ],
-      "where": [
-        { "file": "src/minigames/mrClaws.ts", "line": 224, "match": "'Crab on your head: up to Pinch, down to Guard. Grab someone and Drop them in the Sea! Last one on top wins.',", "note": "mrClaws.blurb" }
-      ],
-      "steps": [
-        "Change the blurb from `'Crab on your head: up to Pinch, down to Guard. Grab someone and Drop them in the Sea! Last one on top wins.'` to `'Crab on your head: up to Pinch, down to Guard. Grab someone and Drop them in the Sea! Grabbed? Mash to wriggle free. Last one on top wins.'`.",
-        "The blurb is one more short sentence, so the card gets one line taller at most (three lines of text become four). Check it still fits at 960 x 540 in the `start` shot. Terms match GLOSSARY.md (Grabbed, Pinch, Guard, Drop, Struggle); if you prefer the glossary word, `Struggle free` also works."
-      ],
-      "check": "Re-take the recipe's `start` shot: the card shows the new sentence and doesn't touch the card's edges.",
-      "thread": [
-        {
-          "by": "claude",
-          "kind": "proposal",
-          "action": "close",
-          "from": "minigame-fruit-kebab-1",
-          "text": "On Fruit Kebab's \"tell players how to catch the fruit\", the owner said a minigame should be quick to explain and that working out what to do is part of the fun. This change adds a control to the start card (mash to wriggle free when Grabbed) — the same spelling-out they turned down there. Suggest closing it and leaving the card short.",
-          "at": "2026-11-25T16:36"
-        }
-      ]
-    },
-    {
-      "id": "minigame-mr-claws-6",
-      "title": "Make the splash column a raggedy spout, not a flat block",
-      "priority": "low",
-      "area": "art",
-      "effort": "small",
-      "status": "todo",
-      "simple": "When a slice of the stack hits the Sea, the splash starts with a pale rectangle shooting up that looks like a block of wall rather than water. Making it narrow at the top and lumpy at the sides will make it read as a spout of spray.",
-      "shots": [
-        { "file": "crumbling-splash.png", "caption": "Flat cream rectangle where a slice has landed", "box": [294, 442, 30, 48] }
-      ],
-      "where": [
-        { "file": "src/draw/mrClaws.ts", "line": 246, "match": "if (t < 14) {", "note": "paintSplash(): the column of foam, up and falling back" }
-      ],
-      "steps": [
-        "In `paintSplash`, replace the single `ctx.fillRect(x - wide / 2, WATERLINE - tall, wide, tall)` column (lines 251-256) with stacked rows: `for (let row = 0; row < tall; row += CELL * 2) { const taper = 1 - (row / Math.max(tall, 1)) * 0.6; const w = Math.max(CELL * 2, Math.round((wide * taper) / CELL) * CELL) + (hash(row + t) < 0.3 ? CELL : 0); ctx.fillRect(Math.round(x / CELL) * CELL - w / 2, WATERLINE - row - CELL * 2, w, CELL * 2) }`.",
-        "`hash` is already in this file. The rows narrow to about 40% of the base width at the top and jitter a cell wide now and then. The small splashes (`big` 0.3 and 0.5, for puffins) get it too, which suits them.",
-        "Keep the `ctx.globalAlpha = 0.9` before it."
-      ],
-      "check": "Re-take `play.mts shot mr-claws <s> --players 4 --at 1890 1990`, around when a slice lands (`fallsAt(i)` + `SLICE_SPLASHES`): the column should be tapered and ragged."
-    },
-    {
-      "id": "minigame-mr-claws-7",
-      "title": "Shake a wobbling slice up and down so no gap opens",
-      "priority": "low",
-      "area": "art",
-      "effort": "small",
-      "status": "todo",
-      "simple": "A slice about to fall shakes sideways, which pulls it away from the stack and opens a thin dark line you can see right down the cliff. Shaking it up and down instead keeps the rock joined up while still looking like it's about to go.",
-      "shots": [
-        { "file": "wobble-gap.png", "caption": "A thin dark line down the right-hand slice's inner edge", "box": [736, 346, 10, 144] }
-      ],
-      "where": [
-        { "file": "src/draw/mrClaws.ts", "line": 192, "match": "x + shake,", "note": "stack layer: the wobbling slice's paintPicture call" }
-      ],
-      "steps": [
-        "In the wobbling slice's `paintPicture(ctx, image, slices[i], x + shake, STACK_ART_TOP, SLICE, STACK_ART_HEIGHT)` call (lines 188-195), change `x + shake` to `x` and `STACK_ART_TOP` (line 193) to `STACK_ART_TOP + shake`.",
-        "Nothing else uses `shake`. The slice now jitters 2 px up and down, its side edges staying against its neighbour."
-      ],
-      "check": "Re-take `play.mts shot mr-claws <s> --players 4 --at 1850`: no teal hairline between the outer slice and the next one."
-    }
-  ],
-  "fine": [
-    "The start card, countdown and pause menu: layout, spacing and wording sit with the rest of the game.",
-    "The result card: 'You lost / Lasted 0:07' and the standings (drops, OUT) read clearly.",
-    "The HUD board and 1:00 clock.",
-    "The sea stack, sky, sunset, sea shimmer, foam line, puffins and gulls: cohesive and on the 2 px grid.",
-    "Crab hat poses and the colour change as Guard wears out; players in the Sea lie flat with the hat turning with them.",
-    "Falling slices tip outwards and splash; the core left at the end reads as a final arena.",
-    "Clash sparks and flash.",
-    "Bots play it: 1, 4 and 8-player sims all end with sensible places and notes (4 players end around 18 s, 8 around 6-11 s, so the crumbling is mostly seen only with slower human players)."
-  ]
+	"kind": "minigame",
+	"id": "mr-claws",
+	"name": "Mr Claws",
+	"reviewed": "2026-11-25",
+	"commit": "44ede93",
+	"summary": "Mr Claws is already in very good shape: the sea stack at sundown, the puffins and gulls, the crab hats that change pose and colour as Guard wears out, the crumbling edges and the splashes all read well, and nothing threw an error. What's left is small. The sounds for being Grabbed, Dropped and for an edge starting to wobble are missing, the Struggle meter sits on top of the crab's claws instead of clear above them, the name tags and pop-up words pile up when players bunch together, and the splash column is a flat block. The start card also never says you can mash to wriggle free.",
+	"overview": [
+		{
+			"file": "start-screen.png",
+			"caption": "The start card over the stack, four players"
+		},
+		{
+			"file": "early-crowded.png",
+			"caption": "A few seconds in: everyone bunched on top, tags and words overlapping"
+		},
+		{
+			"file": "slices-falling.png",
+			"caption": "The outer slices breaking off into the Sea"
+		},
+		{
+			"file": "core-only.png",
+			"caption": "Near the end: only the core is left on top"
+		}
+	],
+	"changes": [
+		{
+			"id": "minigame-mr-claws-1",
+			"title": "Sounds for Grab, Drop and an edge starting to wobble",
+			"priority": "medium",
+			"area": "feel",
+			"effort": "small",
+			"status": "done",
+			"simple": "Right now being picked up in a claw, being thrown off the edge, and the warning shake of a slice about to fall are all silent; only the later crash is heard. Giving the Grab and the Drop a sound, and the shaking edge a low creaking groan, makes the big moments of the game land with weight and warns players the ground is about to go.",
+			"shots": [
+				{
+					"file": "grab-meter.png",
+					"caption": "A Grab: a runner held up in the claws, with no sound of its own",
+					"box": [
+						330,
+						200,
+						130,
+						110
+					]
+				},
+				{
+					"file": "wobble-gap.png",
+					"caption": "A slice shaking before it falls: silent until it breaks off",
+					"box": [
+						736,
+						346,
+						46,
+						144
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/mrClaws.ts",
+					"line": 363,
+					"match": "world.popup('Grabbed!', racer.body.x, racer.body.feetY - 90)",
+					"note": "end of grab(): add the sound after this popup"
+				},
+				{
+					"file": "src/minigames/mrClaws.ts",
+					"line": 622,
+					"match": "world.popup('Drop!', dropped.body.x, dropped.body.feetY - 50)",
+					"note": "in stepRacer's carrying branch: add the sound after this popup"
+				},
+				{
+					"file": "src/minigames/mrClaws.ts",
+					"line": 653,
+					"match": "if (t !== fallsAt(i)) continue",
+					"note": "crumble(): add a wobble sound before this line"
+				}
+			],
+			"steps": [
+				"In `grab()`, directly after `world.popup('Grabbed!', ...)`, add `play('scooped')` (the sliding-down square note already used for being scooped).",
+				"In `stepRacer`, directly after `world.popup('Drop!', ...)`, add `play('whoosh')`.",
+				"In `crumble()`, as the first line inside the `for (let i = 0; i < SLICES; i++)` loop (before `if (t !== fallsAt(i)) continue`), add `if (t === wobblesAt(i)) play('groan')`. Both sides wobble on the same tick, so it plays once per slice.",
+				"All three names (`scooped`, `whoosh`, `groan`) already exist in `src/sfx.ts`; `play` is already imported in this file. If `scooped` is too long for a Grab that often happens twice a second, use `stumble` instead."
+			],
+			"check": "Run `npx tsx .claude/skills/polish/app.mts minigame:mr-claws <s>/out` and listen with sound on in a real tab: a Grab, a Drop and the first wobble (at 30 s left) each make a sound. The shots should look the same."
+		},
+		{
+			"id": "minigame-mr-claws-2",
+			"title": "Put the Struggle meter clear above the claws",
+			"priority": "medium",
+			"area": "layout",
+			"effort": "small",
+			"status": "done",
+			"simple": "The little bar that shows how close a held runner is to wriggling free is drawn right across the crab's claws and the runner lying in them, so it looks like a black smudge and is hard to read. Lifting it up above the crab makes it a clear bar over the scene, so whoever is held can see how close they are to getting free.",
+			"shots": [
+				{
+					"file": "grab-meter.png",
+					"caption": "The meter is the dark bar crossing the claws",
+					"box": [
+						372,
+						226,
+						56,
+						18
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/draw/mrClaws.ts",
+					"line": 326,
+					"match": "const y =",
+					"note": "effects layer, Struggle meters: where the bar's top is worked out"
+				}
+			],
+			"steps": [
+				"In the Struggle meters loop (`for (const racer of world.racers)` in the `effects` layer), the bar's y is `Math.round((b.feetY - (racer.runner.sprite.height * RUNNER_SCALE) / 2 - 34) / CELL) * CELL`. Change the `- 34` to `- 70`, so the bar sits about 36 px higher, above the raised claws.",
+				"Check the held runner's own name tag (`tagRise` is 74 for a carrier, in `src/minigames/mrClaws.ts`) doesn't now sit on the bar: if it does, raise `tagRise` for a carrier from `74` to `96`.",
+				"This is the only thing that uses the meter, so nothing else changes."
+			],
+			"check": "Take the `play.mts shot mr-claws <s> --players 4 --at 600` frame again: the bar should be a clear strip above the claws, not across them."
+		},
+		{
+			"id": "minigame-mr-claws-3",
+			"title": "Stop pop-up words piling on top of each other",
+			"priority": "medium",
+			"area": "feedback",
+			"effort": "medium",
+			"status": "done",
+			"simple": "When two things happen at once in the same spot (a Block and a Drop, a Clash and a Grab) their words are drawn on top of each other and neither can be read. Making a new word sit higher when another is already showing nearby keeps each message readable, so players can tell what just happened.",
+			"shots": [
+				{
+					"file": "popups-overlap.png",
+					"caption": "\"Blocked!\" and another word drawn over each other",
+					"box": [
+						183,
+						172,
+						112,
+						30
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/mrClaws.ts",
+					"line": 363,
+					"match": "world.popup('Grabbed!'",
+					"note": "grab()"
+				},
+				{
+					"file": "src/minigames/mrClaws.ts",
+					"line": 399,
+					"match": "world.popup('Clash!'",
+					"note": "snap(), Clash"
+				},
+				{
+					"file": "src/minigames/mrClaws.ts",
+					"line": 408,
+					"match": "else world.popup('Blocked!'",
+					"note": "snap(), Guard blocks"
+				},
+				{
+					"file": "src/minigames/mrClaws.ts",
+					"line": 421,
+					"match": "world.popup('Guard broken!'",
+					"note": "breakGuard()"
+				},
+				{
+					"file": "src/minigames/mrClaws.ts",
+					"line": 622,
+					"match": "world.popup('Drop!'",
+					"note": "carrying branch"
+				},
+				{
+					"file": "src/minigames/mrClaws.ts",
+					"line": 574,
+					"match": "world.popup('Free!'",
+					"note": "Struggled free"
+				}
+			],
+			"steps": [
+				"Inside `startMrClaws` (just after `const tall = ...`, line 311) add a helper: `const say = (text: string, x: number, y: number) => { const near = world.popups().filter((p) => world.ticks() - p.born < 50 && Math.abs(p.x - x) < 80 && Math.abs(p.y - y) < 26).length; world.popup(text, x, y - near * 26) }`. Check `Popup`'s fields in `src/game/world.ts` (line ~733: `id, text, x, y, born`) and use its real lifetime in place of `50` (the number of ticks a popup shows).",
+				"Replace `world.popup(` with `say(` in the six places listed under `where` (Grabbed!, Clash!, Blocked!, Guard broken!, Free!, Drop!). Leave 'Splash!', 'Lasted ...' and the winner popups on `world.popup`: they're at the Sea and the end.",
+				"Nothing outside this file changes; `world.popup` itself stays as it is."
+			],
+			"check": "Play a 4-player game with `play.mts shot mr-claws <s> --players 4 --at 600 900 1200` or the polish recipe with 4 on screen: when a Block lands as a Drop, the two words should be stacked, not overlapping."
+		},
+		{
+			"id": "minigame-mr-claws-4",
+			"title": "Stagger name tags when players bunch up",
+			"priority": "medium",
+			"area": "layout",
+			"effort": "small",
+			"status": "skipped",
+			"simple": "When the players crowd into the middle of the stack their name tags land on top of each other, and one name (here Other Josh) is almost completely hidden behind another. Nudging each tag up a step when someone close by already has theirs there keeps every name readable.",
+			"shots": [
+				{
+					"file": "early-crowded.png",
+					"caption": "Mikael's tag covers Other Josh's",
+					"box": [
+						224,
+						172,
+						122,
+						32
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/mrClaws.ts",
+					"line": 765,
+					"match": "tagRise: (racer) => (clawOf(racer).carrying ? 74 : 16),",
+					"note": "the minigame's tagRise: how far up each racer's name tag is lifted"
+				}
+			],
+			"steps": [
+				"Replace the line with: `tagRise: (racer) => { if (clawOf(racer).carrying) return 74; const mine = racers.indexOf(racer); const crowd = onTop().filter((r) => r !== racer && racers.indexOf(r) < mine && Math.abs(r.body.x - racer.body.x) < 60 && !clawOf(r).carriedBy).length; return 16 + Math.min(crowd, 3) * 16 }`.",
+				"That lifts each tag by 16 px per player to its left in the list who stands within 60 px (tag width is roughly 90-120 px, so 60 px of centre-to-centre distance is where they start to overlap), at most 3 steps. Tweak 60 up to 90 if tags still touch.",
+				"`onTop` is defined earlier in `startMrClaws`, so it is in scope. `tagRise` is per-racer, called each frame in `src/multiplayer/Round.tsx` (line ~260), so nothing else is affected."
+			],
+			"check": "Re-run the recipe's `early` shot (or `play.mts shot mr-claws <s> --players 4 --at 300`) with players bunched: each tag should be readable, stepped one above another.",
+			"thread": [
+				{
+					"by": "claude",
+					"kind": "proposal",
+					"action": "close",
+					"from": "minigame-paintbrush-4",
+					"text": "On Paintbrush the owner said a general fix for name-tag overlap is coming, so staggering tags inside one minigame isn't needed. This change nudges Mr Claws' tags up when players bunch, the same idea, so the general fix would cover it. Worth closing, unless you'd rather keep it as a stopgap until that lands.",
+					"at": "2026-11-25T22:23"
+				},
+				{
+					"by": "owner",
+					"kind": "accept",
+					"text": "Yes, close it.",
+					"at": "2026-11-26T09:02",
+					"status": "skipped"
+				}
+			]
+		},
+		{
+			"id": "minigame-mr-claws-5",
+			"title": "Tell players they can mash to wriggle free",
+			"priority": "medium",
+			"area": "text",
+			"effort": "small",
+			"status": "done",
+			"simple": "The start card explains Pinch, Guard, Grab and Drop but never says what to do when you're the one who's been Grabbed. The only clue is a small bar. Adding a few words about mashing to wriggle free means a first-time player isn't stuck waiting to be thrown in.",
+			"shots": [
+				{
+					"file": "start-screen.png",
+					"caption": "The blurb says nothing about getting free",
+					"box": [
+						265,
+						262,
+						462,
+						70
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/mrClaws.ts",
+					"line": 224,
+					"match": "'Crab on your head: up to Pinch, down to Guard. Grab someone and Drop them in the Sea! Last one on top wins.',",
+					"note": "mrClaws.blurb"
+				}
+			],
+			"steps": [
+				"Change the blurb from `'Crab on your head: up to Pinch, down to Guard. Grab someone and Drop them in the Sea! Last one on top wins.'` to `'Crab on your head: up to Pinch, down to Guard. Grab someone and Drop them in the Sea! Grabbed? Mash to wriggle free. Last one on top wins.'`.",
+				"The blurb is one more short sentence, so the card gets one line taller at most (three lines of text become four). Check it still fits at 960 x 540 in the `start` shot. Terms match GLOSSARY.md (Grabbed, Pinch, Guard, Drop, Struggle); if you prefer the glossary word, `Struggle free` also works."
+			],
+			"check": "Re-take the recipe's `start` shot: the card shows the new sentence and doesn't touch the card's edges.",
+			"thread": [
+				{
+					"by": "claude",
+					"kind": "proposal",
+					"action": "close",
+					"from": "minigame-fruit-kebab-1",
+					"text": "On Fruit Kebab's \"tell players how to catch the fruit\", the owner said a minigame should be quick to explain and that working out what to do is part of the fun. This change adds a control to the start card (mash to wriggle free when Grabbed) — the same spelling-out they turned down there. Suggest closing it and leaving the card short.",
+					"at": "2026-11-25T16:36"
+				},
+				{
+					"by": "owner",
+					"kind": "decline",
+					"text": "No, keep it as it is.",
+					"at": "2026-11-26T09:03"
+				}
+			]
+		},
+		{
+			"id": "minigame-mr-claws-6",
+			"title": "Make the splash column a raggedy spout, not a flat block",
+			"priority": "low",
+			"area": "art",
+			"effort": "small",
+			"status": "done",
+			"simple": "When a slice of the stack hits the Sea, the splash starts with a pale rectangle shooting up that looks like a block of wall rather than water. Making it narrow at the top and lumpy at the sides will make it read as a spout of spray.",
+			"shots": [
+				{
+					"file": "crumbling-splash.png",
+					"caption": "Flat cream rectangle where a slice has landed",
+					"box": [
+						294,
+						442,
+						30,
+						48
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/draw/mrClaws.ts",
+					"line": 246,
+					"match": "if (t < 14) {",
+					"note": "paintSplash(): the column of foam, up and falling back"
+				}
+			],
+			"steps": [
+				"In `paintSplash`, replace the single `ctx.fillRect(x - wide / 2, WATERLINE - tall, wide, tall)` column (lines 251-256) with stacked rows: `for (let row = 0; row < tall; row += CELL * 2) { const taper = 1 - (row / Math.max(tall, 1)) * 0.6; const w = Math.max(CELL * 2, Math.round((wide * taper) / CELL) * CELL) + (hash(row + t) < 0.3 ? CELL : 0); ctx.fillRect(Math.round(x / CELL) * CELL - w / 2, WATERLINE - row - CELL * 2, w, CELL * 2) }`.",
+				"`hash` is already in this file. The rows narrow to about 40% of the base width at the top and jitter a cell wide now and then. The small splashes (`big` 0.3 and 0.5, for puffins) get it too, which suits them.",
+				"Keep the `ctx.globalAlpha = 0.9` before it."
+			],
+			"check": "Re-take `play.mts shot mr-claws <s> --players 4 --at 1890 1990`, around when a slice lands (`fallsAt(i)` + `SLICE_SPLASHES`): the column should be tapered and ragged."
+		},
+		{
+			"id": "minigame-mr-claws-7",
+			"title": "Shake a wobbling slice up and down so no gap opens",
+			"priority": "low",
+			"area": "art",
+			"effort": "small",
+			"status": "done",
+			"simple": "A slice about to fall shakes sideways, which pulls it away from the stack and opens a thin dark line you can see right down the cliff. Shaking it up and down instead keeps the rock joined up while still looking like it's about to go.",
+			"shots": [
+				{
+					"file": "wobble-gap.png",
+					"caption": "A thin dark line down the right-hand slice's inner edge",
+					"box": [
+						736,
+						346,
+						10,
+						144
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/draw/mrClaws.ts",
+					"line": 192,
+					"match": "x + shake,",
+					"note": "stack layer: the wobbling slice's paintPicture call"
+				}
+			],
+			"steps": [
+				"In the wobbling slice's `paintPicture(ctx, image, slices[i], x + shake, STACK_ART_TOP, SLICE, STACK_ART_HEIGHT)` call (lines 188-195), change `x + shake` to `x` and `STACK_ART_TOP` (line 193) to `STACK_ART_TOP + shake`.",
+				"Nothing else uses `shake`. The slice now jitters 2 px up and down, its side edges staying against its neighbour."
+			],
+			"check": "Re-take `play.mts shot mr-claws <s> --players 4 --at 1850`: no teal hairline between the outer slice and the next one."
+		}
+	],
+	"fine": [
+		"The start card, countdown and pause menu: layout, spacing and wording sit with the rest of the game.",
+		"The result card: 'You lost / Lasted 0:07' and the standings (drops, OUT) read clearly.",
+		"The HUD board and 1:00 clock.",
+		"The sea stack, sky, sunset, sea shimmer, foam line, puffins and gulls: cohesive and on the 2 px grid.",
+		"Crab hat poses and the colour change as Guard wears out; players in the Sea lie flat with the hat turning with them.",
+		"Falling slices tip outwards and splash; the core left at the end reads as a final arena.",
+		"Clash sparks and flash.",
+		"Bots play it: 1, 4 and 8-player sims all end with sensible places and notes (4 players end around 18 s, 8 around 6-11 s, so the crumbling is mostly seen only with slower human players)."
+	]
 }

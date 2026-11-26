@@ -25,6 +25,7 @@ import {
 	GOOSE_STANDS,
 	GOOSE_X,
 	LAY_FLAP,
+	LOOK_DOWN,
 	NEST_COLOURS,
 	RIM,
 	SEEN_WIDTH,
@@ -53,7 +54,7 @@ const POST = '#7a5230'
 const POST_LIT = '#a2703f'
 const BOARD_EDGE = '#f6f1e6'
 /** How high a nest's front is drawn, over the bottom of the eggs in it. */
-const FRONT = 20
+const FRONT = 8
 
 /** How high its board is over a nest, and how big, its lettering and its score. */
 const BOARD_UP = 150
@@ -73,13 +74,13 @@ const PECK_FOR = 30
 
 /** The clouds drifting over: [how far across, how high, how big, how fast]. */
 const CLOUDS: [number, number, number, number][] = [
-	[100, -420, 1.2, 0.12],
-	[620, -330, 1.5, 0.08],
-	[1100, -460, 1, 0.15],
-	[1500, -250, 1.3, 0.1],
-	[300, -180, 0.9, 0.18],
-	[1800, -400, 1, 0.11],
-	[860, -120, 0.8, 0.14],
+	[100, -420 + LOOK_DOWN, 1.2, 0.12],
+	[620, -330 + LOOK_DOWN, 1.5, 0.08],
+	[1100, -460 + LOOK_DOWN, 1, 0.15],
+	[1500, -250 + LOOK_DOWN, 1.3, 0.1],
+	[300, -180 + LOOK_DOWN, 0.9, 0.18],
+	[1800, -400 + LOOK_DOWN, 1, 0.11],
+	[860, -120 + LOOK_DOWN, 0.8, 0.14],
 ]
 /** Geese flying over, a V of them, every so often, and how long they take to cross; how big each is drawn, and how far apart. */
 const FLOCK_EVERY = 1100
@@ -197,7 +198,10 @@ export function createHungryGoose(world: World) {
 			const side = k % 2 ? -1 : 1
 			const x = lead - back * FLOCK_GAP
 			const y =
-				-360 + side * back * FLOCK_GAP * 0.5 + Math.sin((now + k * 9) / 14) * 3
+				-360 +
+				LOOK_DOWN +
+				side * back * FLOCK_GAP * 0.5 +
+				Math.sin((now + k * 9) / 14) * 3
 			const up = Math.floor((now + k * 5) / 10) % 2 === 0
 			// Flying right: their pictures face left.
 			ctx.save()
@@ -315,7 +319,7 @@ export function createHungryGoose(world: World) {
 				const n = hash(x, team)
 				rect(
 					x,
-					ground - FRONT - 4 + Math.round(n * 3) * 2,
+					ground - FRONT - 2 + Math.round(n * 3) * 2,
 					2,
 					6,
 					n < 0.5 ? STRAW_LIT : STRAW_SHADE,

@@ -26,10 +26,11 @@ import {
  * sliding on. And it tips towards wherever the weight is, everyone on it
  * sliding down it as it does, till it rocks back. Bump each other about,
  * bounce on each other's heads; off the edge, and you're in the sea, out,
- * with a splash. It gets tippier as it goes on, and with half a minute to
- * go, penguins leap up onto it out of the sea and toboggan along it on
- * their bellies: jump them, or they trip you up. The last one still on it
- * wins; or after a minute, whoever still is.
+ * with a splash. It gets tippier as it goes on, and a few seconds in,
+ * penguins leap up onto it out of the sea and toboggan along it on their
+ * bellies: jump them, or they trip you up; and later, giant emperors, ever
+ * bigger by the end. The last one still on it wins; or after a minute,
+ * whoever still is.
  */
 
 /** How long it goes on, at most: a minute. */
@@ -64,8 +65,11 @@ const BOB_TICKS = 170
 const SWELL = 0.00003
 
 /** When the penguins start coming: with this long left. And emperor penguins too, with this long. */
-const PENGUINS_LEFT = Math.round(45_000 / TICK_MS)
-const EMPERORS_LEFT = Math.round(20_000 / TICK_MS)
+const PENGUINS_LEFT = Math.round(52_000 / TICK_MS)
+const EMPERORS_LEFT = Math.round(30_000 / TICK_MS)
+/** In this last stretch, each emperor that comes is bigger than the last: up to `FINAL_GROWTH` more. */
+const FINAL_LEFT = Math.round(15_000 / TICK_MS)
+const FINAL_GROWTH = 0.5
 /**
  * How long between penguins, at first and by the end, give or take a
  * little; and how likely, by the end, one comes from the other end at the
@@ -83,8 +87,8 @@ const EMPERORS_LAST = 0.6
  * longer: likely off into the sea.
  */
 const EMPEROR_SLIDE = 5.4
-const EMPEROR_REACH = 24
-const EMPEROR_TALL = 22
+const EMPEROR_REACH = 30
+const EMPEROR_TALL = 28
 const EMPEROR_SHOVE = 1.7
 const EMPEROR_THROW = 5
 const EMPEROR_TRIPS = 70
@@ -114,6 +118,8 @@ export interface Penguin {
 	stage: 'leap' | 'slide' | 'dive'
 	/** An emperor penguin: bigger, and much more powerful (see `EMPEROR_SLIDE`). */
 	emperor?: boolean
+	/** How much bigger than usual it is, drawn and to clear: an emperor near the end. 1 if unset. */
+	scale?: number
 	/** Who it's tripped already: once each. */
 	tripped: Set<string>
 }
@@ -168,7 +174,7 @@ export const icebergBump: Minigame = {
 	name: 'Iceberg Bump',
 	tagline: 'Last one on the iceberg',
 	blurb:
-		'Stay on the iceberg! It tips wherever everyone stands, and it’s slippy. Bump the others into the sea. Last one on wins!',
+		'Stay on the iceberg! It tips wherever everyone stands, and it’s slippery. Bump the others into the sea. Last one on wins!',
 	tune: 'slopes',
 	collectables: [],
 	course: {
@@ -319,6 +325,13 @@ function startIcebergBump(world: World): MinigameRun {
 			/** One out of the sea at end `from`, up onto the iceberg. */
 			const leap = (from: number) => {
 				const x = BERG_MIDDLE + from * (BERG_HALF + 50)
+				const emperor = Math.random() < emperors
+				// In the last stretch, an emperor bigger the nearer the end.
+				const finalShare = Math.max(
+					0,
+					Math.min(1, (now - (ICEBERG_TICKS - FINAL_LEFT)) / FINAL_LEFT),
+				)
+				const scale = emperor ? 1 + FINAL_GROWTH * finalShare : 1
 				show.penguins.push({
 					id: penguinId++,
 					x,
@@ -326,10 +339,13 @@ function startIcebergBump(world: World): MinigameRun {
 					vx: -from * PENGUIN_LEAP_ACROSS,
 					vy: -PENGUIN_LEAP,
 					stage: 'leap',
-					emperor: Math.random() < emperors || undefined,
+					emperor: emperor || undefined,
+					scale: scale === 1 ? undefined : scale,
 					tripped: new Set(),
 				})
 				splash(x)
+				// A honk, to make you look round.
+				play('honk')
 			}
 			const from = Math.random() < 0.5 ? -1 : 1
 			leap(from)
@@ -359,24 +375,30 @@ function startIcebergBump(world: World): MinigameRun {
 				}
 				// Anyone stood in its way: tripped up, and shoved along with it.
 				// By an emperor: knocked flying.
+				// A giant one, further and higher.
+				const size = p.scale ?? 1
 				for (const racer of onBerg()) {
 					const b = racer.body
 					if (p.tripped.has(racer.id) || world.order()) continue
-					const reach = p.emperor ? EMPEROR_REACH : PENGUIN_REACH
+					const reach = p.emperor ? EMPEROR_REACH * size : PENGUIN_REACH
 					if (Math.abs(b.x - p.x) > reach) continue
-					if (b.feetY < bergTop(b.x) - (p.emperor ? EMPEROR_TALL : 6)) continue
+					const tall = p.emperor ? EMPEROR_TALL * size : 6
+					if (b.feetY < bergTop(b.x) - tall) continue
+					// Up over the name tags; and each it trips a line higher than
+					// the last, so two at once can both be read.
+					const lift = 40 + Math.min(p.tripped.size, 2) * 26
 					p.tripped.add(racer.id)
 					if (p.emperor) {
 						b.stumble = Math.max(b.stumble, EMPEROR_TRIPS)
 						b.vx = p.vx * EMPEROR_SHOVE
 						b.vy = -EMPEROR_THROW
 						b.grounded = false
-						world.popup('Whack!', b.x, b.feetY - 80)
+						world.popup('Whack!', b.x, b.feetY - 80 - lift)
 						play('stomp')
 					} else {
 						b.stumble = Math.max(b.stumble, TRIPPED_TICKS)
 						b.vx = p.vx * 0.8
-						world.popup('Tripped!', b.x, b.feetY - 80)
+						world.popup('Tripped!', b.x, b.feetY - 80 - lift)
 						play('stumble')
 					}
 				}
@@ -571,6 +593,7 @@ function startIcebergBump(world: World): MinigameRun {
 					Math.round(p.vy * 10) / 10,
 					p.stage === 'leap' ? 0 : p.stage === 'slide' ? 1 : 2,
 					p.emperor ? 1 : 0,
+					Math.round((p.scale ?? 1) * 100) / 100,
 				]),
 				splashes: show.splashes.map((s) => [Math.round(s.x), s.at]),
 			}
@@ -592,6 +615,7 @@ function startIcebergBump(world: World): MinigameRun {
 					vy: p[4],
 					stage: p[5] === 0 ? 'leap' : p[5] === 1 ? 'slide' : 'dive',
 					emperor: p[6] === 1 || undefined,
+					scale: p[7] && p[7] !== 1 ? p[7] : undefined,
 					tripped: new Set<string>(),
 				}
 			})

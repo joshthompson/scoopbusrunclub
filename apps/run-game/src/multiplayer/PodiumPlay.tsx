@@ -1,4 +1,12 @@
-import { For, type JSX, Show, createSignal, onCleanup, onMount } from 'solid-js'
+import {
+	For,
+	type JSX,
+	Show,
+	createMemo,
+	createSignal,
+	onCleanup,
+	onMount,
+} from 'solid-js'
 import {
 	AIR_STEER,
 	AIR_STEER_BACK,
@@ -31,7 +39,14 @@ import {
 import type { Controls } from '../input'
 import type { Playable } from '../runners/playable'
 import { play } from '../sfx'
-import { NameTag, hatRise, tagOver } from './NameTag'
+import {
+	NameTag,
+	hatRise,
+	tagLevels,
+	tagLift,
+	tagOver,
+	tagWidth,
+} from './NameTag'
 import { PODIUM_FRONT } from './PodiumScene'
 import { Worn } from './Worn'
 import { PODIUM_CELL, STEP_STAND } from './podiumArt'
@@ -54,6 +69,8 @@ const ENGINE_SCALE = 2
 const POPUP_TICKS = 45
 /** Going slower than this, they're stood still, not running. */
 const STILL = 0.5 * SIZE
+/** How big their name tags' letters are. */
+const TAG_SIZE = 11
 
 /** How far in from the screen's edges anyone stands to begin with. */
 const BESIDE_CLEAR = 40
@@ -144,6 +161,22 @@ export function PodiumPlay(props: {
 	const [popups, setPopups] = createSignal<Popup[]>([])
 	/** Frames stepped since it started: what a popup's age is counted in. */
 	let ticks = 0
+	/**
+	 * Which level each name tag's on: lifted a level or more where it'd cover
+	 * someone else's, bunched up together (see `tagLevels`).
+	 */
+	const tagLevel = createMemo((was: Map<Body, number>) => {
+		frame()
+		return tagLevels(
+			bodies().map((body) => ({
+				key: body,
+				...tagAt(body),
+				wide: tagWidth(body.runner.name, TAG_SIZE),
+				was: was.get(body) ?? 0,
+			})),
+			TAG_SIZE,
+		)
+	}, new Map<Body, number>())
 
 	/**
 	 * Where `el` is laid out within the screen, however deep in it: its
@@ -460,7 +493,13 @@ export function PodiumPlay(props: {
 	return (
 		<div style={styles.layer} aria-hidden="true">
 			<For each={bodies()}>
-				{(body) => <Runner body={body} frame={frame()} />}
+				{(body) => (
+					<Runner
+						body={body}
+						frame={frame()}
+						lift={(tagLevel().get(body) ?? 0) * tagLift(TAG_SIZE)}
+					/>
+				)}
 			</For>
 			<For each={popups()}>
 				{(popup) => {
@@ -498,7 +537,19 @@ function frameStyle(
 	}
 }
 
-function Runner(props: { body: Body; frame: number }) {
+/**
+ * Where `body`'s name tag's arrow points, its middle and its tip: as
+ * `tagOver` puts it, over their box and their hat.
+ */
+function tagAt(body: Body) {
+	const height = body.runner.sprite.height * body.scale
+	return {
+		x: body.x,
+		y: body.feet - height - 4 - hatRise(body.runner, body.seat.hat, body.scale),
+	}
+}
+
+function Runner(props: { body: Body; frame: number; lift: number }) {
 	const sprite = () => props.body.runner.sprite
 	const width = () => sprite().width * props.body.scale
 	const height = () => sprite().height * props.body.scale
@@ -554,9 +605,10 @@ function Runner(props: { body: Body; frame: number }) {
 		>
 			<NameTag
 				colour={props.body.seat.colour}
-				size={11}
+				size={TAG_SIZE}
 				style={tagOver(
 					hatRise(props.body.runner, props.body.seat.hat, props.body.scale),
+					props.lift,
 				)}
 			>
 				{props.body.runner.name}

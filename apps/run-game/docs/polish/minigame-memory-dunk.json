@@ -26,17 +26,22 @@
 	"changes": [
 		{
 			"id": "minigame-memory-dunk-1",
-			"title": "Rank the leaderboard by who's still dry",
+			"title": "Rank the leaderboard by correct answers, then time dry",
 			"priority": "high",
 			"area": "bug",
-			"effort": "small",
-			"status": "todo",
-			"simple": "The leaderboard in the corner, and the table on the result card, put runners in the order they started, not the order they did. So a runner who's already out can be shown first with a gold medal, while the one who is still dry and has actually won is shown fourth. After the fix the ones still dry sit at the top, then whoever fell last, then whoever fell first, and the places and medals match the DRY and OUT labels.",
+			"effort": "medium",
+			"status": "done",
+			"simple": "The leaderboard in the corner, and the table on the result card, put runners in the order they started, not how they did, and the only mark against each is DRY or OUT. So a runner who's already out can be shown first with a gold medal, while the one who is still dry and has actually won is shown fourth. After the fix each row shows how many shapes that runner got right, and they're ranked by it: most correct first, and for a tie whoever stayed dry the longest (slipping off between shapes, or surviving an extra moment, is the tie-breaker, but the count is what decides). The still-dry always sit above the out, and the medals match the numbers.",
 			"shots": [
 				{
 					"file": "result-card.png",
 					"caption": "Lyra is the only one still DRY, yet she is 4th and the three who are OUT hold the medals.",
-					"box": [516, 162, 220, 152]
+					"box": [
+						516,
+						162,
+						220,
+						152
+					]
 				}
 			],
 			"where": [
@@ -44,16 +49,55 @@
 					"file": "src/minigames/memoryDunk.ts",
 					"line": 486,
 					"match": "chip: (racer) => (inSea(racer) ? 'Out' : 'Dry'),",
-					"note": "The returned MinigameRun: it has no `score`, so `boardOf` in src/multiplayer/MinigameBoard.tsx ranks everyone on 0 and keeps player order."
+					"note": "The returned MinigameRun: no `score`, so `boardOf` (src/multiplayer/MinigameBoard.tsx line 86) ranks everyone on 0 and keeps player order; the chip is the board's right-hand score column. Both change here."
+				},
+				{
+					"file": "src/minigames/memoryDunk.ts",
+					"line": 332,
+					"match": "const fellOf = (racer: Racer) => show.fell.get(racer.id)",
+					"note": "Beside inSea/dry/fellOf: where the count helpers go. `fell.at` is the race tick they went in; `fell.step` the shape (0-based) they failed, -1 if they fell while only watching."
+				},
+				{
+					"file": "src/minigames/memoryDunk.ts",
+					"line": 351,
+					"match": "const order = [...racers].sort(",
+					"note": "decide(): the order it sorts here sets the result's places and medals, so it must use the same score as the board."
+				},
+				{
+					"file": "src/minigames/memoryDunk.ts",
+					"line": 73,
+					"match": "export const shapesIn = (round: number) => round + 2",
+					"note": "shapesIn: how many shapes a round has, for counting correct answers."
+				},
+				{
+					"file": "src/minigames/bombHat.ts",
+					"line": 719,
+					"match": "score: (racer) => blownAt.get(racer.id) ?? Number.POSITIVE_INFINITY,",
+					"note": "The `score` pattern to follow: a number, more is better, that boardOf ranks by."
 				}
 			],
 			"steps": [
-				"In the object returned by `startMemoryDunk`, directly under the `chip:` line (line 486), add a `score` the way Bomb Hat does (src/minigames/bombHat.ts, `score: (racer) => blownAt.get(racer.id) ?? Number.POSITIVE_INFINITY`):\n\n```ts\n// Still dry first; then whoever fell last, the furthest.\nscore: (racer) => fellOf(racer)?.at ?? 1e9,\n```",
-				"Use `1e9`, not `Number.POSITIVE_INFINITY`: `boardOf` sorts with `score(b) - score(a)`, and Infinity minus Infinity is NaN, which breaks the sort when two runners are both still dry.",
-				"`fellOf` is already defined in `startMemoryDunk` (line 334) and `fell.at` is the race tick they went in at, so a later fall scores higher. Remote Players get `inSea` through `frame()`/`apply()`, so their boards rank the same with no further change.",
-				"This only changes the order of the rows in Memory Dunk's own leaderboard (the corner board and the result card table). Nothing shared changes."
+				"Count each runner's correct answers. Beside `fellOf` (line 332) add the helpers and the ranking they drive (`Moment`, `shapesIn` and `moment` are all in scope in this file):\n\n```ts\n// Shapes in every round before `round` (1-based): rounds 1..round-1.\nconst shapesBefore = (round: number) => {\n\tlet total = 0\n\tfor (let r = 1; r < round; r++) total += shapesIn(r)\n\treturn total\n}\n// Shapes a still-dry runner has cleared by `m`: the earlier rounds in\n// full, plus the ones already resolved in this one.\nconst clearedBy = (m: Moment) =>\n\tshapesBefore(m.round) +\n\t(m.phase === 'ready' || m.phase === 'watch'\n\t\t? 0\n\t\t: m.phase === 'clear'\n\t\t\t? m.n\n\t\t\t: m.step)\n// A runner's correct answers: fixed where they fell, still growing while dry.\nconst correct = (racer: Racer) => {\n\tconst fell = fellOf(racer)\n\treturn fell\n\t\t? shapesBefore(fell.round) + Math.max(0, fell.step)\n\t\t: clearedBy(moment())\n}\n// Most shapes right wins; a tie goes to whoever stayed dry the longest.\nconst score = (racer: Racer) =>\n\tcorrect(racer) * 1e7 + (fellOf(racer)?.at ?? world.raceTicks())\n```\n`fell.step` is the shape they failed, so they got `step` right before it; `-1` (fell while only watching) gives 0, hence `Math.max(0, …)`.",
+				"Rank the board by it. In the object returned by `startMemoryDunk`, directly under the `chip:` line (486), add the `score` just defined, the way Bomb Hat has one (src/minigames/bombHat.ts line 719):\n\n```ts\nscore,\n```\n`boardOf` (src/multiplayer/MinigameBoard.tsx lines 86–92) sorts the rows `score(b) - score(a)`. The `* 1e7` keeps correct answers above the seconds-dry tie-breaker (a fall tick is well under a few thousand), and a dry runner's `world.raceTicks()` beats any fall tick, so the dry sit on top. Keep it finite (`1e7`), not `Number.POSITIVE_INFINITY`, so two dry runners don't subtract to `NaN` and break the sort.",
+				"Show each runner's count in the leaderboard. Change the `chip` (486) from `(racer) => (inSea(racer) ? 'Out' : 'Dry')` to:\n\n```ts\nchip: (racer) => `${correct(racer)}${inSea(racer) ? ' out' : ''}`,\n```\nThe chip is the board's right-hand score column (src/multiplayer/MinigameBoard.tsx line 197), so each row now reads \"7\" for someone still dry or \"5 out\" for someone who fell on their sixth, and the number matches the medal order. Who's dry stays plain anyway: the dry stand on the platforms and the out are in the water, and each result `note` already says \"Last one dry\" or \"Fell on shape 3 of 5\".",
+				"Make the result card's medals match. `decide()` (line 351) sorts the order that sets the places by `fell.at` alone; change it to the same `score` so the medals can't contradict the board:\n\n```ts\nconst order = [...racers].sort((a, b) => score(b) - score(a))\n```\nThe winner is still the last one dry (they hold the most correct answers), so the `left === 1` \"wins!\" popup is unchanged.",
+				"Everything above is inside `startMemoryDunk` and Memory Dunk's own board. Remote Players get each runner's `inSea`/fall through `frame()`/`apply()` and the sequence from the seed, so their boards count and rank the same with nothing more; the shared `boardOf`, `chip` and `world.order()` already carry this, so nothing shared changes."
 			],
-			"check": "Run `npx tsx .claude/skills/polish/app.mts minigame:memory-dunk <s>/app` again: in `result.png` the runner who is still DRY is first with the gold medal and the OUT runners follow, last to fall first. In `late.png` any OUT runner is below every DRY one."
+			"check": "Run `npx tsx .claude/skills/polish/app.mts minigame:memory-dunk <s>/app` again: in `result.png` each row shows a number (the shapes that runner got right), the still-dry runner is first with the gold medal and the highest count, and the OUT runners follow in count order. In `late.png` every OUT runner sits below every DRY one, and no medal sits on a lower count than the row beneath it.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "Lets make this better in general - show in leaderboard and rank by how many correct answers you got. Beyond that rank by seconds dry (as you might fall off in between or manage to survive an extra few milliseconds... and that should be the most important thing for scoring)",
+					"at": "2026-11-26T10:52"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Reworked it the way you asked. The leaderboard now shows how many shapes each runner got right and ranks by that — most correct first — and only breaks a tie by who stayed dry the longest, so slipping off between shapes or surviving an extra moment still counts, but the count is what decides. The still-dry always sit above the out. I also sort the result card's places by the same score, so its medals can't disagree with the board. Left it open so you can see the rewrite before it's built.",
+					"at": "2026-11-26T11:03"
+				}
+			]
 		},
 		{
 			"id": "minigame-memory-dunk-2",
@@ -61,13 +105,18 @@
 			"priority": "medium",
 			"area": "feel",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "Right now only the doors opening, the splash and the win make a sound. Each shape that appears on the board, the moment you're told to go, the rattle that warns the doors are about to drop, and the board clearing a shape are all silent. After the fix each gets a short blip, so you can play by ear as well as by eye and the game has a beat to it. The rattle blip matters most: it tells a player who was looking at their runner that time's nearly up.",
 			"shots": [
 				{
 					"file": "watch-board.png",
 					"caption": "A shape is shown on the board with no sound to mark it.",
-					"box": [360, 76, 240, 124]
+					"box": [
+						360,
+						76,
+						240,
+						124
+					]
 				}
 			],
 			"where": [
@@ -99,13 +148,18 @@
 			"priority": "medium",
 			"area": "layout",
 			"effort": "small",
-			"status": "todo",
+			"status": "skipped",
 			"simple": "When several runners stand on the same platform (very common, since everyone runs to the same shape), their name tags are drawn on top of each other and only the last one can be read. After the fix, each runner after the first on a spot gets their tag lifted a step higher, so every name is readable in a little stack.",
 			"shots": [
 				{
 					"file": "doors-open-tags-stacked.png",
 					"caption": "Three runners are on the blue platform but only AUGUST's tag can be read.",
-					"box": [320, 235, 100, 100]
+					"box": [
+						320,
+						235,
+						100,
+						100
+					]
 				}
 			],
 			"where": [
@@ -130,6 +184,13 @@
 					"from": "minigame-paintbrush-4",
 					"text": "On Paintbrush the owner said a general fix for name-tag overlap is coming, so staggering tags inside one minigame isn't needed. This change stacks Memory Dunk's tags on a shared platform the same way, so the general fix would cover it. Worth closing, unless you'd rather keep it as a stopgap until that lands.",
 					"at": "2026-11-25T22:23"
+				},
+				{
+					"by": "owner",
+					"kind": "accept",
+					"text": "Yes, close it.",
+					"at": "2026-11-26T10:51",
+					"status": "skipped"
 				}
 			]
 		},
@@ -139,13 +200,18 @@
 			"priority": "low",
 			"area": "text",
 			"effort": "small",
-			"status": "todo",
+			"status": "skipped",
 			"simple": "The start card says to be on the right platform when the trapdoors open, but not what the right platform is or that you must go to a new one for each shape. A new player has to find that out by losing. After the fix it says to watch the board, remember the shapes and run to each shape's platform in turn.",
 			"shots": [
 				{
 					"file": "start-card.png",
 					"caption": "The instructions don't say 'in turn' or where the shapes are shown.",
-					"box": [270, 250, 420, 95]
+					"box": [
+						270,
+						250,
+						420,
+						95
+					]
 				}
 			],
 			"where": [
@@ -169,6 +235,13 @@
 					"from": "minigame-fruit-kebab-1",
 					"text": "On Fruit Kebab's \"tell players how to catch the fruit\", the owner said a minigame should be quick to explain and that working out what to do is part of the fun. This change rewrites the start card to spell out how to play (watch the board, run to each shape's platform in turn) — the same spelling-out they turned down there. Suggest closing it and leaving the card short.",
 					"at": "2026-11-25T16:36"
+				},
+				{
+					"by": "owner",
+					"kind": "accept",
+					"text": "Yes, close it.",
+					"at": "2026-11-26T10:51",
+					"status": "skipped"
 				}
 			]
 		},
@@ -178,13 +251,18 @@
 			"priority": "low",
 			"area": "art",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "The platforms' legs stop short in the middle of the sea, so the platforms look like they float. After the fix the legs carry on down to the bottom of the screen, seen through the water, so each platform clearly stands on the sea floor.",
 			"shots": [
 				{
 					"file": "move-board-and-legs.png",
 					"caption": "The legs end at about y 446, with sea below.",
-					"box": [74, 392, 130, 58]
+					"box": [
+						74,
+						392,
+						130,
+						58
+					]
 				}
 			],
 			"where": [

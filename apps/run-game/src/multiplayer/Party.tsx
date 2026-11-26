@@ -357,7 +357,17 @@ export default function Party(props: { onLeave: () => void }) {
 				: starter.kind === 'touch'
 					? `P${number}: tap Start`
 					: `P${number}: jump to start`
-		return 'Waiting for everyone to be ready…'
+		// Who's holding it up, by number: or everyone, if it's more than a few.
+		const notReady = picked()
+			.filter((s) => s !== starter && !s.ready)
+			.map((s) => `P${room.seats.indexOf(s) + 1}`)
+		if (notReady.length === 0 || notReady.length > 3)
+			return 'Waiting for everyone to be ready…'
+		const who =
+			notReady.length === 1
+				? notReady[0]
+				: `${notReady.slice(0, -1).join(', ')} and ${notReady[notReady.length - 1]}`
+		return `Waiting for ${who} to be ready…`
 	}
 	// The Starter's phone: how the Room's set, and whether it can start.
 	room.setLobby(() => ({

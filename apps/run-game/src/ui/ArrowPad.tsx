@@ -9,9 +9,16 @@ import type { Action } from '../input'
  */
 export function ArrowPad(props: {
 	press: (action: Action, down: boolean) => void
+	/** At the bottom, where thumbs are, clear of the home bar: a phone that's only the pad. */
+	bottom?: boolean
 }) {
 	return (
-		<div style={styles.arrowRoom}>
+		<div
+			style={{
+				...styles.arrowRoom,
+				...(props.bottom ? styles.arrowRoomBottom : {}),
+			}}
+		>
 			<div style={styles.arrows}>
 				<div style={{ 'grid-area': '1 / 2' }}>
 					<PadButton label="↑" action="up" press={props.press} />
@@ -81,6 +88,14 @@ const styles = {
 		'justify-content': 'center',
 		padding: '12px',
 		'container-type': 'size',
+	},
+	/**
+	 * Clear of the home bar under it on a phone held upright (28px), but on
+	 * its side, where height's short, no smaller than before (12px).
+	 */
+	arrowRoomBottom: {
+		'align-items': 'flex-end',
+		'padding-bottom': 'max(12px, min(28px, 100vh - 100vw))',
 	},
 	arrows: {
 		display: 'grid',

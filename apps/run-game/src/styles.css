@@ -336,6 +336,21 @@ textarea {
 	}
 }
 
+/* A Room Code box told no: too short. */
+@keyframes shake {
+	25% {
+		transform: translateX(-6px);
+	}
+	75% {
+		transform: translateX(6px);
+	}
+}
+
+/* The Room Code box, empty: a faint dot for each letter to type. */
+.code-box::placeholder {
+	color: rgba(15, 31, 41, 0.25);
+}
+
 button {
 	font-family: inherit;
 	cursor: pointer;

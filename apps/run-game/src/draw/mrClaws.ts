@@ -189,8 +189,8 @@ export function createMrClaws(world: World) {
 						ctx,
 						image,
 						slices[i],
-						x + shake,
-						STACK_ART_TOP,
+						x,
+						STACK_ART_TOP + shake,
 						SLICE,
 						STACK_ART_HEIGHT,
 					)
@@ -248,12 +248,19 @@ export function createMrClaws(world: World) {
 			const tall =
 				Math.round(((t < 6 ? t * 6 : (14 - t) * 4.5) * big) / CELL) * CELL
 			const wide = Math.round((12 * big) / CELL) * CELL
-			ctx.fillRect(
-				Math.round(x / CELL) * CELL - wide / 2,
-				WATERLINE - tall,
-				wide,
-				tall,
-			)
+			// Rows narrowing to the top, a cell wider here and there: spray, not a wall.
+			for (let row = 0; row < tall; row += CELL * 2) {
+				const taper = 1 - (row / Math.max(tall, 1)) * 0.6
+				const w =
+					Math.max(CELL * 2, Math.round((wide * taper) / CELL) * CELL) +
+					(hash(row + t) < 0.3 ? CELL : 0)
+				ctx.fillRect(
+					Math.round(x / CELL) * CELL - w / 2,
+					WATERLINE - row - CELL * 2,
+					w,
+					CELL * 2,
+				)
+			}
 		}
 		// Drops, flung up and out, and down again.
 		ctx.globalAlpha = fade
@@ -325,7 +332,7 @@ export function createMrClaws(world: World) {
 			const x = Math.round((b.x - ARENA_LEFT - METER_WIDTH / 2) / CELL) * CELL
 			const y =
 				Math.round(
-					(b.feetY - (racer.runner.sprite.height * RUNNER_SCALE) / 2 - 34) /
+					(b.feetY - (racer.runner.sprite.height * RUNNER_SCALE) / 2 - 70) /
 						CELL,
 				) * CELL
 			ctx.fillStyle = METER_BACK

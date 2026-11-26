@@ -65,8 +65,8 @@ const STEADY = 0.965
 /** How much they wobble of their own accord, to begin with and by the end. */
 const WOBBLE_FIRST = 0.0006
 const WOBBLE_LAST = 0.0036
-/** How far over they can go before they're off it: they topple from there. */
-const FALLS_AT = 0.8
+/** How far over they can go before they're off it, about 56°: they topple from there. */
+export const FALLS_AT = 0.975
 /** How hard they topple, over the stick's foot, the further over the harder. */
 const TOPPLE = 0.006
 /** Hitting the tarmac: how much of the speed they hit it at they bounce, and how much they keep sliding. */
@@ -130,7 +130,7 @@ export const pogoSticks: Minigame = {
 	name: 'Pogo Sticks',
 	tagline: 'Boing, balance, bump',
 	blurb:
-		'Keep your balance on a pogo stick: lean the other way when you tip. Bump the others over! Last one standing wins!',
+		'Keep your balance on a pogo stick: lean the other way when you tip. Hold jump as you land to bounce high, and land on heads to knock people over! Last one standing wins!',
 	tune: 'city-rooftop',
 	// Its pogo stick: everyone's on one, playing it.
 	collectables: ['ride:pogoStick'],
@@ -170,9 +170,19 @@ const shows = new WeakMap<World, PogoShow>()
 /** `world`'s game of Pogo Sticks, for drawing, if it's one. */
 export const pogoOf = (world: World) => shows.get(world)
 
-/** How tall someone's drawn, for where their head is. */
+/** How long someone lasted: to a tenth of a second, under ten seconds, so a quick fall's not `0:00`. */
+const lasted = (ticks: number) =>
+	ticks * TICK_MS < 10_000
+		? `${(Math.floor((ticks * TICK_MS) / 100) / 10).toFixed(1)} s`
+		: clock(ticks, 'down')
+
+/** How wide a pogo pose is, in cells: as wide as a run frame on the club's template (August's, his buggy left out). */
+const POGO_POSE_WIDE = 23
+/** How tall someone's drawn, for where their head is; and how wide, in their pogo pose if they've one, for lying down. */
 const tallOf = (racer: Racer) => racer.runner.sprite.height * RUNNER_SCALE
-const wideOf = (racer: Racer) => racer.runner.sprite.width * RUNNER_SCALE
+const wideOf = (racer: Racer) =>
+	(racer.runner.sprite.pogo ? POGO_POSE_WIDE : racer.runner.sprite.width) *
+	RUNNER_SCALE
 
 function startPogoSticks(world: World): MinigameRun {
 	const { racers } = world
@@ -231,11 +241,7 @@ function startPogoSticks(world: World): MinigameRun {
 			cvx: 0,
 			cvy: 0,
 		}
-		world.popup(
-			solo ? `Lasted ${clock(p.fellAt, 'down')}` : 'Timber!',
-			p.x,
-			p.y - 90,
-		)
+		world.popup(solo ? `Lasted ${lasted(p.fellAt)}` : 'Timber!', p.x, p.y - 90)
 		play('stumble')
 	}
 
@@ -283,7 +289,7 @@ function startPogoSticks(world: World): MinigameRun {
 		world.popup(
 			solo
 				? fallen(winner)
-					? `Lasted ${clock(p.fellAt ?? 0, 'down')}`
+					? `Lasted ${lasted(p.fellAt ?? 0)}`
 					: 'Bounced the minute!'
 				: `${winner.runner.name} wins!`,
 			p.x,
@@ -302,6 +308,7 @@ function startPogoSticks(world: World): MinigameRun {
 		b.vy = 0
 		b.tilt = (p.lean * 180) / Math.PI
 		b.standStill = true
+		b.pogo = true
 		if (!p.fall) {
 			b.x = p.x
 			b.feetY = p.y
@@ -369,7 +376,7 @@ function startPogoSticks(world: World): MinigameRun {
 		score: (racer) => pogoOfRacer(racer).fellAt ?? Number.POSITIVE_INFINITY,
 		timeNote: (racer) => {
 			const at = pogoOfRacer(racer).fellAt
-			if (at !== undefined) return `Lasted ${clock(at, 'down')}`
+			if (at !== undefined) return `Lasted ${lasted(at)}`
 			return world.order() ? `Bounced ${clock(POGO_TICKS, 'down')}!` : undefined
 		},
 		// A bot: leaning back against how it's tipping, as it saw it a fifth
@@ -417,7 +424,7 @@ function startPogoSticks(world: World): MinigameRun {
 			if (solo)
 				return at === undefined
 					? `Bounced ${clock(POGO_TICKS, 'down')}!`
-					: `Lasted ${clock(at, 'down')}`
+					: `Lasted ${lasted(at)}`
 			if (world.order()?.[0] === racer) return 'Last standing'
 			return at !== undefined ? 'Fell off' : 'Still bouncing'
 		},
@@ -487,6 +494,7 @@ function startPogoSticks(world: World): MinigameRun {
 					if (p.contact >= CONTACT_TICKS) {
 						p.contact = undefined
 						p.vy = -(big ? BOUNCE_BIG : BOUNCE)
+						play('boing')
 					}
 				}
 			}
@@ -506,7 +514,7 @@ function startPogoSticks(world: World): MinigameRun {
 					const to = Math.sign(o.x - p.x) || (Math.random() < 0.5 ? -1 : 1)
 					o.leanV += to * HEAD_TIP
 					play('stomp')
-					world.popup('Boing!', o.x, head - 20)
+					world.popup('Boing!', o.x, head - 62)
 					break
 				}
 			}

@@ -499,10 +499,10 @@ function paintWall(
 			'LOLLAPASCOOPZA',
 			Math.floor(world.ticks() / 20) % 2 ? '#ff4fd8' : '#ffd23c',
 			6,
-			WALL.top + 40,
+			WALL.top + 24,
 		)
-		words('NOW PLAYING', '#8a80b0', 2, WALL.top + 104)
-		words(SONGS[show?.song ?? 0]?.name ?? '', '#ffffff', 4, WALL.top + 124)
+		words('NOW PLAYING', '#8a80b0', 2, WALL.top + 74)
+		words(SONGS[show?.song ?? 0]?.name ?? '', '#ffffff', 4, WALL.top + 92)
 	} else if (m.ended !== undefined) {
 		// It's over: whoever won.
 		const order = world.order()
@@ -530,14 +530,13 @@ function paintWall(
 			WALL.top + 76 - bounce,
 		)
 	} else meters(0.7)
-	// Once it's under way, what the band's playing, along its top: but not
-	// over who's won.
+	// Once it's under way, what the band's playing, along its top, under the
+	// tracks: but not over who's won.
 	if (
 		m.running &&
 		now >= introTicks(show?.song ?? 0) &&
 		m.ended === undefined
 	) {
-		words('NOW PLAYING', '#8a80b0', 2, WALL.top + 8)
 		words(SONGS[show?.song ?? 0]?.name ?? '', '#ffffff', 4, WALL.top + 26)
 	}
 	// Its panels' seams.

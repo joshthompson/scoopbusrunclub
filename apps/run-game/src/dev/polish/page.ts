@@ -126,23 +126,27 @@ const filters = {
 	area: $<HTMLSelectElement>('area'),
 	search: $<HTMLInputElement>('search'),
 }
+/** Whether the list (and the overview) leaves out parts with no change the filters let through. */
+const matching = $<HTMLInputElement>('matching')
 for (const p of PRIORITIES) filters.priority.add(new Option(p, p))
 for (const a of AREAS) filters.area.add(new Option(a, a))
 try {
 	const saved = JSON.parse(localStorage.getItem('polish-filters') ?? '{}')
 	for (const [k, el] of Object.entries(filters))
 		if (typeof saved[k] === 'string') el.value = saved[k]
+	matching.checked = saved.matching === true
 } catch {}
-for (const el of Object.values(filters))
+for (const el of [...Object.values(filters), matching])
 	el.addEventListener('input', () => {
 		try {
 			localStorage.setItem(
 				'polish-filters',
-				JSON.stringify(
-					Object.fromEntries(
+				JSON.stringify({
+					...Object.fromEntries(
 						Object.entries(filters).map(([k, e]) => [k, e.value]),
 					),
-				),
+					matching: matching.checked,
+				}),
 			)
 		} catch {}
 		draw()
@@ -204,27 +208,43 @@ function drawStats() {
 	].join('')
 }
 
+/**
+ * Whether a part's listed: always, unless the toggle asks for only those
+ * with a change the filters let through. The part being looked at stays,
+ * so the list never loses your place.
+ */
+const listed = (p: Part, current?: string) =>
+	!matching.checked || p.key === current || !!p.plan?.changes.some(shown)
+
 function drawNav(current?: string) {
+	const inList = PARTS.filter((p) => listed(p, current))
 	$('parts').innerHTML = [
 		`<a href="#" ${current ? '' : 'aria-current="page"'}>Overview</a>`,
-		...KINDS.map(
-			({ kind, title }) =>
-				`<h2>${title}</h2>${PARTS.filter((p) => p.kind === kind)
-					.map((p) => {
-						const left = todo(p.plan)
-						const high = left.filter((c) => c.priority === 'high').length
-						const count = !p.plan
-							? 'not yet'
-							: left.length
-								? `${high ? `<span class="h">${high}</span> · ` : ''}${left.length}`
-								: '✓'
-						const you = p.plan?.changes.some((c) => awaitsOwner(c) || unread(c))
-							? '<span class="you" title="Claude\'s waiting for you here">●</span> '
-							: ''
-						return `<a href="#${p.key}" class="${p.plan ? '' : 'unreviewed'}" ${p.key === current ? 'aria-current="page"' : ''}><span>${esc(p.name)}</span><span class="count"><span class="spinner" data-working-part="${p.key}" hidden></span>${you}${count}</span></a>`
-					})
-					.join('')}`,
-		),
+		...KINDS.map(({ kind, title }) => {
+			const parts = inList.filter((p) => p.kind === kind)
+			return parts.length
+				? `<h2>${title}</h2>${parts
+						.map((p) => {
+							const left = todo(p.plan)
+							const high = left.filter((c) => c.priority === 'high').length
+							const count = !p.plan
+								? 'not yet'
+								: left.length
+									? `${high ? `<span class="h">${high}</span> · ` : ''}${left.length}`
+									: '✓'
+							const you = p.plan?.changes.some(
+								(c) => awaitsOwner(c) || unread(c),
+							)
+								? '<span class="you" title="Claude\'s waiting for you here">●</span> '
+								: ''
+							return `<a href="#${p.key}" class="${p.plan ? '' : 'unreviewed'}" ${p.key === current ? 'aria-current="page"' : ''}><span>${esc(p.name)}</span><span class="count"><span class="spinner" data-working-part="${p.key}" hidden></span>${you}${count}</span></a>`
+						})
+						.join('')}`
+				: ''
+		}),
+		inList.length
+			? ''
+			: '<p class="meta">Nothing left that the filters let through.</p>',
 	].join('')
 }
 
@@ -239,10 +259,12 @@ function drawOverview() {
 	}
 	$('view').innerHTML = `
 		<h2>Overview</h2>
-		<p class="meta">Counts are of the changes the filters above let through.</p>
+		<p class="meta">Counts are of the changes the filters above let through${matching.checked ? ', and only the parts with some are listed' : ''}.</p>
 		<div class="table"><table>
 			<thead><tr><th>Part</th><th>Kind</th><th>Reviewed</th><th>High</th><th>Medium</th><th>Low</th><th>Shown</th></tr></thead>
-			<tbody>${PARTS.map(row).join('')}</tbody>
+			<tbody>${PARTS.filter((p) => listed(p))
+				.map(row)
+				.join('')}</tbody>
 		</table></div>`
 }
 
@@ -759,6 +781,15 @@ async function pollWorking() {
 		} catch {}
 	setTimeout(pollWorking, 2000)
 }
+
+// The sticky header's height, for what sits below it: the list's top, and
+// where a change linked to stops. It wraps to more lines on a narrow window.
+new ResizeObserver(([entry]) =>
+	document.documentElement.style.setProperty(
+		'--head',
+		`${entry.borderBoxSize[0].blockSize}px`,
+	),
+).observe($('head'))
 
 window.addEventListener('hashchange', () => showChange(draw()))
 const first = draw()

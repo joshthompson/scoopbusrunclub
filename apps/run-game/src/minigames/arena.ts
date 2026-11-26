@@ -4,7 +4,7 @@ import type {
 	CourseId,
 	CourseLook,
 } from '../courses/types'
-import { GROUND_Y, START_X, VIEW_WIDTH } from '../game/constants'
+import { GROUND_Y, START_X, VIEW_HEIGHT, VIEW_WIDTH } from '../game/constants'
 import { createTerrain } from '../game/terrain'
 
 /**
@@ -70,7 +70,8 @@ export function arenaCourse(
  * its ground, its scenery, its sky. The course stripped of everything on
  * it to run into, pick up or ride, and anyone about, so it's just the
  * place; and the screen kept on it, its floor at `floorOnScreen` down the
- * screen (`GROUND_Y`, as on a plain arena, if not said), between `walls`.
+ * screen (`GROUND_Y`, as on a plain arena, if not said), between `walls`,
+ * seen at `zoom` (under 1 zoomed in, everyone bigger; 1 if not said).
  */
 export function courseArena(
 	course: CourseDefinition,
@@ -81,9 +82,14 @@ export function courseArena(
 		middle: number
 		walls: { left: number; right: number }
 		floorOnScreen?: number
+		zoom?: number
 	},
 ): { course: Course; arena: Arena } {
 	const floor = course.terrain.groundY(place.middle)
+	const zoom = place.zoom ?? 1
+	// The camera zooms from the screen's bottom left (see `onScreen`): looking
+	// from where the floor's still `floorOnScreen` down the screen, zoomed.
+	const onScreen = place.floorOnScreen ?? GROUND_Y
 	return {
 		course: {
 			...course,
@@ -117,9 +123,10 @@ export function courseArena(
 			longJump: undefined,
 		},
 		arena: {
-			left: place.middle - VIEW_WIDTH / 2,
-			cameraY: floor - (place.floorOnScreen ?? GROUND_Y),
+			left: place.middle - (VIEW_WIDTH * zoom) / 2,
+			cameraY: floor - VIEW_HEIGHT + zoom * (VIEW_HEIGHT - onScreen),
 			walls: place.walls,
+			zoom: place.zoom,
 		},
 	}
 }

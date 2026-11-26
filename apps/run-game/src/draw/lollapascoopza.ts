@@ -619,7 +619,11 @@ export function createLollapascoopza(world: World) {
 			ctx.restore()
 
 			// Bursts off the line, where they played a note: a ring flying
-			// out, and sparks.
+			// out, and sparks. Kept inside their own track.
+			ctx.save()
+			ctx.beginPath()
+			ctx.rect(left, TRACK_TOP, width, TRACK_BOTTOM - TRACK_TOP)
+			ctx.clip()
 			for (const note of coming) {
 				const when = hitAt.get(`${racer.id}:${note.step}`)
 				if (when === undefined) continue
@@ -655,6 +659,7 @@ export function createLollapascoopza(world: World) {
 					}
 				}
 			}
+			ctx.restore()
 
 			paintScore(ctx, racer.id, r, star ? STAR[1] : colour, left, width, now)
 

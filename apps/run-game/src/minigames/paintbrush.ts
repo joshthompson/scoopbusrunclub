@@ -122,7 +122,7 @@ export const PANELS: Panel[] = [
 		top: -396,
 		bottom: -324,
 		worth: 4,
-		plate: { x: 774, y: -360 },
+		plate: { x: 770, y: -360 },
 	},
 	{ x: 1440, width: 200, top: -456, bottom: -356, worth: 2 },
 ]
@@ -387,7 +387,7 @@ export const paintbrush: Minigame = {
 	name: 'Paintbrush',
 	tagline: 'Paint the most wall',
 	blurb:
-		'Your hat’s a paintbrush: wherever it goes, it paints the warehouse wall in your colour. Grab paint cans for a big brush, bounce on heads to splat, and climb to the panels up top before their planks crumble. Most of the wall after a minute wins!',
+		'Your hat paints the wall wherever you go. Grab cans for a bigger brush, bounce on heads to splat, and climb to the panels before the planks crumble. Most wall after a minute wins!',
 	tune: 'sewers',
 	collectables: ['hat:paintbrush'],
 	course: {
@@ -479,7 +479,7 @@ const CAN_FIRST = 180
 const CAN_EVERY = 300
 const CAN_LATER = 180
 const CANS_AT_ONCE = 2
-const CAN_LASTS = 900
+export const CAN_LASTS = 900
 /** How near a can someone has to come to pick it up. */
 const CAN_REACH = 20
 
@@ -997,13 +997,20 @@ function startPaintbrush(world: World): MinigameRun {
 		const all = surfaces(b)
 		const here = standingOn(all, b)
 		const ways = here && reachableFrom(all, here)
+		// The side panels' ledges: worth the climb up a rotten plank, so bots
+		// contest them. The middle's needs no push: x4, a lift ride away.
+		const sideLedge = (i: number) => LEDGE_INDEX.includes(i)
 		for (const s of all) {
 			if (s.solid || s.right - s.left < 40 || (ways && !ways.has(s.index)))
 				continue
 			const step = s.index < 0 ? 80 : 48
 			const far = (ways?.get(s.index) ?? 0) * 8
 			for (let x = s.left + 16; x <= s.right - 16; x += step) {
-				const value = worth(who, over, x, s.top) + score(x, s.top) - far
+				const value =
+					worth(who, over, x, s.top) +
+					score(x, s.top) -
+					far +
+					(sideLedge(s.index) ? 60 : 0)
 				if (value > best.score)
 					best = { x, index: s.index, top: s.top, score: value }
 			}

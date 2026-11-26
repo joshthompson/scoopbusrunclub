@@ -34,7 +34,7 @@
 			"priority": "high",
 			"area": "feedback",
 			"effort": "small",
-			"status": "todo",
+			"status": "skipped",
 			"simple": "The list of things to change holds thirteen rows, but only about eight fit. The ninth is cut in half at the bottom edge and nothing says the list scrolls, so a player may never find Bottoms, Socks or Shoes. After the change a small bobbing arrow and 'more' sits at the bottom of the list whenever there is more underneath, and goes away at the end. That way nobody finishes a runner without knowing there were more choices.",
 			"shots": [
 				{
@@ -95,6 +95,13 @@
 					"from": "menu-high-scores-1",
 					"text": "The review's screenshots hid Chrome's scroll bars, so it never saw this list's. The list does show the game's yellow pixel scroll bar, always, and on High scores you said that's enough to show there's more (menu-high-scores-1). Close this one too?",
 					"at": "2026-11-25T16:01"
+				},
+				{
+					"by": "owner",
+					"kind": "accept",
+					"text": "Yes, close it.",
+					"at": "2026-11-26T10:32",
+					"status": "skipped"
 				}
 			]
 		},
@@ -104,7 +111,7 @@
 			"priority": "medium",
 			"area": "feedback",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "If you press Save without typing a name, the name box wobbles for a moment and nothing else happens. If you looked away, or the wobble is too quick to catch, it seems the button is broken. After the change a line of yellow text appears by the name ('Give your runner a name first') and goes when you start typing.",
 			"shots": [
 				{
@@ -146,7 +153,7 @@
 			"priority": "medium",
 			"area": "feedback",
 			"effort": "medium",
-			"status": "todo",
+			"status": "done",
 			"simple": "Pressing Escape, Cancel or the back button throws away everything you've picked with no question, and Escape is also the key people press to 'close' things. Ten minutes on hair and socks can vanish. After the change, if anything's been changed, the game asks 'Throw this away?' with 'No, keep going' and 'Yes, throw it away', like the one already used for deleting. Leaving with nothing changed stays instant.",
 			"shots": [
 				{
@@ -205,7 +212,7 @@
 			"priority": "medium",
 			"area": "phone",
 			"effort": "small",
-			"status": "todo",
+			"status": "skipped",
 			"simple": "On a phone the line at the bottom still says 'up and down to pick, Enter to save, Esc to go back', and the big yellow tag says 'Enter to save!': there is no Enter or Esc on a phone. The tag also looks like a button but isn't one. After the change, on a touchscreen the line says what to tap, and the tag reads 'Tap to save!' and really saves when tapped, as the other screens do.",
 			"shots": [
 				{
@@ -260,7 +267,22 @@
 				"Line 361-364: replace the hint text with `{touchScreen() ? 'Tap ◀ ▶ or a colour to change · tap Save when you are done' : '↑↓ to pick · ←→ to change · R for random · Enter to save · Esc to go back'}` (keep the existing keyboard text exactly).",
 				"Line 254: change `<div style={styles.go}>Enter to save!</div>` to `<button type=\"button\" style={styles.go} onClick={save}>{touchScreen() ? 'Tap to save!' : 'Enter to save!'}</button>`, and add `border: 'none', 'font-family': 'inherit', cursor: 'pointer'` to `styles.go` (line 542)."
 			],
-			"check": "Run the recipe with the phone step: the hint and tag use the tap wording, and tapping the tag saves. Desktop shots keep 'Enter to save!'."
+			"check": "Run the recipe with the phone step: the hint and tag use the tap wording, and tapping the tag saves. Desktop shots keep 'Enter to save!'.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "Remove this, it's clear enough",
+					"at": "2026-11-26T10:44"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Closed it. You're happy the bottom hint and the 'Enter to save!' tag read clearly enough on a phone, so I've left both as they are and noted that as a deliberate choice for this editor.",
+					"at": "2026-11-26T10:45",
+					"status": "skipped"
+				}
+			]
 		},
 		{
 			"id": "menu-runner-editor-5",
@@ -268,8 +290,8 @@
 			"priority": "medium",
 			"area": "phone",
 			"effort": "medium",
-			"status": "todo",
-			"simple": "On a phone the little arrows either side of each choice, and the colour dots, shrink to about 14 pixels wide, much smaller than a finger. After the change, on a touchscreen the arrows and colour dots are bigger and padded, and the list scrolls to the rest, so each change is one confident tap.",
+			"status": "done",
+			"simple": "On a phone the little arrows either side of each choice, and the colour dots, shrink to about 14 pixels wide, much smaller than a finger. The arrows are already fixed (bigger and padded on a touchscreen). The colour dots still need doing: a single row of 28px dots runs off the right edge (Socks, the longest, by about 84 screen pixels). After the change, on a touchscreen the dots are bigger (28px) and wrap onto a second line when they don't fit, the way the swatches do in the runner editor you get when you pair your phone as a multiplayer controller. The colour row grows taller to hold both lines, and the list scrolls to the rest, so each dot is one confident tap and nothing overflows.",
 			"shots": [
 				{
 					"file": "phone.png",
@@ -295,30 +317,66 @@
 			"where": [
 				{
 					"file": "src/screens/RunnerEditor.tsx",
-					"line": 617,
-					"match": "arrow: {",
-					"note": "styles.arrow: padding '2px 4px 0', font-size 14px"
+					"line": 509,
+					"match": "function ColourRow(props: {",
+					"note": "ColourRow: the one still to change. The value span (line 519) holds the swatches."
 				},
 				{
 					"file": "src/screens/RunnerEditor.tsx",
-					"line": 651,
+					"line": 310,
+					"match": "...styles.row,",
+					"note": "where each row's style is built: styles.row then rowBig when `big` (line 311). A colour-row override goes here."
+				},
+				{
+					"file": "src/screens/RunnerEditor.tsx",
+					"line": 731,
 					"match": "swatch: {",
 					"note": "styles.swatch: width/height 20px"
 				},
 				{
 					"file": "src/screens/RunnerEditor.tsx",
-					"line": 486,
-					"match": "const ROW_HEIGHT = 32",
-					"note": "row height"
+					"line": 658,
+					"match": "rowBig: {",
+					"note": "styles.rowBig: the 38px touch row height, added for the arrows"
+				},
+				{
+					"file": "src/multiplayer/PadRunnerEditor.tsx",
+					"line": 485,
+					"match": "swatches: { display: 'flex', 'flex-wrap': 'wrap', gap: '8px' },",
+					"note": "The phone controller's editor: the look to match. Swatches wrap (flex-wrap: wrap) and each is 40px."
 				}
 			],
 			"steps": [
-				"Import `touchScreen` (as in the previous change).",
-				"In `ChoiceRow` (line 411 and 420) and `ColourRow`, add a `big` flag: `const big = touchScreen()`. When true: arrow style gets `padding: '8px 14px 4px'` and `'font-size': '20px'`; swatch (and the Any colour swatch) gets `width: '28px', height: '28px'`; and the `row` height `38px`.",
-				"Keep desktop values (`padding: 2px 4px 0`, 20px swatches, `ROW_HEIGHT = 32`) unchanged. Check the longest colour row (Socks: 15 dots + Any colour) still fits at 28px: if not, drop the swatch gap `gap: '3px'` (line 447) to `2px` and the size to `26px`.",
-				"Fewer rows fit at 38px, so this relies on the 'more rows' cue from the first change."
+				"The arrows are done: `big = touchScreen()` (line 262) is applied in `ChoiceRow` via `styles.arrowBig`, and rows get `styles.rowBig` (38px). Leave that.",
+				"In `ColourRow` (line 509) add `const big = touchScreen()`.",
+				"On the value span (line 519), when `big`, let the swatches wrap: change `style={{ ...styles.value, gap: '3px' }}` to `style={{ ...styles.value, gap: '3px', ...(big ? styles.swatchesBig : {}) }}`, and add `swatchesBig: { 'flex-wrap': 'wrap', 'row-gap': '6px' }` to `styles`.",
+				"Make each swatch bigger on touch: both the palette button (line 525) and the Any-colour `<label>` (line 536) get `...(big ? styles.swatchBig : {})` after the other swatch spreads, with `swatchBig: { width: '28px', height: '28px' }` in `styles`. (The `swatchPicked` scale and the custom `+` still look right at 28px.)",
+				"Let the colour row grow to two lines: in the row's style (line 307-313), after the `rowBig` spread add `...(big && row.kind === 'colour' ? styles.rowColourBig : {})`, with `rowColourBig: { height: 'auto', 'min-height': '38px', 'padding-top': '4px', 'padding-bottom': '4px' }` in `styles`. The fixed `rowBig` height would otherwise clip the second line.",
+				"Keep desktop values (20px swatches, `ROW_HEIGHT = 32`, the arrow padding) unchanged — all gated on `big`.",
+				"Fewer rows fit when a colour row is two lines tall, so the list scrolls further; its yellow pixel scroll bar shows there's more (the separate 'more rows' cue was dropped as on purpose, see menu-runner-editor-1)."
 			],
-			"check": "Run the phone step (`editor-phone`): arrows and dots read as finger-sized and no row overflows the form's right edge."
+			"check": "Run the phone step (`editor-phone`): the arrows and dots read as finger-sized, each colour row's dots wrap onto a second line rather than running past the form's right edge, and the longest (Socks) sits fully inside the form. Desktop keeps 20px dots on one line.",
+			"thread": [
+				{
+					"by": "claude",
+					"kind": "answer",
+					"asks": true,
+					"at": "2026-11-26T12:00",
+					"text": "I've done the arrows: on a touchscreen they're bigger and padded (20px, about 28 x 23 screen pixels on an 844 x 390 phone, up from about 14), and the rows are 38px tall. The colour dots can't be made as written. At 28px every colour row runs off the right of the form on a phone, Socks by about 84 screen pixels, and even the 26px fallback is too wide. Socks has 15 dots, and beside the 172px label column there's only room for about 22px dots, which is no real gain, so I've left the dots at 20px.\n\nWhich would you like?\n\n1. **Two lines of dots** on a touchscreen: each colour row is two 28px lines tall (about 8 dots per line), and the list scrolls further.\n2. **A narrower label column** on a touchscreen, with short labels ('Bottoms colour' to 'Bottoms'), so the dots can be about 24px. Bigger, but still small.\n3. **Leave the dots as they are**, and close this once the arrows are checked."
+				},
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "two rows is fine, maybe we can make it work a little more similar to the mobile version you see when you pair your phone as a multiplayer controller, whilst on smaller screens",
+					"at": "2026-11-26T11:31"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"at": "2026-11-26T11:33",
+					"text": "I've rewritten the change to do it the way the phone controller's own runner editor already does. On a touchscreen each colour row's dots grow to 28px and wrap onto a second line when they don't fit, instead of running off the right edge, and the row grows taller to hold both lines. That's the same wrapping grid of big swatches you get when you pair your phone and make a runner there, so the two editors now feel the same on a phone. The arrows were already done and I've left them. Desktop is untouched: 20px dots on one line."
+				}
+			]
 		},
 		{
 			"id": "menu-runner-editor-6",
@@ -326,7 +384,7 @@
 			"priority": "low",
 			"area": "feel",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "Change someone's skin, hair or top and the picture swaps with no reaction at all, so the screen feels flat. After the change the runner gives a small hop each time something changes, so every press seems to do something.",
 			"shots": [
 				{
@@ -367,7 +425,7 @@
 			"priority": "low",
 			"area": "consistency",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "Delete sits at the far right looking just like Save and Cancel, so it's easy to hit by accident when moving left and right along the buttons. After the change its text and border are red, which tells you what it does before you press it.",
 			"shots": [
 				{
@@ -409,6 +467,7 @@
 		"Labels, including 'Bottoms colour', fit the 172 px label column, and the longest swatch rows (Socks, Shoes) fit inside the highlighted row.",
 		"Enter saves from any row, as the hint says.",
 		"The delete question is clear ('Delete them?', 'No, keep them' first) and works on touch.",
-		"Saving goes back to the runner picker with the new runner picked."
+		"Saving goes back to the runner picker with the new runner picked.",
+		"The bottom key hint ('↑↓ to pick · … · Enter to save · Esc to go back') and the 'Enter to save!' tag keep their keyboard wording on a phone, and the tag stays a plain label rather than a real button: on purpose, they read clearly enough on a touchscreen here."
 	]
 }

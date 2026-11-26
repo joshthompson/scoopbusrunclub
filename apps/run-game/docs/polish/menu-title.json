@@ -81,7 +81,7 @@
 			"priority": "low",
 			"area": "consistency",
 			"effort": "medium",
-			"status": "todo",
+			"status": "done",
 			"simple": "Everything on the title screen can be picked with the arrow keys and Enter, except Credits in the bottom corner, which only a mouse click opens. After this change, pressing down past Options lights Credits up in the same yellow as a picked menu item, and Enter opens it. Pressing up goes back to Options.",
 			"shots": [
 				{
@@ -135,7 +135,7 @@
 			"priority": "low",
 			"area": "phone",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "On a phone, the whole screen shrinks to fit, and the Credits and scoopbus.run links in the bottom corners end up as a few millimetres of text, hard to hit with a finger. Making their text slightly bigger, and the area you can tap around each one much bigger, makes them easy to tap. They stay where they are.",
 			"shots": [
 				{
@@ -186,7 +186,7 @@
 			"priority": "low",
 			"area": "text",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "The line under the logo, “Run for your life. Don't get scooped.”, uses a straight apostrophe. Everywhere else the game uses a curly one, like in “Don’t trip on the rope”, so this one line looks slightly different from the rest. It should be curly to match.",
 			"shots": [
 				{

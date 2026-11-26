@@ -20,7 +20,7 @@
 			"priority": "high",
 			"area": "feedback",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "When you make a Room, the screen is eight empty boxes labelled P1 to P8, and nothing in them says what to do. The way to join on the keyboard is in tiny writing in the corner. After this, the first empty box also says 'Press W or ↑ to join', so anyone looking at the screen knows how to get a runner.",
 			"shots": [
 				{ "file": "empty-room.png", "caption": "Nothing in the empty boxes says how to join", "box": [248, 66, 166, 172] }
@@ -47,7 +47,7 @@
 			"priority": "medium",
 			"area": "layout",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "When the length is set to Pick and Choose, its little caption is cut off at both ends and reads 'NYONE PICKS: TURNS AT RANDO'. It is too long for the box. After this, a shorter caption fits and reads in full.",
 			"shots": [
 				{ "file": "phone-joined.png", "caption": "The caption under 'Pick and Choose' is clipped", "box": [488, 438, 220, 56] }
@@ -67,7 +67,7 @@
 			"priority": "medium",
 			"area": "feedback",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "The line at the bottom says 'Waiting for everyone to be ready…', which doesn't tell a table of players who is holding things up. After this it says 'Waiting for P2 and P3 to be ready…', so the person who hasn't pressed yet knows it is them.",
 			"shots": [
 				{ "file": "five-players.png", "caption": "'Waiting for everyone to be ready' while P2 is ready and others are still picking", "box": [385, 505, 420, 30] }
@@ -89,7 +89,7 @@
 			"priority": "medium",
 			"area": "text",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "The help in the corner is in very small print, and it breaks in the middle of 'Multi Player' ('MULTI / PLAYER, THEN JOIN GAME'). It also never says that pressing down leaves your seat and Esc backs out. After this it's two short, bigger lines that wrap in the right places, plus a line for leaving.",
 			"shots": [
 				{ "file": "empty-room.png", "caption": "Tiny help text, wrapping 'Multi / Player'", "box": [40, 388, 180, 78] }
@@ -112,7 +112,7 @@
 			"priority": "low",
 			"area": "layout",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "While the countdown runs, 'Starting in 2…' sits to the left of the Cancel button, so it is no longer under the middle of the screen like every other line there. After this the text stays in the same place and the Cancel button is beside it.",
 			"shots": [
 				{ "file": "countdown.png", "caption": "'Starting in 2…' pushed left by the Cancel button", "box": [435, 500, 315, 38] }

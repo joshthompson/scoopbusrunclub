@@ -140,7 +140,7 @@ export function joiningMessage(
 		}
 	return {
 		failed: false,
-		title: `Joining ${code}…`,
+		title: `Joining ${code}`,
 		text: 'Finding the big screen.',
 	}
 }

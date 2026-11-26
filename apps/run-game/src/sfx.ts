@@ -12,6 +12,8 @@ export type Sound =
 	| 'count'
 	| 'go'
 	| 'jump'
+	/** A pogo stick's spring letting go: a soft, quiet boing, every bounce. */
+	| 'boing'
 	| 'fika'
 	| 'scan'
 	| 'cheer'
@@ -61,6 +63,7 @@ export type Sound =
 	| 'rumble'
 	| 'meteor'
 	| 'meteorHit'
+	| 'bombBlast'
 	| 'lavaBomb'
 	| 'blorp'
 	/** Into water: wading into a River or a pond, diving into the sea, or falling in off a cliff. */
@@ -136,6 +139,7 @@ const SOUNDS: Record<Sound, SoundNotes> = {
 	count: { notes: [[440, 0.15, 'square']], volume: 0.08 },
 	go: { notes: [[880, 0.35, 'square']], volume: 0.08 },
 	jump: { notes: [[300, 0.12, 'square']], volume: 0.05, slide: 2.2 },
+	boing: { notes: [[200, 0.08, 'sine']], volume: 0.03, slide: 2.4 },
 	fika: {
 		notes: [
 			[784, 0.07, 'triangle'],
@@ -447,6 +451,15 @@ const SOUNDS: Record<Sound, SoundNotes> = {
 			[70, 0.9, 'sine', 0.8, 0.5],
 		],
 		volume: 0.16,
+		chord: true,
+	},
+	/** A bomb going off right here: a crack and a close thump. */
+	bombBlast: {
+		notes: [
+			[1600, 0.35, 'noise', 1, 0.15],
+			[90, 0.4, 'sine', 0.9, 0.4],
+		],
+		volume: 0.2,
 		chord: true,
 	},
 	/** A lava bomb, hurled out: a fwoomp. */

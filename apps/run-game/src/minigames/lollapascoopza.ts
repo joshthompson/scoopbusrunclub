@@ -302,7 +302,7 @@ export const lollapascoopza: Minigame = {
 	name: 'Lollapascoopza',
 	tagline: 'Hit the notes, rock out',
 	blurb:
-		'Rock out! Press each arrow as it hits the line to play the song, hold the long ones, and hit double arrows together. Ten in a row doubles your points, up to four times, and your track glows blue. Highest score wins!',
+		'Press each arrow as it hits the line. Hold the long ones, and press double arrows together. Ten in a row doubles your points. Highest score wins!',
 	tune: 'lollapascoopza',
 	// The disco ball's found at Midnattsloppet too.
 	collectables: ['hat:punkCap', 'hat:discoBall'],
@@ -643,17 +643,8 @@ function startLollapascoopza(world: World): MinigameRun {
 
 	return {
 		id: 'lollapascoopza',
-		// Till the band speeds up again.
-		ticksLeft: () => {
-			const now = world.raceTicks()
-			return Math.max(
-				0,
-				Math.min(
-					lastTick(show.song),
-					roundStart(show.song, Math.max(0, roundAt(show.song, now)) + 1),
-				) - now,
-			)
-		},
+		// Till the song ends: the speed-ups are announced on the stage screen.
+		ticksLeft: () => Math.max(0, lastTick(show.song) - world.raceTicks()),
 		chip: (racer) => `${pointsOf(rockerOf(racer))}`,
 		score: (racer) => rockerOf(racer).score,
 		timeNote: (racer) =>

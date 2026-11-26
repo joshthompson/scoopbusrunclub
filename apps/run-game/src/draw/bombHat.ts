@@ -68,6 +68,18 @@ function hash(n: number) {
  * smoke coming off whoever it went off on, sat in the leaves. Nothing, if
  * the world's not a game of it.
  */
+/** How far the screen's shaken sideways, a bomb just gone off: short and strong. */
+export function bombShake(world: World) {
+	const blast = bombOf(world)?.blasts.at(-1)
+	if (!blast) return 0
+	const since = world.raceTicks() - blast.at
+	if (since < 0 || since > BOMB_SHAKE_TICKS) return 0
+	return Math.round(Math.sin(since * 2.1) * 7 * (1 - since / BOMB_SHAKE_TICKS))
+}
+
+/** How long the screen shakes, a bomb gone off: short, as one goes every 10 to 15 seconds. */
+const BOMB_SHAKE_TICKS = 14
+
 export function createBombHat(world: World) {
 	const show = bombOf(world)
 	if (!show) return []

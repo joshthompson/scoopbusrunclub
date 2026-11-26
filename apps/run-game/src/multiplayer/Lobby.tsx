@@ -129,6 +129,7 @@ export function Lobby(props: {
 
 	return (
 		<LobbyView
+			canJoinHere
 			seats={room.seats}
 			starter={room.starter()?.id}
 			mode={props.mode}
@@ -175,11 +176,16 @@ export function Lobby(props: {
 					</div>
 					<div style={styles.joinHint}>Scan to play on your phone</div>
 					<div style={styles.keysHint}>
-						On a computer: Multi Player, then Join Game
+						Another computer:
+						<br />
+						Multi Player › Join Game
 					</div>
 					<div style={styles.keysHint}>
-						On here: <b>W</b> or <b>space</b> · <b>↑</b> or <b>Enter</b> ·{' '}
-						<b>A</b> on a gamepad
+						Join here: <b>W</b> or <b>↑</b>
+						<br />
+						or <b>A</b> on a gamepad
+						<br />
+						<b>S</b> or <b>↓</b> leaves your seat
 					</div>
 					<Show when={coarse && !room.seats.some((s) => s.id === 'touch')}>
 						<button
@@ -229,6 +235,8 @@ export const nextMode = (mode: RoomMode) =>
  */
 export function LobbyView(props: {
 	seats: Seat[]
+	/** Whether someone can join from this screen's keyboard: the Host, not a computer that's already joined. */
+	canJoinHere?: boolean
 	/** The Starter's seat. */
 	starter: string | undefined
 	mode: RoomMode
@@ -261,6 +269,20 @@ export function LobbyView(props: {
 	/** Whose name's being changed, in its dialog, if anyone's. */
 	const [naming, setNaming] = createSignal<string>()
 	const namingSeat = () => props.seats.find((s) => s.id === naming())
+	/** The keys still free to join with, for the next empty box: none if both halves are taken. */
+	const joinKeys = () => {
+		const w = !props.seats.some((s) => s.id === 'wasd')
+		const up = !props.seats.some((s) => s.id === 'arrows')
+		if (w && up)
+			return (
+				<>
+					<b>W</b> or <b>↑</b>
+				</>
+			)
+		if (w) return <b>W</b>
+		if (up) return <b>↑</b>
+		return undefined
+	}
 	/** Who's in this seat, by their runner's own name: what a blank name is. */
 	const runnerName = (seat: Seat) =>
 		seatPlayable({ ...seat, name: undefined })?.name ?? ''
@@ -295,7 +317,23 @@ export function LobbyView(props: {
 							{(i) => (
 								<Show
 									when={props.seats[i]}
-									fallback={<div style={styles.emptySlot}>P{i + 1}</div>}
+									fallback={
+										<div style={styles.emptySlot}>
+											P{i + 1}
+											{/* The next free box: how to get into it, by whichever keys are still free. */}
+											<Show
+												when={props.canJoinHere && i === props.seats.length}
+											>
+												<Show when={joinKeys()}>
+													{(keys) => (
+														<div style={styles.joinSlotHint}>
+															Press {keys()} to join
+														</div>
+													)}
+												</Show>
+											</Show>
+										</div>
+									}
 								>
 									{(seat) => (
 										<SeatCard
@@ -352,7 +390,7 @@ export function LobbyView(props: {
 							when={props.startingIn !== undefined}
 							fallback={props.waitingFor}
 						>
-							Starting in {props.startingIn}…
+							<span>Starting in {props.startingIn}…</span>
 							{/* Whoever started it, here, can stop it: Esc does too. */}
 							<Show when={props.choosesHere}>
 								<button
@@ -801,9 +839,9 @@ const styles = {
 	qr: { padding: '4px', background: 'white', 'margin-top': '4px' },
 	joinHint: { 'font-size': '15px', 'text-align': 'center' },
 	keysHint: {
-		'font-size': '12px',
+		'font-size': '13px',
 		'text-align': 'center',
-		opacity: 0.8,
+		opacity: 0.9,
 		'line-height': 1.4,
 	},
 	touchJoin: {
@@ -833,10 +871,19 @@ const styles = {
 	emptySlot: {
 		display: 'grid',
 		'place-items': 'center',
+		'align-content': 'center',
+		gap: '8px',
 		border: '3px dashed rgba(255, 255, 255, 0.6)',
 		background: 'rgba(15, 31, 41, 0.35)',
 		color: 'rgba(255, 255, 255, 0.7)',
 		'font-size': '22px',
+	},
+	joinSlotHint: {
+		'font-size': '13px',
+		'text-align': 'center',
+		color: 'white',
+		padding: '0 8px',
+		'line-height': 1.3,
 	},
 	card: {
 		position: 'relative',
@@ -950,8 +997,11 @@ const styles = {
 		background: '#ffd23f',
 		color: 'var(--ink)',
 	},
+	/** Beside the countdown, placed from the middle, so the words stay where the line's always are. */
 	cancel: {
-		'margin-left': '12px',
+		position: 'absolute',
+		left: 'calc(50% + 110px)',
+		top: '-4px',
 		padding: '2px 10px 3px',
 		background: 'rgba(15, 31, 41, 0.9)',
 		color: 'white',
@@ -963,6 +1013,7 @@ const styles = {
 	},
 	status: {
 		...OUTLINED_FLAT,
+		position: 'relative',
 		'text-align': 'center',
 		'font-size': '22px',
 		height: '26px',

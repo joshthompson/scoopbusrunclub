@@ -30,7 +30,7 @@
 			"priority": "high",
 			"area": "layout",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "The runners are drawn at half size, so they are only about 25 pixels tall on a 540 pixel screen, and the playground is mostly a huge empty wall. It is hard to see who is who, whether anyone moved, or who crossed the line, and it is worse on a phone. Drawing them at about two thirds size makes the action easier to follow without changing how the game plays.",
 			"shots": [
 				{
@@ -76,7 +76,7 @@
 			"priority": "medium",
 			"area": "feedback",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "The only warning that she is turning is a banner and the doll moving, and with everyone looking at their runner at the bottom of the screen it is easy to miss. Nothing makes a sound when the light changes, so the game is silent right when you most need to react. A short sound as she starts to turn, another when she is about to glare, and a cheerful one when it goes green again gives the game its rhythm and helps players stop in time.",
 			"shots": [
 				{
@@ -119,7 +119,7 @@
 			"priority": "medium",
 			"area": "text",
 			"effort": "small",
-			"status": "todo",
+			"status": "skipped",
 			"simple": "The start card says to freeze when she turns, but not how: a runner keeps sliding on a moment after you let go, and she shoots anyone still moving. Players find out by being hit. Saying that you can tap the other way to stop short teaches the one trick that matters, and the bots already use it.",
 			"shots": [
 				{
@@ -154,6 +154,13 @@
 					"from": "minigame-fruit-kebab-1",
 					"text": "On Fruit Kebab's \"tell players how to catch the fruit\", the owner said a minigame should be quick to explain and that working out what to do is part of the fun. This change adds how to stop (tap the other way) to the start card — the same spelling-out they turned down there. Suggest closing it and leaving the card as it is.",
 					"at": "2026-11-25T16:36"
+				},
+				{
+					"by": "owner",
+					"kind": "accept",
+					"text": "Yes, close it.",
+					"at": "2026-11-26T10:08",
+					"status": "skipped"
 				}
 			]
 		},
@@ -163,7 +170,7 @@
 			"priority": "medium",
 			"area": "phone",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "On a phone the minigame start card says \"press any key to start\", but there is no keyboard. Every race start already says \"Tap to start\" on a touch screen; the minigame card should do the same. This affects every minigame, not just this one.",
 			"shots": [
 				{
@@ -190,20 +197,35 @@
 				"Shared code: this changes the start card of every minigame and Round on a touch screen. The card's text is the only thing that changes.",
 				"Check that a tap on the card does start it on a phone (`RaceStart.tsx`'s comment says a click does)."
 			],
-			"check": "Rerun the one-off phone steps (size 844 x 390, mobile) for any minigame: the card reads \"ADAM: TAP TO START\", and tapping starts the countdown."
+			"check": "Rerun the one-off phone steps (size 844 x 390, mobile) for any minigame: the card reads \"ADAM: TAP TO START\", and tapping starts the countdown.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "Okay... just make sure it's consistent with all minigames if we change this",
+					"at": "2026-11-26T10:11"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Done — this already landed, and it is consistent. Every minigame (and every multiplayer Round) shares the one start-card prompt, and it now reads by screen type: on a phone \"<name>: tap a button to start\", with a keyboard \"<name>: press any key to start\". No phone is told to press a key any more. One wording note: in multiplayer the starter taps a button on their own phone pad, not the big screen, so it says \"tap a button\"; a single-player race — where you tap the screen itself — says \"Tap to start\". If you'd rather the minigame card read \"Tap to start\" word for word, say so and I'll reopen it.",
+					"at": "2026-11-26T10:16",
+					"status": "done"
+				}
+			]
 		},
 		{
 			"id": "minigame-red-light-green-light-5",
-			"title": "Spread the runners out at the start",
+			"title": "Stagger the runners and give the path depth",
 			"priority": "medium",
 			"area": "layout",
-			"effort": "small",
-			"status": "todo",
-			"simple": "Everyone starts on exactly the same spot, so the runners are drawn on top of one another and look like one blob, and their name tags overlap too. Giving each one a slightly different spot behind the start line makes four or eight separate runners instead.",
+			"effort": "large",
+			"status": "done",
+			"simple": "Everyone starts on exactly the same spot and runs along one flat line, so the runners are drawn on top of one another and look like one blob, their name tags overlap, and the playground is flat. Keeping the race perfectly fair — every runner still at the same point along the track, and crossing at the same moment — each one is placed a little differently from the front to the back of a path now drawn receding toward the doll: the nearer runners a touch bigger and lower on the screen, the farther ones smaller and higher, with the lane lines and ground drawn in perspective. The result is four or eight clearly separate runners on a playground with real depth, instead of one flat clump, and it plays exactly as it does now.",
 			"shots": [
 				{
 					"file": "pile-knocked-out.png",
-					"caption": "Every runner on the same pixel, in one pile by the start sign",
+					"caption": "Every runner on the same pixel, in one flat pile by the start sign — no depth to the path",
 					"box": [
 						36,
 						455,
@@ -215,18 +237,53 @@
 			"where": [
 				{
 					"file": "src/minigames/redLightGreenLight.ts",
-					"line": 236,
-					"match": "b.x = STARTS_AT",
-					"note": "the loop that puts every racer at the start, at the top of startRedLight"
+					"line": 52,
+					"match": "const FAR = 0.5",
+					"note": "the one size everyone's drawn at; becomes a near-to-far range so runners sit at different depths"
+				},
+				{
+					"file": "src/minigames/redLightGreenLight.ts",
+					"line": 231,
+					"match": "for (const racer of racers) {",
+					"note": "the start loop in startRedLight: where to give each runner a lane (a depth), its scale and a lifted floor, keeping b.x the same for all so the race stays fair"
+				},
+				{
+					"file": "src/draw/redLightGreenLight.ts",
+					"line": 213,
+					"match": "// The lines, painted across the floor, behind everyone.",
+					"note": "the start and finish lines, drawn flat as PNG stills: to redraw slanted, in perspective, toward the doll"
+				},
+				{
+					"file": "src/draw/redLightGreenLight.ts",
+					"line": 94,
+					"match": "const ground = world.terrain.groundY(START_X)",
+					"note": "the path's front/back: where the receding ground and lane lines get set out"
 				}
 			],
 			"steps": [
-				"Change the `for (const racer of racers)` loop to `racers.forEach((racer, i) => {` ... `})` (or use `racers.indexOf(racer)`), and replace `b.x = STARTS_AT` with `b.x = STARTS_AT - (i % 5) * 12`.",
-				"That puts up to five side by side from x = start line - 12 down to start line - 60, still short of the start line and inside the wall (`WALLS.left` is the start line - 70). Racers 6 to 8 go back to the front of the row, three of them the same spot as the first three: that is fine, it is still half the overlap.",
-				"The step after (`b.feetY = world.terrain.groundY(b.x)`) already follows `b.x`, so keep it after this line.",
-				"`progressOf` counts from the start line, so a racer at the back is still at 0% and nobody gets a head start."
+				"Keep everyone's progress identical — this is what keeps it fair. In the start loop (`for (const racer of racers)`), leave `b.x = STARTS_AT` for all of them, so `progressOf` (which counts from the start line in x) is the same for everyone and they cross together. The stagger is in depth and in drawing only, never in x.",
+				"Give each a lane. Make the loop indexed (`racers.forEach((racer, i) => { ... })`) and set a depth `const depth = racers.length < 2 ? 0 : i / (racers.length - 1)` (0 = nearest the camera, 1 = farthest back). Add a `Map<string, number>` of racer id → depth to the show (a new `lanes` field on `LightsShow`) so the draw layer can place the lane lines and shadows.",
+				"Scale by depth. Replace the single `FAR` (0.5) with a near/far pair — `const NEAR = 0.75`, `const BACK = 0.55` — and set `b.scale = NEAR - (NEAR - BACK) * depth`, updating the comment. The ball target (`b.feetY - 34 * scale`) and the dizzy stars already read each body's own `scale`, so they follow.",
+				"Lift by depth. Add `const LANE_DEPTH = 46` and set each racer up the screen with depth: `b.feetY = world.terrain.groundY(b.x) - depth * LANE_DEPTH` and `b.floor = b.feetY`, keeping `b.grounded = true`. The engine rests a grounded racer on its own `floor` (the same field Bomb Hat uses for its branches), so each runner stays in its lane as it runs.",
+				"Draw the path receding. In `src/draw/redLightGreenLight.ts` the start and finish lines are flat PNG stills (`lights-start-line`, `lights-finish-line`) and the ground is a single flat line at `back`. Draw the play area instead as a trapezoid in a scenery `layer` (with `rect`, like `paintTrafficLight` and the stars): a front edge at `ground` (nearest, wider) and a back edge at `ground - LANE_DEPTH` (farthest, a little narrower), a few lane lines fanning from the front edge toward the doll, and the start and finish lines slanted to match the trapezoid's sides. Replace the two flat line stills with these drawn lines (or keep the PNGs only for the nearest lane).",
+				"Leave the doll, wall, trees and signs where they are at `back`; the receding path sits in front of them, and the doll's own huge scale is unchanged.",
+				"This is a real depth pass, not a one-liner — budget time to tune `NEAR`, `BACK`, `LANE_DEPTH` and the trapezoid against 4- and 8-player shots so the runners read as separate and the perspective looks right without the back runners getting too small to see."
 			],
-			"check": "Run `shot ... --players 4 8 --at 30` and the app recipe `start`: the runners are visibly separate and the name tags are not all one stacked badge. Check the bots still behave (`sim ... --bot`)."
+			"check": "Run `shot ... --players 4 8 --at 30` and the app recipe's `start`: four and eight runners should be clearly separate, arranged front-to-back with the nearer ones a little bigger and lower, on a path that visibly recedes toward the doll, and the name tags no longer one stacked badge. Run `sim ... --players 4 8` (and `--bot`): every runner should still cross at the same tick as before and the bots behave, since x-progress is unchanged.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "This was intentional, but lets slightly stagger them visually but also draw the whole path in perspective to add depth. Then they will technically be at the exact same % and end at the exact same... but it will still be fair",
+					"at": "2026-11-26T10:11"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Rewritten. Everyone staying on the same spot was deliberate, so I've kept the race exactly fair — every runner still at the same point along the track, and crossing together — and turned this into a depth pass instead. Each runner now gets a slightly different place from the front to the back of a path drawn receding toward the doll: nearer ones a touch bigger and lower, farther ones smaller and higher, with the lane lines and ground in perspective. The stagger is purely in how they're drawn (each runner's depth lane sets its size and screen height), never in their actual progress, so the % and the finish stay identical. I've bumped it to a large job and spelled out the steps: assigning depth lanes, scaling and lifting each runner by depth, and redrawing the path and lines as a receding trapezoid.",
+					"at": "2026-11-26T10:16"
+				}
+			]
 		},
 		{
 			"id": "minigame-red-light-green-light-6",
@@ -234,7 +291,7 @@
 			"priority": "low",
 			"area": "layout",
 			"effort": "small",
-			"status": "todo",
+			"status": "skipped",
 			"simple": "The FINISH sign is tucked right up against the doll's arm, so the end of its last letter touches her and in some poses it is partly hidden. Nudging the sign to the left gives it room and makes the finish easier to read.",
 			"shots": [
 				{
@@ -261,10 +318,26 @@
 				"The traffic light is at `FINISH_X - 64` (line 152); with the sign 16 px further left it will sit a little more over it, so move the traffic light the same 16 px: `const lightX = Math.round(FINISH_X - ARENA_LEFT) - 80`.",
 				"The finish line itself (`FINISH_X`) does not move, so the play stays the same."
 			],
-			"check": "Look at `early` and `middle` again: FINISH is fully visible with a gap before the doll, and the traffic light is still beside it, not behind it."
+			"check": "Look at `early` and `middle` again: FINISH is fully visible with a gap before the doll, and the traffic light is still beside it, not behind it.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "reject",
+					"text": "Nah, its fine",
+					"at": "2026-11-26T10:11"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Closed. The FINISH sign sitting right by the doll's arm reads fine as it is, so I'll leave the sign and the traffic light where they are. Noted in this minigame's \"fine\" list so a review won't raise it again.",
+					"at": "2026-11-26T10:16",
+					"status": "skipped"
+				}
+			]
 		}
 	],
 	"fine": [
+		"The FINISH sign tucked up by the doll's arm: on purpose, it reads fine where it is, so no need to nudge it or the traffic light clear of her (owner, 2026-11-26).",
 		"The doll: front, side and back poses, her sway while singing, her shake while glaring, the \"!\" and her pupils following whoever moves.",
 		"The painted playground wall, bunting, trees, START and FINISH signs and floor lines.",
 		"The ball: flight arc, streaks, burst on landing, bounce off, and the dizzy stars over the knocked-out.",

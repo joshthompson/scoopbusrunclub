@@ -40,6 +40,9 @@ const hash = (i: number, salt: number) => {
 	return x - Math.floor(x)
 }
 const snap = (n: number) => Math.round(n / CELL) * CELL
+/** How far its surface heaves, up or down, `x` along it, at `ticks`: in 2 px steps. */
+const heaveAt = (x: number, ticks: number) =>
+	snap(Math.sin(x / 23 + ticks / 14) * 2 + Math.sin(x / 9 - ticks / 9) * 1.2)
 
 export function createLava(world: World) {
 	return (world.course.look?.lava ?? []).map((pit, p) => {
@@ -65,11 +68,7 @@ export function createLava(world: World) {
 				// The lava itself, its surface heaving, in 2 px steps: bright
 				// along the top, darker the deeper.
 				for (let x = 0; x < width; x += CELL) {
-					const heave = snap(
-						Math.sin(x / 23 + ticks / 14) * 2 +
-							Math.sin(x / 9 - ticks / 9) * 1.2,
-					)
-					const y = top + heave
+					const y = top + heaveAt(x, ticks)
 					cells.fillStyle = BRIGHT
 					cells.fillRect(x, y, CELL, CELL)
 					cells.fillStyle = (x + ticks) % 7 < 3 ? HOT : LAVA
@@ -80,7 +79,8 @@ export function createLava(world: World) {
 					cells.fillRect(x, y + CELL + 50, CELL, DOWN - 50)
 				}
 				cells.flush()
-				// Crust, drifting about on it, cracked, glowing at its edges.
+				// Crust, drifting about on it, cracked, glowing at its edges:
+				// riding its surface, heaving with it, a column at a time.
 				for (let i = 0; i < CRUSTS; i++) {
 					const long = 14 + Math.floor(hash(i, 1) * 5) * 4
 					const at =
@@ -90,12 +90,23 @@ export function createLava(world: World) {
 						width
 					// Kept off its walls.
 					const x = snap(Math.min(at, width - long - CELL))
-					cells.fillStyle = CRUST
-					cells.fillRect(x, top + 2, long, CELL * 2)
-					cells.fillStyle = CRUST_LIT
-					cells.fillRect(x + CELL, top + 2, long - CELL * 4, CELL)
-					cells.fillStyle = BRIGHT
-					cells.fillRect(x + snap(long / 2), top + 2, CELL, CELL * 2)
+					const crack = x + snap(long / 2)
+					for (let c = x; c < x + long; c += CELL) {
+						const y = top + heaveAt(c, ticks) + 2
+						// Its crack, glowing, down the middle of it.
+						if (c === crack) {
+							cells.fillStyle = BRIGHT
+							cells.fillRect(c, y, CELL, CELL * 2)
+							continue
+						}
+						cells.fillStyle = CRUST
+						cells.fillRect(c, y, CELL, CELL * 2)
+						// Lit along its top, but for its ends.
+						if (c >= x + CELL && c < x + long - CELL * 3) {
+							cells.fillStyle = CRUST_LIT
+							cells.fillRect(c, y, CELL, CELL)
+						}
+					}
 				}
 				cells.flush()
 				// Bubbles, swelling up out of it, and popping.

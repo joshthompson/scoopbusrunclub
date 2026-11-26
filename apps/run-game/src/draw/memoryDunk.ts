@@ -204,14 +204,14 @@ export function createMemoryDunk(world: World) {
 					lx,
 					FLOOR + DECK + BODY - 4,
 					8,
-					WATERLINE + 50 - FLOOR - DECK - BODY,
+					VIEW_HEIGHT - (FLOOR + DECK + BODY - 4),
 					WOOD_DARK,
 				)
 				rect(
 					lx,
 					FLOOR + DECK + BODY - 4,
 					2,
-					WATERLINE + 50 - FLOOR - DECK - BODY,
+					VIEW_HEIGHT - (FLOOR + DECK + BODY - 4),
 					WOOD_LIT,
 				)
 			}

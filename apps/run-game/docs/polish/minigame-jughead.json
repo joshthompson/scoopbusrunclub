@@ -30,7 +30,7 @@
 			"priority": "high",
 			"area": "layout",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "When the toilet erupts, a valve blows or the cistern goes, the big yellow announcement is too long for the screen, so it breaks onto two lines and covers the whole top half of the room for a second and a half. That is exactly where the water is and exactly when you need to see where to run. After the change the announcements are short enough to sit on one line, like \"A sink's burst!\" already does, so you can still see the room.",
 			"shots": [
 				{
@@ -97,9 +97,9 @@
 			"title": "Say which team you are on",
 			"priority": "medium",
 			"area": "feedback",
-			"effort": "small",
-			"status": "todo",
-			"simple": "The teams are picked at random, and the start card says \"Red against Blue!\" without saying which one you are. The only clues are the colour of the strap on your jug and a small list in the corner. Someone playing for the first time can run to the wrong tank. After the change, a short \"Red team!\" or \"Blue team!\" pops up over each real player's jug as the game starts.",
+			"effort": "large",
+			"status": "done",
+			"simple": "The teams are picked at random, and the start card only says \"Red against Blue!\", not which side you were put on. After the change, as the game starts each team is gathered into a tight bunch on their own half of the room, and one big label drops over each bunch — \"Red team!\" over the reds, \"Blue team!\" over the blues — so at a glance you see your side and where your teammates are. In a one-on-one game there are no colours to learn: each side is shown in that player's own colour instead — their jug straps and their tank take that colour, and their name shows over them — so you tell your side from theirs by colour, not by a word.",
 			"shots": [
 				{
 					"file": "early-crowd.png",
@@ -115,18 +115,95 @@
 			"where": [
 				{
 					"file": "src/minigames/jughead.ts",
+					"line": 446,
+					"match": "export interface JugShow {",
+					"note": "JugShow: add `teamColours: string[]` (Red's then Blue's) so the draw reads each side's colour from the run, not a constant"
+				},
+				{
+					"file": "src/minigames/jughead.ts",
+					"line": 575,
+					"match": "const { teams } = show",
+					"note": "where teams are assigned; set show.teamColours here — the two players' own colours in a one-on-one game, else TEAM_COLOURS"
+				},
+				{
+					"file": "src/minigames/jughead.ts",
+					"line": 588,
+					"match": "for (const team of [0, 1]) {",
+					"note": "the start-positions loop (to line 602): spreads each team across their half; change to a tight bunch"
+				},
+				{
+					"file": "src/minigames/jughead.ts",
 					"line": 1254,
 					"match": "const now = t()",
-					"note": "run.step(): the first line after the 'running' check; add the pop-up under it"
+					"note": "run.step(), the first line after the 'running' check: drop the per-team label in here at tick 20"
+				},
+				{
+					"file": "src/draw/jughead.ts",
+					"line": 85,
+					"match": "const BANDS = [",
+					"note": "the jug-strap colours, one per team; make paintStraps take a colour and derive its lit/shade so a custom colour works too"
+				},
+				{
+					"file": "src/draw/jughead.ts",
+					"line": 801,
+					"match": "paintStraps(",
+					"note": "the strap-paint call: pass show.teamColours[team] (falling back to TEAM_COLOURS) instead of the bare team index"
+				},
+				{
+					"file": "src/draw/jughead.ts",
+					"line": 826,
+					"match": "const colours = BANDS[team] ?? BANDS[0]",
+					"note": "the tank's cap and plinth colours: take them from the same per-run source so a side's tank matches its jugs"
 				}
 			],
 			"steps": [
-				"In `run.step()`, straight after `const now = t()`, add: `if (now === 20) for (const racer of racers) if (!racer.bot && !teamBot(racer)) world.popup(`${TEAM_NAMES[teamOf(racer)]} team!`, racer.body.x, headTop(racer) - JUG_TALL - 24)`.",
-				"`TEAM_NAMES` is already imported at the top of the file (`'Red'`, `'Blue'`), and `headTop`, `JUG_TALL` and `teamOf` are in scope.",
-				"Tick 20 is a third of a second after 'Go!', so it does not clash with the countdown. `racer.bot` is set for the solo-mode bots, and `teamBot` is for the four-player filler bots; if solo bots turn out not to be flagged, use `players.includes(racer)` instead of the two tests.",
-				"Pop-ups are the same shared style as 'Full!' and 'Sploosh!': no new drawing is needed. Because the step runs only on the Host, phones will see it through the world's pop-ups like the other pop-ups."
+				"Add `teamColours: string[]` to `JugShow` (line 446), Red's colour then Blue's: the draw reads each side's colour from here, not from the `TEAM_COLOURS`/`BANDS` constants. Default it to `[...TEAM_COLOURS]` where the show is first built (line 558) so it is never undefined.",
+				"In `startJughead`, after the teams are set (after line 580), add `const twoPlayer = players.length === 2`. The split at line 576 always puts one player on each team when there are two, so set `show.teamColours = twoPlayer ? [0, 1].map((team) => (players.find((p) => teamOf(p) === team) as Racer).colour) : [...TEAM_COLOURS]`.",
+				"Group each team tight instead of spread out. In the `for (const team of [0, 1])` loop (lines 588-602) keep the facing, hat and celebrating lines, but set each racer's x to a bunch around the middle of their half: `const cx = Math.round(LEFT + team * HALF + HALF / 2)` then `b.x = cx + Math.round((i - (on.length - 1) / 2) * CLUSTER_STEP)`, with a new `const CLUSTER_STEP = 24` near the top of the function. Up to four a side at 24 px apart spans 72 px, well inside the half; `shove` (line 821) spreads them once running.",
+				"In `run.step()`, straight after `const now = t()` (line 1254), add a per-team label at tick 20: `if (now === 20) for (const team of [0, 1]) { const on = racers.filter((r) => teamOf(r) === team); const cx = on.reduce((s, r) => s + r.body.x, 0) / on.length; const name = twoPlayer ? (players.find((p) => teamOf(p) === team) as Racer).runner.name : `${TEAM_NAMES[team]} team`; world.popup(`${name}!`, cx, headTop(on[0]) - JUG_TALL - 24) }`. One label per team, centred over the bunch so it covers everyone on it. Tick 20 is a third of a second after 'Go!', clear of the countdown; because `step` runs on the Host, phones see it through the world's pop-ups like the others.",
+				"Make the jug straps take a colour, not a team. In `src/draw/jughead.ts`, change `paintStraps` (line 1184) to take a `colour: string` in place of `team` and derive `{ band, lit, shade }` from it: `band` the colour itself, `lit` mixed about 45% toward white, `shade` about 40% toward black (a small hex-scaling helper next to `BANDS`). Keep `BANDS` as the result the two standard colours resolve to, so Red and Blue look exactly as now; only a custom colour is derived.",
+				"At the `paintStraps` call (line 801) pass `(show.teamColours ?? TEAM_COLOURS)[show.teams.get(racer.id) ?? 0]` as the colour. Do the same at the tank's `const colours = BANDS[team] ?? BANDS[0]` (line 826) and the tank cap/plinth block (line 996), so a side's tank, sucker and jugs all read in the one colour.",
+				"This one needs a try-and-look for the two-player case: play `minigame:jughead` with two keyboard players (or two phones) and check the derived lit/shade read well against the glass and the tank metal for a few different runner colours; nudge the mix if a pale colour washes out."
 			],
-			"check": "Run `npx tsx .claude/skills/polish/app.mts minigame:jughead <s>/app` again: `early.png` is too late to catch it, so add a one-off step that screenshots about 400 ms after the countdown ends; it should show \"Red team!\" or \"Blue team!\" over the player's jug."
+			"check": "Run `npx tsx .claude/skills/polish/app.mts minigame:jughead <s>/app` and, about 400 ms after the countdown, screenshot: each team should be in a tight bunch with one \"Red team!\"/\"Blue team!\" label over it. Then a two-player run: the two sides' jugs, straps and tanks should be in the two players' own colours, each with the player's name over the bunch instead of Red/Blue.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "Okay, lets try it but also group runners tighter together with their team at the start and have the text cover all players.\n\nWhen there are only two players we should use their colours directly instead and change the jug band colours accordingly.",
+					"at": "2026-11-26T10:23"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Good — I've kept the team pop-up and folded in the rest. The plan now gathers each team into a tight bunch on their own side at the start and drops a single label over each bunch, so it covers the whole team rather than just real players. For a one-on-one game it swaps the Red/Blue scheme for the two players' own colours: I've read \"change the jug band colours\" as the whole side — jug straps, tank and sucker all in that player's colour, so your jug matches the tank you're aiming for — and the start label shows each player's name instead of a colour word. Say if you'd rather keep the tanks red/blue and recolour only the straps. It's grown from a small edit to a larger one across both the game and the jug drawing, so I've raised the effort to large.",
+					"at": "2026-11-26T10:30"
+				},
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "The red team, blue team text is hard to see. Can we instead make it environmental and have the team's colour visible across their \"side\" of the map.",
+					"at": "2026-11-26T11:20"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Done: the \"Red team!\" / \"Blue team!\" pop-ups are gone. Instead each half of the bathroom is in its side's colour: the band round the wall is red on the left and blue on the right (meeting behind the mirror), and each half is washed in its colour like coloured light, strongest at its tank and fading out toward the middle. Teams still start bunched on their own side. One on one, it's the two players' own colours, like their straps and tanks.",
+					"at": "2026-11-26T11:40"
+				},
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "I don't like the fade, instead lets have more random elements have bits of red/blue - also lets have that panel higher up so it's not covered the the stalls.\n\nAlso just noticed the toilet hovers above the ground so maybe move the stalls down a little at the same time",
+					"at": "2026-11-26T12:00"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Done: the colour wash is gone. Instead each side has bits in its colour scattered about: half a dozen wall tiles, the valve wheels on its spouts, and a soap dispenser beside its sink, on top of the band round the wall. The band's moved up above the stall tops, so it runs the full width. The stalls and the toilet are 12 px lower, so the toilet stands on the floor (the toilet eruption comes from the bowl's new height). One on one, it's all in the two players' own colours.",
+					"at": "2026-11-26T12:20"
+				}
+			]
 		},
 		{
 			"id": "minigame-jughead-3",
@@ -134,7 +211,7 @@
 			"priority": "medium",
 			"area": "feel",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "When you run too hard or land badly and your jug slops over, you get a \"Whoops!\" pop-up and a spray of drops but no sound at all, so the one thing the game is about (carry it gently) is silent when you fail. After the change a soft splash plays each time a jug slops, and it is the same quiet splash used for other people's splashes elsewhere in the game.",
 			"shots": [
 				{
@@ -231,7 +308,7 @@
 			"priority": "medium",
 			"area": "text",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "The Jughead start card is the longest in the game: six crowded lines in capitals, 300 letters, with four rules before you can play. Most people will skim it. After the change it keeps the three things you need (catch water, empty it at your team's sucker without slopping, bounce on the other team to spill theirs) in about five lines, and says the goal last.",
 			"shots": [
 				{
@@ -266,7 +343,7 @@
 			"priority": "low",
 			"area": "text",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "On your own, the result card says \"You Lost\" and then \"Lost 74%–100%\" under it: the word is said twice, and the tank percentages already show on the leaderboard. After the change the second line is dropped, so the card shows just \"You Lost\" (or \"You Won\"), and the percentages stay on the leaderboard where they're clear.",
 			"shots": [
 				{

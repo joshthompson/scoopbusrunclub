@@ -401,6 +401,7 @@ export function createPlayer(world: World, racer: Racer = world.racers[0]) {
 	const run = sprite.run
 	const sit = sprite.sit
 	const stand = sprite.stand
+	const pogo = sprite.pogo
 	const skiTuck = sprite.skiTuck
 	const skiStance = sprite.ski
 	const dance = sprite.dance
@@ -455,6 +456,8 @@ export function createPlayer(world: World, racer: Racer = world.racers[0]) {
 	/** Stood up on skis, not a snowboard, in their ski pose, if they've one: poles in hand. */
 	const onSkis = () =>
 		world.ticks() >= 0 && !!stance() && !tucked() && !ducking()
+	/** On a pogo stick, in their pose for it, if they've one: hands on its handlebar. */
+	const onPogo = () => world.ticks() >= 0 && !!pogo && !!body.pogo
 	/**
 	 * Flying off a big jump on skis or a board, over one of the course's Gaps,
 	 * not in a trick, in their pose for it, if they've one (see `soar`):
@@ -585,6 +588,7 @@ export function createPlayer(world: World, racer: Racer = world.racers[0]) {
 			...run,
 			...(sit ? [sit] : []),
 			...(stand ? [stand] : []),
+			...(pogo ? [pogo] : []),
 			...(skiTuck ? [skiTuck] : []),
 			...(skiStance ? [skiStance] : []),
 			...(sprite.snowboard ? [sprite.snowboard] : []),
@@ -625,7 +629,9 @@ export function createPlayer(world: World, racer: Racer = world.racers[0]) {
 										? poseSize(sit, sprite)
 										: onSkis()
 											? poseSize(stance(), sprite)
-											: runSize
+											: onPogo()
+												? poseSize(pogo, sprite)
+												: runSize
 			return {
 				id: `player-${racer.id}`,
 				// Beach Volleyball's left team, on the far side of its net as it
@@ -651,9 +657,11 @@ export function createPlayer(world: World, racer: Racer = world.racers[0]) {
 											? [sit]
 											: onSkis()
 												? [stance() ?? stand ?? run[0]]
-												: (standing() || lying()) && stand
-													? [stand]
-													: run,
+												: onPogo() && pogo
+													? [pogo]
+													: (standing() || lying()) && stand
+														? [stand]
+														: run,
 				...createObjectSignal(undefined as number | undefined, 'frame'),
 				// Run sprites face left, the way the header's runners run.
 				...createObjectSignal(-1, 'xScale'),
@@ -900,11 +908,14 @@ export function createPlayer(world: World, racer: Racer = world.racers[0]) {
 			const frames = $.frames?.() ?? []
 			setShown(frames[$currentFrame] ?? frames[0])
 			setFloating(!!body.floating)
-			$.setX(body.x - width / 2)
+			// Back in their lane, in Red Light, Green Light.
+			const shift = world.minigame?.shift?.(racer)
+			$.setX(body.x + (shift?.x ?? 0) - width / 2)
 			// Up on a corgi's back, riding one; or on their skis.
 			// Or down in the ground, buried in Potato Rain.
 			$.setY(
-				body.feetY -
+				body.feetY +
+					(shift?.y ?? 0) -
 					$.height() -
 					(body.mount > 0 ? saddle : 0) -
 					(body.board > 0 ? UNDER_LIFT : 0) +

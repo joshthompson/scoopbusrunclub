@@ -4,10 +4,10 @@ import { type PixelRect, pixelText, rectsMarkup, svgUrl } from './pixelArt'
  * Jughead's public bathroom (see `minigames/jughead`): one screen of it,
  * badly kept. A high ceiling, water-stained, a thin grey pipe and a big
  * rusty one along it, joints, brackets, valves and spouts that drip.
- * Cream tiles gone grubby, a green band round them, some missing, some
- * cracked, rust run down them from the pipes, grimier lower down. On the
- * left, three urinals, the middle one hanging off the wall, its flush pipe
- * snapped; a mop and bucket in the corner. In the middle, two sinks, one
+ * Cream tiles gone grubby, a band round them (green, or each side's
+ * colour), some missing, some cracked, rust run down them from the pipes,
+ * grimier lower down. On the left, three urinals, the middle one hanging
+ * off the wall, its flush pipe snapped; a mop and bucket in the corner. In the middle, two sinks, one
  * chipped, under a cracked mirror, and a paper towel box hanging open.
  * On the right, two stalls: one door hanging off its last hinge, OUT OF
  * ORDER taped to it; the other door gone, and the toilet in there. The
@@ -49,9 +49,14 @@ export const SINK_TAPS = SINK_CELLS.map((c) => ({
 	x: (c - 3) * CELL,
 	y: 188 * CELL,
 }))
+/** How far the stalls, and the toilet in one, are down from where they were drawn: stood on the floor. */
+const STALL_DROP = 6
 /** The toilet's bowl, where it'd erupt from. */
 const TOILET_CELL = 403
-export const TOILET_BOWL = { x: TOILET_CELL * CELL, y: 204 * CELL }
+export const TOILET_BOWL = {
+	x: TOILET_CELL * CELL,
+	y: (204 + STALL_DROP) * CELL,
+}
 /** The flickering tube's middle, across, and its height, for the light (see `draw/jughead`). */
 export const TUBE = { x: 470, y: 112, width: 150 }
 
@@ -68,8 +73,6 @@ const RUST = '#9a4e2a'
 const SPOUT_HOLE = '#2e2219'
 const PIPE_GREY = '#5a5d62'
 const PIPE_GREY_LIT = '#7a7e84'
-const VALVE = '#b8382b'
-const VALVE_LIT = '#e06050'
 const TILE = '#d6d1bd'
 const TILE_GRIME = '#c4bda6'
 const TILE_GRIMIER = '#b0a88f'
@@ -126,8 +129,46 @@ const FLOOR_TOP = 232
 export const WALL_FOOT_Y = FLOOR_TOP * CELL
 /** How big a wall tile is, grout and all. */
 const TILE_SIZE = 9
+/** The band round the wall: how far down, over the stalls' tops, and how thick. */
+const BAND_TOP = 119
+const BAND_TALL = 6
+/**
+ * Tiles here and there in each side's colour, the left's and the right's,
+ * by their column and row: clear of the mirror, the stalls, the urinals
+ * and each other.
+ */
+const SIDE_TILES = [
+	[
+		[6, 1],
+		[11, 6],
+		[15, 2],
+		[9, 12],
+		[19, 8],
+		[3, 7],
+	],
+	[
+		[33, 5],
+		[38, 1],
+		[43, 7],
+		[47, 2],
+		[36, 9],
+		[50, 11],
+	],
+]
 
-function bathroom(): string {
+/** A side's band round the wall: its colour, lit along its top and shaded under it. */
+export interface WallBand {
+	band: string
+	lit: string
+	shade: string
+}
+const GREEN_BAND: WallBand = {
+	band: STRIPE,
+	lit: STRIPE_LIT,
+	shade: STRIPE_SHADE,
+}
+
+function bathroom(sides: readonly WallBand[]): string {
 	const r: PixelRect[] = []
 	const extra: string[] = []
 	// The ceiling, high, stained; its cornice; a cobweb in the corner.
@@ -147,25 +188,42 @@ function bathroom(): string {
 	}
 	r.push([2, 2, 6, 1, COBWEB])
 	r.push([2, 2, 1, 6, COBWEB])
-	// The wall: tiles, grubbier the lower, a green band round it.
+	// The wall: tiles, grubbier the lower, a band round it, over the stalls.
+	const bandEnd = BAND_TOP + BAND_TALL
 	r.push([0, WALL_TOP, COLUMNS, FLOOR_TOP - WALL_TOP, TILE])
 	r.push([0, 196, COLUMNS, 22, TILE_GRIME])
 	r.push([0, 218, COLUMNS, FLOOR_TOP - 218, TILE_GRIMIER])
-	r.push([0, 140, COLUMNS, 6, STRIPE])
-	r.push([0, 140, COLUMNS, 1, STRIPE_LIT])
-	r.push([0, 145, COLUMNS, 1, STRIPE_SHADE])
 	for (let y = WALL_TOP + TILE_SIZE - 1; y < FLOOR_TOP; y += TILE_SIZE)
-		if (y < 140 || y > 145)
+		if (y < BAND_TOP || y >= bandEnd)
 			r.push([0, y, COLUMNS, 1, y > 200 ? GROUT_GRIME : GROUT])
 	for (let x = 4; x < COLUMNS; x += TILE_SIZE) {
-		r.push([x, WALL_TOP, 1, 140 - WALL_TOP, GROUT])
-		r.push([x, 146, 1, FLOOR_TOP - 146, GROUT_GRIME])
+		r.push([x, WALL_TOP, 1, BAND_TOP - WALL_TOP, GROUT])
+		r.push([x, bandEnd, 1, 196 - bandEnd, GROUT])
+		r.push([x, 196, 1, FLOOR_TOP - 196, GROUT_GRIME])
 	}
-	// Tiles fallen off, the plaster behind; and cracked ones.
 	const tileAt = (col: number, row: number) => ({
 		x: 5 + col * TILE_SIZE,
 		y: WALL_TOP + row * TILE_SIZE,
 	})
+	// The band in each side's colour, the left's and the right's, meeting
+	// behind the mirror; and tiles in it here and there, lit along their tops.
+	sides.forEach(({ band, lit, shade }, side) => {
+		const x = (side * COLUMNS) / sides.length
+		const wide = COLUMNS / sides.length
+		r.push([x, BAND_TOP, wide, BAND_TALL, band])
+		r.push([x, BAND_TOP, wide, 1, lit])
+		r.push([x, bandEnd - 1, wide, 1, shade])
+		for (const [col, row] of SIDE_TILES[side] ?? []) {
+			const at = tileAt(col, row)
+			r.push([at.x, at.y, TILE_SIZE - 1, TILE_SIZE - 1, band])
+			r.push([at.x, at.y, TILE_SIZE - 1, 1, lit])
+			r.push([at.x + TILE_SIZE - 2, at.y + 1, 1, TILE_SIZE - 2, shade])
+		}
+	})
+	/** The side `x` (in cells) is on, its colours. */
+	const sideAt = (x: number) =>
+		sides[Math.min(sides.length - 1, Math.floor((x * sides.length) / COLUMNS))]
+	// Tiles fallen off, the plaster behind; and cracked ones.
 	for (const [col, row] of [
 		[3, 2],
 		[4, 2],
@@ -243,10 +301,12 @@ function bathroom(): string {
 		r.push([c + 1, 35, 1, 9, PIPE_SHADE])
 		r.push([c - 3, 43, 6, 2, FLANGE])
 		r.push([c - 2, 45, 4, 1, SPOUT_HOLE])
+		// Its valve wheel, in the colour of the side it's on.
 		if (i % 2 === 0) {
-			r.push([c - 4, 38, 9, 1, VALVE])
-			r.push([c, 36, 1, 5, VALVE])
-			r.push([c - 4, 38, 2, 1, VALVE_LIT])
+			const { band, lit } = sideAt(c)
+			r.push([c - 4, 38, 9, 1, band])
+			r.push([c, 36, 1, 5, band])
+			r.push([c - 4, 38, 2, 1, lit])
 		}
 	})
 	// The urinals: porcelain, a flush pipe up from each; the middle one
@@ -360,6 +420,15 @@ function bathroom(): string {
 		r.push([cx - 6, 186, 5, 2, CHROME])
 		r.push([cx - 6, 186, 5, 1, CHROME_LIT])
 		r.push([cx + 3, 187, 3, 2, CHROME_SHADE])
+		// A soap dispenser on the wall beside it, in its side's colour, a
+		// drip under its nozzle.
+		const soap = i === 0 ? cx - 16 : cx + 12
+		const { band, lit, shade } = sideAt(soap)
+		r.push([soap, 175, 6, 8, band])
+		r.push([soap, 175, 6, 1, lit])
+		r.push([soap + 5, 176, 1, 7, shade])
+		r.push([soap + 2, 183, 2, 1, DARK])
+		r.push([soap + 2, 185, 1, 1, PORCELAIN])
 		if (i === 1) {
 			r.push([cx + 6, 190, 5, 4, TILE_GRIMIER])
 			r.push([cx + 5, 192, 2, 2, PORCELAIN_DARK])
@@ -369,60 +438,63 @@ function bathroom(): string {
 	})
 	// The stalls: partitions up off the floor on chrome feet; the left
 	// one's door hanging off its last hinge, a sign on it; the right one's
-	// door gone, and its toilet.
+	// door gone, and its toilet, stood on the floor.
+	const dy = STALL_DROP
 	const partitions = [312, 372, 434]
-	r.push([315, 136, 57, 88, STALL_INSIDE])
-	r.push([375, 136, 59, 88, TILE_GRIME])
-	for (let y = 136 + TILE_SIZE - 3; y < 224; y += TILE_SIZE)
+	r.push([315, 136 + dy, 57, FLOOR_TOP - 136 - dy, STALL_INSIDE])
+	r.push([375, 136 + dy, 59, FLOOR_TOP - 136 - dy, TILE_GRIME])
+	for (let y = 136 + dy + TILE_SIZE - 3; y < FLOOR_TOP; y += TILE_SIZE)
 		r.push([375, y, 59, 1, GROUT_GRIME])
 	for (const x of partitions) {
-		r.push([x, 134, 3, 90, STALL])
-		r.push([x, 134, 1, 90, STALL_LIT])
-		r.push([x + 2, 134, 1, 90, STALL_SHADE])
-		r.push([x, 133, 3, 1, CHROME])
+		r.push([x, 134 + dy, 3, 90 - dy, STALL])
+		r.push([x, 134 + dy, 1, 90 - dy, STALL_LIT])
+		r.push([x + 2, 134 + dy, 1, 90 - dy, STALL_SHADE])
+		r.push([x, 133 + dy, 3, 1, CHROME])
 		r.push([x + 1, 224, 1, 8, CHROME])
 	}
 	// The toilet, in the open stall, front on: its tank on the wall, lid
 	// gone; its seat up against it, a ring; its bowl, wide, and the base.
 	const tc = TOILET_CELL
-	r.push([tc - 9, 172, 18, 14, PORCELAIN])
-	r.push([tc - 9, 172, 18, 2, PORCELAIN_SHADE])
-	r.push([tc + 6, 174, 3, 12, PORCELAIN_SHADE])
-	r.push([tc - 7, 176, 3, 1, CHROME])
-	r.push([tc - 8, 188, 16, 15, PORCELAIN])
-	r.push([tc - 5, 191, 10, 9, STALL_INSIDE])
-	r.push([tc + 5, 188, 3, 15, PORCELAIN_SHADE])
-	r.push([tc - 11, 203, 22, 3, PORCELAIN])
-	r.push([tc - 11, 203, 22, 1, CHROME_LIT])
-	r.push([tc - 7, 204, 14, 1, DARK])
-	r.push([tc - 10, 206, 20, 7, PORCELAIN])
-	r.push([tc + 6, 206, 4, 7, PORCELAIN_SHADE])
-	r.push([tc - 6, 213, 12, 4, PORCELAIN])
-	r.push([tc - 5, 217, 10, 7, PORCELAIN])
-	r.push([tc + 2, 213, 4, 11, PORCELAIN_SHADE])
-	r.push([tc - 7, 224, 14, 2, PORCELAIN_DARK])
-	r.push([tc - 9, 226, 18, 3, STAIN])
+	for (const [x, y, w, h, c] of [
+		[tc - 9, 172, 18, 14, PORCELAIN],
+		[tc - 9, 172, 18, 2, PORCELAIN_SHADE],
+		[tc + 6, 174, 3, 12, PORCELAIN_SHADE],
+		[tc - 7, 176, 3, 1, CHROME],
+		[tc - 8, 188, 16, 15, PORCELAIN],
+		[tc - 5, 191, 10, 9, STALL_INSIDE],
+		[tc + 5, 188, 3, 15, PORCELAIN_SHADE],
+		[tc - 11, 203, 22, 3, PORCELAIN],
+		[tc - 11, 203, 22, 1, CHROME_LIT],
+		[tc - 7, 204, 14, 1, DARK],
+		[tc - 10, 206, 20, 7, PORCELAIN],
+		[tc + 6, 206, 4, 7, PORCELAIN_SHADE],
+		[tc - 6, 213, 12, 4, PORCELAIN],
+		[tc - 5, 217, 10, 7, PORCELAIN],
+		[tc + 2, 213, 4, 11, PORCELAIN_SHADE],
+		[tc - 7, 224, 14, 2, PORCELAIN_DARK],
+	] as const)
+		r.push([x, y + dy, w, h, c])
 	// The hanging door: slumped off its top hinge, leant out a cell every
 	// few rows, a gap at its top where it's come away.
 	for (let row = 0; row < 84; row++) {
 		const shift = Math.floor(row / 12)
 		const x = 316 + shift
 		const wide = 54 - Math.floor(row / 30)
-		r.push([x, 142 + row, wide, 1, STALL])
-		r.push([x, 142 + row, 1, 1, STALL_LIT])
-		r.push([x + wide - 1, 142 + row, 1, 1, STALL_SHADE])
+		r.push([x, 142 + dy + row, wide, 1, STALL])
+		r.push([x, 142 + dy + row, 1, 1, STALL_LIT])
+		r.push([x + wide - 1, 142 + dy + row, 1, 1, STALL_SHADE])
 	}
-	r.push([316, 142, 54, 1, STALL_LIT])
-	r.push([314, 210, 3, 4, CHROME])
-	r.push([314, 150, 3, 2, CHROME_SHADE])
-	r.push([352, 176, 4, 3, CHROME])
+	r.push([316, 142 + dy, 54, 1, STALL_LIT])
+	r.push([314, 210 + dy, 3, 4, CHROME])
+	r.push([314, 150 + dy, 3, 2, CHROME_SHADE])
+	r.push([352, 176 + dy, 4, 3, CHROME])
 	// OUT OF ORDER, on paper, taped to it.
-	r.push([322, 156, 40, 22, SIGN])
-	r.push([322, 156, 40, 1, PAPER_SHADE])
-	r.push([320, 155, 5, 3, TAPE])
-	r.push([359, 155, 5, 3, TAPE])
-	extra.push(pixelText('OUT OF', 325, 159, 1, SIGN_RED))
-	extra.push(pixelText('ORDER', 328, 168, 1, SIGN_RED))
+	r.push([322, 156 + dy, 40, 22, SIGN])
+	r.push([322, 156 + dy, 40, 1, PAPER_SHADE])
+	r.push([320, 155 + dy, 5, 3, TAPE])
+	r.push([359, 155 + dy, 5, 3, TAPE])
+	extra.push(pixelText('OUT OF', 325, 159 + dy, 1, SIGN_RED))
+	extra.push(pixelText('ORDER', 328, 168 + dy, 1, SIGN_RED))
 	// The floor: stained tiles, a drain, dirt, puddles, its baseboard.
 	r.push([0, FLOOR_TOP - 2, COLUMNS, 2, BASEBOARD])
 	r.push([0, FLOOR_TOP, COLUMNS, ROWS - FLOOR_TOP, FLOOR])
@@ -438,6 +510,8 @@ function bathroom(): string {
 		[388, 254, 44, 6],
 	])
 		r.push([x, y, w, h, FLOOR_DIRT])
+	// Stained, in front of the toilet.
+	r.push([TOILET_CELL - 9, FLOOR_TOP, 18, 3, STAIN])
 	r.push([236, 244, 12, 6, DARK])
 	for (let x = 237; x < 248; x += 2) r.push([x, 245, 1, 4, CHROME_SHADE])
 	for (const [x, y, w] of [
@@ -452,5 +526,19 @@ function bathroom(): string {
 	return rectsMarkup(r) + extra.join('')
 }
 
-/** The whole bathroom, the screen of it, as an image's URL. */
-export const BATHROOM = svgUrl(COLUMNS, ROWS, bathroom())
+const bathrooms = new Map<string, string>()
+/**
+ * The whole bathroom, the screen of it, as an image's URL: the band round
+ * its wall in the green it was, or each half of it in a side's colour.
+ */
+export function bathroomIn(
+	sides: readonly WallBand[] = [GREEN_BAND, GREEN_BAND],
+) {
+	const key = sides.map((s) => `${s.band}${s.lit}${s.shade}`).join('|')
+	let url = bathrooms.get(key)
+	if (!url) {
+		url = svgUrl(COLUMNS, ROWS, bathroom(sides))
+		bathrooms.set(key, url)
+	}
+	return url
+}

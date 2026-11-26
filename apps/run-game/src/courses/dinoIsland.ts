@@ -529,6 +529,22 @@ function scenery(random: () => number, clearOf: number[]): Scenery[] {
 			front: true,
 		})
 	}
+	// Further down in the grass, too low to reach the path: a low row of
+	// small plants, often, so the forest floor isn't bare. Its own random,
+	// so nothing laid out after it moves.
+	const grass = seeded(6503)
+	const undergrowth = [sapling, horsetails, coneCycad]
+	let u = 0
+	for (let x = START_X + 300; x < VOLCANO.from; x += 150 + grass() * 170) {
+		if (x > DIPLO - 300 && x < POND.to + 300) continue
+		pieces.push({
+			x: Math.round(x),
+			asset: undergrowth[u++ % undergrowth.length],
+			scale: 1.5,
+			setBack: -(PATH_BACK + PATH_FRONT + 70),
+			front: true,
+		})
+	}
 	// Burnt bare up the volcano and down its far side, and the forest again at its foot.
 	n = 0
 	for (let x = VOLCANO.from + 700; x < CLIFF - 100; x += 140 + random() * 220) {

@@ -143,7 +143,9 @@ export function SoloMinigame(props: {
 					<>
 						{/* Only while it's played: not under the result or the pause menu. */}
 						<Show when={!result() && !paused()}>
-							<TouchControls />
+							<TouchControls
+								inLaneOrder={props.minigame.id === 'lollapascoopza'}
+							/>
 						</Show>
 						<Show when={result()}>
 							{(said) => (

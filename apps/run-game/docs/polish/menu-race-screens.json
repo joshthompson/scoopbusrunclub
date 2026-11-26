@@ -30,12 +30,12 @@
 	"changes": [
 		{
 			"id": "menu-race-screens-1",
-			"title": "Show how far is left to the finish in the HUD",
+			"title": "Show a progress bar with the runner's head along it in the HUD",
 			"priority": "high",
 			"area": "feedback",
-			"effort": "small",
-			"status": "todo",
-			"simple": "While running, the top left shows only the course name and points, and a warning when the bus is behind. Nothing tells you how much of the course is left, so on a 5 km run you can't tell whether to save your energy or sprint. A small line under the points saying how many metres are left (for example \"3,420 m to go\") gives every run a sense of where it is, and ends on the finish line.",
+			"effort": "medium",
+			"status": "done",
+			"simple": "While running, nothing shows how far along the course you are, so on a long run you can't tell whether to save your energy or sprint. Rather than a line of text in the corner (which felt like one more thing changing while you run), a slim bar sits under the points, start on the left and finish on the right, with the runner's head sliding along it as they go. In a Multi Player race each player gets their own head in their colour, so everyone can see who's ahead and how much is left.",
 			"shots": [
 				{
 					"file": "hud.png",
@@ -51,23 +51,57 @@
 			"where": [
 				{
 					"file": "src/screens/Game.tsx",
-					"line": 741,
-					"match": "<div style={styles.score}>{points(world.score())}</div>",
-					"note": "The score line in `Hud`, inside `styles.topLeft`"
+					"line": 16,
+					"match": "import { PX_PER_M, VIEW_HEIGHT, VIEW_WIDTH } from '../game/constants'",
+					"note": "The game constants import, where `START_X` is added"
 				},
 				{
 					"file": "src/screens/Game.tsx",
-					"line": 930,
+					"line": 758,
+					"match": "const busGap = () => world.playerX() - world.busX()",
+					"note": "Near the top of `Hud`, where the `progress` helper goes"
+				},
+				{
+					"file": "src/screens/Game.tsx",
+					"line": 774,
+					"match": "<div style={styles.score}>{points(world.score())}</div>",
+					"note": "The score line in `Hud`, inside `styles.topLeft`: the bar goes after it"
+				},
+				{
+					"file": "src/screens/Game.tsx",
+					"line": 1014,
 					"match": "score: {",
-					"note": "`styles.score`, where the new line's style goes beside"
+					"note": "`styles.score`, where the track and head styles go beside"
+				},
+				{
+					"file": "src/multiplayer/Round.tsx",
+					"line": 461,
+					"match": "<For each={world.racers}>",
+					"note": "`RoundHud`, the separate Multi Player HUD that already maps every player with their colour"
 				}
 			],
 			"steps": [
-				"In `Hud` (`Game.tsx`), straight after line 741 (`<div style={styles.score}>{points(world.score())}</div>`), add: `<Show when={world.phase() === 'running' && world.terrain.finishX > world.playerX()}><div style={styles.toGo}>{metres(world.terrain.finishX - world.playerX())} to go</div></Show>`. `metres` (line 117) already turns pixels into whole metres and `world.terrain.finishX` is the finish line's x.",
-				"In `styles`, beside `score`, add `toGo: { 'margin-top': '6px', 'font-size': '16px', opacity: 0.8 }`. It sits in `topLeft`, so it takes the course's own HUD ink and shadow.",
-				"`Hud` is only used by `Game.tsx`, so no other screen changes. In Endless it shows the distance to the current course's finish, which is what it should say."
+				"In `Game.tsx`, add `START_X` to the constants import (line 16): `import { PX_PER_M, START_X, VIEW_HEIGHT, VIEW_WIDTH } from '../game/constants'`.",
+				"In `Hud`, just after `const busGap = ...` (line 758), add a helper that turns an x into how far along the course it is, clamped 0 to 1: `const progress = (x: number) => Math.max(0, Math.min(1, (x - START_X) / (world.terrain.finishX - START_X)))`. `world.terrain.finishX` is the finish line's x.",
+				"Straight after the score line (line 774), inside the same `topLeft` block so it takes the course's HUD ink, add the bar:\n\n```tsx\n<Show when={world.phase() === 'running'}>\n\t<div style={styles.progressTrack}>\n\t\t<For each={world.racers}>\n\t\t\t{(racer) => (\n\t\t\t\t<div\n\t\t\t\t\tstyle={{\n\t\t\t\t\t\t...styles.progressHead,\n\t\t\t\t\t\tleft: `${(world.ticks(), progress(racer.body.x)) * 100}%`,\n\t\t\t\t\t\tbackground: racer.colour ?? '#fff',\n\t\t\t\t\t}}\n\t\t\t\t/>\n\t\t\t)}\n\t\t</For>\n\t</div>\n</Show>\n```\n\nThe `world.ticks(),` reads the tick signal (bumped every frame) so the style re-runs and the heads keep moving, the same way the floating popups already track `world.camera()`. `world.racers` is one entry in a single run and in Endless (one head) and every player in a Round (a head each), with `racer.colour` set per player there.",
+				"In `styles`, beside `score` (line 1014), add the track and head:\n\n```ts\nprogressTrack: {\n\tposition: 'relative',\n\t'margin-top': '10px',\n\twidth: '170px',\n\theight: '7px',\n\tbackground: 'var(--hud-ink, var(--ink))',\n\topacity: 0.8,\n\t'border-radius': '4px',\n},\nprogressHead: {\n\tposition: 'absolute',\n\ttop: '50%',\n\twidth: '13px',\n\theight: '13px',\n\t'border-radius': '50%',\n\tborder: '2px solid var(--hud-ink, var(--ink))',\n\ttransform: 'translate(-50%, -50%)',\n},\n```\n\nThe track's right end is the finish; the head rides on top. A single run's head has no colour of its own, so it falls back to white with the HUD-ink outline, which is clear on any course.",
+				"The Multi Player round HUD is a separate screen (`RoundHud` in `src/multiplayer/Round.tsx`), and it already maps `world.racers` with each player's `colour` (around line 461). Add the same track with a head per racer near its top corner, so every player sees all the heads — that is the \"multiple heads\" part. `RoundHud` has its own `styles`, so copy `progressTrack`/`progressHead` across or lift them to a shared spot."
 			],
-			"check": "Run `npx tsx .claude/skills/polish/app.mts race-screens <scratchpad>/check`. In `hud.png` a \"... m to go\" line should sit under the points, and it should not show on `start.png`, `finished.png` or `scooped.png`."
+			"check": "Run `npx tsx .claude/skills/polish/app.mts race-screens <scratchpad>/check`. In `hud.png` a slim bar should sit under the points with a single head partway along it, and no bar on `start.png`, `finished.png` or `scooped.png`. A Multi Player round should show a head per player in their colour, moving apart as they run.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "We removed this as it was too much changing at once with text... we could try a \"progress bar\" with your head moving down it (and multiple heads on multiplayer)",
+					"at": "2026-11-26T11:37"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Reworked it the way you suggested: instead of a text line, a slim bar under the points with the runner's head sliding from start (left) to finish (right) as they run. It's built to draw a head per runner in their colour, so a Multi Player race gets a head each — I've pointed the steps at the round HUD too, since that's a separate screen. Left open to build.",
+					"at": "2026-11-26T11:43"
+				}
+			]
 		},
 		{
 			"id": "menu-race-screens-2",
@@ -75,7 +109,7 @@
 			"priority": "high",
 			"area": "phone",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "On a phone the whole game is shrunk to fit the screen, which makes the summary's buttons (Run again, Change course, Menu, Send high score) only about 20 pixels tall. They are easy to miss with a thumb, and the next thing every phone player does after a run is press one of them. On a touch screen they get taller, so each is a proper tap target, while on a computer nothing changes.",
 			"shots": [
 				{
@@ -98,31 +132,45 @@
 				},
 				{
 					"file": "src/screens/Summary.tsx",
-					"line": 723,
+					"line": 734,
 					"match": "primary: {",
 					"note": "`styles.primary`, the big button"
 				},
 				{
 					"file": "src/screens/Summary.tsx",
-					"line": 739,
+					"line": 750,
 					"match": "link: {",
 					"note": "`styles.link`, the small buttons"
 				},
 				{
 					"file": "src/screens/Summary.tsx",
-					"line": 707,
+					"line": 718,
 					"match": "send: {",
 					"note": "`styles.send`, Send high score"
 				}
 			],
 			"steps": [
 				"Import `touchScreen` in `Summary.tsx`: add `import { touchScreen } from '../input'` among the imports (line 12 to 15).",
-				"Add a style `touchTarget: { 'min-height': '56px' }` and `touchTargetBig: { 'min-height': '64px' }` to `styles`, beside `link`.",
-				"In `button`, change `style={{ ...style, ...(i === props.picked ? picked : {}) }}` to `style={{ ...style, ...(touchScreen() ? (style === styles.primary ? styles.touchTargetBig : styles.touchTarget) : {}), ...(i === props.picked ? picked : {}) }}`. At the phone's scale (about 0.72) 56 and 64 come out at 40 and 46 screen pixels.",
+				"Add a style `touchTarget: { 'min-height': '48px' }` and `touchTargetBig: { 'min-height': '56px' }` to `styles`, beside `link`. These are deliberately modest so the panel grows as little as possible — nothing here must ever scroll.",
+				"In `button`, change `style={{ ...style, ...(i === props.picked ? picked : {}) }}` to `style={{ ...style, ...(touchScreen() ? (style === styles.primary ? styles.touchTargetBig : styles.touchTarget) : {}), ...(i === props.picked ? picked : {}) }}`. At the phone's scale (about 0.72) 48 and 56 come out near 35 and 40 screen pixels — a real thumb target, up from about 20.",
 				"Also give the small buttons more room across: in `styles.link` the `padding` stays `'3px 8px'`, but on touch add `padding: '3px 14px'` in `touchTarget`.",
-				"The panel grows by about 80 px on a touch screen (it is 500 px wide and caps at the screen's height less 40 px, then scrolls). Check the phone summary still fits without scrolling. The Endless summary uses the same `Summary`, so its buttons grow the same way."
+				"The panel grows by about 40 px on a touch screen (it is 500 px wide and caps at the screen's height less 40 px, then scrolls). This is the thing to watch: after building, confirm the phone summary (landscape, 844×390) still fits with no scrollbar. If it does scroll, drop the min-heights (44 / 48) until it fits — a clear, unscrolled screen matters more than the exact target size. The Endless summary uses the same `Summary`, so its buttons grow the same way."
 			],
-			"check": "Run the recipe again (`app.mts race-screens`). In the phone summary the three small buttons and Send high score should be about 40 screen pixels tall, the panel should still fit with no scrollbar, and `finished.png` on a computer should look as it does now."
+			"check": "Run the recipe again (`app.mts race-screens`). In the phone summary the three small buttons and Send high score should be about 35 to 40 screen pixels tall, the panel must still fit with no scrollbar, and `finished.png` on a computer should look as it does now.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "this screen is already a little messy with how much there is... nothing should ever scroll here so we gotta be cautious about usage of space. So if we can do this and the UI still looks clear... ok",
+					"at": "2026-11-26T11:37"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Kept it, with your caution built in: the buttons grow only modestly on a touch screen (to about 35 to 40 screen pixels, up from ~20), so the panel gains roughly 40 px rather than 80. The steps and check now make \"no scrollbar on the phone summary\" a hard requirement — if it ever scrolls, we shrink the targets until it fits, since a clear unscrolled screen matters more than the exact size.",
+					"at": "2026-11-26T11:43"
+				}
+			]
 		},
 		{
 			"id": "menu-race-screens-3",
@@ -130,7 +178,7 @@
 			"priority": "medium",
 			"area": "phone",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "The pause button in the top right of a phone's screen is a small square, about 29 pixels once the game is shrunk to fit. It is hard to hit, and missing it costs a lost run because there is no other way to pause on a phone. A bigger button is easy to hit and still sits clear of the scenery.",
 			"shots": [
 				{
@@ -147,7 +195,7 @@
 			"where": [
 				{
 					"file": "src/screens/Game.tsx",
-					"line": 943,
+					"line": 1027,
 					"match": "pauseButton: {",
 					"note": "`styles.pauseButton`"
 				}
@@ -164,7 +212,7 @@
 			"priority": "medium",
 			"area": "text",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "Under the pause menu it says \"Esc or P to resume\", even on a phone, which has no Esc or P key. On a touch screen it should say how to carry on there, which is to tap Resume.",
 			"shots": [
 				{
@@ -205,7 +253,7 @@
 			"priority": "medium",
 			"area": "consistency",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "On the summary the picked button gets a return arrow after its name (\"Run again\" then an arrow), meaning \"press Enter\". A phone has no Enter key, so the arrow is just clutter on the small button. It should only show with a keyboard.",
 			"shots": [
 				{
@@ -239,7 +287,7 @@
 			"priority": "low",
 			"area": "phone",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "On a phone, the four arrow buttons stay on screen under the finished and scooped summaries, where they do nothing, and they look like they could be pressed. Taking them away once the run is over leaves only buttons that do something.",
 			"shots": [
 				{
@@ -256,7 +304,7 @@
 			"where": [
 				{
 					"file": "src/screens/Game.tsx",
-					"line": 835,
+					"line": 884,
 					"match": "<Show when={props.buttons}>",
 					"note": "The `TouchControls` in `Hud`"
 				}
@@ -273,7 +321,7 @@
 			"priority": "low",
 			"area": "consistency",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "The start screen and the summary both darken the race behind them so their panel stands out. The pause menu does not, so it sits on top of bright scenery and the running pack, and it is less clear that everything has stopped. Darkening it the same way makes it match.",
 			"shots": [
 				{
@@ -296,7 +344,7 @@
 				},
 				{
 					"file": "src/screens/Game.tsx",
-					"line": 625,
+					"line": 637,
 					"match": "<PauseMenu",
 					"note": "The single player pause menu"
 				}
@@ -313,7 +361,7 @@
 			"priority": "low",
 			"area": "text",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "If you stand still and get scooped, the summary says \"Adam made it 0.00 km round Haga\", which reads oddly, since they didn't make it anywhere. When you got less than 50 metres it should say they never left the start.",
 			"shots": [
 				{
@@ -331,7 +379,7 @@
 				{
 					"file": "src/screens/Summary.tsx",
 					"line": 247,
-					"match": "fallback={`${world.runner.name} made it ${km(props.result.distance)} km round ${world.course.name}`}",
+					"match": "fallback={`${world.runner.name} made it ${km(props.result.distance)} km of ${world.course.name}`}",
 					"note": "The subtitle when you did not finish"
 				}
 			],
@@ -346,7 +394,7 @@
 			"priority": "low",
 			"area": "text",
 			"effort": "small",
-			"status": "todo",
+			"status": "skipped",
 			"simple": "In the summary's small print, a distance of five thousand is shown as \"5,000\", but in the game's pixel font the comma is so tiny that it looks like a full stop, so it reads as \"5.000\", and \"+6,544\" as \"+6.544\". Next to \"0.00 km\" it's easy to read it as a decimal. Using a space (\"5 000\") for the thousands in those small numbers makes them clear.",
 			"shots": [
 				{
@@ -373,7 +421,22 @@
 				"On lines 342 to 344, use `spaced` in place of `number` in both branches: `number(line.points)` to `spaced(line.points)` and `number(Math.abs(line.points))` to `spaced(Math.abs(line.points))`. Leave the 20 px total and the medal targets as they are: they are bigger and read fine.",
 				"This only changes the small point lines, so the HUD, high scores and the total keep commas."
 			],
-			"check": "Run the recipe again. In `finished.png` the Distance row should read \"5 000\" and speed \"+6 544\"."
+			"check": "Run the recipe again. In `finished.png` the Distance row should read \"5 000\" and speed \"+6 544\".",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "reject",
+					"text": "nah",
+					"at": "2026-11-26T11:37"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Closed — leaving the commas as they are. I've noted it as on purpose for this screen so a later review won't raise spacing the thousands again. You didn't spell out why, so I took the narrow read (just the summary's small numbers) rather than a game-wide rule; say the word if you'd rather keep commas everywhere and I'll note that instead.",
+					"at": "2026-11-26T11:43",
+					"status": "skipped"
+				}
+			]
 		},
 		{
 			"id": "menu-race-screens-10",
@@ -381,7 +444,7 @@
 			"priority": "low",
 			"area": "phone",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "On the start screen the little words under Run, Jump and Duck (\"hold it down\", \"hold for higher\", \"slide under things\") are tiny on a phone, about 9 pixels, which is too small to read. A slightly bigger size keeps them readable and still fits the panel.",
 			"shots": [
 				{
@@ -418,6 +481,7 @@
 		"The summary on a computer: heading, medal, points rows, totals, online line and buttons line up, and Next is picked first",
 		"The scooped summary keeps its height so the buttons do not jump when the online line answers",
 		"Run again goes straight into the next run with no start screen",
+		"The commas for thousands in the summary's small point numbers (\"5,000\", \"+6,544\"): on purpose, kept as commas rather than spaced",
 		"No errors were thrown in the page"
 	]
 }

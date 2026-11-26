@@ -34,7 +34,7 @@
 			"priority": "high",
 			"area": "bug",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "Eggs that have been carried home are the score, but you can never see them. The front of each nest is drawn tall enough to hide every egg lying in it, so Red can be on 22 and its nest looks empty. After the change the front of the nest is lower and the eggs peek out over it, so you can watch each pile grow.",
 			"shots": [
 				{
@@ -87,7 +87,7 @@
 			"priority": "high",
 			"area": "art",
 			"effort": "medium",
-			"status": "todo",
+			"status": "done",
 			"simple": "The eggs are only about 6 by 8 pixels on screen, cream on light green, and they look like the daisies on the path and the sheep. A carried egg over a head is just a white speck. After the change each egg gets a darker outline and is a little bigger, so it stands out from the grass at a glance.",
 			"shots": [
 				{
@@ -147,7 +147,7 @@
 			"priority": "high",
 			"area": "layout",
 			"effort": "medium",
-			"status": "todo",
+			"status": "done",
 			"simple": "The whole game is crammed into a thin strip along the very bottom edge, with no room beneath it, and on a phone the touch buttons sit right on top of both nests. After the change the view looks a little further down, so the field lifts off the bottom edge with a clear band of ground and sea under it, and the phone buttons no longer cover a nest. The empty sky above shrinks a little to make the room.",
 			"shots": [
 				{
@@ -290,7 +290,7 @@
 			"priority": "medium",
 			"area": "animation",
 			"effort": "small",
-			"status": "todo",
+			"status": "skipped",
 			"simple": "Every egg, the goose picks a side at random and snaps round to face it, so she keeps flipping left and right in an instant. In the egg frenzy she does it several times a second. After the change she stays facing one way for a few eggs before she turns, so it looks like a goose and not a flickering sticker.",
 			"shots": [
 				{
@@ -326,7 +326,22 @@
 				"In `lay()` change the line to `const facing: 1 | -1 = Math.random() < 0.25 ? (show.facing === 1 ? -1 : 1) : show.facing`, so she keeps her way and turns about one egg in four (flipping from the current side, not picking a fresh random one).",
 				"Eggs still go out of the back, `back = -facing`, so the spread stays the same."
 			],
-			"check": "Play to the last ten seconds and take a few shots a moment apart: the goose should face the same way for most of the ten seconds."
+			"check": "Play to the last ten seconds and take a few shots a moment apart: the goose should face the same way for most of the ten seconds.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "reject",
+					"text": "It's meant to be chaotic",
+					"at": "2026-11-26T10:53"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Closed it. The goose snapping round to a fresh random side on every egg, flickering several times a second in the frenzy, is the chaos you want, not a glitch to iron out. Noted as on purpose for this minigame, so a review won't raise it again.",
+					"at": "2026-11-26T11:03",
+					"status": "skipped"
+				}
+			]
 		},
 		{
 			"id": "minigame-hungry-goose-6",
@@ -334,7 +349,7 @@
 			"priority": "medium",
 			"area": "layout",
 			"effort": "small",
-			"status": "todo",
+			"status": "skipped",
 			"simple": "Team mates stand almost on top of each other at the start, and tags overlap in play: Other Josh covers Keith, David covers a blue tag. After the change the team mates start further apart, so the tags can be read at the start at least.",
 			"shots": [
 				{
@@ -390,6 +405,13 @@
 					"from": "minigame-paintbrush-4",
 					"text": "On Paintbrush the owner said a general fix for name-tag overlap is coming, so per-minigame tag work isn't needed. This change spreads Hungry Goose's team mates apart only so their tags can be read at the start; the general fix makes the tags readable without moving anyone. Probably closable — unless you also want the wider start spacing for its own sake, in which case keep it.",
 					"at": "2026-11-25T22:31"
+				},
+				{
+					"by": "owner",
+					"kind": "accept",
+					"text": "Yes, close it.",
+					"at": "2026-11-26T10:54",
+					"status": "skipped"
 				}
 			]
 		},
@@ -399,7 +421,7 @@
 			"priority": "low",
 			"area": "feel",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "\"Egg frenzy!\" appears in big letters but nothing is heard, and then the goose honks on every egg, which in the frenzy is several a second. After the change a sound plays when the frenzy starts, and the goose honks only now and then once it has begun.",
 			"shots": [
 				{
@@ -435,6 +457,7 @@
 		}
 	],
 	"fine": [
+		"The goose snapping round to a random side on every egg, flipping left and right in an instant, several times a second in the frenzy: on purpose, the chaos is the point.",
 		"The start card, countdown and result card layouts, and the result card listing both teams with their members.",
 		"The barn, silo, sheep, hay bales and the hills: the farm scenery is rich and well made.",
 		"The goose art and her poses (stand, peck, honk, lay), and the flock of geese flying over.",

@@ -84,6 +84,7 @@ import {
 	BALE,
 	BALE_HEIGHT,
 	BALE_WIDTH,
+	FARM_GRASS,
 	FENCE,
 	FENCE_LIT,
 	FENCE_SHADE,
@@ -142,6 +143,7 @@ import { BRANCH_SPOTS, LADDERS } from '../minigames/bombHat'
 import {
 	FIELD_LEFT,
 	FIELD_TOP,
+	LOOK_DOWN,
 	SEEN_WIDTH,
 	groundY as fieldGround,
 } from '../minigames/hungryGoose'
@@ -480,6 +482,15 @@ function createTulipField(world: World) {
 
 /** Where the farmland behind the field ends, down the world: the back of the field's path, and lower. */
 const FARMLAND_BOTTOM = GROUND_Y
+/** How high the sun is: where it was on the screen before the camera looked further down. */
+const SUN_Y = -400 + LOOK_DOWN
+/**
+ * The grass on down under the field, below where the Ground's drawn, to the
+ * screen's bottom, the camera looking further down (`LOOK_DOWN`): from under
+ * the path's front, which no lump drops below, the Ground's own grass over it.
+ */
+const UNDER_FROM = GROUND_Y + PATH_FRONT + 4
+const UNDER_TO = VIEW_HEIGHT + LOOK_DOWN + 40
 /** Where the far hills sit, the patchwork of fields runs back to, and the pasture starts, down the world. */
 const HILLS_BASE = 170
 const FIELDS_FROM = 196
@@ -534,9 +545,9 @@ function paintFarmland(ctx: CanvasRenderingContext2D) {
 	for (let y = -64; y <= 64; y += CELL)
 		for (let x = -64; x <= 64; x += CELL) {
 			const d = Math.hypot(x, y)
-			if (d < 40) rect(1640 + x, -400 + y, CELL, CELL, '#fff3b0')
+			if (d < 40) rect(1640 + x, SUN_Y + y, CELL, CELL, '#fff3b0')
 			else if (d < 52 && (x + y) % 4 === 0)
-				rect(1640 + x, -400 + y, CELL, CELL, '#fff7cc')
+				rect(1640 + x, SUN_Y + y, CELL, CELL, '#fff7cc')
 		}
 	cells.flush()
 	// The hills: far, hazy; then nearer, greener, a tree or two along them.
@@ -761,8 +772,24 @@ function createFarm(world: World) {
 		}
 		cells.flush()
 	})
+	const under = createController({
+		init: () => ({
+			id: 'farm-under',
+			type: 'scenery',
+			...createObjectSignal(FIELD_LEFT, 'x'),
+			...createObjectSignal(UNDER_FROM, 'y'),
+			...createObjectSignal({} as JSX.CSSProperties, 'style'),
+			width: () => SEEN_WIDTH,
+			height: () => UNDER_TO - UNDER_FROM,
+		}),
+		draw({ ctx }) {
+			ctx.fillStyle = FARM_GRASS
+			ctx.fillRect(0, 0, SEEN_WIDTH, UNDER_TO - UNDER_FROM)
+		},
+	})
 	// Seen from twice as far: the barn and the rest drawn twice the size, to look as big.
 	return [
+		under,
 		farmland,
 		still(
 			'farm-silo',

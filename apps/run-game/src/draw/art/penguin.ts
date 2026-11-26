@@ -27,23 +27,27 @@ export const PENGUIN_WIDTH = 16 * 2
 export const PENGUIN_HEIGHT = 7 * 2
 
 /**
- * An emperor penguin, tobogganing on its belly, facing right: bigger than
- * the others, its back slate, the gold patch behind its eye running down
- * into a pale yellow chest, its beak long, a stripe of orange along it.
- * Iceberg Bump's, near the end. 24 by 10 cells.
+ * An emperor penguin, tobogganing on its belly, facing right: a giant
+ * beside the others, its back slate, the gold patch behind its eye running
+ * down into a pale yellow chest, its beak long, a stripe of orange along
+ * it. Iceberg Bump's, later on. 32 by 14 cells.
  */
 export const EMPEROR_PENGUIN = letterArt(
 	[
-		'..............kkkkkk....',
-		'......kkkkkkkkKKKKKKk...',
-		'...kkkKKKKKKKKKKKKKYKk..',
-		'..kKKKKKKKKKKKKKKKYYKKOK',
-		'.kKKKKKKKKKKKKKKKKYyWKK.',
-		'KKKKKKKKKKKKKKKKKKKyWW..',
-		'KKWWWWWWWWWWWWWWWWyyW...',
-		'.KWWWWWWWWWWWWWWWWWW....',
-		'..WWWWWWWWWWWWWWWWW.....',
-		'KK.......KKK............',
+		'.....................kkkkkk.....',
+		'.............kkkkkkkkKKKKKKKk...',
+		'........kkkkkKKKKKKKKKKKKKKKKk..',
+		'.....kkkKKKKKKKKKKKKKKKKYYKKKk..',
+		'...kkKKKKKKKKKKKKKKKKKKYYYKKKKKK',
+		'..kKKKKKKKKKKKKKKKKKKKYYyyKKOOO.',
+		'.kKKKKKKKKKKKKKKKKKKKYyyyKK.....',
+		'kKKKKKKKKKKKKKKKKKKKyyyyWW......',
+		'KKWWWWWWWWWWWWWWWWWyyyWW........',
+		'KKWWWWWWWWWWWWWWWWWyyWW.........',
+		'.KWWWWWWWWWWWWWWWWWWW...........',
+		'..WWWWWWWWWWWWWWWWW.............',
+		'...WWWWWWWWWWWWWW...............',
+		'KK..........KKKK................',
 	],
 	{
 		k: '#4d5d74',
@@ -54,5 +58,5 @@ export const EMPEROR_PENGUIN = letterArt(
 		O: '#e0702a',
 	},
 )
-export const EMPEROR_PENGUIN_WIDTH = 24 * 2
-export const EMPEROR_PENGUIN_HEIGHT = 10 * 2
+export const EMPEROR_PENGUIN_WIDTH = 32 * 2
+export const EMPEROR_PENGUIN_HEIGHT = 14 * 2

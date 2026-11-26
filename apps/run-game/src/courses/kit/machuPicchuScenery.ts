@@ -659,7 +659,11 @@ export function machuPicchuStrips(at: { citadel: number; valley: number }) {
 		] as [number, string][],
 	})
 	return [
-		strip('machu-verge', '#5f9a48', '#77ad55', '#5a9443'),
+		// The verge's back edge, a dark lip, and its grass lighter and warmer
+		// than the hillside's behind: else the two are one green, and what
+		// stands on the verge looks stuck on the far slope.
+		strip('machu-verge-edge', '#3a6a2e', '#4a7a35', '#3a6a2e'),
+		strip('machu-verge', '#7cb350', '#86bb5c', '#74ab4c'),
 		strip('machu-path-edge', '#6b6657', '#77735f', '#6e5a3f'),
 		strip('machu-path', '#a59f8c', '#b4ae98', '#a3875c'),
 		strip('machu-edge', '#355f2a', '#4a7a35', '#355f2a'),

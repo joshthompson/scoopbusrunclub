@@ -136,6 +136,26 @@ export const LADDERS: Ladder[] = [
 	art: autumnLadder(Math.round((BRANCHES[branch].height + LADDER_OVER) / 2)),
 }))
 
+/** Whether `x` is along `branch`, `margin` in from either end. */
+const along = (branch: PlatformDefinition, x: number, margin = 0) =>
+	x >= branch.x + margin && x <= branch.x + branch.width - margin
+/** The high branch, out over the middle: only got onto by a jump up off a low one under it. */
+const HIGH_BRANCH = BRANCHES[BRANCH_SPOTS.findIndex((b) => b.height === HIGH)]
+/**
+ * The ladders a bot goes up after someone at `x`, `level` up: to the low
+ * branch they're on; for the high one, to a low one under it, to jump up
+ * from. Any, if none's that: nearest's best then.
+ */
+function laddersTo(level: number, x: number) {
+	const right = LADDERS.filter((l) =>
+		level === 2
+			? BRANCHES[l.branch].x < HIGH_BRANCH.x + HIGH_BRANCH.width &&
+				HIGH_BRANCH.x < BRANCHES[l.branch].x + BRANCHES[l.branch].width
+			: along(BRANCHES[l.branch], x),
+	)
+	return right.length ? right : LADDERS
+}
+
 /** How long "Owl bomb!" is up, big, as each bomb's lit. */
 const ANNOUNCED_FOR = 70
 
@@ -493,7 +513,7 @@ function startBombHat(world: World): MinigameRun {
 			b.x,
 			b.feetY - 120,
 		)
-		play('meteorHit')
+		play('bombBlast')
 	}
 
 	/** Over: one left not blown up (or none, on your own). */
@@ -573,23 +593,34 @@ function startBombHat(world: World): MinigameRun {
 		// On a ladder: up it after them, or down.
 		if (climbing.has(racer.id))
 			return { ...IDLE, up: theirs >= 1, down: theirs < 1 }
-		// They're up a branch: to the nearest ladder, and up it.
-		if (mine === 0 && theirs >= 1 && t.grounded) {
-			const ladder = LADDERS.reduce((a, l) =>
-				Math.abs(l.x - b.x) < Math.abs(a.x - b.x) ? l : a,
-			)
-			const to = ladder.x - b.x
-			if (Math.abs(to) < LADDER_REACH - 4) return { ...IDLE, up: true }
-			return { ...IDLE, left: to < 0, right: to > 0 }
-		}
-		// Up on the high one: jumping up to it, near enough under it.
-		if (mine === 1 && theirs === 2)
+		// Up on the high one, from a low one under it: jumping up to it,
+		// over towards them, a jump held right up (it's only just high enough).
+		// Up let go of first, stood still, if it's still held from the
+		// ladder: a jump's only on pressing it.
+		if (mine === 1 && theirs === 2 && along(HIGH_BRANCH, b.x)) {
+			if (b.grounded && choices.get(racer.id)?.held.up) return IDLE
 			return {
 				left: way < 0,
 				right: way > 0,
-				up: close < 150 && b.grounded,
+				up: b.grounded || b.vy < 0,
 				down: false,
 			}
+		}
+		// They're up a branch, and it's not this one: to the ladder up to
+		// theirs (for the high one, up to a low one under it), and up it.
+		// Off this one first, if it's another: it's a ladder from the ground.
+		if (
+			(mine === 0 && (theirs === 2 || (theirs === 1 && t.grounded))) ||
+			(mine === 1 && theirs === 2)
+		) {
+			const ladder = laddersTo(theirs, t.x).reduce((a, l) =>
+				Math.abs(l.x - b.x) < Math.abs(a.x - b.x) ? l : a,
+			)
+			const to = ladder.x - b.x
+			if (mine === 0 && Math.abs(to) < LADDER_REACH - 4)
+				return { ...IDLE, up: true }
+			return { ...IDLE, left: to < 0, right: to > 0 }
+		}
 		// They're below: dropping down onto them, over them.
 		if (mine > theirs && b.grounded)
 			return {

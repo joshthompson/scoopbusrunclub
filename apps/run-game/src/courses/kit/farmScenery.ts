@@ -236,28 +236,32 @@ export const GOOSE = {
 
 // --- Eggs ----------------------------------------------------------------------
 const EGG_ROWS = [
-	'..EE..',
-	'.EeEE.',
-	'EeEEEE',
-	'EEEEEE',
-	'EEEEEE',
-	'EEEEEs',
-	'.EEEs.',
-	'..ss..',
+	'...oo...',
+	'..oEEo..',
+	'.oEeEEo.',
+	'oEeEEEEo',
+	'oEEEEEEo',
+	'oEEEEEEo',
+	'oEEEEEso',
+	'.oEEEso.',
+	'..osso..',
+	'...oo...',
 ]
 /** An egg, in cells of 2 px: how wide and tall. */
 export const EGG_WIDTH = EGG_ROWS[0].length * 2
 export const EGG_HEIGHT = EGG_ROWS.length * 2
-/** A goose egg, cream; and a golden one, worth three. */
+/** A goose egg, cream, outlined so it stands out from the grass; and a golden one, worth three. */
 export const EGG = letterArt(EGG_ROWS, {
 	E: '#f4ecd8',
 	e: '#ffffff',
 	s: '#d3c4a0',
+	o: '#6b5a3a',
 })
 export const GOLDEN_EGG = letterArt(EGG_ROWS, {
 	E: '#f2c230',
 	e: '#fff3a0',
 	s: '#c08f12',
+	o: '#8a5f06',
 })
 
 // --- The fence and the bales ---------------------------------------------------------

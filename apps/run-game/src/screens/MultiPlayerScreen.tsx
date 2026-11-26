@@ -16,7 +16,7 @@ export function MultiPlayerScreen(props: {
 	return (
 		<div style={styles.screen}>
 			<div style={styles.title}>Multi Player</div>
-			<Panel style={{ width: '420px', padding: '14px 18px' }}>
+			<Panel style={ON_COMPUTER ? styles.panel : styles.phonePanel}>
 				<Menu
 					items={[
 						{ label: 'Create Game', choose: props.onHost },
@@ -32,9 +32,11 @@ export function MultiPlayerScreen(props: {
 					onBack={props.onBack}
 				/>
 			</Panel>
-			<div style={styles.hint}>
-				Create one on the big screen, and join it from another computer, or with
-				a phone as your controller.
+			<div style={ON_COMPUTER ? styles.hint : styles.phoneHint}>
+				{ON_COMPUTER
+					? 'Create Game starts a Room on this screen. Others join it from another computer, or use a phone as their controller.'
+					: // A phone can't be the big screen: it joins one.
+						'Join Game: scan the Room’s QR code, or type its code.'}
 			</div>
 		</div>
 	)
@@ -51,10 +53,20 @@ const styles = {
 		gap: '18px',
 	},
 	title: { ...OUTLINED, 'font-size': '40px' },
+	panel: { width: '420px', padding: '14px 18px' },
+	/** On a phone, shrunk to fit: bigger, to tap. */
+	phonePanel: { width: '560px', padding: '22px 28px' },
 	hint: {
 		...OUTLINED_FLAT,
 		'font-size': '18px',
 		'max-width': '520px',
+		'text-align': 'center',
+	},
+	/** On a phone, shrunk to fit: bigger, to read. */
+	phoneHint: {
+		...OUTLINED_FLAT,
+		'font-size': '28px',
+		'max-width': '560px',
 		'text-align': 'center',
 	},
 } satisfies Record<string, JSX.CSSProperties>

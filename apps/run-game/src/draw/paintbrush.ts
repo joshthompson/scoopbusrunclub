@@ -12,6 +12,7 @@ import {
 import { GROUND_Y, VIEW_HEIGHT, VIEW_WIDTH } from '../game/constants'
 import type { World } from '../game/world'
 import {
+	CAN_LASTS,
 	CRUMBLE_TICKS,
 	FALL_TICKS,
 	HOIST_RAIL,
@@ -189,14 +190,21 @@ function paintWarehouse(ctx: CanvasRenderingContext2D) {
 		// Rust run down from its bottom corners.
 		rect(px, bottom + 6, 2, 10, RUST)
 		rect(px + width - 2, bottom + 6, 2, 14, RUST)
-		const plateX = (plate?.x ?? px + width / 2) - 12
-		const plateY = plate ? plate.y - 8 : bottom + 14
-		rect(plateX, plateY, 24, 16, PLATE)
-		rect(plateX, plateY + 14, 24, 2, PLATE_SHADE)
+		// Big enough to read from across the screen: its glyph's cells 4 px.
+		const plateX = (plate?.x ?? px + width / 2) - 20
+		const plateY = plate ? plate.y - 12 : bottom + 14
+		rect(plateX, plateY, 40, 24, PLATE)
+		rect(plateX, plateY + 22, 40, 2, PLATE_SHADE)
 		TIMES[worth].forEach((row, ry) => {
 			for (let rx = 0; rx < row.length; rx++)
 				if (row[rx] !== '.')
-					rect(plateX + 5 + rx * CELL, plateY + 3 + ry * CELL, CELL, CELL, INK)
+					rect(
+						plateX + 6 + rx * CELL * 2,
+						plateY + 2 + ry * CELL * 2,
+						CELL * 2,
+						CELL * 2,
+						INK,
+					)
 		})
 	}
 	cells.flush()
@@ -409,6 +417,8 @@ export function createPaintbrush(world: World) {
 	// that's going, and its bits falling once it's gone.
 	const behind = layer('paintbrush-cans', 'boost', (ctx, now, image) => {
 		for (const can of show.cans) {
+			// Flickering, its last 3 seconds: hurry, or it's too late.
+			if (CAN_LASTS - (now - can.at) < 180 && Math.floor(now / 4) % 2) continue
 			const bob = Math.round(Math.sin((now - can.at) / 12)) * CELL
 			const pulse = 0.25 + 0.15 * Math.sin(now / 8)
 			ctx.fillStyle = `rgba(255, 236, 140, ${pulse.toFixed(3)})`
@@ -429,6 +439,23 @@ export function createPaintbrush(world: World) {
 		for (const plank of show.planks) {
 			const p = world.platforms[plank.index]
 			const top = GROUND_Y - p.height
+			if (plank.since === undefined) {
+				// Not stood on yet: a yellow arrow bobbing over it, the way up,
+				// its cells 4 px as the plates' are. Gone once it's stood on.
+				const bob = Math.round(Math.sin(now / 10)) * CELL * 2
+				const x = snap(p.x + p.width / 2)
+				const y = top - 28 + bob
+				const arrow = [
+					[x - 12, y, 24, 4],
+					[x - 8, y + 4, 16, 4],
+					[x - 4, y + 8, 8, 4],
+				]
+				cells.fillStyle = INK
+				for (const [ax, ay, aw, ah] of arrow)
+					cells.fillRect(ax - CELL, ay - CELL, aw + CELL * 2, ah + CELL * 2)
+				cells.fillStyle = PLATE
+				for (const [ax, ay, aw, ah] of arrow) cells.fillRect(ax, ay, aw, ah)
+			}
 			if (plank.since !== undefined && plank.gone === undefined) {
 				// Dust trickling off its underside, more as it goes.
 				const t = now - plank.since

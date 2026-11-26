@@ -330,6 +330,31 @@ function startMemoryDunk(world: World): MinigameRun {
 	const inSea = (racer: Racer) => show.fell.has(racer.id) || !!racer.out
 	const dry = () => racers.filter((r) => !inSea(r))
 	const fellOf = (racer: Racer) => show.fell.get(racer.id)
+	// Shapes in every round before `round` (1-based): rounds 1..round-1.
+	const shapesBefore = (round: number) => {
+		let total = 0
+		for (let r = 1; r < round; r++) total += shapesIn(r)
+		return total
+	}
+	// Shapes a still-dry runner has cleared by `m`: the earlier rounds in
+	// full, plus the ones already resolved in this one.
+	const clearedBy = (m: Moment) =>
+		shapesBefore(m.round) +
+		(m.phase === 'ready' || m.phase === 'watch'
+			? 0
+			: m.phase === 'clear'
+				? m.n
+				: m.step)
+	// A runner's correct answers: fixed where they fell, still growing while dry.
+	const correct = (racer: Racer) => {
+		const fell = fellOf(racer)
+		return fell
+			? shapesBefore(fell.round) + Math.max(0, fell.step)
+			: clearedBy(moment())
+	}
+	// Most shapes right wins; a tie goes to whoever stayed dry the longest.
+	const score = (racer: Racer) =>
+		correct(racer) * 1e7 + (fellOf(racer)?.at ?? world.raceTicks())
 	const done = (racer: Racer) => !!world.order() && !inSea(racer)
 
 	/** The doors, as the floor: open where the timeline says. */
@@ -340,6 +365,7 @@ function startMemoryDunk(world: World): MinigameRun {
 	}
 
 	let opened = ''
+	let heard = ''
 	function decide() {
 		if (world.order()) return
 		const left = dry().length
@@ -347,12 +373,8 @@ function startMemoryDunk(world: World): MinigameRun {
 		const over =
 			left === 0 || (racers.length > 1 && left <= 1) || m.round >= MAX_ROUND
 		if (!over) return
-		// Whoever fell last came furthest; the dry first of all.
-		const order = [...racers].sort(
-			(a, b) =>
-				(fellOf(b)?.at ?? Number.POSITIVE_INFINITY) -
-				(fellOf(a)?.at ?? Number.POSITIVE_INFINITY),
-		)
+		// Most shapes right first, then whoever stayed dry the longest: the board's order.
+		const order = [...racers].sort((a, b) => score(b) - score(a))
 		world.setOrder(order)
 		world.decidedAt = world.ticks()
 		// Stopped there, once any open doors have closed: nobody drops after.
@@ -483,7 +505,8 @@ function startMemoryDunk(world: World): MinigameRun {
 				? Math.max(0, m.length - m.t)
 				: 0
 		},
-		chip: (racer) => (inSea(racer) ? 'Out' : 'Dry'),
+		chip: (racer) => `${correct(racer)}${inSea(racer) ? ' out' : ''}`,
+		score,
 		note: (racer) => {
 			const fell = fellOf(racer)
 			if (!fell)
@@ -515,6 +538,21 @@ function startMemoryDunk(world: World): MinigameRun {
 			if (m.phase === 'open' && m.t === 0 && key !== opened) {
 				opened = key
 				play('whoosh')
+			}
+			// A cue each: a shape up on the board, GO!, the doors' warning, a shape cleared.
+			const cue =
+				m.phase === 'watch' && m.shown >= 0
+					? `scan:${m.round}:${m.shown}`
+					: m.phase === 'move' && m.step === 0 && m.t === 0
+						? `go:${m.round}`
+						: m.phase === 'move' && m.length - m.t <= WARNING
+							? `count:${key}`
+							: m.phase === 'clear' && m.t === 0 && !world.order()
+								? `select:${m.round}`
+								: ''
+			if (cue && cue !== heard) {
+				heard = cue
+				play(cue.split(':')[0] as 'scan' | 'go' | 'count' | 'select')
 			}
 			for (const racer of racers) {
 				const b = racer.body

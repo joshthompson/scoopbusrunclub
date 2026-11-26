@@ -34,7 +34,7 @@
 			"priority": "high",
 			"area": "feedback",
 			"effort": "medium",
-			"status": "todo",
+			"status": "done",
 			"simple": "Crossing the finish in Endless gives no message at all. The screen just goes dark for a moment and the next course counts down, and the only sign it's a new course is the small name in the corner. After this change, a banner reads \"Haga cleared!\" with \"Next: Kristineberg\" under it while the screen goes dark, so the player knows they did it and where they're going. Every Endless player sees this at every course, and it's the one moment in the mode that should feel like a win.",
 			"shots": [
 				{
@@ -84,9 +84,9 @@
 			"title": "\"Restart\" in the pause menu restarts the whole run",
 			"priority": "medium",
 			"area": "feedback",
-			"effort": "small",
-			"status": "todo",
-			"simple": "Pausing in Endless and picking Restart throws away the whole run and starts again at the first course, with no warning. On course 15, one stray Enter on that button costs minutes of play. After this change the button is called \"Restart run\" in Endless, so it says what it'll do. It's still \"Restart\" on single courses, where it does mean the course.",
+			"effort": "medium",
+			"status": "done",
+			"simple": "Pausing in Endless and picking Restart throws away the whole run and starts again at the first course, with no warning. On course 15, one stray Enter on that button costs minutes of play. After this change the button reads \"Restart run\" in Endless, and picking it doesn't restart straight away: the menu becomes a short \"Restart run?\" check with \"No, keep running\" already highlighted and \"Yes, restart the run\" under it, so it takes a deliberate second choice to lose the run. On a single course it stays a plain \"Restart\" that restarts just that course, with no extra step.",
 			"shots": [
 				{
 					"file": "pause-menu.png",
@@ -102,22 +102,57 @@
 			"where": [
 				{
 					"file": "src/screens/Game.tsx",
+					"line": 493,
+					"match": "const [paused, setPaused] = createSignal(false)",
+					"note": "where to add the `confirmRestart` signal"
+				},
+				{
+					"file": "src/screens/Game.tsx",
+					"line": 499,
+					"match": "const resume = () => {",
+					"note": "`resume`: also clear the confirm when leaving the menu"
+				},
+				{
+					"file": "src/screens/Game.tsx",
+					"line": 624,
+					"match": "<Show when={paused()}>",
+					"note": "The pause menu block, wrapped so the confirm can swap in"
+				},
+				{
+					"file": "src/screens/Game.tsx",
 					"line": 629,
 					"match": "{ label: 'Restart', choose: props.onRetry },",
-					"note": "The pause menu's first group"
+					"note": "The pause menu's first group: the Restart item"
 				},
 				{
 					"file": "src/App.tsx",
 					"line": 177,
 					"match": "const retry = (play: Play): Play => ({",
-					"note": "`retry`: Endless goes back to `endless(play.runner)`, the first course"
+					"note": "`retry`: Endless goes back to `endless(play.runner)`, the first course (context, unchanged)"
 				}
 			],
 			"steps": [
-				"In `Game.tsx` line 629, change `{ label: 'Restart', choose: props.onRetry }` to `{ label: mode.kind === 'endless' ? 'Restart run' : 'Restart', choose: props.onRetry }`.",
-				"Leave `Change course` and `Main menu` as they are; their words already say they leave."
+				"In `Game.tsx`, next to `const [paused, setPaused] = createSignal(false)` (line 493), add `const [confirmRestart, setConfirmRestart] = createSignal(false)`.",
+				"In `resume` (line 499), add `setConfirmRestart(false)` before `setPaused(false)`, so leaving the menu (Resume, Esc or P) always clears a half-open confirm.",
+				"In the pause menu's first group (line 629), change `{ label: 'Restart', choose: props.onRetry }` to `{ label: mode.kind === 'endless' ? 'Restart run' : 'Restart', choose: mode.kind === 'endless' ? () => setConfirmRestart(true) : props.onRetry }`. A single course still restarts at once; Endless opens the check instead.",
+				"Wrap the pause `PauseMenu` so the confirm can take its place. Change the `<Show when={paused()}>` block (line 624) to show, when `confirmRestart()` is true, a second `PauseMenu`, and otherwise the existing one:\n```\n<Show when={paused()}>\n  <Show\n    when={confirmRestart()}\n    fallback={<PauseMenu groups={[ /* the existing groups, unchanged */ ]} />}\n  >\n    <PauseMenu\n      title=\"Restart run?\"\n      hint=\"Esc to keep running\"\n      groups={[\n        [\n          { label: 'No, keep running', choose: resume },\n          { label: 'Yes, restart the run', choose: props.onRetry },\n        ],\n      ]}\n    />\n  </Show>\n</Show>\n```\nThe confirm is a fresh `PauseMenu`, so its selection starts on the first item, \"No, keep running\" — a stray Enter cancels, it doesn't restart. \"No, keep running\" calls `resume` (back to the race); \"Yes, restart the run\" calls `props.onRetry`.",
+				"Esc and P already run `resume` through the game's own keys (Game.tsx line 555), which now clears the confirm too, so Esc on the check means \"keep running\", matching the hint. Leave `Change course` and `Main menu` as they are. Nothing else uses `confirmRestart`."
 			],
-			"check": "Run `app.mts endless <scratchpad>/check` and press Escape while running: the pause menu's second line should read \"Restart run\". On `course:haga` it should still read \"Restart\"."
+			"check": "Run `app.mts endless <scratchpad>/check` and press Escape while running: the pause menu's second line reads \"Restart run\". Pick it: the menu becomes \"Restart run?\" with \"No, keep running\" highlighted and \"Yes, restart the run\" under it; Enter on it, or Esc, returns to the race, and only \"Yes, restart the run\" starts the run over. On `course:haga` the menu still reads \"Restart\" and restarts straight away.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "Let's also add a confirm dialog to be 100% sure",
+					"at": "2026-11-26T10:00"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Good call — I've folded a confirm step into the plan. In Endless the button now reads \"Restart run\", and picking it turns the pause menu into a short \"Restart run?\" check with \"No, keep running\" highlighted first and \"Yes, restart the run\" under it, so one stray Enter can't throw the run away. Esc, or \"No, keep running\", drops straight back into the race. Single courses keep the plain, instant Restart. Still open for you to make.",
+					"at": "2026-11-26T10:03"
+				}
+			]
 		},
 		{
 			"id": "menu-endless-3",
@@ -125,7 +160,7 @@
 			"priority": "medium",
 			"area": "feedback",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "Nothing in Endless says how far through the run you are. The corner shows \"Endless · Kristineberg\" and the start card shows just \"Endless\", but the goals are 5, 10 and all 20 courses. After this change, the corner reads \"Endless 2/20 · Kristineberg\" and the start card says \"Endless · course 2 of 20\", so the player can see the next medal coming.",
 			"shots": [
 				{
@@ -176,7 +211,7 @@
 			"priority": "low",
 			"area": "text",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "After being scooped on the 18th course, the summary says \"got through 17 of 20 courses\" and, a line below, \"18 courses run\" and \"17 new bests\". All three are right, but they look like they disagree, and it never says where the run ended. After this change the second line reads \"Scooped on Midnattsloppet (course 18)\" and the chip reads \"17 new course bests\", so each number says what it counts.",
 			"shots": [
 				{
@@ -222,12 +257,12 @@
 		},
 		{
 			"id": "menu-endless-5",
-			"title": "Make the course scores table fit more and say it scrolls",
+			"title": "Make the course scores table fit more rows",
 			"priority": "medium",
 			"area": "layout",
-			"effort": "medium",
-			"status": "todo",
-			"simple": "At the end of a long run, \"Course scores\" opens a table of up to 20 courses but shows only 5 rows, with nothing to say there are more. The arrow keys move between buttons, so a keyboard player can't scroll it at all. After this change, the medal block is tucked away while the table's open, which fits about two more rows, and the line above it says \"scroll for more\" when some are hidden.",
+			"effort": "small",
+			"status": "done",
+			"simple": "At the end of a long run, \"Course scores\" opens a table of up to 20 courses, but the run's medal sits above it and only about five rows fit. After this change the medal block is tucked away while the table is open, so about two more rows fit. Nothing new is added to say it scrolls: the table already shows the game's chunky yellow scroll bar when rows are hidden, and that is the sign there is more to see.",
 			"shots": [
 				{
 					"file": "course-scores-table.png",
@@ -243,29 +278,23 @@
 			"where": [
 				{
 					"file": "src/screens/Summary.tsx",
-					"line": 256,
-					"match": "<Show when={!endless}>",
-					"note": "Single course's medal block: the table's open"
-				},
-				{
-					"file": "src/screens/Summary.tsx",
 					"line": 274,
 					"match": "<Show when={props.placing?.endless}>",
-					"note": "Endless's medal block, hidden while the table is open"
+					"note": "Endless's medal block: hide it while the table is open so more rows fit"
 				},
 				{
 					"file": "src/screens/Summary.tsx",
-					"line": 356,
-					"match": "{run().length} {run().length === 1 ? 'course' : 'courses'} run",
-					"note": "The run line, where the hint goes"
+					"line": 365,
+					"match": "<div style={styles.tableWrap}>",
+					"note": "The scrolling table: its always-shown scroll bar is the 'more' cue, no change"
 				}
 			],
 			"steps": [
-				"In `Summary.tsx` line 274, change `<Show when={props.placing?.endless}>` to `<Show when={props.placing?.endless && !props.breakdown}>`, so the medal block goes while the table is open and comes back when it's hidden. The panel is already fixed-height while open (`panelFixed`), so the table takes the room.",
-				"After the run line's text (see change 4), add `<Show when={props.breakdown && run().length > 7}><span style={{ opacity: 0.7 }}> · scroll for more</span></Show>`.",
-				"Keys can't scroll it still. If wanted, a later change can give `tableWrap` `tabindex` and `ref` so Left/Right on the open table scrolls it. That touches `SUMMARY_MOVES` in `Game.tsx`, which every summary uses."
+				"In `Summary.tsx` line 274, change `<Show when={props.placing?.endless}>` to `<Show when={props.placing?.endless && !props.breakdown}>`, so the run's medal block is hidden while the scores table is open and comes back when it's closed. The panel is already fixed-height while open (`panelFixed`), so the table takes the freed room — about two more rows.",
+				"Don't add any \"scroll for more\" text. The table already scrolls (`tableWrap`, `overflow-y: auto`) and the game's scroll bars are solid pixel blocks that are always shown, not fading overlays, so a yellow block down the right of the table is the sign there's more — which is the cue the owner wants (this change's thread; same as `menu-high-scores-1`).",
+				"Keys still can't scroll the open table. If wanted, a later change can give `tableWrap` a `tabindex` and a `ref` so Left/Right scrolls it, but that touches `SUMMARY_MOVES` in `Game.tsx`, which every summary shares."
 			],
-			"check": "Run a long Endless run (about ten courses, with `window.toFinish()` each) to the summary and press Course scores: the medal block should be gone, 7 rows show, and the run line says \"scroll for more\".",
+			"check": "Run a long Endless run (about ten courses, with `window.toFinish()` each) to the summary and press Course scores: the run's medal block is gone, about seven rows show, and the table's yellow scroll bar is visible down its right edge.",
 			"thread": [
 				{
 					"by": "claude",
@@ -274,6 +303,18 @@
 					"from": "menu-high-scores-1",
 					"text": "The review's screenshots hid Chrome's scroll bars, but this table does show the game's scroll bar, and on High scores you said that's enough to show there's more (menu-high-scores-1). Shall I drop the ' · scroll for more' text from this change and keep the rest: the medal block tucked away while the table's open, so it fits about two more rows?",
 					"at": "2026-11-25T16:01"
+				},
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "I don't understand exactly what the comment above is suggesting... I just want the scrollbar visible, it should be clear enough that you can scroll.",
+					"at": "2026-11-26T10:02"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Understood — I've dropped the \"scroll for more\" text from this change. The plan now just tucks the run's medal block away while the Course scores table is open, which fits about two more rows, and leaves the table's own scroll bar — the game's always-shown yellow block — to show there's more. That matches what you said. I've also noted it in the review notes so this stops coming up: a list that already shows the scroll bar won't get an extra scroll cue (phones, where scroll bars fade, stay the exception). Still open for you to make.",
+					"at": "2026-11-26T10:03"
 				}
 			]
 		}

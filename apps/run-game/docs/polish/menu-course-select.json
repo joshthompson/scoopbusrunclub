@@ -30,7 +30,7 @@
 			"priority": "medium",
 			"area": "text",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "When a minigame is picked, the big yellow button says 'Enter to run!' but the line at the bottom of the screen says 'Enter to play'. You don't run in a minigame, and the game's own word list keeps 'run' for Endless. The button will say 'Enter to play!' for minigames (and 'Play' on a phone), so the button and the line agree.",
 			"shots": [
 				{
@@ -87,7 +87,7 @@
 			"priority": "medium",
 			"area": "feedback",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "On a locked course the screen says 'Locked' and which course to finish first, but the line at the bottom still says 'Enter to run', and pressing Enter only plays a small click with nothing moving. It will give the Locked box a quick shake when you press Enter or tap Run, and the bottom line will say what's needed, so it's clear the key was heard and why it didn't work.",
 			"shots": [
 				{
@@ -216,7 +216,7 @@
 			"priority": "medium",
 			"area": "phone",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "To change how many bots you play against, you tap two small arrow buttons that are only about 26 pixels tall and 30 wide, smaller than a fingertip, so on a phone it's easy to miss. They'll be bigger, about the size of a thumb tip, with more room between them.",
 			"shots": [
 				{
@@ -257,7 +257,7 @@
 			"priority": "low",
 			"area": "art",
 			"effort": "medium",
-			"status": "todo",
+			"status": "done",
 			"simple": "The first thing everyone sees, Endless, shows the same fields scenery as Haga, so it looks like Haga is picked. It would be better to show something that says 'every course': for example the preview slowly changing from one course to the next every few seconds.",
 			"shots": [
 				{
@@ -293,7 +293,7 @@
 			"priority": "low",
 			"area": "layout",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "Under each course name is a small line ('No runs yet', 'Best 6,200 pts', 'Locked'). It is only 12 pixels tall and a bit faded, and is the only place a score shows in the list. It'll be a little larger and less faded.",
 			"shots": [
 				{

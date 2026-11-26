@@ -1,13 +1,14 @@
 import { createController, createObjectSignal } from 'scoopjs'
 import type { JSX } from 'solid-js'
 import {
-	BATHROOM,
 	BATHROOM_HEIGHT,
 	BATHROOM_WIDTH,
 	TUBE,
 	WALL_FOOT_Y,
+	bathroomIn,
 } from '../courses/kit/bathroomScenery'
 import { VIEW_HEIGHT, VIEW_WIDTH } from '../game/constants'
+import { TEAM_COLOURS } from '../game/teams'
 import type { Racer, World } from '../game/world'
 import { ARENA_LEFT } from '../minigames/arena'
 import {
@@ -44,6 +45,7 @@ import {
 	surfaceOf,
 	tankLeft,
 } from '../minigames/jughead'
+import { mixHex } from './art/hats'
 import { paintPicture } from './paint/picture'
 import { headFromFeetOf } from './sprites'
 
@@ -86,6 +88,20 @@ const BANDS = [
 	{ band: '#d8342c', lit: '#f47a70', shade: '#9c1f1a' },
 	{ band: '#2f5fd8', lit: '#7fa2f4', shade: '#1d3c9c' },
 ]
+/**
+ * A side's strap and tank colours, from its colour: the two team colours'
+ * as they're drawn, and a Player's own (one on one) lit toward white and
+ * shaded toward black.
+ */
+function bandsOf(colour: string) {
+	const team = TEAM_COLOURS.indexOf(colour as (typeof TEAM_COLOURS)[number])
+	if (team >= 0) return BANDS[team]
+	return {
+		band: colour,
+		lit: mixHex(colour, '#ffffff', 0.45),
+		shade: mixHex(colour, '#000000', 0.4),
+	}
+}
 const RING_UP = 5
 const RING_THICK = 2
 const BAND_HALF = 10
@@ -235,7 +251,17 @@ export function createJughead(world: World) {
 	let lastTick = -1
 
 	const room = layer('jug-room', 'scenery', (ctx, image, now) => {
-		paintPicture(ctx, image, BATHROOM, 0, 0, BATHROOM_WIDTH, BATHROOM_HEIGHT)
+		// The band round the wall, and bits about the room, in each side's colour.
+		const sides = [0, 1].map((team) => bandsOf(sideColour(team)))
+		paintPicture(
+			ctx,
+			image,
+			bathroomIn(sides),
+			0,
+			0,
+			BATHROOM_WIDTH,
+			BATHROOM_HEIGHT,
+		)
 		paintTube(ctx, now)
 		for (const team of [0, 1]) paintTank(ctx, team, now)
 	})
@@ -804,8 +830,13 @@ export function createJughead(world: World) {
 			top,
 			bottom,
 			b.facing,
-			show.teams.get(racer.id) ?? 0,
+			sideColour(show.teams.get(racer.id) ?? 0),
 		)
+	}
+
+	/** Team `team`'s colour, as their straps and tank are. */
+	function sideColour(team: number) {
+		return (show.teamColours ?? TEAM_COLOURS)[team] ?? TEAM_COLOURS[0]
 	}
 
 	/** Whether anyone on `team` is being sucked empty just now. */
@@ -823,7 +854,7 @@ export function createJughead(world: World) {
 	 * and, sucking, water going along it, and pouring into the tank.
 	 */
 	function paintTank(ctx: CanvasRenderingContext2D, team: number, now: number) {
-		const colours = BANDS[team] ?? BANDS[0]
+		const colours = bandsOf(sideColour(team))
 		const left = tankLeft(team)
 		const right = left + TANK_WIDE
 		const bottom = FLOOR_Y + CELL
@@ -1187,13 +1218,9 @@ export function createJughead(world: World) {
 		top: number,
 		bottom: number,
 		facing: 1 | -1,
-		team: number,
+		colour: string,
 	) {
-		const {
-			band: BAND,
-			lit: BAND_LIT,
-			shade: BAND_SHADE,
-		} = BANDS[team] ?? BANDS[0]
+		const { band: BAND, lit: BAND_LIT, shade: BAND_SHADE } = bandsOf(colour)
 		const ring = JUG_ROWS.length - RING_UP
 		const ringY = top + ring * JUG_CELL
 		const ringHalf = (JUG_ROWS[ring] * JUG_CELL) / 2

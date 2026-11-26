@@ -19,6 +19,7 @@ import {
 	TICK_MS,
 } from '../game/constants'
 import {
+	POPUP_RISE,
 	POPUP_TICKS,
 	countdownWord,
 	onScreen,
@@ -37,10 +38,18 @@ import { clock } from '../minigames/clock'
 import { buriedDepth } from '../minigames/potatoRain'
 import type { MinigameRun } from '../minigames/types'
 import { PauseMenu, SOUND_ITEMS } from '../screens/PauseMenu'
+import { CourseProgress } from '../ui/CourseProgress'
 import { RaceStartOverlay, createRaceStart } from '../ui/RaceStart'
 import { Stage } from '../ui/Stage'
 import { MinigameBoard } from './MinigameBoard'
-import { NameTag, RobotIcon, hatRise } from './NameTag'
+import {
+	NameTag,
+	RobotIcon,
+	hatRise,
+	tagLevels,
+	tagLift,
+	tagWidth,
+} from './NameTag'
 import type { ShownReaction } from './protocol'
 import { ReactionsLayer } from './reactions'
 
@@ -265,7 +274,13 @@ export function RoundHud(props: {
 			(body.mount > 0 ? saddle : 0) + (body.board > 0 ? UNDER_LIFT : 0)
 		// Down in the ground, buried in Potato Rain: down with them.
 		const sunk = buriedDepth(racer)
-		return onScreen(world, body.x, body.feetY - height - lift - 4 - rise + sunk)
+		// Back in their lane, in Red Light, Green Light.
+		const shift = world.minigame?.shift?.(racer)
+		return onScreen(
+			world,
+			body.x + (shift?.x ?? 0),
+			body.feetY + (shift?.y ?? 0) - height - lift - 4 - rise + sunk,
+		)
 	}
 	const left = () => {
 		world.ticks()
@@ -291,6 +306,24 @@ export function RoundHud(props: {
 		world.ticks()
 		return racer.out !== 'scooped' || racer.body.spin < 40
 	}
+	/** How big the tags' letters are. */
+	const tagSize = () => 13 * (props.textScale ?? 1)
+	/**
+	 * Which level each tag's on, by racer: lifted a level or more where it'd cover
+	 * someone else's, bunched up together (see `tagLevels`).
+	 */
+	const tagLevel = createMemo((was: Map<Racer, number>) => {
+		world.ticks()
+		return tagLevels(
+			world.racers.filter(tagged).map((racer) => ({
+				key: racer,
+				...tag(racer),
+				wide: tagWidth(racer.runner.name, tagSize(), !!racer.bot),
+				was: was.get(racer) ?? 0,
+			})),
+			tagSize(),
+		)
+	}, new Map<Racer, number>())
 
 	/**
 	 * How to join, in the corner, faded to `CORNER_SEEN_THROUGH` while
@@ -372,6 +405,10 @@ export function RoundHud(props: {
 						<div style={{ 'font-size': size(28), 'margin-top': '4px' }}>
 							{left()} of {world.racers.length} running
 						</div>
+						{/* How far round: a head each, in their colours, along a bar to the finish. */}
+						<Show when={world.phase() === 'running'}>
+							<CourseProgress world={world} scale={props.textScale} />
+						</Show>
 					</div>
 				</Show>
 			</div>
@@ -431,12 +468,14 @@ export function RoundHud(props: {
 					<Show when={tagged(racer)}>
 						<NameTag
 							colour={racer.colour ?? 'var(--ink)'}
-							size={13 * (props.textScale ?? 1)}
+							size={tagSize()}
 							style={{
 								left: `${tag(racer).x}px`,
 								top: `${tag(racer).y}px`,
-								// Its arrow's tip on the spot.
-								transform: 'translate(-50%, -100%)',
+								// Its arrow's tip on the spot; or up a level, over someone else's.
+								transform: `translate(-50%, calc(-100% - ${
+									(tagLevel().get(racer) ?? 0) * tagLift(tagSize())
+								}px))`,
 							}}
 						>
 							<Show when={racer.bot}>
@@ -462,7 +501,11 @@ export function RoundHud(props: {
 					<div
 						style={{
 							...styles.announce,
-							'font-size': size(96),
+							// Shrunk to fit between the trunks on one line: a letter is
+							// about 0.65 of the font size wide, and there's 800 px.
+							'font-size': size(
+								Math.min(96, Math.floor(800 / (words().length * 0.65))),
+							),
 							// Wobbling, it's that exciting.
 							transform: `rotate(${Math.sin(world.ticks() / 4) * 4}deg) scale(${1 + 0.06 * Math.sin(world.ticks() / 6)})`,
 						}}
@@ -505,7 +548,7 @@ export function RoundHud(props: {
 								...styles.popup,
 								'font-size': size(22),
 								left: `${at().x}px`,
-								top: `${at().y - 24 - (world.ticks() - popup.born) * 0.8}px`,
+								top: `${at().y - 24 - (world.ticks() - popup.born) * POPUP_RISE}px`,
 								opacity: 1 - (world.ticks() - popup.born) / POPUP_TICKS,
 							}}
 						>
@@ -626,6 +669,7 @@ const styles = {
 		right: 0,
 		top: '22%',
 		'text-align': 'center',
+		'white-space': 'nowrap',
 		color: '#ffd23f',
 		'text-shadow':
 			'5px 0 var(--ink), -5px 0 var(--ink), 0 5px var(--ink), 0 -5px var(--ink), 6px 8px 0 rgba(15, 31, 41, 0.45)',

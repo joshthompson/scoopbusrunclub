@@ -30,7 +30,7 @@
 			"priority": "high",
 			"area": "gameplay",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "The penguins only turn up 15 seconds into the game, and the emperor penguins 40 seconds in. In practice many games, especially against bots, are over by then, so most players never meet the penguins at all. They should start about 8 seconds in and the emperors about 30 seconds in, so nearly every game has some.",
 			"shots": [
 				{
@@ -71,7 +71,7 @@
 			"priority": "low",
 			"area": "text",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "The start card says the iceberg is 'slippy', which reads like a slip of the pen. After the change it says 'slippery'. The penguins stay a surprise — the card won't mention them or how to dodge them.",
 			"shots": [
 				{
@@ -127,7 +127,7 @@
 			"priority": "medium",
 			"area": "art",
 			"effort": "medium",
-			"status": "todo",
+			"status": "done",
 			"simple": "The emperor penguins are meant to be the big, scary ones, but they're only a little taller than a regular penguin and easy to miss against the white ice. After the change the emperors are clearly giant, and in the last fifteen seconds they grow bigger still, so the end of the game has its own rising dread. The regular penguins stay the size they are.",
 			"shots": [
 				{
@@ -203,7 +203,7 @@
 			"priority": "medium",
 			"area": "layout",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "When a penguin trips two people at once, both 'Tripped!' pop-ups appear in exactly the same spot, so they overlap into an unreadable smudge, and they sit right behind the players' name tags. The pop-ups should float higher, above the tags, and be staggered so each can be read.",
 			"shots": [
 				{
@@ -244,7 +244,7 @@
 			"priority": "low",
 			"area": "feel",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "Penguins arrive with a splash, and that is all. The big 'Penguins!' banner has no sound with it, and a penguin leaping out of the sea has nothing to make you look round. A quick honk as each one leaps in gives a warning you can hear.",
 			"shots": [
 				{
@@ -277,7 +277,7 @@
 			"priority": "low",
 			"area": "art",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "Above the water the iceberg is a thin flat slab, about as tall as a runner's shin, and the big lump of ice below it is washed out by the sea in front. It reads as a raft more than an iceberg. Making the sea a bit clearer lets the ice underneath show through.",
 			"shots": [
 				{
