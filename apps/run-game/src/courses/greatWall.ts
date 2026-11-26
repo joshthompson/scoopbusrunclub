@@ -3,7 +3,13 @@ import wallFar from '../assets/horizons/great-wall-far.png'
 import wallNear from '../assets/horizons/great-wall-near.png'
 import pandaStand from '../assets/runners/panda/stand.png'
 import lantern from '../assets/scenery/lantern.png'
-import { DEPTH_SLANT, PATH_BACK, PATH_FRONT, START_X } from '../game/constants'
+import {
+	DEPTH_SLANT,
+	PATH_BACK,
+	PATH_FRONT,
+	PX_PER_M,
+	START_X,
+} from '../game/constants'
 import { GREAT_WALL_FIKA } from '../game/fika'
 import {
 	type Gap,
@@ -62,30 +68,15 @@ const heights = Array.from({ length: DISTANCE_M / STEP_M + 1 }, (_, i) => {
 	return (12 + 11 * Math.sin(m / 520 - 1.6) + 3 * Math.sin(m / 140)) * rise
 })
 
-/** Where the wall's crumbled away: a gap to jump, every so often. */
-function crumble(): Gap[] {
-	const random = seeded(221)
-	const gaps: Gap[] = []
-	for (let x = START_X + 2600; x < START_X + DISTANCE_M * 4 - 1500; ) {
-		const width = Math.round(80 + random() * 60)
-		gaps.push({ from: x, to: x + width })
-		x += 2800 + random() * 2400
-	}
-	return gaps
-}
+/** Where the course finishes: as `createTerrain` puts it. */
+const FINISH_X = START_X + DISTANCE_M * PX_PER_M
 
-/** The wall over the mountains, before its staircase is built into it. */
-const hills = createTerrain(heights, STEP_M, DISTANCE_M, {
-	bumps: false,
-	gaps: crumble(),
-})
-
-/** Where the guard towers stand, over the walkway: every so often, clear of the gaps. */
-const TOWERS = (() => {
+/** Where a guard tower could stand, over the walkway: every so often. */
+const TOWER_SPOTS = (() => {
 	const random = seeded(1421)
 	const at: number[] = []
-	for (let x = START_X + 1400; x < hills.finishX - 900; ) {
-		if (!nearGap(hills, x, 300)) at.push(Math.round(x))
+	for (let x = START_X + 1400; x < FINISH_X - 900; ) {
+		at.push(Math.round(x))
 		x += 2200 + random() * 1600
 	}
 	return at
@@ -101,6 +92,50 @@ const RISER = 20
 /** Flat at the top, past the tower, then easing back down to the wall's line over this far. */
 const TOP_PAST_TOWER = 260
 const EASE_DOWN = 1600
+
+/** The tower the staircase leads up to: the fourth, two and a half km in. */
+const STAIR_TOWER: number | undefined = TOWER_SPOTS[3]
+/**
+ * Kept clear of gaps: round each tower, and the staircase's run-up, its top,
+ * and the way back down.
+ */
+const NO_GAPS = [
+	...TOWER_SPOTS.map((x) => ({ from: x - 300, to: x + 300 })),
+	...(STAIR_TOWER === undefined
+		? []
+		: [
+				{
+					from: STAIR_TOWER - 220 - STAIRS * TREAD - 300,
+					to: STAIR_TOWER + TOP_PAST_TOWER + EASE_DOWN + 300,
+				},
+			]),
+]
+
+/**
+ * Where the wall's crumbled away: a gap to jump, every so often, but never
+ * by a tower or on the staircase: one there goes just past it instead.
+ */
+function crumble(): Gap[] {
+	const random = seeded(221)
+	const gaps: Gap[] = []
+	for (let x = START_X + 2600; x < FINISH_X - 1500; ) {
+		const width = Math.round(80 + random() * 60)
+		for (const keep of NO_GAPS)
+			if (x + width > keep.from && x < keep.to) x = keep.to
+		gaps.push({ from: x, to: x + width })
+		x += 1900 + random() * 1700
+	}
+	return gaps
+}
+
+/** The wall over the mountains, before its staircase is built into it. */
+const hills = createTerrain(heights, STEP_M, DISTANCE_M, {
+	bumps: false,
+	gaps: crumble(),
+})
+
+/** Where the guard towers stand: their spots clear of the gaps. */
+const TOWERS = TOWER_SPOTS.filter((x) => !nearGap(hills, x, 300))
 
 /**
  * One of the wall's super-steep staircases, as it has at points, built in
@@ -136,16 +171,6 @@ function withStaircase(ground: Terrain, tower: number): Terrain {
 	)
 }
 
-/** The tower the staircase leads up to: the first with no gap anywhere near. */
-const STAIR_TOWER = TOWERS.find(
-	(x) =>
-		x > START_X + 3000 &&
-		!hills.gaps.some(
-			(g) =>
-				g.to > x - 220 - STAIRS * TREAD - 300 &&
-				g.from < x + TOP_PAST_TOWER + EASE_DOWN + 300,
-		),
-)
 const terrain = STAIR_TOWER ? withStaircase(hills, STAIR_TOWER) : hills
 /** Kept clear of anything in the way: the staircase, and the top of it. */
 const onStairs = (x: number) =>
@@ -213,7 +238,9 @@ function layOut(): Pick<Course, 'obstacles' | 'boosts' | 'scenery'> {
 		clear: (x) => !nearGap(terrain, x) && !onStairs(x) && !inTower(x),
 		pick: (x) => {
 			const roll = random()
-			if (roll < 0.55) return { kind: 'rock', x }
+			if (roll < 0.3) return { kind: 'rock', x }
+			if (roll < 0.55)
+				return { kind: 'tourists', x, count: 2 + Math.floor(random() * 2) }
 			if (roll < 0.82)
 				return {
 					kind: 'fika',

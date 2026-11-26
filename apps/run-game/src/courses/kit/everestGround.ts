@@ -4,9 +4,8 @@ import { seeded } from './seeded'
 /**
  * Textures for Everest's ground, as patterns for the course's `groundDefs`
  * (`url(#id)` over a layer's colour): the wind-blown snow of the face, the
- * hard blue ice of the Lhotse Face, the Yellow Band's ochre rock, and the
- * worn paths, dirt and gravel on the trek and moraine, a boot-packed track
- * in the snow. Laid over the course's own colours, see-through, so they go
+ * hard blue ice of the Lhotse Face, and the worn paths, dirt and gravel on
+ * the trek and moraine, a boot-packed track in the snow. Laid over the course's own colours, see-through, so they go
  * with them: a suggestion of texture, a few things at a time, and the
  * runners stay the busiest thing on screen.
  */
@@ -25,12 +24,6 @@ const ICE_LENS = 'rgba(90,150,215,0.24)'
 const ICE_LENS_DEEP = 'rgba(90,150,215,0.3)'
 const ICE_CRACK = 'rgba(40,80,140,0.35)'
 const ICE_GLINT = 'rgba(255,255,255,0.7)'
-
-const OCHRE = 'rgba(201,162,79,0.72)'
-const OCHRE_DARK = 'rgba(176,138,62,0.76)'
-const OCHRE_SEAM = 'rgba(120,88,36,0.55)'
-const OCHRE_LIT = 'rgba(232,201,121,0.85)'
-const BAND_SNOW = 'rgba(255,255,255,0.9)'
 
 const GRIT = 'rgba(40,30,20,0.18)'
 const STONE_SHADE = 'rgba(40,30,20,0.26)'
@@ -178,66 +171,6 @@ export const EVEREST_BLUE_ICE = (() => {
 	// A few lone glints.
 	for (let i = 0; i < 14; i++) ice.rect(x(), y(), 2, 2, ICE_GLINT)
 	return ice.pattern('everest-blue-ice')
-})()
-
-// --- Yellow band -----------------------------------------------------------------
-
-/**
- * The Yellow Band, a layer of ochre marble and sandstone across the face
- * high on Everest. Only in a band about 130 px tall in the tile, clear
- * above and below, so on screen it reads as bands of rock running across
- * the snow: horizontal ledges, a lit row along each top, darker seams
- * between, ragged ends, and snow lying on the ledges.
- */
-export const EVEREST_YELLOW_BAND = (() => {
-	const random = seeded(8311)
-	const width = 384
-	const height = 480
-	const band = tile(width, height)
-	const top = 170
-	const depth = 130
-
-	let y = top
-	let row = 0
-	while (y < top + depth) {
-		const h = Math.min(8 + Math.floor(random() * 3) * 2, top + depth - y)
-		// One tone a stratum, so it reads as a layer of rock, not boards.
-		const fill = row % 2 ? OCHRE_DARK : OCHRE
-		// Each stratum broken into outcrops, snow lying between them.
-		let x = even(random() * width)
-		let across = 0
-		while (across < width) {
-			const long = even(30 + random() * 90)
-			const gap = even(16 + random() * 60)
-			const at = x % width
-			band.rect(at, y, long, h, fill)
-			// Stepped out at its foot at either end, weathered back at its top.
-			band.rect((at - 2 + width) % width, y + 4, 2, h - 4, fill)
-			band.rect((at + long) % width, y + 4, 2, h - 4, fill)
-			band.rect(at + 2, y, Math.max(4, long - 4), 2, OCHRE_LIT)
-			band.rect(at, y + h - 2, long, 2, OCHRE_SEAM)
-			// Snow lying on its ledge.
-			if (random() < 0.7)
-				band.rect(
-					at + even(random() * (long / 2)),
-					y - 2,
-					even(long * 0.3 + random() * long * 0.4),
-					4,
-					BAND_SNOW,
-				)
-			x += long + gap
-			across += long + gap
-		}
-		y += h + (random() < 0.4 ? 2 : 0)
-		row++
-	}
-	// Cracks down through the strata.
-	for (let i = 0; i < 8; i++) {
-		const cx = even(random() * width)
-		const cy = top + even(random() * (depth - 20))
-		band.rect(cx, cy, 2, 6 + even(random() * 6), OCHRE_SEAM)
-	}
-	return band.pattern('everest-yellow-band')
 })()
 
 // --- Trail -----------------------------------------------------------------------

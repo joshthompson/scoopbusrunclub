@@ -18,7 +18,7 @@
 			"priority": "medium",
 			"area": "feel",
 			"effort": "medium",
-			"status": "todo",
+			"status": "done",
 			"simple": "A new runner is one of the biggest rewards in the game, but the moment is quiet apart from the cheer: the card grows and then the runner just runs on the spot. A short burst of gold sparkles flying out from behind the runner as the card lands would make it feel like a prize being revealed, and it can be small and quick so it never gets in the way.",
 			"shots": [
 				{
@@ -56,7 +56,7 @@
 			"priority": "low",
 			"area": "layout",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "The line telling you what to do with your new runner is the smallest and faintest text on the card, and it is the only part that says what happens next. On a phone held sideways it is hard to read. Making it a little bigger and brighter lets people see it without changing the look of the card.",
 			"shots": [
 				{
@@ -97,7 +97,7 @@
 			"priority": "low",
 			"area": "animation",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "When the runner is unlocked, the screen behind the card goes dark all at once while the card itself grows in smoothly. The sudden dimming is a little jarring next to the soft pop. Fading the dimming in over the same half second makes the whole reveal feel like one movement.",
 			"shots": [
 				{

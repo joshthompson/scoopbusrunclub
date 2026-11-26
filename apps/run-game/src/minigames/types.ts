@@ -175,6 +175,8 @@ export interface MinigameFrame {
 	teams?: number[]
 	pointAt?: number
 	scored?: [number, number]
+	/** Beach Volleyball's puffs of snow, where the ball was hit or came down: [x, y, at, big (1 or 0)]. */
+	puffs?: [number, number, number, number][]
 	// Red Light, Green Light's fields, below this line.
 	/** Red Light, Green Light's balls: [who it's after (their place in the racers), when it was fired (the race's ticks)]. */
 	spots?: [number, number][]

@@ -41,6 +41,7 @@ import { JAW_DROP, LIPS_FRONT } from './kit/giantMouth'
 import { withHat } from './kit/hats'
 import {
 	AMBULANCE_FLASHING,
+	BENCH_FRONT,
 	CLAPPING_STAFF,
 	ENTRANCE as ENTRANCE_ART,
 	ESCALATOR_DOWN,
@@ -598,7 +599,7 @@ const BOOSTS: Boost[] = [
 	{ kind: 'fika', x: 820, height: 26, item: 'grapes' },
 	cheer(1180, 'anna'),
 	{ kind: 'fika', x: 1530, height: 95, item: 'coffee' },
-	{ kind: 'fika', x: 2200, height: 95, item: 'kanelbulle' },
+	{ kind: 'fika', x: 2330, height: 95, item: 'kanelbulle' },
 	cheer(2520, 'keith'),
 	{ kind: 'fika', x: 2820, height: 26, item: 'grapes' },
 	// Halfway up the escalator, over it.
@@ -724,7 +725,7 @@ function scenery(): Scenery[] {
 		[3640, fireExtinguisher],
 		[3860, noticeBoard],
 		[4060, wardDoor],
-		[4200, parkedWheelchair],
+		[4330, parkedWheelchair],
 		[4420, wardDoor],
 		[4540, exitSign],
 	] as const)
@@ -863,8 +864,7 @@ const FLOORS: [x: number, floor: Floor][] = [
 	[LUNGS.from, 'lung'],
 	[HEART.from, 'heart'],
 	[ARTERY.from, 'artery'],
-	[ARTERY.to, 'nose'],
-	[SLIDE.from, 'snot'],
+	[ARTERY.to, 'snot'],
 	[MACRO_FROM, 'lab'],
 	[CORRIDOR_2, 'corridor'],
 	[ESCALATOR_2.from, 'steps'],
@@ -917,17 +917,20 @@ const strip = (id: string, layer: number) => ({
 })
 
 /**
- * Where the vinyl floor's laid: indoors on the level ground, not on the
- * escalators, the bench or inside the body. Pushed off down out of sight
+ * Where the vinyl floor's laid: indoors on the level ground and the lab
+ * bench, not on the escalators or inside the body. Pushed off down out of sight
  * everywhere else.
  */
 const onHospitalFloor = (x: number) =>
 	(x >= ENTRANCE && x < ESCALATOR.from) ||
-	(x >= ESCALATOR.to && x < MICRO_FROM) ||
+	(x >= ESCALATOR.to && x < EDGE) ||
 	(x >= MACRO_FROM && x < ESCALATOR_2.from) ||
 	(x >= ESCALATOR_2.to && x < EXIT)
 		? 0
 		: 99999
+
+/** Where the lab bench's front is drawn, under the path: pushed off down out of sight everywhere else. */
+const onBench = (x: number) => (x >= MICRO_FROM && x < EDGE ? 0 : 99999)
 
 const LAID_OUT = withHat(
 	{ obstacles: OBSTACLES, boosts: BOOSTS },
@@ -964,7 +967,7 @@ export const karolinska: CourseDefinition = {
 			'--hud-shadow':
 				'2px 0 #3a1820, -2px 0 #3a1820, 0 2px #3a1820, 0 -2px #3a1820',
 		},
-		groundDefs: HOSPITAL_FLOOR,
+		groundDefs: HOSPITAL_FLOOR + BENCH_FRONT,
 		horizon: { far: SOLNA_FAR, near: SOLNA_NEAR, fill: SOLNA_FILL },
 		voyage: [
 			{ from: MICRO_FROM - 400, horizon: GIANT_LAB },
@@ -989,6 +992,8 @@ export const karolinska: CourseDefinition = {
 			[-PATH_BACK + 4, 'url(#k-floor)', false, onHospitalFloor],
 			[PATH_FRONT, 'url(#k-edge)'],
 			[PATH_FRONT + 4, 'url(#k-under)'],
+			// The bench's front, under it: its laminate, not a blank block.
+			[PATH_FRONT + 4, 'url(#k-bench)', false, onBench],
 		],
 		// Under the tongue: nothing, the air off the edge of the bench.
 		ridge: (x) =>

@@ -19,7 +19,7 @@
 			"priority": "medium",
 			"area": "text",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "The banner over the lobby is meant to say 'Krya på dig!' (get well soon), but the little ring over the Å is missing, so it reads 'KRYA PA DIG'. The cafe sign says 'KAFE' where Swedish has an accent, 'Kafé'. After the fix both show their accents, so the Swedish is right.",
 			"shots": [
 				{ "file": "x18500-lobby-banner.png", "caption": "The banner reads KRYA PA DIG, and the cafe sign KAFE.", "box": [682, 188, 192, 26] },
@@ -47,7 +47,7 @@
 			"priority": "medium",
 			"area": "art",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "Where the artery ends and you head back up the nose, the floor suddenly turns a pale pink for a short strip, and then the green slime slide starts a few steps later. The pale strip looks like a mistake, a bit of floor that's the wrong colour. After the fix the floor turns straight to green slime where the slide begins, with no pale stub.",
 			"shots": [
 				{ "file": "x14500-artery-to-nose.png", "caption": "A pale pink strip of floor, then the slime slide starts.", "box": [537, 228, 104, 44] }
@@ -68,7 +68,7 @@
 			"priority": "medium",
 			"area": "art",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "When you're shrunk and running along the lab bench, more than half the screen under the runners is one flat grey-green block with nothing on it, while every other indoor stretch has tile lines and scuffs. After the fix the bench has the same tile lines, so it reads as a surface rather than an empty box.",
 			"shots": [
 				{ "file": "x6500-bench-underside.png", "caption": "The bench's underside: a flat, blank grey-green slab.", "box": [0, 270, 960, 270] }
@@ -90,7 +90,7 @@
 			"priority": "low",
 			"area": "layout",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "In the lobby, a cinnamon bun to pick up floats right in front of the blue 'RECEPTION' sign, hiding the P so it reads 'ECE TION'. After the fix the bun sits a little further on, over the empty wall, so the sign can be read.",
 			"shots": [
 				{ "file": "x2500-reception.png", "caption": "The bun covers the P of RECEPTION.", "box": [0, 376, 100, 28] }
@@ -110,7 +110,7 @@
 			"priority": "low",
 			"area": "layout",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "At the end of the corridor, the 1 km sign, a parked wheelchair and a cheering club member all stand on top of each other, so none of the three reads. After the fix the wheelchair is parked a little further down the corridor, so each can be seen.",
 			"shots": [
 				{ "file": "x4500-corridor-end.png", "caption": "The 1 km sign, the wheelchair and a cheerer in one clump.", "box": [0, 150, 80, 90] }

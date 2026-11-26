@@ -68,6 +68,7 @@ import {
 } from './kit/midnattsloppetStations'
 import {
 	ASPHALT,
+	GRASS_TURF,
 	PAVEMENT,
 	SODER_BLOCKS,
 	lightRig,
@@ -560,7 +561,7 @@ function scenery(random: () => number): Scenery[] {
 	at(CHOIR, choir)
 
 	// Central Södermalm, the drinks station, the kiosk, the bananas.
-	blocks(PARK_OUT[0] + 120, HORNSGATAN + 2400, 13, [
+	blocks(PARK_OUT[0] + 120, FINISH + 900, 13, [
 		DRINKS + 120,
 		KIOSK,
 		BANANAS + 60,
@@ -693,6 +694,9 @@ const intoPark = (id: string, road: string, park: string) => ({
 const OUT_OF_SIGHT = 1000
 const roadOff = (x: number) =>
 	x > PARK_IN[0] && x < PARK_OUT[1] ? OUT_OF_SIGHT : 0
+/** The park's grass's tufts: the opposite, only where it's fully grass. */
+const parkOnly = (x: number) =>
+	x > PARK_IN[1] && x < PARK_OUT[0] ? 0 : OUT_OF_SIGHT
 
 export const midnattsloppet: CourseDefinition = {
 	id: 'midnattsloppet',
@@ -793,19 +797,21 @@ export const midnattsloppet: CourseDefinition = {
 		ground: [
 			[-PATH_BACK - VERGE, 'url(#midnatt-verge)'],
 			[-PATH_BACK - VERGE, 'url(#midnatt-pavement)', false, roadOff],
+			[-PATH_BACK - VERGE, 'url(#midnatt-turf)', false, parkOnly],
 			[-PATH_BACK, 'url(#midnatt-kerb)'],
 			[-PATH_BACK + 2, 'url(#midnatt-path)'],
 			[-PATH_BACK + 2, 'url(#midnatt-asphalt)', false, roadOff],
 			[PATH_FRONT, 'url(#midnatt-kerb)'],
 			[PATH_FRONT + 4, 'url(#midnatt-verge)'],
 			[PATH_FRONT + 4, 'url(#midnatt-pavement)', false, roadOff],
+			[PATH_FRONT + 4, 'url(#midnatt-turf)', false, parkOnly],
 		],
 		strips: [
 			intoPark('midnatt-verge', PAVEMENT_FILL, GRASS),
 			intoPark('midnatt-kerb', KERB, PARK_EDGE),
 			intoPark('midnatt-path', ASPHALT_FILL, GRAVEL),
 		],
-		groundDefs: ASPHALT + PAVEMENT,
+		groundDefs: ASPHALT + PAVEMENT + GRASS_TURF,
 		pothole: { rim: '#3a3c46', hole: '#0e0f14', deep: '#07080b' },
 		foliage: NIGHT_TREE,
 		geese: 'brightness(0.6) saturate(0.6)',

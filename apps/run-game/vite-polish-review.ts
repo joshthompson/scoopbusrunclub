@@ -2,7 +2,17 @@ import { type ChildProcess, spawn } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import type { Plugin } from 'vite'
-import type { Entry, PolishPlan } from './src/dev/polish/types'
+import {
+	readWorking,
+	startWorking,
+	stopWorking,
+	stopWorkingWhere,
+} from './polish-working'
+import {
+	type Entry,
+	type PolishPlan,
+	needsClaude,
+} from './src/dev/polish/types'
 
 /**
  * The talk on /run/dev/polish, like a pull request review: the owner comments
@@ -16,13 +26,16 @@ import type { Entry, PolishPlan } from './src/dev/polish/types'
  * - `POST proposal` `{ change, accept }`: an accepted close closes the change
  *   then and there; an accepted update is a comment for Claude to act on.
  * - `POST claude` starts Claude answering; `GET claude` says how it's going.
+ * - `GET working` lists what Claude's working on (`polish-working.ts`),
+ *   for the page's spinners; `POST working` `{ id }` clears one by hand.
  *
  * Dev only (`apply: 'serve'`), and only for this computer: `pnpm dev:phones`
  * puts the dev server on the network, and nobody else should be writing
  * plans or starting Claude.
  */
 
-const API = /^\/(?:run\/)?dev\/polish\/api\/(send|proposal|claude)\/?(?:\?.*)?$/
+const API =
+	/^\/(?:run\/)?dev\/polish\/api\/(send|proposal|claude|working)\/?(?:\?.*)?$/
 const DIR = path.resolve(__dirname, 'docs/polish')
 
 /** The skill Claude follows, and what it may do without asking. */
@@ -37,6 +50,7 @@ const TOOLS = [
 	'Bash(npx tsx .claude/skills/polish/check.mts:*)',
 	'Bash(git rev-parse:*)',
 	'Bash(npx tsx .claude/skills/polish-reply/waiting.mts)',
+	'Bash(npx tsx .claude/skills/polish/working.mts:*)',
 	'Bash(date:*)',
 ]
 
@@ -98,6 +112,17 @@ function startClaude(cwd: string) {
 		{ cwd, stdio: ['ignore', 'pipe', 'pipe'] },
 	)
 	run.child = child
+	// Spinning on each change it's about to answer from the start, whether or
+	// not it remembers to say so itself, till it exits.
+	const pid = child.pid
+	if (pid)
+		for (const file of fs.readdirSync(DIR).filter((f) => f.endsWith('.json'))) {
+			const plan = JSON.parse(
+				fs.readFileSync(path.join(DIR, file), 'utf8'),
+			) as PolishPlan
+			for (const c of plan.changes.filter(needsClaude))
+				startWorking(c.id, 'answering', { pid })
+		}
 	let buffer = ''
 	child.stdout?.on('data', (chunk: Buffer) => {
 		buffer += chunk.toString()
@@ -124,6 +149,7 @@ function startClaude(cwd: string) {
 	})
 	child.on('close', (code) => {
 		run.child = undefined
+		if (pid) stopWorkingWhere((w) => w.pid === pid)
 		run.finished = now()
 		run.exit = code
 		if (code && !run.error) run.error = stderr.trim() || `Claude exited ${code}`
@@ -162,6 +188,10 @@ export const polishReview: Plugin = {
 			if (!/^(::1|127\.0\.0\.1|::ffff:127\.0\.0\.1)$/.test(from))
 				return reply(403, { error: 'Only from this computer' })
 			try {
+				if (what === 'working') {
+					if (req.method === 'POST') stopWorking(String((await body(req)).id))
+					return reply(200, readWorking())
+				}
 				if (what === 'claude') {
 					if (req.method === 'POST') startClaude(server.config.root)
 					return reply(200, status())

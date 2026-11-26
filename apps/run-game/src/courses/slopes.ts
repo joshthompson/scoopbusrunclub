@@ -774,16 +774,20 @@ export const slopes: CourseDefinition = {
 		ground: [
 			// The hillside, behind the piste, up to well over it: for what
 			// stands back from the path to stand on, not float over the view.
-			[-PATH_BACK - HILLSIDE, 'url(#slopes-verge)'],
-			[-PATH_BACK - HILLSIDE + 6, 'url(#slopes-face)'],
+			// On across each creek, behind it, down to where the drop starts,
+			// so a creek on the steep black run has a hillside over its back
+			// wall, not the dusk sky.
+			[-PATH_BACK - HILLSIDE, 'url(#slopes-verge)', false, undefined, true],
+			[-PATH_BACK - HILLSIDE + 6, 'url(#slopes-face)', false, undefined, true],
 			[-PATH_BACK, 'url(#slopes-path-edge)'],
 			[-PATH_BACK + 4, 'url(#slopes-piste)'],
 			[PATH_FRONT, 'url(#slopes-edge)'],
 			[PATH_FRONT + 2, 'url(#slopes-snow)'],
 			[PATH_FRONT + 14, 'url(#slopes-face)'],
-			[PATH_FRONT + 80, 'rgba(30, 50, 90, 0.05)', true],
-			[PATH_FRONT + 190, 'rgba(30, 50, 90, 0.06)', true],
-			[PATH_FRONT + 330, 'rgba(30, 50, 90, 0.07)', true],
+			[PATH_FRONT + 80, 'rgba(30, 50, 90, 0.10)', true],
+			[PATH_FRONT + 190, 'rgba(30, 50, 90, 0.15)', true],
+			[PATH_FRONT + 330, 'rgba(30, 50, 90, 0.22)', true],
+			[PATH_FRONT + 480, 'rgba(30, 50, 90, 0.28)', true],
 		],
 		strips: slopesStrips({ dusk: START_X + JUMP_TO, night: START_X + VILLAGE }),
 		groundDefs: SLOPES_FACE,

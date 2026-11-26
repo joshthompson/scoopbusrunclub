@@ -38,7 +38,7 @@
 			"priority": "medium",
 			"area": "art",
 			"effort": "large",
-			"status": "todo",
+			"status": "done",
 			"simple": "After the dive, about 2,000 px of the swim is plain blue: light rays, a jellyfish now and then, and a coffee. The seabed is far below, so the corals, octopuses and kelp the course draws are never on screen while you swim. A school of fish already exists in the art but is never used, because it would stand still on the spot. Fish that swim across the screen at swimmer depth would make the sea feel alive.",
 			"shots": [
 				{
@@ -97,7 +97,7 @@
 			"priority": "medium",
 			"area": "feedback",
 			"effort": "medium",
-			"status": "todo",
+			"status": "skipped",
 			"simple": "The course's special goal is to kick an egg up the diplodocus and hatch it, but the start screen only shows the run, jump and duck keys, and the goal is only written on the finish card. The egg sits in a nest on the path with nothing saying it can be kicked. Most players will run past it. A small wooden sign just before the nest with an egg picture and an arrow would show it matters.",
 			"shots": [
 				{
@@ -130,7 +130,28 @@
 				"Import `EGG_SIGN` in `dinoIsland.ts` and, after line 528, add `pieces.push(art(NEST_X - 260, EGG_SIGN, 2))`.",
 				"Add `NEST_X - 260` to the `clearOf` list in `layOut()` (line ~407) so no big fern hides the sign."
 			],
-			"check": "Run `tour.mts dino-island <s> x3500`: the sign stands before the nest, the egg and the arrow readable, nothing in front of it."
+			"check": "Run `tour.mts dino-island <s> x3500`: the sign stands before the nest, the egg and the arrow readable, nothing in front of it.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "reject",
+					"text": "We should never expose the secrets of a level before - part of the game is discovery - not having everything",
+					"at": "2026-11-25T16:09"
+				},
+				{
+					"by": "owner",
+					"kind": "reject",
+					"text": "We should never expose the secrets of a level before - part of the game is discovery - not having everything spelled out for you.",
+					"at": "2026-11-25T16:10"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Closed. You're right — the egg goal is meant to be found, not pointed at. I've noted that a level's secret goals and mechanics stay hidden until the player discovers them, in the polish skill's \"On purpose\" list, so reviews won't suggest signs or start-screen hints that give them away again.",
+					"at": "2026-11-25T16:16",
+					"status": "skipped"
+				}
+			]
 		},
 		{
 			"id": "course-dino-island-3",
@@ -138,7 +159,7 @@
 			"priority": "low",
 			"area": "art",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "Along the diplodocus the whole backdrop is a flat dark green strip with no trees in it, which looks bare next to the thick forest on either side. The darker back row of trees is switched off for that whole stretch, though the diplodocus only hides part of it. Letting that row grow behind the tail would fill it in.",
 			"shots": [
 				{
@@ -199,7 +220,7 @@
 			"where": [
 				{
 					"file": "src/courses/dinoIsland.ts",
-					"line": 494,
+					"line": 520,
 					"match": "for (let x = START_X + 600; x < VOLCANO.from; x += 520 + random() * 520) {",
 					"note": "scenery(): the big close-up ferns in front of the path"
 				}
@@ -209,7 +230,16 @@
 				"This shares `random()` with everything built after it, so give the loop its own `const near = seeded(6503)` and call `near()` here, so nothing else moves.",
 				"`FOREGROUND_CLEAR` (160) already keeps them off the fika and the nest."
 			],
-			"check": "Run `tour.mts dino-island <s> x1500 x3500`: a big fern or cycad passes in the grass roughly every other screen, none covering a pickup."
+			"check": "Run `tour.mts dino-island <s> x1500 x3500`: a big fern or cycad passes in the grass roughly every other screen, none covering a pickup.",
+			"thread": [
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Not made: closer spacing can't fill the grass, so I've left the code as it was.\n\n- The near ferns don't stand down in the grass. They stand on the path's front edge and rise over the runner's legs, so they have to keep 160 px clear of everything in the way and every pickup.\n- From 800 to 3,330 px something is in the way, or to be had, every 100 to 300 px. No spot there is clear, so not one near fern can stand anywhere in the first forest. With the closer spacing, the whole forest gets one (at 7,935) instead of two.\n- The bare part in the shots is the grass *below* the path (y 300 to 540), which these ferns never reach wherever they go.\n\nTo fill it instead: a second row of ferns, cycads and horsetails stood well down in the grass, far enough below the path that they never cover it, so they need no clearance. Say if you want that, and I'll rewrite this change for it.",
+					"at": "2026-11-25T22:39",
+					"asks": true
+				}
+			]
 		}
 	],
 	"fine": [

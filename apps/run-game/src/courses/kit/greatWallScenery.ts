@@ -124,10 +124,13 @@ const SHRUB_TILE = (() => {
 	const shrubs = tile(width, height)
 	const { rect } = shrubs
 	const snap = (n: number) => Math.round(n / 2) * 2
-	for (let i = 0; i < 300; i++) {
+	for (let i = 0; i < 520; i++) {
 		const cx = snap(random() * width)
 		const cy = snap(random() * height)
-		const r = snap(5 + random() * 9)
+		// Mostly small, a few big, rounded clumps.
+		const r = snap(5 + random() * random() * 24)
+		// One in four, an olive patch among the greens.
+		const olive = i % 4 === 0
 		for (let y = -r; y <= r; y += 2) {
 			const half = snap(Math.sqrt(Math.max(0, r * r - y * y)))
 			if (half <= 0) continue
@@ -136,11 +139,13 @@ const SHRUB_TILE = (() => {
 				cy + y,
 				half * 2,
 				2,
-				y < -r / 3
-					? 'rgba(160,215,110,0.12)'
-					: y > r / 3
-						? 'rgba(10,40,16,0.14)'
-						: 'rgba(40,80,30,0.05)',
+				olive
+					? 'rgba(120,150,70,0.16)'
+					: y < -r / 3
+						? 'rgba(160,215,110,0.12)'
+						: y > r / 3
+							? 'rgba(10,40,16,0.14)'
+							: 'rgba(40,80,30,0.05)',
 			)
 		}
 	}
@@ -330,6 +335,8 @@ export const HILL_RIM = '#5c6a40'
 export const HILL_SHADE: [offset: number, fill: string][] = [
 	[WALL_FOOT + 60, 'rgba(10, 36, 16, 0.12)'],
 	[WALL_FOOT + 150, 'rgba(10, 36, 16, 0.14)'],
+	[WALL_FOOT + 240, 'rgba(10, 36, 16, 0.12)'],
+	[WALL_FOOT + 330, 'rgba(10, 36, 16, 0.12)'],
 ]
 /** How far on down the hillside a breach's own goes, to cover someone falling down it. */
 const HILL_DEPTH = 1400
@@ -726,36 +733,49 @@ export const BAMBOO_BUNDLE = {
 
 /**
  * Bamboo scaffolding, lashed up against a guard tower's side, `width` px
- * across and `height` px from its deck down to the walkway: a deck of poles side by side, tied at
- * their ends, on two uprights, a rail across them halfway down. Something
- * to hop up, stage by stage, onto the tower's roof, and Mei. A Platform's
- * picture (see `PlatformDefinition['art']`), its deck along its top.
+ * across and `height` px from its deck down to the walkway: a deck of poles
+ * side by side, tied at their ends, on two stout uprights, braced
+ * corner to corner between them in a cross, a rail across them halfway down.
+ * Something to hop up, stage by stage, onto the tower's roof, and Mei. A
+ * Platform's picture (see `PlatformDefinition['art']`), its deck along its top.
  */
 export function bambooScaffold(width: number, height: number) {
 	const columns = Math.round(width / 2)
 	const rows = Math.round(height / 2) + 2
+	/** The braces, corner to corner: a step of pole every 2 rows. */
+	const steps = Math.floor((rows - 6) / 2)
+	const braces: PixelRect[] = Array.from({ length: steps + 1 }, (_, k) => {
+		const along = Math.round((k * (columns - 10)) / ((rows - 6) / 2))
+		return [
+			[4 + along, 4 + k * 2, 2, 2, BAMBOO_SHADE],
+			[columns - 6 - along, 4 + k * 2, 2, 2, BAMBOO_SHADE],
+		] satisfies PixelRect[]
+	}).flat()
+	/** Where the deck's poles meet, every 6 columns along it. */
+	const joins: PixelRect[] = []
+	for (let x = 6; x < columns - 2; x += 6) joins.push([x, 0, 1, 4, BAMBOO_NODE])
 	const rects: PixelRect[] = [
-		// The uprights, and the rail across them halfway.
-		[2, 3, 2, rows - 3, BAMBOO_SHADE],
-		[2, 3, 1, rows - 3, BAMBOO],
-		[columns - 4, 3, 2, rows - 3, BAMBOO_SHADE],
-		[columns - 4, 3, 1, rows - 3, BAMBOO],
+		// The uprights, lit down one side.
+		[2, 3, 3, rows - 3, BAMBOO_SHADE],
+		[2, 3, 2, rows - 3, BAMBOO],
+		[columns - 5, 3, 3, rows - 3, BAMBOO_SHADE],
+		[columns - 5, 3, 2, rows - 3, BAMBOO],
+		// Braced between them, corner to corner; the rail across them halfway.
+		...braces,
 		[2, Math.round(rows / 2), columns - 4, 2, BAMBOO_SHADE],
 		[2, Math.round(rows / 2), columns - 4, 1, BAMBOO],
-		// Its deck: poles side by side, lit along the top.
-		[0, 0, columns, 3, BAMBOO],
+		// Its deck: poles side by side, lit along the top, and where they meet.
+		[0, 0, columns, 4, BAMBOO],
 		[0, 0, columns, 1, BAMBOO_LIT],
-		[0, 2, columns, 1, BAMBOO_SHADE],
+		[0, 3, columns, 1, BAMBOO_SHADE],
+		...joins,
 		// Lashed at the uprights, and the rail.
-		[2, 0, 2, 4, TWINE],
-		[3, 0, 1, 4, TWINE_SHADE],
-		[columns - 4, 0, 2, 4, TWINE],
-		[columns - 3, 0, 1, 4, TWINE_SHADE],
-		[2, Math.round(rows / 2) - 1, 2, 4, TWINE],
-		[columns - 4, Math.round(rows / 2) - 1, 2, 4, TWINE],
-		// Its nodes, along the deck.
-		[Math.round(columns / 3), 0, 1, 3, BAMBOO_NODE],
-		[Math.round((columns * 2) / 3), 0, 1, 3, BAMBOO_NODE],
+		[2, 0, 3, 5, TWINE],
+		[4, 0, 1, 5, TWINE_SHADE],
+		[columns - 5, 0, 3, 5, TWINE],
+		[columns - 3, 0, 1, 5, TWINE_SHADE],
+		[2, Math.round(rows / 2) - 1, 3, 4, TWINE],
+		[columns - 5, Math.round(rows / 2) - 1, 3, 4, TWINE],
 	]
 	return {
 		asset: pixelArt(columns, rows, rects),

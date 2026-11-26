@@ -244,7 +244,7 @@ export function Summary(props: {
 						>
 							<Show
 								when={finished()}
-								fallback={`${world.runner.name} made it ${km(props.result.distance)} km round ${world.course.name}`}
+								fallback={`${world.runner.name} made it ${km(props.result.distance)} km of ${world.course.name}`}
 							>
 								{world.runner.name} beat the bus by{' '}
 								{metres(props.result.busGap)}

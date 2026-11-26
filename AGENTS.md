@@ -14,6 +14,21 @@ done
 
 ---
 
+# Run-game Polish — Show What You're Working On
+
+`/run/dev/polish` (run-game's dev server) lists the polish plans in `apps/run-game/docs/polish/`, and shows a spinner on whatever Claude is working on. Whenever you make, answer or review one, and however you were asked, mark it first and unmark it when you've finished (or given up). Run these from `apps/run-game`:
+
+```sh
+npx tsx .claude/skills/polish/working.mts start course-slopes-1            # making a change
+npx tsx .claude/skills/polish/working.mts start course-slopes-1 --doing answering
+npx tsx .claude/skills/polish/working.mts start course-slopes --doing reviewing  # a whole part
+npx tsx .claude/skills/polish/working.mts done course-slopes-1
+```
+
+A Stop hook (`.claude/settings.json`) clears whatever a session left marked when it finishes replying. That's only a backstop, so still mark work done yourself.
+
+---
+
 # Commit Messages and PR Titles — Conventional Commits
 
 Write every commit message and PR title as `type(scope): subject`, for example `feat(web): add date bingo` or `fix(api, web): handle a cancelled parkrun`. The scope is required. Use one or more Nx project names (`web`, `api`, `game`, `run-game`, `results-scraper`), or `shared`, `cloudflare-worker-proxy` or `repo` for root-level tooling and docs. `commitlint.config.js` holds the rules. A commit-msg hook (`.husky/commit-msg`) checks commits, and CI checks PR titles, since squash merges use the title as the commit message. Never add a `Co-authored-by` trailer, for a person or an AI. The hook rejects it.

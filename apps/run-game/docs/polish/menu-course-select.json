@@ -36,12 +36,22 @@
 				{
 					"file": "minigame-picked.png",
 					"caption": "The button says 'Enter to run!' for a minigame; the line below says 'Enter to play'",
-					"box": [660, 220, 254, 66]
+					"box": [
+						660,
+						220,
+						254,
+						66
+					]
 				},
 				{
 					"file": "minigame-picked.png",
 					"caption": "The bottom hint, which says 'play'",
-					"box": [230, 498, 500, 24]
+					"box": [
+						230,
+						498,
+						500,
+						24
+					]
 				}
 			],
 			"where": [
@@ -83,12 +93,22 @@
 				{
 					"file": "locked-course.png",
 					"caption": "A locked course: the box says Locked, the bottom line still says 'Enter to run'",
-					"box": [372, 104, 544, 200]
+					"box": [
+						372,
+						104,
+						544,
+						200
+					]
 				},
 				{
 					"file": "locked-course.png",
 					"caption": "The bottom hint, the same as for an open course",
-					"box": [280, 498, 400, 24]
+					"box": [
+						280,
+						498,
+						400,
+						24
+					]
 				}
 			],
 			"where": [
@@ -112,7 +132,7 @@
 				},
 				{
 					"file": "src/styles.css",
-					"line": 298,
+					"line": 305,
 					"match": "@keyframes go-pulse {",
 					"note": "Where the screen's keyframes live: add the shake beside it"
 				}
@@ -133,13 +153,18 @@
 			"priority": "medium",
 			"area": "art",
 			"effort": "small",
-			"status": "todo",
+			"status": "skipped",
 			"simple": "Next to each goal there's a little picture of the prize (a medal, the course's hat). Until you win it, it's drawn as a black shadow that is almost the same colour as the dark panel behind it, so on the Endless and course goals you can barely see there is a prize at all. They'll be drawn as a pale grey shadow on the dark panel so you can see what you're working towards. The shadows in the pale list rows on the left stay dark, as they read well there.",
 			"shots": [
 				{
 					"file": "endless-picked.png",
 					"caption": "The three medals beside Endless's goals are nearly invisible against the panel",
-					"box": [650, 388, 30, 70]
+					"box": [
+						650,
+						388,
+						30,
+						70
+					]
 				}
 			],
 			"where": [
@@ -168,7 +193,22 @@
 				"In `goals.tsx` line 635, in `GoalIconArt`, add an optional `onDark` prop and the same ternary, and in `CourseSelect.tsx` line 988 (`GoalHat`) use the same ternary. Pass `onDark` from the `GoalHat` and `SpecialGoalArt` calls in the panel (lines 464 and 478).",
 				"`MedalArt` is also used on the Summary and in the pause menu: not passing `onDark` leaves those as they are. Check `grep -rn 'MedalArt' src` to be sure."
 			],
-			"check": "Run `npx tsx .claude/skills/polish/app.mts course-select <scratchpad>/check`. In `courses-new.png` the three medals beside Endless's goals, and in `courses-middle.png` the medal and hat icons, should show as pale shapes on the dark panel. The rows on the left should look as before."
+			"check": "Run `npx tsx .claude/skills/polish/app.mts course-select <scratchpad>/check`. In `courses-new.png` the three medals beside Endless's goals, and in `courses-middle.png` the medal and hat icons, should show as pale shapes on the dark panel. The rows on the left should look as before.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "reject",
+					"text": "No, this is because the black shadowed version represents you do not have it yet",
+					"at": "2026-11-25T16:41"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Closed. The near-black silhouette is how the game shows a prize you haven't won yet, so it's meant to read as a shadow rather than a dim picture of the real thing. I've noted this as on purpose across the whole game — for the medals, the course hats and the special goal icons — so future reviews won't raise it again.",
+					"at": "2026-11-25T16:48",
+					"status": "skipped"
+				}
+			]
 		},
 		{
 			"id": "menu-course-select-4",
@@ -182,7 +222,12 @@
 				{
 					"file": "phone.png",
 					"caption": "The small arrow buttons either side of the bots count",
-					"box": [420, 308, 72, 26]
+					"box": [
+						420,
+						308,
+						72,
+						26
+					]
 				}
 			],
 			"where": [
@@ -218,7 +263,12 @@
 				{
 					"file": "endless-picked.png",
 					"caption": "Endless picked, but the preview is Haga's",
-					"box": [372, 102, 545, 202]
+					"box": [
+						372,
+						102,
+						545,
+						202
+					]
 				}
 			],
 			"where": [
@@ -249,7 +299,12 @@
 				{
 					"file": "endless-picked.png",
 					"caption": "The 12 px detail lines under each row's name",
-					"box": [36, 205, 276, 54]
+					"box": [
+						36,
+						205,
+						276,
+						54
+					]
 				}
 			],
 			"where": [
@@ -262,9 +317,24 @@
 			],
 			"steps": [
 				"In `styles.rowDetail`, change `'font-size': '12px'` (line 818) to `'font-size': '13px'` and `opacity: 0.75` (line 819) to `opacity: 0.85`.",
-				"Rows are 52 px tall (`styles.row.height`) with a 20 px name and a 3 px gap, and a 13 px line fits with the 6 px padding. Check Endless's 64 px row and the minigames' taglines ('Skewer the flying fruit') still fit on one line in the 300 px list."
+				"So a longer line can never wrap to a second row, also add `'white-space': 'nowrap'`, `overflow: 'hidden'` and `'text-overflow': 'ellipsis'` to `styles.rowDetail`. The list is 300 px wide, so anything too long is now cut with an ellipsis on one line rather than wrapping.",
+				"Rows are 52 px tall (`styles.row.height`) with a 20 px name and a 3 px gap, and a 13 px line fits with the 6 px padding. Check Endless's 64 px row and the minigames' taglines ('Skewer the flying fruit') still show in full on one line in the 300 px list."
 			],
-			"check": "Run the recipe: in `courses-new.png` the lines under names should look larger and none should wrap or be cut off, including the minigame taglines in `courses-minigame.png`."
+			"check": "Run the recipe: in `courses-new.png` the lines under names should look larger and every one should sit on a single row — none wrapping to two lines — including the longest minigame taglines in `courses-minigame.png`. Any line too long for the list shows an ellipsis, not a wrap.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "Just make sure nothing wraps",
+					"at": "2026-11-25T16:41"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Kept the change and made sure nothing can wrap. As well as the slightly larger, less faded text, the line now stays on a single row and is cut with an ellipsis if it's ever too long for the 300 px list, so it can't spill onto a second line — the check now confirms this for the longest minigame taglines too.",
+					"at": "2026-11-25T16:48"
+				}
+			]
 		}
 	],
 	"fine": [

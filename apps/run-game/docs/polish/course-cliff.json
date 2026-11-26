@@ -34,7 +34,7 @@
 			"priority": "high",
 			"area": "text",
 			"effort": "small",
-			"status": "todo",
+			"status": "skipped",
 			"simple": "The card before the race says Run, Jump and Duck. But nearly all of The Cliff is flown on a glider, where up climbs, down dives and right and left speed you up or slow you down. Nothing ever tells the player that, so they find out by crashing. On this course the card should say what the keys do up there (and that the bus is chasing, so hold right).",
 			"shots": [
 				{
@@ -82,7 +82,24 @@
 				"In Game.tsx line 622 change `<ControlKeys />` to `<ControlKeys glider={props.course.ride === 'glider'} />`.",
 				"Shared code: `ControlKeys` is also used by the start card of every course and, if you grep, nothing else outside Game.tsx; with `glider` left off nothing changes anywhere else. Skis (`ride === 'skis'`) steer differently too but are not part of this change."
 			],
-			"check": "Run `npx tsx .claude/skills/polish/app.mts course:cliff <s>/app` and open start.png: the three columns should read Run, Climb, Dive, with the new details, still fitting the panel on one row. Also take Haga's start card to see it's unchanged."
+			"check": "Run `npx tsx .claude/skills/polish/app.mts course:cliff <s>/app` and open start.png: the three columns should read Run, Climb, Dive, with the new details, still fitting the panel on one row. Also take Haga's start card to see it's unchanged.",
+			"thread": [
+				{
+					"by": "claude",
+					"kind": "proposal",
+					"action": "close",
+					"from": "course-rocket-launch-1",
+					"text": "On Rocket Launch you rejected the matching change (explaining the swim controls on the start card), saying the courses' little alternative control sections are never explained because working out what the keys do in the chaos is part of the fun. This change does the same thing for The Cliff's glider, so it's likely one to close for the same reason. The start card stays Run / Jump / Duck.",
+					"at": "2026-11-25T16:07"
+				},
+				{
+					"by": "owner",
+					"kind": "accept",
+					"text": "Yes, close it.",
+					"at": "2026-11-25T16:53",
+					"status": "skipped"
+				}
+			]
 		},
 		{
 			"id": "course-cliff-2",
@@ -90,7 +107,7 @@
 			"priority": "low",
 			"area": "feel",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "Flying into a Storm Cloud's bolt (\"Zap!\") or a wind turbine (\"Clang!\") makes the same dull knock as tripping over a rock. A zap should sound like one, and a turbine should clang. The sounds already exist in the game, so it's a one-line addition each.",
 			"shots": [
 				{
@@ -133,7 +150,7 @@
 			"priority": "low",
 			"area": "art",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "Where the island's beach starts, the darker strip of water in front of the horizon stops dead in a straight vertical line, and the lighter sandy path starts the same way, with a straight wall, instead of both following the slope of the sand. It reads as two flat shapes bumping together. They should slope with the beach.",
 			"shots": [
 				{
@@ -174,7 +191,7 @@
 			"priority": "medium",
 			"area": "art",
 			"effort": "large",
-			"status": "todo",
+			"status": "done",
 			"simple": "The last 800 metres are a flat strip of sand, with the same palm tree over and over (borrowed from Dino Island and the Pyramids) and three beach props in a fixed order. Most of the course is a joy to look at and the finish is the plainest bit. A couple of new palms, a beach hut or a boat pulled up on the sand, and some beach grass would make it a place you land on, and not just a floor.",
 			"shots": [
 				{
@@ -233,7 +250,7 @@
 			"priority": "low",
 			"area": "text",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "Scooped on The Cliff, the card says \"Adam made it 1.32 km round The Cliff\". But there's no round: it's a one-way glide out to an island. Saying \"1.32 km out over the sea\" (or just \"1.32 km of The Cliff\") fits.",
 			"shots": [
 				{
@@ -266,7 +283,7 @@
 			"priority": "low",
 			"area": "art",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "The little hazy islands on the horizon are one picture, repeated, so the same two peaks come round every few seconds. A wider picture with different islands would make the horizon feel like a real coast going by.",
 			"shots": [
 				{

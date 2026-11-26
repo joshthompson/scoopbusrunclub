@@ -17,7 +17,7 @@
       "priority": "medium",
       "area": "consistency",
       "effort": "medium",
-      "status": "todo",
+      "status": "done",
       "simple": "The Buy me a coffee button and the Back button are both bright yellow, the colour every other menu uses to mean 'this one is picked', so it looks like two things are picked at once. Also, pressing up and down on the keyboard (or a pad) never reaches the coffee button; only the mouse, or Tab, does. After the change the coffee button is an ordinary item in the list: plain when it isn't picked, yellow with the cup when it is, and up and down move between it and Back like in every other menu.",
       "shots": [
         { "file": "credits.png", "caption": "Both buttons are yellow; Back is the only one the keyboard controls", "box": [350, 393, 262, 90] },
@@ -44,7 +44,7 @@
       "priority": "low",
       "area": "layout",
       "effort": "small",
-      "status": "todo",
+      "status": "done",
       "simple": "Josh's name and the six play testers' names are all the same size, and the small 'Made by' and 'Play testing' labels are a little faint on the dark panel. After the change the maker's name is a step bigger and the labels are slightly brighter, so the screen reads in order: who made it, then who helped.",
       "shots": [
         { "file": "credits.png", "caption": "Made by and the maker's name are the same weight as the testers", "box": [215, 125, 530, 100] }

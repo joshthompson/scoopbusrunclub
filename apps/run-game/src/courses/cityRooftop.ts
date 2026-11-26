@@ -3,6 +3,10 @@ import facade1 from '../assets/buildings/facade-1.png'
 import facade2 from '../assets/buildings/facade-2.png'
 import facade3 from '../assets/buildings/facade-3.png'
 import facade4 from '../assets/buildings/facade-4.png'
+import facade5 from '../assets/buildings/facade-5.png'
+import facade6 from '../assets/buildings/facade-6.png'
+import facade7 from '../assets/buildings/facade-7.png'
+import facade8 from '../assets/buildings/facade-8.png'
 import cityFar from '../assets/horizons/city-far.png'
 import cityNear from '../assets/horizons/city-near.png'
 import cityNearer from '../assets/horizons/city-nearer.png'
@@ -20,7 +24,9 @@ import { type Block, createRooftops } from '../game/terrain'
 import { BAT_PERSON } from '../runners/bonus'
 import { JIB, JIB_LEFT, JIB_TOP, towerCrane } from './kit/craneArt'
 import { withHat } from './kit/hats'
+import { pigeons } from './kit/pigeons'
 import { neonSign, roofGarden, washingLine } from './kit/rooftopLife'
+import { scaffoldFrame } from './kit/rooftopScaffold'
 import { seeded } from './kit/seeded'
 import { swing } from './kit/swing'
 import type {
@@ -60,6 +66,9 @@ const HIGHEST = 430
 /** A lift's width, and a girder's that swings across a Gap: wider, to land on. */
 const GIRDER = 110
 const CROSSING_GIRDER = 180
+
+/** How deep a Platform's slab is drawn: a scaffold's plank, over its frame. */
+const PLANK_DEPTH = 16
 
 /** How far round, out of 1, it's only hops and steps. */
 const EASY_START = 0.12
@@ -138,12 +147,22 @@ function plan(): Plan {
 			const spacing = Math.min(120, (roof.to - roof.from - 140) / planks)
 			// The top one right up against the wall, level with the roof: off
 			// it and on.
-			for (let i = 1; i <= planks; i++)
+			for (let i = 1; i <= planks; i++) {
+				const up = Math.round((rise * i) / planks)
 				platforms.push({
 					x: Math.round(x - 96 - (planks - i) * spacing),
 					width: 96,
-					height: Math.round((rise * i) / planks),
+					height: up,
+					// Stood on a steel frame down to the roof, open, so what's
+					// behind shows through: no `depth` or `solid`.
+					art: {
+						asset: scaffoldFrame(Math.round(up / 2) + PLANK_DEPTH / 2),
+						width: 96,
+						height: up + PLANK_DEPTH,
+						top: 0,
+					},
 				})
+			}
 		} else {
 			// No room to climb any higher: a long drop instead.
 			next = height - Math.round(between(150, 260))
@@ -369,6 +388,9 @@ function layOut(): Pick<Course, 'obstacles' | 'boosts' | 'scenery'> {
 	// where it's wholly on one roof, and a chimney's built of what that
 	// building is.
 	const scenery: Course['scenery'] = []
+	// The roof's life first, for the clutter to keep clear of: its own random
+	// numbers, so it's where it was.
+	const life = rooftopLife(blocks, [...obstacles, ...boosts])
 	const clutter = [antenna, antenna, waterTower, 'chimney', 'chimney', dish]
 	for (let at = -400; at < terrain.finishX + 900; at += 120 + random() * 320) {
 		const x = Math.round(at)
@@ -377,6 +399,19 @@ function layOut(): Pick<Course, 'obstacles' | 'boosts' | 'scenery'> {
 			(b) => x - CLUTTER_ROOM > b.from && x + CLUTTER_ROOM < b.to,
 		)
 		if (on < 0) continue
+		// Each in a space of its own: not behind a washing line or the neon
+		// sign, a pick-up or a hazard, or either banner's poles. Skipped, not
+		// moved, so the random numbers are drawn as they were.
+		if (
+			life.some(
+				(l) =>
+					Math.abs(l.x - x) <
+					CLUTTER_KEEP + (l.asset === neonSign ? NEON_EXTRA : 0),
+			) ||
+			[...obstacles, ...boosts].some((o) => Math.abs(o.x - x) < CLUTTER_KEEP) ||
+			[START_X, terrain.finishX].some((b) => Math.abs(b - x) < BANNER_KEEP)
+		)
+			continue
 		scenery.push({
 			x,
 			asset: piece === 'chimney' ? CHIMNEYS[on % CHIMNEYS.length] : piece,
@@ -385,7 +420,7 @@ function layOut(): Pick<Course, 'obstacles' | 'boosts' | 'scenery'> {
 			setBack: -ON_ROOF,
 		})
 	}
-	scenery.push(...rooftopLife(blocks))
+	scenery.push(...life)
 	// The cranes over the hideout, each stood on a roof behind.
 	for (const crane of HIDEOUT?.cranes ?? [])
 		scenery.push({
@@ -400,9 +435,13 @@ function layOut(): Pick<Course, 'obstacles' | 'boosts' | 'scenery'> {
 
 /**
  * Washing lines, roof gardens, and occasionally a neon sign, each wholly on
- * one roof: their own random numbers, so everything else is where it was.
+ * one roof, and clear of the pick-ups and hazards on it: their own random
+ * numbers, so everything else is where it was.
  */
-function rooftopLife(blocks: Block[]): Course['scenery'] {
+function rooftopLife(
+	blocks: Block[],
+	onRoofs: { x: number }[],
+): Course['scenery'] {
 	const random = seeded(1313)
 	const out: Course['scenery'] = []
 	let n = 0
@@ -412,6 +451,20 @@ function rooftopLife(blocks: Block[]): Course['scenery'] {
 			n++ % 5 === 2 ? neonSign : random() < 0.5 ? washingLine : roofGarden
 		const half = asset === neonSign ? 70 : 42
 		if (!blocks.some((b) => x - half > b.from && x + half < b.to)) continue
+		// A washing line or a garden on the roof itself, clear of what's on
+		// it: the neon sign's up on its frame, over them.
+		if (
+			asset !== neonSign &&
+			onRoofs.some((o) => Math.abs(o.x - x) < half + 30)
+		)
+			continue
+		// Nor in under the scaffolding's frames.
+		if (
+			platforms.some(
+				(p) => p.art && x + half > p.x - 20 && x - half < p.x + p.width + 20,
+			)
+		)
+			continue
 		out.push({ x, asset, scale: 2, setBack: -ON_ROOF })
 	}
 	return out
@@ -422,13 +475,19 @@ const ON_ROOF = 8
 
 /**
  * Each building in turn: its wall's colour, the front it's faced with (a
- * tile, repeated), and a chimney of the same brick or stone.
+ * tile, repeated), and a chimney of the same brick or stone. The plain
+ * fronts of windows between ones with something to look at: a fire escape,
+ * a painted sign for ice cream, tall arched windows, shutters.
  */
 const BUILDINGS = [
 	{ wall: '#8a4b3a', facade: facade1, chimney: chimney1 },
+	{ wall: '#6e4034', facade: facade5, chimney: chimney1 },
 	{ wall: '#6d7480', facade: facade2, chimney: chimney2 },
+	{ wall: '#4f6a70', facade: facade6, chimney: chimney4 },
 	{ wall: '#a7865c', facade: facade3, chimney: chimney3 },
+	{ wall: '#8c7a70', facade: facade7, chimney: chimney2 },
 	{ wall: '#3d5a7a', facade: facade4, chimney: chimney4 },
+	{ wall: '#a8706e', facade: facade8, chimney: chimney3 },
 ]
 const CHIMNEYS = BUILDINGS.map((b) => b.chimney)
 
@@ -446,6 +505,12 @@ const PREVIEW_FROM = (() => {
 
 /** How far either side of something on a roof has to be roof too. */
 const CLUTTER_ROOM = 40
+/** How far a piece of clutter keeps from the roof's life, a pick-up and a hazard. */
+const CLUTTER_KEEP = 90
+/** How much further it keeps from the neon sign, the widest of the roof's life. */
+const NEON_EXTRA = 40
+/** How far it keeps from the start's and the finish's banners, so their poles are clear. */
+const BANNER_KEEP = 160
 export const cityRooftop: CourseDefinition = {
 	id: 'city-rooftop',
 	name: 'City Rooftop',
@@ -497,12 +562,14 @@ export const cityRooftop: CourseDefinition = {
 			top: '#f0b52a',
 			face: 'repeating-linear-gradient(60deg, #d69a1c 0 6px, #7a5410 6px 9px)',
 			edge: '#4a3208',
-			depth: 16,
+			depth: PLANK_DEPTH,
 			cable: '#25252c',
 		},
+		// Up on a tall roof the city stays up behind it, not sunk below its edge.
+		horizonLift: -0.5,
 		horizonTrees: false,
 		// Pigeons, not geese.
-		geese: 'grayscale(1) brightness(0.9)',
+		geeseArt: pigeons,
 	},
 	// A chimney sweep's top hat, high over a vent on a roof: stop on it,
 	// and it fires you straight up to it; running on over it, you're

@@ -34,7 +34,7 @@
 			"priority": "high",
 			"area": "gameplay",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "Over five kilometres the only thing that ever gets in your way is a grey rock, and the wall only crumbles five times, the first not until 700 metres in. Most of the run is just holding right. After this change a lot of the rocks become a small crowd of tourists stood on the walkway (the game already has these on other courses), and the gaps come about a third closer together, so there is always something coming up to jump.",
 			"shots": [
 				{
@@ -71,7 +71,7 @@
 			"priority": "medium",
 			"area": "art",
 			"effort": "medium",
-			"status": "todo",
+			"status": "done",
 			"simple": "Under the wall, the bottom third of the screen is one big green slab of identical round bushes with almost nothing in it. It is the biggest single area on screen, so it is what the eye lands on when nothing else is happening. After this change it gets lumps of different sizes, lighter and darker patches, and a couple of extra shading bands down the slope, so it reads as a real hillside rather than a flat wallpaper.",
 			"shots": [
 				{
@@ -114,7 +114,7 @@
 			"priority": "low",
 			"area": "art",
 			"effort": "medium",
-			"status": "todo",
+			"status": "done",
 			"simple": "There are seven guard towers along the wall and they are all exactly the same tower: same windows, same crack pattern, same arch. Running past the second one you've seen them all. After this change they differ a little: a different number of slit windows, and on some a patch of fallen brick, so each feels like its own tower.",
 			"shots": [
 				{
@@ -156,7 +156,7 @@
 			"priority": "low",
 			"area": "art",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "The scaffolding up to the panda's tower is just a few thin green sticks: poles 4 px wide, floating in front of the tower with no cross-pieces, so it does not look like something you could climb or that would hold anyone. After this change it gets criss-cross bracing between the posts and a plank deck, so it reads as real, if rickety, scaffolding.",
 			"shots": [
 				{

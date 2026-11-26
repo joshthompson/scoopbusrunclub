@@ -24,6 +24,7 @@ import {
 	horizonTreeList,
 	pitDarkening,
 	pitInside,
+	pitSlant,
 } from './Backdrop'
 import { deckBox, deckTiles, paintFog, paintFogDeck } from './Fog'
 import { paintLeaves } from './Leaves'
@@ -392,27 +393,45 @@ function paintPit(
 		ctx.closePath()
 	} else ctx.rect(left, top, width, height)
 	ctx.clip()
-	const fill = cssGradient(ctx, gapFill, top, height, resolve)
-	if (fill) {
-		ctx.fillStyle = fill
-		ctx.fillRect(left, top, width, height)
+	/** With walls, the drop and its darkening go down from its slanting top. */
+	const slanted = (paint: () => void) => {
+		ctx.save()
+		ctx.translate(left, near)
+		ctx.transform(1, pitSlant(pit), 0, 1, 0, 0)
+		paint()
+		ctx.restore()
+	}
+	if (walled)
+		slanted(() => {
+			const fill = cssGradient(ctx, gapFill, 0, VIEW_HEIGHT, resolve)
+			if (!fill) return
+			ctx.fillStyle = fill
+			ctx.fillRect(0, 0, width, VIEW_HEIGHT)
+		})
+	else {
+		const fill = cssGradient(ctx, gapFill, top, height, resolve)
+		if (fill) {
+			ctx.fillStyle = fill
+			ctx.fillRect(left, top, width, height)
+		}
 	}
 	if (inside) {
 		for (const [x, y, w, h, colour] of inside.rects) {
 			ctx.fillStyle = colour
 			ctx.fillRect(left + x, top + y, w, h)
 		}
-		const dark = cssGradient(
-			ctx,
-			pitDarkening(inside.rim),
-			top,
-			height,
-			resolve,
-		)
-		if (dark) {
+		slanted(() => {
+			const dark = cssGradient(
+				ctx,
+				pitDarkening(0, inside.darkness),
+				0,
+				VIEW_HEIGHT,
+				resolve,
+			)
+			if (!dark) return
 			ctx.fillStyle = dark
-			ctx.fillRect(left, top, width, height)
-		}
+			ctx.fillRect(0, 0, width, VIEW_HEIGHT)
+		})
 	}
 	ctx.restore()
 }

@@ -34,7 +34,7 @@
       "priority": "medium",
       "area": "bug",
       "effort": "small",
-      "status": "todo",
+      "status": "done",
       "simple": "The open manhole in Stortorget is the way down to the tavern, but a flower tub is set down right on top of its ladder, so the ladder and the dark hole look like part of a tub or a bike rack. It is easy to miss the one thing the street is meant to point at. After the fix the manhole always has clear pavement round it, so the black hole and the ladder poking out of it stand out and the secret is easier to spot.",
       "shots": [
         {
@@ -82,7 +82,7 @@
       "priority": "medium",
       "area": "art",
       "effort": "large",
-      "status": "todo",
+      "status": "done",
       "simple": "From Stallbron to Guldbron, about four kilometres, the street is one unbroken row of gabled houses, and the four stretches the code names (the tourist street, Stortorget, the lanes, the quay) look the same on screen. The only sign you have reached Stortorget is a small well, and the manhole into the tavern lies there too. After this change the houses open into a square at Stortorget, with the old Stock Exchange building behind the well, so the middle of the run has a landmark to remember and the course changes character part way.",
       "shots": [
         {

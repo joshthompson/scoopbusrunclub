@@ -4,6 +4,7 @@ import pecking from '../../assets/flyers/goose-pecking.png'
 import standing from '../../assets/flyers/goose-standing.png'
 import wingsDown from '../../assets/flyers/goose-wings-down.png'
 import wingsUp from '../../assets/flyers/goose-wings-up.png'
+import type { GeesePoses } from '../../courses/types'
 import { PixelArt } from '../PixelArt'
 import { filtered } from '../paint/css'
 import { mirrored } from '../paint/picture'
@@ -33,11 +34,19 @@ const FLYING_HEIGHT = 14 * CELL
 export const GEESE_FLIGHT_TICKS = 240
 
 /** Each pose, facing left: stood with its head up or down to peck, or flying, its wings up or down. */
-const POSES = {
-	up: { src: standing, height: GEESE_HEIGHT },
-	down: { src: pecking, height: GEESE_HEIGHT },
-	wingsUp: { src: wingsUp, height: FLYING_HEIGHT },
-	wingsDown: { src: wingsDown, height: FLYING_HEIGHT },
+const GEESE: GeesePoses = {
+	up: standing,
+	down: pecking,
+	wingsUp,
+	wingsDown,
+}
+
+/** How tall each pose is drawn. */
+const POSE_HEIGHTS: Record<keyof GeesePoses, number> = {
+	up: GEESE_HEIGHT,
+	down: GEESE_HEIGHT,
+	wingsUp: FLYING_HEIGHT,
+	wingsDown: FLYING_HEIGHT,
 }
 
 /** How often each pecks, and for how long. */
@@ -111,8 +120,10 @@ export function GeeseArt(props: {
 	count: number
 	now: number
 	flown: number | undefined
-	/** A CSS filter over them: grey, for pigeons. */
+	/** A CSS filter over them. */
 	filter?: string
+	/** Other birds in their place, if not geese: pigeons. */
+	poses?: GeesePoses
 }) {
 	const geese = Array.from({ length: props.count }, (_, i) => i)
 	return (
@@ -163,9 +174,9 @@ export function GeeseArt(props: {
 							}}
 						>
 							<PixelArt
-								src={POSES[pose()].src}
+								src={(props.poses ?? GEESE)[pose()]}
 								width={GOOSE_WIDTH}
-								height={POSES[pose()].height}
+								height={POSE_HEIGHTS[pose()]}
 							/>
 						</div>
 					)
@@ -193,8 +204,9 @@ export function GooseIcon() {
 
 /**
  * `count` geese at `x`, as `GeeseArt` draws them, painted in a Draw Hook:
- * through the course's `filter`, if it has one, recoloured once and kept,
- * since WebKit's canvas has no `filter`.
+ * as the course's own birds (`poses`) if it has them, and through its
+ * `filter`, if it has one, recoloured once and kept, since WebKit's canvas
+ * has no `filter`.
  */
 export function paintGeese(
 	ctx: CanvasRenderingContext2D,
@@ -204,11 +216,13 @@ export function paintGeese(
 	now: number,
 	flown: number | undefined,
 	filter: string | undefined,
+	poses: GeesePoses = GEESE,
 ) {
 	for (let i = 0; i < count; i++) {
 		const goose = gooseAt(x, i, now, flown)
 		if (!goose) continue
-		const { src, height } = POSES[goose.pose]
+		const src = poses[goose.pose]
+		const height = POSE_HEIGHTS[goose.pose]
 		const loaded = image(src)
 		if (!loaded) continue
 		const art = filtered(src, loaded, filter, GOOSE_WIDTH / loaded.width)

@@ -9,7 +9,6 @@ import {
 import { COURSES } from '../courses'
 import {
 	ONLINE,
-	ONLINE_TABLE_SIZE,
 	type OnlineEntry,
 	fetchTable,
 	onlineTable,
@@ -23,6 +22,10 @@ import { ScoreFace } from '../ui/ScoreFace'
 const ROW_STEP = 24
 /** How many rows the table shows at once. */
 const ROWS_SHOWN = 7
+/** How wide a scroll bar is (`::-webkit-scrollbar` in `styles.css`). */
+const SCROLLBAR = 22
+/** How far in from the table's border its rows are. */
+const TABLE_PAD = 10
 
 /**
  * Not a table scores go on, but one the backend makes from the courses':
@@ -36,12 +39,12 @@ const TABLES: { id: TableId; name: string; detail: string }[] = [
 	{
 		id: ALL_LEVELS,
 		name: 'All levels',
-		detail: 'Your best on every course, added up',
+		detail: 'Each runner’s best on every course, added up',
 	},
 	...COURSES.map((course) => ({
 		id: course.id,
 		name: course.name,
-		detail: `Course ${course.number} · points on the course in one go`,
+		detail: `Course ${course.number} · best score in one run`,
 	})),
 ]
 
@@ -96,11 +99,30 @@ export function HighScoresScreen(props: { onBack: () => void }) {
 
 	/** The rows, scrolled within the table rather than making it any taller. */
 	let rowsBox: HTMLDivElement | undefined
+	/**
+	 * Turning to the next table (1) or the one before (-1): its name and rows
+	 * start a little way off that side, faint, and slide in. 0 once they're in.
+	 */
+	const [flip, setFlip] = createSignal(0)
+	let flipping = 0
+	onCleanup(() => cancelAnimationFrame(flipping))
 	const cycle = (by: number) => {
 		play('move')
 		setAt((i) => (i + by + TABLES.length) % TABLES.length)
 		rowsBox?.scrollTo({ top: 0 })
+		// Put there at once, then let go of a frame later, to slide in.
+		cancelAnimationFrame(flipping)
+		setFlip(by)
+		flipping = requestAnimationFrame(() => {
+			flipping = requestAnimationFrame(() => setFlip(0))
+		})
 	}
+	/** Where the name and rows are, turning: see `flip`. */
+	const turning = (): JSX.CSSProperties => ({
+		transform: flip() ? `translateX(${flip() * 8}px)` : undefined,
+		opacity: flip() ? 0.4 : undefined,
+		transition: flip() ? 'none' : 'transform 120ms ease-out, opacity 120ms',
+	})
 	const onKey = (event: KeyboardEvent) => {
 		const key = event.key.length === 1 ? event.key.toLowerCase() : event.key
 		if (key === 'ArrowLeft' || key === 'a') {
@@ -141,7 +163,7 @@ export function HighScoresScreen(props: { onBack: () => void }) {
 					>
 						◀
 					</button>
-					<div style={styles.heading}>
+					<div style={{ ...styles.heading, ...turning() }}>
 						<div style={styles.name}>{current().name}</div>
 						<div style={styles.detail}>{current().detail}</div>
 					</div>
@@ -179,7 +201,7 @@ export function HighScoresScreen(props: { onBack: () => void }) {
 						</Show>
 						<span style={styles.date}>When</span>
 					</div>
-					<div style={styles.rows} ref={rowsBox}>
+					<div style={{ ...styles.rows, ...turning() }} ref={rowsBox}>
 						<Show
 							when={rows()?.length}
 							fallback={
@@ -199,7 +221,7 @@ export function HighScoresScreen(props: { onBack: () => void }) {
 									<div
 										style={{
 											...styles.row,
-											...(rank === 0 ? styles.first : {}),
+											...(PODIUM[rank] ?? {}),
 											...(mine ? styles.mine : {}),
 										}}
 									>
@@ -223,10 +245,6 @@ export function HighScoresScreen(props: { onBack: () => void }) {
 				</div>
 
 				<div style={styles.footer}>
-					<span style={styles.hint}>
-						← → to change table · ↑ ↓ to scroll · top {ONLINE_TABLE_SIZE},
-						everyone's, yours highlighted
-					</span>
 					<div style={{ width: '220px' }}>
 						<Menu
 							items={[{ label: 'Back', choose: props.onBack }]}
@@ -238,6 +256,18 @@ export function HighScoresScreen(props: { onBack: () => void }) {
 		</div>
 	)
 }
+
+/**
+ * The top three's rows: gold, silver and bronze, as the Podium's medals
+ * (`METALS` in `multiplayer/Medal.tsx`). Silver's darker than the medal's
+ * face, which is near enough white to pass for any other row's. Your own
+ * row's solid yellow over them.
+ */
+const PODIUM: JSX.CSSProperties[] = [
+	{ color: '#ffd23f' },
+	{ color: '#b4bfcc' },
+	{ color: '#e0915a' },
+]
 
 const styles = {
 	screen: {
@@ -294,16 +324,23 @@ const styles = {
 		display: 'flex',
 		'flex-direction': 'column',
 		gap: '2px',
-		padding: '8px 10px',
+		padding: `8px ${TABLE_PAD}px`,
 		border: '3px solid rgba(255, 255, 255, 0.3)',
 	},
-	/** A few rows tall, however many there are: the rest scroll, a row at a time. */
+	/**
+	 * A few rows tall, however many there are: the rest scroll, a row at a
+	 * time. The scroll bar's in a lane of its own, always kept, against the
+	 * table's border, so the rows are as wide as the header over them,
+	 * scrolling or not.
+	 */
 	rows: {
 		display: 'flex',
 		'flex-direction': 'column',
 		gap: '2px',
 		height: `${ROWS_SHOWN * ROW_STEP - 2}px`,
 		'overflow-y': 'auto',
+		'scrollbar-gutter': 'stable',
+		'margin-right': `${-TABLE_PAD}px`,
 		'scroll-snap-type': 'y mandatory',
 	},
 	row: {
@@ -316,12 +353,11 @@ const styles = {
 		'scroll-snap-align': 'start',
 	},
 	header: {
-		'font-size': '12px',
-		opacity: 0.6,
-		height: '18px',
-	},
-	first: {
-		color: '#ffd23f',
+		'font-size': '14px',
+		opacity: 0.8,
+		height: '20px',
+		// Over the rows, not their scroll bar's lane.
+		'padding-right': `${SCROLLBAR - TABLE_PAD}px`,
 	},
 	rank: { width: '28px', 'text-align': 'right' },
 	runner: {
@@ -343,7 +379,12 @@ const styles = {
 	},
 	score: { width: '90px', 'text-align': 'right' },
 	extra: { width: '110px', 'text-align': 'right' },
-	date: { width: '110px', 'text-align': 'right', opacity: 0.75 },
+	date: {
+		width: '124px',
+		'text-align': 'right',
+		'white-space': 'nowrap',
+		opacity: 0.75,
+	},
 	empty: {
 		margin: 'auto',
 		'font-family': '"Cabin", sans-serif',
@@ -353,11 +394,6 @@ const styles = {
 	footer: {
 		display: 'flex',
 		'align-items': 'center',
-		'justify-content': 'space-between',
-	},
-	hint: {
-		'font-family': '"Cabin", sans-serif',
-		'font-size': '13px',
-		opacity: 0.7,
+		'justify-content': 'flex-end',
 	},
 } satisfies Record<string, JSX.CSSProperties>

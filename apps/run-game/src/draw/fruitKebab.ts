@@ -11,6 +11,7 @@ import {
 	FRUIT_ART,
 	PUFF,
 	PUFF_SIZE,
+	SPLAT_ART,
 } from './art/fruit'
 import { paintPicture } from './paint/picture'
 
@@ -121,7 +122,7 @@ export function createFruitKebab(world: World) {
 			}
 		},
 	})
-	/** The fruit fallen on the path, whole, behind everyone: just now, and left lying there since. */
+	/** The fruit fallen on the path, splatted flat, behind everyone: just now, and left lying there since, a little faded. */
 	const splats = createController({
 		init: () => ({
 			id: 'kebab-splats',
@@ -138,12 +139,12 @@ export function createFruitKebab(world: World) {
 			for (const list of [show.lying, show.fruit])
 				for (const f of list) {
 					if (f.splatAt === undefined) continue
-					const art = FRUIT_ART[f.kind]
+					const art = SPLAT_ART[f.kind]
 					ctx.save()
-					ctx.translate(Math.round(f.x - ARENA_LEFT), Math.round(f.y))
-					// Lying there as it came to rest, whole: turned in quarter
-					// turns, as it flew, to keep its pixels square.
-					ctx.rotate((Math.round(f.spin / 90) * Math.PI) / 2)
+					// The old ones fading back, behind the new.
+					if (list === show.lying) ctx.globalAlpha = 0.75
+					// Flat on the sand: a fruit's middle rests 8 px up off it.
+					ctx.translate(Math.round(f.x - ARENA_LEFT), Math.round(f.y + 4))
 					paintPicture(
 						ctx,
 						image,

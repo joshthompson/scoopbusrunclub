@@ -22,10 +22,13 @@ import {
 	ROAD_BLOCK_HEIGHT,
 	ROAD_BLOCK_WIDTH,
 	archway,
+	catwalkLeg,
+	catwalkTruss,
 	crates,
 	drumFire,
 	duckSign,
 	grimeStreak,
+	gutter,
 	houses,
 	lanternPole,
 	manholeShaft,
@@ -39,6 +42,7 @@ import {
 	tallShack,
 	ventShaft,
 } from './kit/sewerScenery'
+import { BRICK, BRICK_LIT, MORTAR, SEWER_TILES, WALL } from './kit/sewerTiles'
 import { sewerLadder } from './kit/sewerUnder'
 import { swing } from './kit/swing'
 import type {
@@ -205,10 +209,6 @@ const PAVEMENT = '#a7a49b'
 const ROAD_EDGE = '#3d3f45'
 const ROAD = '#55585f'
 const KERB = '#c2c0b8'
-/** The sewer's bricks, their mortar, and the light catching their top edges. */
-const BRICK = '#7a4a36'
-const MORTAR = '#3b2a22'
-const BRICK_LIT = '#93604a'
 
 const sewer: Cave = {
 	from: MOUTH,
@@ -606,7 +606,12 @@ function layOut(): Pick<Course, 'obstacles' | 'boosts' | 'scenery'> {
 	})
 	boosts.sort((a, b) => a.x - b.x)
 
-	return { obstacles, boosts, scenery: scenery(random) }
+	// Scenery's kept clear of every Swamp Man and Sewage Drain, the
+	// scattered ones too.
+	const hazards = obstacles
+		.filter((o) => o.kind === 'swampman' || o.kind === 'sewage')
+		.map((o) => o.x)
+	return { obstacles, boosts, scenery: scenery(random, hazards) }
 }
 
 /**
@@ -618,7 +623,19 @@ function layOut(): Pick<Course, 'obstacles' | 'boosts' | 'scenery'> {
 const KM = (km: number) => START_X + km * 1000 * PX_PER_M
 const KM_SIGN_ROOM = 110
 
-function scenery(random: () => number): Course['scenery'] {
+/** How far apart a catwalk's legs are, at most, and how far in from its ends. */
+const LEG_EVERY = 360
+const LEG_IN = 30
+/** How wide what's on the floor is, either side of its middle: a leg's kept out of it. */
+const BULKY: [string, number][] = [
+	[scaffolding, 32],
+	[shack, 40],
+	[tallShack, 44],
+	[stall, 36],
+	[archway, 60],
+]
+
+function scenery(random: () => number, hazards: number[]): Course['scenery'] {
 	const pieces: Course['scenery'] = []
 	/** Stood on the floor, against the sewer's wall. */
 	const below = (x: number, asset: string, scale = 2) =>
@@ -676,6 +693,7 @@ function scenery(random: () => number): Course['scenery'] {
 		crates,
 	]
 	let n = 0
+	const under = pieces.length
 	for (let at = MOUTH + 120; at < SEWER_END - 100; ) {
 		const x = at
 		const section = sectionAt(x)
@@ -692,7 +710,67 @@ function scenery(random: () => number): Course['scenery'] {
 		if (slides.some((s) => x > s.from - 260 && x < s.to + 120)) continue
 		// Nor behind a km sign, hidden by it.
 		if ([1, 2, 3, 4].some((km) => Math.abs(x - KM(km)) < KM_SIGN_ROOM)) continue
+		// Nor where a Swamp Man or a Sewage Drain stands, drawn over it.
+		if (hazards.some((h) => Math.abs(x - h) < 90)) continue
 		below(x, pick[n++ % pick.length])
+	}
+	// Under the long catwalks, legs, so they're not hanging in the air:
+	// down to the catwalk under, or to the floor, clear of the shacks and
+	// scaffolding there. Before the rest, so they're behind it.
+	const legs: Course['scenery'] = []
+	const fixed = PLATFORMS.filter((p) => !p.move && p.height > 0)
+	for (const p of fixed) {
+		if (p.width < 400) continue
+		const span = p.width - LEG_IN * 2
+		const count = Math.ceil(span / LEG_EVERY) + 1
+		for (let i = 0; i < count; i++) {
+			const x = Math.round(p.x + LEG_IN + (span * i) / (count - 1))
+			// What it stands on: the highest catwalk under it, or the floor.
+			const base = fixed
+				.filter(
+					(q) => q.height < p.height && x > q.x + 10 && x < q.x + q.width - 10,
+				)
+				.reduce((high, q) => Math.max(high, q.height), 0)
+			if (!base) {
+				if (CHANNELS.some((g) => x > g.from - 16 && x < g.to + 16)) continue
+				if (hazards.some((h) => Math.abs(x - h) < 50)) continue
+				const bulky = pieces
+					.slice(under)
+					.some(({ x: at, asset }) =>
+						BULKY.some(
+							([a, half]) => a === asset && Math.abs(x - at) < half + 10,
+						),
+					)
+				if (bulky) continue
+			}
+			// Up into its face, under its top; down into the face of the one
+			// under, or onto the floor, 2 px in from its back edge.
+			const top = p.height - 6
+			const bottom = base ? base - 12 : PATH_BACK - 2
+			legs.push({
+				x,
+				asset: catwalkLeg((top - bottom) / 2),
+				scale: 2,
+				setBack: bottom - PATH_BACK,
+				onFloor: true,
+				overGap: base > 0,
+			})
+		}
+	}
+	pieces.splice(under, 0, ...legs)
+	// A runnel along the back of the floor, clear of the channels of
+	// sludge, the Tunnels, and the Swamp Men's and drains' own sludge.
+	for (let x = MOUTH + 200; x < SEWER_END - 200; x += 300) {
+		if (CHANNELS.some((g) => x > g.from - 100 && x < g.to + 100)) continue
+		if (sectionAt(x)?.kind === 'slide') continue
+		if (hazards.some((h) => Math.abs(x - h) < 150)) continue
+		pieces.splice(under, 0, {
+			x,
+			asset: gutter,
+			scale: 2,
+			setBack: -6,
+			onFloor: true,
+		})
 	}
 	return pieces
 }
@@ -749,16 +827,19 @@ export const sewers: CourseDefinition = {
 			[-PATH_BACK, ROAD_EDGE],
 			[-PATH_BACK + 5, ROAD],
 			[PATH_FRONT, KERB],
-			// The sewer's own bricks (see `cave`), laid under the street too.
-			[PATH_FRONT + 4, 'url(#cave-rock)'],
+			// The sewer's own bricks (see `cave`), laid under the street too:
+			// its front tile, a sewer main and cables buried in it.
+			[PATH_FRONT + 4, 'url(#cave-tile-front)'],
 		],
 		cave: {
 			bricks: true,
+			// Its wall's pipes, vents and damp, and the slab under the street's.
+			tiles: SEWER_TILES,
 			rock: BRICK,
 			seam: MORTAR,
 			edge: BRICK_LIT,
 			// Its back wall: the same brick, in shadow.
-			wall: '#4a2c20',
+			wall: WALL,
 			grass: PAVEMENT,
 			road: [
 				[VERGE, PAVEMENT],
@@ -790,12 +871,13 @@ export const sewers: CourseDefinition = {
 		},
 		// Pigeons, not geese.
 		geese: 'grayscale(1) brightness(0.9)',
-		// Girders, painted steel, on cables: bright against the brick.
+		// Girders, painted steel, on cables: bright against the brick. Deep
+		// enough to stand on, a truss along their faces.
 		platform: {
 			top: '#6fb3ad',
-			face: 'repeating-linear-gradient(90deg, #3f7d7a 0 14px, #2a5654 14px 16px)',
+			face: catwalkTruss,
 			edge: '#173634',
-			depth: 14,
+			depth: 24,
 			cable: '#262626',
 		},
 		bus: {

@@ -26,6 +26,7 @@ import {
 	bulbTree,
 	consoleDesk,
 	crates,
+	domeGate,
 	eyeStalks,
 	frondTree,
 	glowMushrooms,
@@ -660,6 +661,10 @@ function scenery(): Scenery[] {
 				scale: 2,
 				setBack: RIB_BACK,
 			})
+	// At its mouth, the airlock's post: the way in, over the join between
+	// the planet outside and the dome, stood right on the path's back edge
+	// so the join's covered down to the floor.
+	pieces.push({ x: BASE.from + 4, asset: domeGate, scale: 2, setBack: 2 })
 	for (let x = BASE.from + 200; x < ROOM.from - 100; ) {
 		pieces.push({
 			x,
@@ -737,6 +742,15 @@ const onPlanet = (x: number) =>
 /** On the launch site's concrete: not its gantry's steel stairs. */
 const onPad = (x: number) =>
 	x < STAIRS.from || (x >= WALKWAY_END && x < SPACE.from)
+/**
+ * A layer of the pad, `offset` down from its path, under the gantry's
+ * stairs and walkway: at the pad's height, not theirs, and no higher than
+ * just under their front edge, so their foot stands on it.
+ */
+const underGantry = (offset: number) => (x: number) =>
+	within(x, { from: STAIRS.from, to: WALKWAY_END })
+		? Math.max(G0 + offset, groundY(x) + PATH_FRONT + 4) - (groundY(x) + offset)
+		: 99999
 
 /** How far back the dome's ribs stand, against its glass, and how long its vines hang. */
 const RIB_BACK = 60
@@ -795,6 +809,7 @@ const FLOOR_COLOURS: Record<Floor, [string, string, string, string, string]> = {
 	base: ['#3d6e66', '#335c55', '#7fb8ae', '#b6e6dc', '#24443e'],
 	chamber: ['#3a3d4c', '#30333f', '#5c6072', '#8a8fa4', '#1f212b'],
 }
+const PAD = FLOOR_COLOURS.pad
 
 const strip = (id: string, layer: number) => ({
 	id,
@@ -941,14 +956,14 @@ export const rocketLaunch: CourseDefinition = {
 				'rgba(120, 230, 200, 0.28)',
 				false,
 				(x) =>
-					within(x, { from: PLANET_EDGE, to: PLANET_TOP + 200 }) ? 0 : 99999,
+					within(x, { from: PLANET_FOOT, to: PLANET_TOP + 200 }) ? 0 : 99999,
 			],
 			[
 				-PATH_BACK - VERGE - ATMOSPHERE / 2,
 				'rgba(150, 240, 215, 0.3)',
 				false,
 				(x) =>
-					within(x, { from: PLANET_EDGE, to: PLANET_TOP + 200 }) ? 0 : 99999,
+					within(x, { from: PLANET_FOOT, to: PLANET_TOP + 200 }) ? 0 : 99999,
 			],
 			[-PATH_BACK - VERGE, 'url(#rl-verge)'],
 			[-PATH_BACK, 'url(#rl-back)'],
@@ -961,15 +976,26 @@ export const rocketLaunch: CourseDefinition = {
 			[PATH_FRONT + 4, 'url(#rl-dust-under)', false, only(onPlanet)],
 			[PATH_FRONT + 4, 'url(#rl-pad-under)', false, only(onPad)],
 			[PATH_FRONT + 4, 'url(#rl-base-under)', false, only(inDomes)],
+			// The pad, carried on under the gantry's stairs and walkway, at
+			// its own height: their steel stood on it.
+			[-PATH_BACK, PAD[1], false, underGantry(-PATH_BACK)],
+			[-PATH_BACK + 4, PAD[2], false, underGantry(-PATH_BACK + 4)],
+			[-PATH_BACK + 4, 'url(#rl-pad-path)', false, underGantry(-PATH_BACK + 4)],
+			[PATH_FRONT, PAD[3], false, underGantry(PATH_FRONT)],
+			[PATH_FRONT + 4, PAD[4], false, underGantry(PATH_FRONT + 4)],
+			[
+				PATH_FRONT + 4,
+				'url(#rl-pad-under)',
+				false,
+				underGantry(PATH_FRONT + 4),
+			],
 		],
-		// The gantry's stairs and walkway: steel, open under; and space,
-		// nothing under it at all.
+		// Space: nothing under it at all. (The gantry's stairs and walkway
+		// go on down, their steel base, like the pad either side.)
 		ridge: (x) =>
-			within(x, { from: STAIRS.from, to: WALKWAY_END })
-				? groundY(x) + PATH_FRONT + 6
-				: within(x, { from: SPACE.from, to: PLANET_FOOT })
-					? groundY(x) + PATH_FRONT + 2
-					: undefined,
+			within(x, { from: SPACE.from, to: PLANET_FOOT })
+				? groundY(x) + PATH_FRONT + 2
+				: undefined,
 		cave: {
 			rock: '#9fd7d2',
 			seam: '#e8fbf8',

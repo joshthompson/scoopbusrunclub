@@ -34,18 +34,28 @@
 			"priority": "high",
 			"area": "art",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "From the rocky moraine to the summit, the whole lower half of the screen is one big smooth slab of pale snow or grey rock, with only a few tiny marks on it. The player looks at it for most of the course, and it makes the mountain feel like a flat backdrop rather than a huge slope. The slab should darken more the further it falls away below the path, so it reads as a great face dropping down into shadow, and the path stands out against it.",
 			"shots": [
 				{
 					"file": "x12380-camp-2.png",
 					"caption": "Camp 2: the lower half of the screen is almost blank snow",
-					"box": [0, 300, 960, 240]
+					"box": [
+						0,
+						300,
+						960,
+						240
+					]
 				},
 				{
 					"file": "x20150-summit.png",
 					"caption": "Summit: the same, a wide pale slab under the finish",
-					"box": [0, 330, 960, 210]
+					"box": [
+						0,
+						330,
+						960,
+						210
+					]
 				}
 			],
 			"where": [
@@ -83,18 +93,28 @@
 			"priority": "medium",
 			"area": "art",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "On the moraine and at Base Camp the ground under the path is a dark grey slab dotted with the same small step shapes, which repeat so much you can pick them out. It looks stamped. More, and more varied, rock shapes would make it read as a rough scree slope rather than a patterned floor.",
 			"shots": [
 				{
 					"file": "x7500-base-camp.png",
 					"caption": "Base Camp: a big grey slab with the same stamp over and over",
-					"box": [0, 260, 960, 280]
+					"box": [
+						0,
+						260,
+						960,
+						280
+					]
 				},
 				{
 					"file": "x5500-moraine.png",
 					"caption": "Moraine: the same few step shapes dotted about",
-					"box": [0, 300, 960, 240]
+					"box": [
+						0,
+						300,
+						960,
+						240
+					]
 				}
 			],
 			"where": [
@@ -121,46 +141,85 @@
 		},
 		{
 			"id": "course-everest-3",
-			"title": "Make the Yellow Band look like rock, not planks",
+			"title": "Remove the Yellow Band",
 			"priority": "medium",
 			"area": "art",
 			"effort": "small",
-			"status": "todo",
-			"simple": "The Yellow Band is meant to be a layer of golden rock across the mountain, but on screen it is a heap of short tan boards lying loose on the snow, with white gaps between them. Making each layer longer, with smaller gaps, will make it read as one band of rock running across the face.",
+			"status": "done",
+			"simple": "The Yellow Band is meant to be a layer of golden rock across the mountain, but on screen it is a heap of short tan boards lying loose on the snow, and it's hard to tell what it's meant to be — and there's no obvious reason for a band of yellow rock up here. It's being taken out altogether, so that stretch of the climb is just the clean snow face, like the kilometres either side of it.",
 			"shots": [
 				{
 					"file": "x15700-yellow-band.png",
 					"caption": "The Yellow Band: short tan boards stacked on the snow",
-					"box": [590, 200, 370, 120]
+					"box": [
+						590,
+						200,
+						370,
+						120
+					]
 				}
 			],
 			"where": [
 				{
-					"file": "src/courses/kit/everestGround.ts",
-					"line": 203,
-					"match": "const h = Math.min(8 + Math.floor(random() * 3) * 2, top + depth - y)",
-					"note": "EVEREST_YELLOW_BAND: how tall each layer is"
+					"file": "src/courses/everest.ts",
+					"line": 682,
+					"match": "'url(#everest-yellow-band)',",
+					"note": "look.ground: the band's ground layer, drawn within(YELLOW_BAND); drop the whole entry on lines 680-685"
+				},
+				{
+					"file": "src/courses/everest.ts",
+					"line": 702,
+					"match": "EVEREST_YELLOW_BAND +",
+					"note": "groundDefs: the pattern def; drop this `EVEREST_YELLOW_BAND +` term"
+				},
+				{
+					"file": "src/courses/everest.ts",
+					"line": 214,
+					"match": "const YELLOW_BAND: [from: number, to: number] = [15350, 16450]",
+					"note": "the band's extent; unused once the ground entry goes"
+				},
+				{
+					"file": "src/courses/everest.ts",
+					"line": 618,
+					"match": "const yellowBandEnds = (x: number) => {",
+					"note": "the helper that ragged off the band's ends (lines 614-623); unused once the ground entry goes"
+				},
+				{
+					"file": "src/courses/everest.ts",
+					"line": 18,
+					"match": "EVEREST_YELLOW_BAND,",
+					"note": "the import of the band pattern from everestGround"
 				},
 				{
 					"file": "src/courses/kit/everestGround.ts",
-					"line": 210,
-					"match": "const long = even(30 + random() * 90)",
-					"note": "how long each outcrop is"
-				},
-				{
-					"file": "src/courses/kit/everestGround.ts",
-					"line": 211,
-					"match": "const gap = even(16 + random() * 60)",
-					"note": "how much snow lies between outcrops"
+					"line": 192,
+					"match": "export const EVEREST_YELLOW_BAND = (() => {",
+					"note": "the band pattern itself (its doc comment and body, lines 185-241)"
 				}
 			],
 			"steps": [
-				"In `EVEREST_YELLOW_BAND` (everestGround.ts), line 210, change `even(30 + random() * 90)` to `even(70 + random() * 170)`.",
-				"Line 211: `even(16 + random() * 60)` to `even(4 + random() * 24)`.",
-				"Line 203: change the layer height `8 + Math.floor(random() * 3) * 2` to `12 + Math.floor(random() * 4) * 2`, so there are fewer, thicker layers.",
-				"The band is only drawn `within(YELLOW_BAND)` (x 15350 to 16450, everest.ts line 214), so nothing else changes."
+				"In `look.ground` in `src/courses/everest.ts`, delete the whole `url(#everest-yellow-band)` entry: the five lines 680-685, from `[` through `],`.",
+				"In `groundDefs` (line 702), delete the `EVEREST_YELLOW_BAND +` term so the def string no longer includes it.",
+				"Delete the now-unused `YELLOW_BAND` constant (line 214) and the `yellowBandEnds` helper and its doc comment (lines 614-623).",
+				"Remove `EVEREST_YELLOW_BAND,` from the import block on line 18.",
+				"In `src/courses/kit/everestGround.ts`, delete the `EVEREST_YELLOW_BAND` export and its doc comment (lines 185-241), and the five now-unused colour constants it alone uses: `OCHRE`, `OCHRE_DARK`, `OCHRE_SEAM`, `OCHRE_LIT` and `BAND_SNOW` (lines 29-33). Leave `LHOTSE_ICE` and the blue-ice band alone — the owner only asked to drop the yellow one.",
+				"Run `npx tsc --noEmit -p .` and `npx biome check src/courses` to confirm nothing else referenced the band and there are no unused-import or unused-variable warnings left behind."
 			],
-			"check": "Tour `everest` at x15700 and x16200. The ochre should read as a few thick, long layers across the face, with ragged ends where it peters out, and not as separate boards."
+			"check": "Tour `everest` at x15700 and x16200. There should be no ochre band on the face at all — just the snow, like the metres either side — and the course should load with no errors.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "Lets remove them fully, it's hard to understand what they are at all and not sure why there would be yellow rocks at all her",
+					"at": "2026-11-25T16:26"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Switched this from restyling the band to removing it. The change now takes the Yellow Band out completely — the ground layer, its extent, the helper that raggedly cut its ends, the import, and the band pattern and the ochre colours only it used — so the climb from x15350 to x16450 is just the plain snow face. The blue ice lower down is left as it is. The change is still open for someone to make.",
+					"at": "2026-11-25T16:31"
+				}
+			]
 		},
 		{
 			"id": "course-everest-4",
@@ -168,18 +227,28 @@
 			"priority": "medium",
 			"area": "text",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "Each camp sign has its name in cream and its height underneath in dark brown on a mid-brown board, and the height is hard to read: on the summit sign, 8849 looks like 8549. Printing the height in a light colour too (a pale yellow so it's still a different line from the name) makes the numbers clear.",
 			"shots": [
 				{
 					"file": "x20150-summit.png",
 					"caption": "Summit sign: the dark height line is hard to read, 8849 looks like 8549",
-					"box": [155, 125, 90, 90]
+					"box": [
+						155,
+						125,
+						90,
+						90
+					]
 				},
 				{
 					"file": "x12380-camp-2.png",
 					"caption": "Camp 2 sign: its height in dark brown on brown",
-					"box": [0, 143, 62, 90]
+					"box": [
+						0,
+						143,
+						62,
+						90
+					]
 				}
 			],
 			"where": [
@@ -202,13 +271,18 @@
 			"priority": "low",
 			"area": "art",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "The top of the world is the point of the whole course, but the summit is a small snow dome that sits behind the finish gate and is easy to miss, with the same snow and sky as the last two kilometres. A bigger dome, heaped with its flags, gives the finish a landmark to run at.",
 			"shots": [
 				{
 					"file": "x20150-summit.png",
 					"caption": "The summit dome behind the finish: small, and half hidden",
-					"box": [555, 150, 110, 60]
+					"box": [
+						555,
+						150,
+						110,
+						60
+					]
 				}
 			],
 			"where": [

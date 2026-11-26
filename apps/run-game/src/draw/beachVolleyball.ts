@@ -40,8 +40,8 @@ const CELL = 2
 const NET_LEAN = 24
 /** How deep the net's mesh is, under its tape. */
 const MESH_DEEP = 44
-/** How far behind the net, across, the umpire's stand is: by its back pole, not in it. */
-const STAND_ACROSS = 44
+/** How far behind the net, across, the umpire's stand is: clear of its back pole, sand between them. */
+const STAND_ACROSS = 64
 /** The net's colours: its poles, lit and shaded, the snow on their tops, its tape and its mesh. */
 const POLE = '#5d6b78'
 const POLE_LIT = '#8494a2'
@@ -53,6 +53,15 @@ const PANELS = [
 	['#e5393b', '#b8272b'],
 	['#f8f6f1', '#d6d2cb'],
 ]
+/**
+ * How long a puff of snow, kicked up by the ball, lasts, hit and landing;
+ * and its snow, each clump shaded under its bottom right, or it's lost
+ * against the snow on the sand.
+ */
+const PUFF_TICKS = 18
+const SPLASH_TICKS = 26
+const PUFF = '#f6fbfe'
+const PUFF_SHADE = '#8ea3b8'
 /** How many of them there are round it, and how big the white cap is in its middle, as a share of it. */
 const SEGMENTS = 6
 const CAP = 0.2
@@ -352,6 +361,24 @@ export function createBeachVolleyball(world: World) {
 		const r = ball.r
 		const cx = ball.x - ARENA_LEFT
 		const cy = ball.y
+		// Up off the top of the screen: an arrow at the top edge, over where
+		// it'll come back down, blinking, in its red.
+		if (cy + r < 0) {
+			if (Math.floor(world.ticks() / 8) % 2 !== 0) return
+			const tip = Math.max(
+				CELL * 8,
+				Math.min(VIEW_WIDTH - CELL * 8, Math.round(cx / CELL) * CELL),
+			)
+			ctx.fillStyle = PANELS[0][0]
+			for (let i = 0; i < 5; i++)
+				ctx.fillRect(
+					tip - (4 - i) * CELL,
+					CELL * (2 + i),
+					(4 - i) * 2 * CELL + CELL,
+					CELL,
+				)
+			return
+		}
 		const turn = (ball.spin * Math.PI) / 180
 		const cos = Math.cos(turn)
 		const sin = Math.sin(turn)
@@ -389,7 +416,54 @@ export function createBeachVolleyball(world: World) {
 	const ballInFront = layer('volley-ball', 'furby', (ctx) => {
 		if (ball.x >= NET_X) paintBall(ctx)
 	})
-	return [umpire, court, net, shadow, ballBehind, ballInFront]
+	/**
+	 * Snow kicked up where the ball's hit: a ring of clumps flying out from
+	 * where it touched, up a little and falling. Where it comes down on the
+	 * sand, a splash: clumps thrown up and out from either side of it, each
+	 * its own way, arcing back down. Big, then small, then thinning out.
+	 */
+	const puffs = layer('volley-puffs', 'furby', (ctx, _image, now) => {
+		// Each clump's shade gathered before its snow, so it's painted under it.
+		const cells = cellBatch(ctx)
+		for (const p of show.puffs) {
+			const age = now - p.at
+			const landed = p.y >= ground
+			const lasts = landed ? SPLASH_TICKS : PUFF_TICKS
+			if (age < 0 || age >= lasts) continue
+			const n = landed ? 16 : p.big ? 12 : 8
+			const size = age * 3 < lasts * 2 ? CELL * 2 : CELL
+			for (let i = 0; i < n; i++) {
+				// Thinning out, the last third.
+				if (age * 3 > lasts * 2 && (i + age) % 2 === 0) continue
+				let x: number
+				let y: number
+				if (landed) {
+					// Left and right in turns, low and far to high and near,
+					// each a little quicker or slower than the next.
+					const side = i % 2 ? 1 : -1
+					const rise =
+						((15 + (Math.floor(i / 2) / (n / 2)) * 55) * Math.PI) / 180
+					const speed = 2.2 + noise(p.at + i) * 1.6
+					x = p.x + side * (ball.r * 0.7 + Math.cos(rise) * speed * age)
+					y = p.y - Math.sin(rise) * speed * age + age * age * 0.09
+					if (y > ground) continue
+				} else {
+					const angle = (i / n) * 2 * Math.PI
+					const out = age * (p.big ? 2.4 : 1.6)
+					x = p.x + Math.cos(angle) * out
+					y = p.y + Math.sin(angle) * out + age * age * 0.03 - age * 0.6
+				}
+				const sx = Math.round((x - ARENA_LEFT) / CELL) * CELL
+				const sy = Math.round(y / CELL) * CELL
+				cells.fillStyle = PUFF_SHADE
+				cells.fillRect(sx + CELL, sy + CELL, size, size)
+				cells.fillStyle = PUFF
+				cells.fillRect(sx, sy, size, size)
+			}
+		}
+		cells.flush()
+	})
+	return [umpire, court, net, shadow, ballBehind, ballInFront, puffs]
 }
 
 /** A pole of the net, from `top` down to `foot`, `x` its middle: lit on its left, snow on top. */

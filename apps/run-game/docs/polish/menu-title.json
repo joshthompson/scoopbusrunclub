@@ -26,13 +26,18 @@
 			"priority": "medium",
 			"area": "art",
 			"effort": "small",
-			"status": "todo",
+			"status": "skipped",
 			"simple": "The dark box behind the main menu is slightly see-through. The houses, trees, lamp post and flying geese of the scene behind it show as faint shapes between the words, and the geese move. Making this one box solid gives the menu a calm, even background that's easier to read. The boxes on other screens stay as they are.",
 			"shots": [
 				{
 					"file": "title-screen.png",
 					"caption": "Houses, trees, a lamp post and geese showing through the menu",
-					"box": [304, 200, 352, 220]
+					"box": [
+						304,
+						200,
+						352,
+						220
+					]
 				}
 			],
 			"where": [
@@ -53,7 +58,22 @@
 				"In `TitleScreen.tsx`, add `background: 'rgba(15, 31, 41, 0.98)'` to the `Panel`'s `style`, so it reads `style={{ width: '360px', 'margin-top': '10px', padding: '14px 18px', background: 'rgba(15, 31, 41, 0.98)' }}`. `Panel` spreads `props.style` after `styles.panel` (`Menu.tsx` line 19), so this wins for this panel only.",
 				"Leave `styles.panel`'s `0.92` in `Menu.tsx` as it is. Seventeen other screens use `Panel`, and the pause menu sits over a race where seeing the course through it may be wanted. Each of those gets its own review."
 			],
-			"check": "Run `npx tsx .claude/skills/polish/app.mts title <scratchpad>/check`. In `title.png`, nothing from the scene should show behind the menu's words, only flat dark blue."
+			"check": "Run `npx tsx .claude/skills/polish/app.mts title <scratchpad>/check`. In `title.png`, nothing from the scene should show behind the menu's words, only flat dark blue.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "reject",
+					"text": "no, it makes it feel more alive",
+					"at": "2026-11-25T16:44"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Closed. The scene showing faintly through the box, geese and all, is wanted — it makes the title feel alive. I've noted the panels' slight see-through as on purpose across the game, so reviews won't suggest making them solid again.",
+					"at": "2026-11-25T16:48",
+					"status": "skipped"
+				}
+			]
 		},
 		{
 			"id": "menu-title-2",
@@ -67,7 +87,12 @@
 				{
 					"file": "title-screen.png",
 					"caption": "Credits, outside the menu: only a mouse can open it",
-					"box": [8, 506, 72, 26]
+					"box": [
+						8,
+						506,
+						72,
+						26
+					]
 				}
 			],
 			"where": [
@@ -91,7 +116,7 @@
 				},
 				{
 					"file": "src/ui/Menu.tsx",
-					"line": 70,
+					"line": 72,
 					"match": "if (props.onLeave && off) return props.onLeave(by)",
 					"note": "`Menu`'s `onLeave`: down off the bottom calls it, instead of wrapping round"
 				}
@@ -116,12 +141,22 @@
 				{
 					"file": "title-phone.png",
 					"caption": "Credits on a phone: about 40 × 8 pixels of text",
-					"box": [80, 364, 54, 22]
+					"box": [
+						80,
+						364,
+						54,
+						22
+					]
 				},
 				{
 					"file": "title-phone.png",
 					"caption": "And scoopbus.run, the same",
-					"box": [678, 364, 84, 22]
+					"box": [
+						678,
+						364,
+						84,
+						22
+					]
 				}
 			],
 			"where": [
@@ -157,7 +192,12 @@
 				{
 					"file": "title-screen.png",
 					"caption": "The tagline, with the game's only straight apostrophe",
-					"box": [274, 108, 410, 30]
+					"box": [
+						274,
+						108,
+						410,
+						30
+					]
 				}
 			],
 			"where": [
@@ -175,6 +215,7 @@
 		}
 	],
 	"fine": [
+		"The main-menu box, like every panel, is slightly see-through so the scene behind shows faintly through it: on purpose, it keeps the title feeling alive.",
 		"The letterbox bars on a phone are the game's ink colour, not white, and look intended.",
 		"The logo's bounce and the scene behind it (bus, runners, geese) move smoothly, with no seams or jumps over four seconds.",
 		"Moving down the menu with the arrows: the yellow highlight and its arrow follow cleanly, and each move plays `move`.",

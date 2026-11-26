@@ -2637,6 +2637,7 @@ function collide(world: World, racer: Racer) {
 					storm.parts.some((part) => overlap(part, box))
 				) {
 					hits(state)
+					play('zap')
 					stumble('Zap!')
 				}
 				break
@@ -2648,6 +2649,7 @@ function collide(world: World, racer: Racer) {
 					turbineHits(turbineAt(o, ground, world.ticks()), box)
 				) {
 					hits(state)
+					play('clash')
 					stumble('Clang!')
 				}
 				break

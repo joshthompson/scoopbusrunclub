@@ -1,12 +1,18 @@
 /**
  * /run/dev/polish: every polish plan in `docs/polish/`, part by part, with
  * every part of the game listed whether it's been gone over yet or not.
- * Saving a plan reloads the page (Vite), back at the same part and place.
+ * Saving a plan doesn't reload the page: the header's Reload button shows
+ * instead (index.html), and reloading comes back at the same part and place.
  *
  * Each change has a thread, like a pull request's: the owner writes
  * comments (or rejects a change as on purpose) as drafts, kept in this
  * browser, then sends them all at once. `vite-polish-review.ts` writes them
  * into the plans, and Claude answers with the `polish-reply` skill.
+ *
+ * Whatever Claude's working on (`Working` in `types.ts`) spins: the change,
+ * its part's header and its entry in the list. The dev server's asked every
+ * couple of seconds, and the spinners are set in place, so nothing's drawn
+ * again under a comment being written.
  */
 import { marked } from 'marked'
 import { COURSES } from '../../courses'
@@ -20,8 +26,10 @@ import {
 	type PolishKind,
 	type PolishPlan,
 	type Shot,
+	type Working,
 	awaitsOwner,
 	needsClaude,
+	workingOnPart,
 } from './types'
 
 const plans = import.meta.glob<PolishPlan>('../../../docs/polish/*.json', {
@@ -213,7 +221,7 @@ function drawNav(current?: string) {
 						const you = p.plan?.changes.some((c) => awaitsOwner(c) || unread(c))
 							? '<span class="you" title="Claude\'s waiting for you here">●</span> '
 							: ''
-						return `<a href="#${p.key}" class="${p.plan ? '' : 'unreviewed'}" ${p.key === current ? 'aria-current="page"' : ''}><span>${esc(p.name)}</span><span class="count">${you}${count}</span></a>`
+						return `<a href="#${p.key}" class="${p.plan ? '' : 'unreviewed'}" ${p.key === current ? 'aria-current="page"' : ''}><span>${esc(p.name)}</span><span class="count"><span class="spinner" data-working-part="${p.key}" hidden></span>${you}${count}</span></a>`
 					})
 					.join('')}`,
 		),
@@ -226,8 +234,8 @@ function drawOverview() {
 		const n = (priority: string) =>
 			changes.filter((c) => c.priority === priority).length || ''
 		return p.plan
-			? `<tr><td><a href="#${p.key}">${esc(p.name)}</a></td><td>${p.kind}</td><td>${p.plan.reviewed}</td><td class="n">${n('high')}</td><td class="n">${n('medium')}</td><td class="n">${n('low')}</td><td class="n">${changes.length || ''}</td></tr>`
-			: `<tr class="unreviewed"><td><a href="#${p.key}">${esc(p.name)}</a></td><td>${p.kind}</td><td colspan="5">Not reviewed: <code>/polish ${p.kind === 'menu' ? p.id : `${p.kind}:${p.id}`}</code></td></tr>`
+			? `<tr><td><a href="#${p.key}">${esc(p.name)}</a> ${workingSlot(p.key)}</td><td>${p.kind}</td><td>${p.plan.reviewed}</td><td class="n">${n('high')}</td><td class="n">${n('medium')}</td><td class="n">${n('low')}</td><td class="n">${changes.length || ''}</td></tr>`
+			: `<tr class="unreviewed"><td><a href="#${p.key}">${esc(p.name)}</a> ${workingSlot(p.key)}</td><td>${p.kind}</td><td colspan="5">Not reviewed: <code>/polish ${p.kind === 'menu' ? p.id : `${p.kind}:${p.id}`}</code></td></tr>`
 	}
 	$('view').innerHTML = `
 		<h2>Overview</h2>
@@ -254,7 +262,30 @@ function shot(part: Part, s: Shot) {
 
 /** What to paste to Claude to have a change made. */
 const prompt = (part: Part, c: Change) =>
-	`Make polish change ${c.id} from apps/run-game/docs/polish/${part.key}.json: follow its steps at its "where", check it as its "check" says, then set its status to "done".`
+	`Make polish change ${c.id} from apps/run-game/docs/polish/${part.key}.json. First, from apps/run-game, run \`npx tsx .claude/skills/polish/working.mts start ${c.id}\` so /run/dev/polish shows you're on it. Follow its steps at its "where", check it as its "check" says, then set its status to "done" and run \`npx tsx .claude/skills/polish/working.mts done ${c.id}\`.`
+
+/**
+ * What to paste to Claude to have several of a part's changes made in one go:
+ * each listed, highest priority first, with how to work through them.
+ */
+function partPrompt(part: Part, changes: Change[]) {
+	const ordered = [...changes].sort(
+		(a, b) => PRIORITIES.indexOf(a.priority) - PRIORITIES.indexOf(b.priority),
+	)
+	const ids = ordered.map((c) => c.id).join(' ')
+	return `Make these ${ordered.length} polish changes for ${part.plan?.name ?? part.name} from apps/run-game/docs/polish/${part.key}.json, highest priority first:
+
+${ordered.map((c) => `- ${c.id} (${c.priority} priority, ${c.effort} job): ${c.title}`).join('\n')}
+
+Work from apps/run-game. First run \`npx tsx .claude/skills/polish/working.mts start ${ids}\` so /run/dev/polish shows you're on them. Read all of them in the plan before you start, since some may touch the same code, and do them in an order that keeps one from undoing another.
+
+For each change, in turn:
+1. Read its "simple", "where", "steps" and "check", and its "thread" if it has one: what the thread settled beats the steps. Find each "where" by its "match" text, as lines may have moved since the review.
+2. Follow its steps, then check it as its "check" says.
+3. Set its "status" to "done" in the plan and run \`npx tsx .claude/skills/polish/working.mts done <id>\`.
+
+If a change's thread is still waiting on my answer, or it can't be made as written, leave it "todo", run the done command for it anyway, and tell me why. Finish with what you changed, what you checked and how, and anything I should look at in the game myself.`
+}
 
 function drawChange(part: Part, c: Change) {
 	const badge = (cls: string, text: string) =>
@@ -267,6 +298,7 @@ function drawChange(part: Part, c: Change) {
 			${badge('plain', `${c.effort} job`)}
 			${c.status === 'todo' ? '' : badge(c.status === 'done' ? 'done' : 'plain', c.status)}
 			${unread(c) ? badge('new', 'new reply') : awaitsOwner(c) ? badge('new', 'waiting for you') : needsClaude(c) ? badge('plain', 'waiting for Claude') : drafts[c.id]?.text.trim() ? badge('plain', 'draft') : ''}
+			<span class="badge working" data-working-change="${esc(c.id)}" hidden></span>
 			<span class="id">${esc(c.id)}</span>
 		</div>
 		<div class="simple"><span class="label">In simple English</span>${md(c.simple)}</div>
@@ -372,21 +404,37 @@ function drawPart(part: Part) {
 	const { plan } = part
 	if (!plan) {
 		$('view').innerHTML =
-			`<div class="part-head"><h2>${esc(part.name)}</h2><span class="meta">${part.kind}</span></div>
+			`<div class="part-head"><h2>${esc(part.name)}</h2><span class="meta">${part.kind}</span>${workingSlot(part.key, true)}</div>
 			<div class="empty">Not reviewed yet. Run <code>/polish ${part.kind === 'menu' ? part.id : `${part.kind}:${part.id}`}</code> in Claude Code, from <code>apps/run-game</code>.</div>`
 		return
 	}
 	const changes = plan.changes.filter(shown)
 	const hidden = plan.changes.length - changes.length
+	// The whole part's prompts: every change to do, and (when the filters
+	// leave out some of those) just the ones to do that are shown.
+	const left = todo(plan)
+	const leftShown = changes.filter((c) => c.status === 'todo')
+	const plural = (n: number) => `${n} change${n === 1 ? '' : 's'}`
+	const bulk = left.length
+		? `<div class="part-actions">
+			<span class="section-label">Every change here</span>
+			<div class="actions">
+				<button type="button" class="primary" data-copy="${esc(partPrompt(part, left))}">Copy prompt for Claude: all ${plural(left.length)} to do</button>
+				${leftShown.length && leftShown.length < left.length ? `<button type="button" data-copy="${esc(partPrompt(part, leftShown))}">Copy prompt for Claude: the ${plural(leftShown.length)} to do shown</button>` : ''}
+			</div>
+		</div>`
+		: ''
 	$('view').innerHTML = `
 		<div class="part-head">
 			<h2>${esc(plan.name)}</h2>
 			<span class="meta">${plan.kind} · reviewed ${plan.reviewed} at <code>${esc(plan.commit)}</code> · ${plan.changes.length} changes, ${todo(plan).length} to do</span>
+			${workingSlot(part.key, true)}
 		</div>
 		<div class="summary">${md(plan.summary)}</div>
 		<div class="strip">${plan.overview.map((s) => shot(part, s)).join('')}</div>
 		${changes.map((c) => drawChange(part, c)).join('') || '<div class="empty">No changes match the filters.</div>'}
 		${hidden ? `<p class="meta">${hidden} more hidden by the filters.</p>` : ''}
+		${bulk}
 		${plan.fine.length ? `<details class="fine"><summary>Looked at and fine (${plan.fine.length})</summary><ul>${plan.fine.map((f) => `<li>${inline(f)}</li>`).join('')}</ul></details>` : ''}`
 }
 
@@ -428,6 +476,7 @@ function draw() {
 	else drawOverview()
 	placeBoxes($('view'))
 	drawReview()
+	showWorking()
 	return changeId
 }
 
@@ -483,7 +532,7 @@ function drawReview() {
 		</div>`)
 	if (claude.running || claude.error || claude.finished)
 		parts.push(`<details class="review-row claude-run" ${claude.error ? 'open' : ''}>
-			<summary>${claude.running ? 'Claude is answering. The page reloads as each plan is saved.' : claude.error ? 'Claude stopped with an error' : `Claude finished answering at ${esc(claude.finished?.slice(11) ?? '')}`}</summary>
+			<summary>${claude.running ? 'Claude is answering. Reload (top of the page) to see each plan as it’s saved.' : claude.error ? 'Claude stopped with an error' : `Claude finished answering at ${esc(claude.finished?.slice(11) ?? '')}`}</summary>
 			<div class="said">${claude.error ? `<p class="error">${esc(claude.error)}</p>` : ''}${claude.said ? md(claude.said) : ''}</div>
 		</details>`)
 	if (forYou)
@@ -506,8 +555,8 @@ async function send() {
 		.filter(([, d]) => d.text.trim())
 		.map(([change, d]) => ({ change, kind: d.kind, text: d.text }))
 	if (!comments.length) return
-	// Cleared first: the plans' saving reloads the page, maybe before the
-	// answer's back, and the drafts mustn't come back to be sent twice.
+	// Cleared first: the page reloads once they're sent, and the drafts
+	// mustn't come back to be sent twice.
 	const backup = { ...drafts }
 	for (const id of Object.keys(drafts)) delete drafts[id]
 	saveDrafts()
@@ -548,7 +597,7 @@ const zoom = $<HTMLDialogElement>('zoom')
 zoom.addEventListener('click', () => zoom.close())
 document.addEventListener('click', async (event) => {
 	const el = (event.target as HTMLElement).closest<HTMLElement>(
-		'[data-open], [data-copy], [data-zoom], [data-compose], [data-discard], [data-read], [data-proposal], [data-send], [data-ask], [data-show-you]',
+		'[data-open], [data-copy], [data-zoom], [data-compose], [data-discard], [data-read], [data-proposal], [data-send], [data-ask], [data-show-you], [data-unwork]',
 	)
 	if (!el) return
 	const { dataset } = el
@@ -605,6 +654,12 @@ document.addEventListener('click', async (event) => {
 		} catch (error) {
 			toast((error as Error).message)
 		}
+	} else if (dataset.unwork) {
+		try {
+			setWorking(await api('working', { id: dataset.unwork }))
+		} catch (error) {
+			toast((error as Error).message)
+		}
 	} else if ('showYou' in dataset) {
 		filters.status.value = 'you'
 		filters.status.dispatchEvent(new Event('input'))
@@ -643,7 +698,70 @@ function showChange(id?: string) {
 	el?.scrollIntoView({ block: 'start' })
 }
 
+/** What Claude's working on, as the dev server last told us. */
+let working: Working[] = []
+
+const DOING = {
+	making: 'making this',
+	answering: 'answering',
+	reviewing: 'reviewing this',
+}
+const clock = (iso: string) =>
+	new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+
+/** Where a part's spinner goes: in a list, or (`badge`) a header's, which says what's going on. */
+const workingSlot = (key: string, badge = false) =>
+	badge
+		? `<span class="badge working" data-working-part="${key}" data-badge hidden></span>`
+		: `<span class="spinner" data-working-part="${key}" hidden></span>`
+
+/** Shows and hides the spinners for what's being worked on, without drawing anything else again. */
+function showWorking() {
+	for (const el of document.querySelectorAll<HTMLElement>(
+		'[data-working-part]',
+	)) {
+		const key = el.dataset.workingPart ?? ''
+		const on = working.filter((w) => workingOnPart(key, w.id))
+		el.hidden = !on.length
+		if (!on.length) continue
+		const review = on.find((w) => w.id === key)
+		const changes = on.length - (review ? 1 : 0)
+		const says = review
+			? `Claude is reviewing this, since ${clock(review.since)}`
+			: `Claude is working on ${changes} change${changes === 1 ? '' : 's'} here`
+		el.title = says
+		if ('badge' in el.dataset)
+			el.innerHTML = `<span class="spinner"></span> ${esc(review ? 'Claude is reviewing this' : says)}${review ? ` <button type="button" data-unwork="${esc(key)}" title="Clear it, if Claude's stopped">×</button>` : ''}`
+	}
+	for (const el of document.querySelectorAll<HTMLElement>(
+		'[data-working-change]',
+	)) {
+		const id = el.dataset.workingChange ?? ''
+		const w = working.find((w) => w.id === id)
+		el.hidden = !w
+		if (!w) continue
+		el.title = `Since ${clock(w.since)}`
+		el.innerHTML = `<span class="spinner"></span> Claude is ${DOING[w.doing]} <button type="button" data-unwork="${esc(id)}" title="Clear it, if Claude's stopped">×</button>`
+	}
+}
+
+function setWorking(list: Working[]) {
+	if (JSON.stringify(list) === JSON.stringify(working)) return
+	working = list
+	showWorking()
+}
+
+/** Asks the dev server what Claude's working on, every couple of seconds while the page is in sight. */
+async function pollWorking() {
+	if (!document.hidden)
+		try {
+			setWorking(await api('working'))
+		} catch {}
+	setTimeout(pollWorking, 2000)
+}
+
 window.addEventListener('hashchange', () => showChange(draw()))
 const first = draw()
 if (first) requestAnimationFrame(() => showChange(first))
 pollClaude()
+pollWorking()

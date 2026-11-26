@@ -1,9 +1,23 @@
-import { type JSX, Show, onMount } from 'solid-js'
+import { For, type JSX, Show, onMount } from 'solid-js'
 import { touchScreen } from '../input'
 import type { Playable } from '../runners/playable'
 import { play } from '../sfx'
 import { RunStrip, tallWithHat } from '../ui/RunStrip'
 import { RunnerStage, nameSize } from '../ui/RunnerStage'
+
+/**
+ * A burst of gold sparks out from behind the new runner as the card lands:
+ * evenly round, alternately near and far, flattened to fit the stage. The
+ * same every time.
+ */
+const SPARKS = Array.from({ length: 12 }, (_, i) => {
+	const angle = (i / 12) * Math.PI * 2
+	const reach = i % 2 ? 90 : 60
+	return {
+		dx: Math.round(Math.cos(angle) * reach),
+		dy: Math.round(Math.sin(angle) * reach * 0.7),
+	}
+})
 
 /**
  * A runner just unlocked, at the end of a course, before its summary: one
@@ -42,6 +56,17 @@ export function UnlockReveal(props: {
 						stride={0.4}
 						style={{ position: 'relative', 'margin-bottom': '22px' }}
 					/>
+					<For each={SPARKS}>
+						{(spark) => (
+							<div
+								style={{
+									...styles.spark,
+									'--dx': `${spark.dx}px`,
+									'--dy': `${spark.dy}px`,
+								}}
+							/>
+						)}
+					</For>
 				</RunnerStage>
 				<div
 					style={{
@@ -74,6 +99,7 @@ const styles = {
 		display: 'grid',
 		'place-items': 'center',
 		background: 'rgba(15, 31, 41, 0.55)',
+		animation: 'unlock-backdrop-in 0.4s ease-out both',
 		'pointer-events': 'auto',
 	},
 	/** Gold-edged, popping in, and glowing on: not to be missed. */
@@ -92,7 +118,7 @@ const styles = {
 			'new-runner-pop 0.5s ease-out both, new-runner-glow 1.4s ease-in-out 0.5s infinite',
 	},
 	title: { 'font-size': '30px', color: '#ffd23f', 'line-height': 1 },
-	count: { 'font-size': '14px', opacity: 0.8 },
+	count: { 'font-size': '15px', opacity: 0.9 },
 	name: {
 		'margin-top': '4px',
 		color: '#ffd23f',
@@ -111,8 +137,19 @@ const styles = {
 	why: { 'font-size': '16px', color: '#7fe08a', 'white-space': 'nowrap' },
 	hint: {
 		'font-family': '"Cabin", sans-serif',
-		'font-size': '13px',
-		opacity: 0.8,
+		'font-size': '15px',
+		opacity: 0.9,
+	},
+	/** One of `SPARKS`, starting as the card finishes popping in. */
+	spark: {
+		position: 'absolute',
+		left: '50%',
+		top: '55%',
+		width: '6px',
+		height: '6px',
+		background: '#ffd23f',
+		'pointer-events': 'none',
+		animation: 'unlock-spark 0.7s ease-out 0.3s both',
 	},
 	go: {
 		'margin-top': '6px',

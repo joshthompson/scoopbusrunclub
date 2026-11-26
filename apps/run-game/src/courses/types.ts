@@ -759,8 +759,10 @@ export interface CourseLook {
 	 * third of the way round: at a ferry's stern, to see inside it.
 	 */
 	previewFrom?: number
-	/** Over the geese: pigeons, in a city. */
+	/** Over the geese: a CSS filter. */
 	geese?: string
+	/** Other birds in place of the geese, in each of their poses: pigeons, in a city. */
+	geeseArt?: GeesePoses
 	/**
 	 * Battlements along the path, a wall's: merlons on the parapet behind it,
 	 * and a parapet with its own in front, drawn in front of the runners.
@@ -817,9 +819,11 @@ export interface CourseLook {
 		/**
 		 * Other tiles, each from `from` along the course till the next: a
 		 * hospital's walls, then the inside of someone's nose, their lungs,
-		 * their heart. Before the first, `tiles`.
+		 * their heart. Before the first, `tiles`. With a `fault`, a zone
+		 * starts along a ragged slanting line, `fault` along, in place of a
+		 * straight edge down: one rock giving way to another.
 		 */
-		zones?: { from: number; tiles: CaveTiles }[]
+		zones?: { from: number; tiles: CaveTiles; fault?: number }[]
 		/** Stalactites hanging off its Ceiling, wherever there's room under it. */
 		stalactites?: boolean
 		/**
@@ -862,6 +866,11 @@ export interface PitLook {
 	ice?: { snow: string; icicle: string }
 	/** A sewer's: slime running down its walls, and sludge glinting far down it. */
 	slime?: { drip: string; sludge: string; shine: string }
+	/**
+	 * How dark it gets the deeper it goes, times the usual: under 1 for a
+	 * lit gorge whose walls should still show. 1 if not given.
+	 */
+	darkness?: number
 }
 
 /**
@@ -961,6 +970,16 @@ export interface SeaLook {
 }
 
 /** Buildings' roofs, the parapet along their front edge, and their fronts, taken in turn. */
+/** A flock's pictures, one per pose, facing left: stood with the head up or down, and flying, wings up or down. */
+export interface GeesePoses {
+	/** 18 by 16 cells, as the geese. */
+	up: string
+	down: string
+	/** 18 by 14 cells. */
+	wingsUp: string
+	wingsDown: string
+}
+
 export interface BuildingLook {
 	roof: string
 	parapet: string
@@ -2123,6 +2142,14 @@ export interface DeepWaterLook {
 	deep: string
 	light: string
 	surface: string
+	/**
+	 * What swims across it, behind everyone in it, while the middle of the
+	 * screen's `from` to `to` along, fading in and out: each `schools` like a
+	 * `SkyFlyer`, but crossing left to right, its picture facing that way,
+	 * `band` how far under the surface its top is, and only `height` of its
+	 * picture drawn, from its top.
+	 */
+	swimmers?: { from: number; to: number; schools: SkyFlyer[] }
 }
 
 /**

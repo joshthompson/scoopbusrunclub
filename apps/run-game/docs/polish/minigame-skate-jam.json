@@ -1,186 +1,386 @@
 {
-  "kind": "minigame",
-  "id": "skate-jam",
-  "name": "Skate Jam",
-  "reviewed": "2026-11-25",
-  "commit": "44ede93",
-  "summary": "Skate Jam looks great and plays well: a lively Fryshuset ramp, readable tricks and a proper combo system, and the bots put on a decent show. The rough edges are all in how it talks to you. Combo scores sit behind the players' name tags, trick messages get cut off at the walls and pile on top of each other, skaters at full speed fly off the top of the screen, and the how-to-play text never says how to pump or ollie. Fix those and it feels finished.",
-  "overview": [
-    { "file": "start-screen.png", "caption": "The how-to-play card before a run" },
-    { "file": "countdown.png", "caption": "The countdown, name tags over four skaters on the flat" },
-    { "file": "midgame-tags-and-popups.png", "caption": "Mid-game: busy ramp, scoreboard top right" },
-    { "file": "result-card.png", "caption": "The result card over the ramp" }
-  ],
-  "changes": [
-    {
-      "id": "minigame-skate-jam-1",
-      "title": "Lift the combo score clear of the name tags",
-      "priority": "high",
-      "area": "layout",
-      "effort": "small",
-      "status": "todo",
-      "simple": "The running combo score (like \"100 ×1\") is drawn right where each skater's name tag is, so in a game with friends the tag covers it and you can hardly read how your combo is going. It'll sit a little higher, above the name tag, so it can always be read.",
-      "shots": [
-        { "file": "midgame-tags-and-popups.png", "caption": "Keith's and Mikael's combo scores are hidden behind their tags", "box": [335, 390, 280, 36] },
-        { "file": "countdown.png", "caption": "How far above a head the name tags sit", "box": [210, 395, 540, 35] }
-      ],
-      "where": [
-        { "file": "src/draw/skateJam.ts", "line": 37, "match": "const COMBO_UP = 40", "note": "COMBO_UP: how far over a skater's head their combo is said" }
-      ],
-      "steps": [
-        "Change `COMBO_UP` from `40` to `66`. The name tag's top is about 22 px over the head, the combo text is 14 px tall and its timer bar sits at `head + 16` to `head + 24`, so at 66 the bar ends about 20 px above the tag.",
-        "Update the doc comment above it if it still says 'over their name tag': it's now 'clear over their name tag'.",
-        "This only moves `paintCombo` (and nothing else reads `COMBO_UP`). The balance meter (`paintBalance`) uses its own offsets and stays put."
-      ],
-      "check": "Run `minigame:skate-jam` and look at `middle.png`: the \"100 ×1\"-style scores sit fully above each name tag, none cut by a tag."
-    },
-    {
-      "id": "minigame-skate-jam-2",
-      "title": "Keep trick messages on screen at the walls",
-      "priority": "high",
-      "area": "layout",
-      "effort": "small",
-      "status": "todo",
-      "simple": "When someone lands a trick up near a wall, the message (\"Kickflip + Heelflip! +4 300\") runs off the edge of the screen and gets cut off, so you can't see the points. The messages will slide in just enough to fit.",
-      "shots": [
-        { "file": "midgame-tags-and-popups.png", "caption": "\"Kickflip + Heelflip! +4…\" runs off the right edge", "box": [706, 284, 254, 30] }
-      ],
-      "where": [
-        { "file": "src/minigames/skateJam.ts", "line": 369, "match": "world.popup(`Combo ×${s.combo}!`", "note": "landed(): the Combo ×5! popup" },
-        { "file": "src/minigames/skateJam.ts", "line": 382, "match": "world.popup(`+${pointsSaid(banked)}`", "note": "bank(): the banked-points popup" },
-        { "file": "src/minigames/skateJam.ts", "line": 400, "match": "world.popup(lost ?", "note": "wipeout(): 'Bailed! Combo lost'" },
-        { "file": "src/minigames/skateJam.ts", "line": 451, "match": "world.popup(", "note": "landTricks(): the trick name popup" },
-        { "file": "src/minigames/skateJam.ts", "line": 478, "match": "world.popup(", "note": "endManual(): the Manual popup" },
-        { "file": "src/minigames/skateJam.ts", "line": 545, "match": "world.popup(", "note": "rail landing popup" },
-        { "file": "src/minigames/skateJam.ts", "line": 558, "match": "world.popup(", "note": "grind popup" },
-        { "file": "src/minigames/skateJam.ts", "line": 720, "match": "world.popup(`Head bounce!", "note": "heads(): head bounce popup" },
-        { "file": "src/minigames/skateJam.ts", "line": 792, "match": "world.popup(", "note": "decide(): the winner popup" }
-      ],
-      "steps": [
-        "Inside `startSkateJam`, just after `const solo = racers.length === 1`, add a helper: `const say = (text: string, x: number, y: number) => { const half = text.length * 6.5 + 8; world.popup(text, Math.max(RAMP_LEFT + half, Math.min(RAMP_LEFT + VIEW_WIDTH - half, x)), y) }`. The popup is centred on `x` (`translateX(-50%)`) at 22 px type, about 13 px a character, so `half` is half its width.",
-        "Import `VIEW_WIDTH` from `'../game/constants'` (the import there already has `GRAVITY, RUNNER_SCALE, TICK_MS`).",
-        "Replace every `world.popup(` in this file with `say(` (the nine calls listed under where). Their arguments stay as they are.",
-        "Several-line popups aren't used here, so no other change is needed; the engine's popup code is untouched."
-      ],
-      "check": "Run `minigame:skate-jam` with bots, or `play.mts shot skate-jam <s> --players 8 --at 1900 2100 2300`: a trick landed beside either wall has its whole message visible and centred as near the skater as it can fit."
-    },
-    {
-      "id": "minigame-skate-jam-3",
-      "title": "Space the stacked popups apart",
-      "priority": "medium",
-      "area": "layout",
-      "effort": "small",
-      "status": "todo",
-      "simple": "When a combo finishes, three messages appear in the same spot at once (the trick, the points banked and \"Combo ×5!\") and they're printed on top of each other, so none can be read. They'll be spaced out one above the other.",
-      "shots": [
-        { "file": "double-points-pileup.png", "caption": "\"Combo ×5!\", \"+2 300\" and \"Heelflip! +100\" are piled up and unreadable", "box": [28, 232, 170, 62] }
-      ],
-      "where": [
-        { "file": "src/minigames/skateJam.ts", "line": 369, "match": "s.y - TALL - 70)", "note": "landed(): Combo ×5! sits 70 above TALL" },
-        { "file": "src/minigames/skateJam.ts", "line": 382, "match": "s.y - TALL - 50)", "note": "bank(): +points sits 50 above TALL" },
-        { "file": "src/minigames/skateJam.ts", "line": 454, "match": "s.y - TALL - 30,", "note": "landTricks(): trick popup at 30 (also lines 481, 548, 561)" }
-      ],
-      "steps": [
-        "The popups are 22 px type but are only 20 px apart. Space them 28 apart: keep the trick, manual and grind popups (lines 454, 481, 548, 561) at `s.y - TALL - 30`.",
-        "In `bank()` (line 382) change `s.y - TALL - 50` to `s.y - TALL - 58`.",
-        "In `landed()` (line 369) change `s.y - TALL - 70` to `s.y - TALL - 86`.",
-        "Leave `wipeout()` (`- 10`) and the winner popup (`- 70`) as they are; they don't fire with these."
-      ],
-      "check": "Re-run `steps` that waits for a 5-trick combo, or a long `play.mts shot ... --players 8`: the three lines read separately, trick lowest, points above it, \"Combo ×5!\" on top."
-    },
-    {
-      "id": "minigame-skate-jam-4",
-      "title": "Stop skaters flying off the top of the screen",
-      "priority": "medium",
-      "area": "gameplay",
-      "effort": "small",
-      "status": "todo",
-      "simple": "At top speed a skater launches so high they leave the picture, with their head, name tag and score cut off or hidden behind the scoreboard, so you can't see your own trick. They'll top out a little lower so they stay in view.",
-      "shots": [
-        { "file": "skaters-off-top.png", "caption": "A skater is cut off by the top edge", "box": [60, 8, 80, 60] },
-        { "file": "double-points-top-clash.png", "caption": "Two skaters up behind the scoreboard and sun, their tags under it", "box": [790, 0, 150, 100] }
-      ],
-      "where": [
-        { "file": "src/minigames/skateJam.ts", "line": 101, "match": "const TOP_SPEED = 18", "note": "TOP_SPEED: the fastest anyone rolls" }
-      ],
-      "steps": [
-        "Change `TOP_SPEED` from `18` to `14`. Leaving the coping at full speed gives vy = 14·0.94·0.85 ≈ 11.2, which with `AIR_GRAVITY` 0.27 rises about 230 px above the coping (y 320), so feet reach y ≈ 90 and the head about y 32. At 18 they reach y ≈ -64.",
-        "Update the comment above it ('about the coping's height again, in the air over it') to say it keeps them on screen.",
-        "This makes the very best runs a bit slower, so also run `play.mts sim skate-jam <s> --players 1 4 8` and check scores are still in the same range (about 7 000 to 35 000 now); nudge `PUMP` up from `0.22` if bots drop a lot."
-      ],
-      "check": "Re-run `minigame:skate-jam` and `play.mts shot ... --at 1900 2100`: the highest skater's whole body stays under the top edge, clear of the scoreboard."
-    },
-    {
-      "id": "minigame-skate-jam-5",
-      "title": "Say how to pump and ollie in the how-to-play",
-      "priority": "medium",
-      "area": "text",
-      "effort": "small",
-      "status": "todo",
-      "simple": "The card starts with \"Pump the ramp and fly off the coping!\" but never says how: you hold left or right as you roll, and press up for an ollie. A new player is left guessing how to get any speed at all. The card will say it.",
-      "shots": [
-        { "file": "start-screen.png", "caption": "The how-to-play card has no word on pumping or ollies", "box": [280, 210, 440, 170] }
-      ],
-      "where": [
-        { "file": "src/minigames/skateJam.ts", "line": 255, "match": "'Pump the ramp and fly off the coping!", "note": "skateJam.blurb" }
-      ],
-      "steps": [
-        "Replace the blurb with: `'Hold the way you\\u2019re rolling to pump the ramp, and fly off the coping! Up is an ollie. In the air, up kickflips, down heelflips, left or right grabs. Tap up or down landing on the flat to manual, and press a way on the rail to switch grinds. Keep landing them for a bigger combo. Most points after a minute wins!'` (use a plain `'` as the other blurbs in the game do if they don't use curly quotes).",
-        "The card and the course-select panel (`Choose your run`) both show the blurb, so it must still fit: it's about 30 characters longer, about one line more. Check both shots."
-      ],
-      "check": "Take `start` again: the card fits with room above the \"press any key\" line, and the course-select panel on a phone still shows all of it."
-    },
-    {
-      "id": "minigame-skate-jam-6",
-      "title": "Keep two skaters' combo labels from running together",
-      "priority": "medium",
-      "area": "layout",
-      "effort": "medium",
-      "status": "todo",
-      "simple": "When skaters bunch up, their combo scores are drawn on top of one another and read as nonsense (\"928×22\"). Close-together labels will be nudged apart.",
-      "shots": [
-        { "file": "combo-labels-overlap.png", "caption": "Two skaters' scores run together as \"928×22\"", "box": [195, 376, 85, 30] }
-      ],
-      "where": [
-        { "file": "src/draw/skateJam.ts", "line": 122, "match": "paintCombo(ctx, image, across(s.x), s, now)", "note": "the loop in `over` that paints each skater's combo" },
-        { "file": "src/draw/skateJam.ts", "line": 247, "match": "function paintCombo(", "note": "paintCombo: takes x, draws at head = s.y - TALL - COMBO_UP" }
-      ],
-      "steps": [
-        "In the `over` layer, before the second loop, build a sorted copy: `const ordered = [...show.skaters.values()].sort((a, b) => a.x - b.x)`, and loop over it instead of `show.skaters.values()`.",
-        "Keep a `lift = new Map<Skater, number>()`. For each skater in order, find the last one painted with `Math.abs(other.x - s.x) < 80` and set `lift = lift.get(other) + 1` (else 0); store it.",
-        "Pass `lift` into `paintCombo` as a new final parameter `up: number` and subtract it: `const head = Math.round(s.y - TALL - COMBO_UP) - up * 24`.",
-        "Change `paintCombo`'s signature and the one call. Nothing else calls it."
-      ],
-      "check": "Run `play.mts shot skate-jam <s> --players 8 --at 2300`: two skaters standing near each other have their scores one above the other, not overlapping."
-    },
-    {
-      "id": "minigame-skate-jam-7",
-      "title": "Give \"Double points!\" a sound",
-      "priority": "low",
-      "area": "feel",
-      "effort": "small",
-      "status": "todo",
-      "simple": "At 15 seconds to go, \"Double points!\" shouts across the screen but with no sound, so it's easy to miss if you're watching your skater. A short cheer will play when it appears.",
-      "shots": [
-        { "file": "double-points-pileup.png", "caption": "The Double points banner; the code that shows it plays nothing", "box": [95, 120, 770, 100] }
-      ],
-      "where": [
-        { "file": "src/minigames/skateJam.ts", "line": 956, "match": "announce: () => {", "note": "run.announce: only returns the text; step() (line ~963) is where to play a sound" }
-      ],
-      "steps": [
-        "In `run.step()`, after the `if (world.phase() !== 'running') {...return}` block (line ~965), add: `if (world.raceTicks() === SKATE_TICKS - DOUBLE_TICKS) play('cheer')`.",
-        "`play('cheer')` is already imported and used for combo banks, so no import changes."
-      ],
-      "check": "The sound is muted in the test browser: confirm in code that it fires on the one tick `announce` first returns text."
-    }
-  ],
-  "fine": [
-    "The how-to-play card and countdown: well laid out, readable at 960 × 540, the sky and ramp art are on the 2 px grid.",
-    "Scene art: Fryshuset ramp, Globen, graffiti wall, floodlights, crowd on the deck and the grind rail all look finished.",
-    "The 'Double points!' banner is big, clear and gone after about a second and a half.",
-    "The result card: ranking, medals and 'Play again' / 'Choose another' read clearly.",
-    "Bots play it well: the sim at 1, 4 and 8 players ends normally with sensible scores.",
-    "The balance meter and rail sparks: pixel-aligned, colours match the palette.",
-    "Phone: the arrow buttons sit over the foot of each transition, not the flat bottom where the rail is, so the play area stays clear."
-  ]
+	"kind": "minigame",
+	"id": "skate-jam",
+	"name": "Skate Jam",
+	"reviewed": "2026-11-25",
+	"commit": "44ede93",
+	"summary": "Skate Jam looks great and plays well: a lively Fryshuset ramp, readable tricks and a proper combo system, and the bots put on a decent show. The rough edges are all in how it talks to you. Combo scores sit behind the players' name tags, trick messages get cut off at the walls and pile on top of each other, skaters at full speed fly off the top of the screen, and the how-to-play text never says how to pump or ollie. Fix those and it feels finished.",
+	"overview": [
+		{
+			"file": "start-screen.png",
+			"caption": "The how-to-play card before a run"
+		},
+		{
+			"file": "countdown.png",
+			"caption": "The countdown, name tags over four skaters on the flat"
+		},
+		{
+			"file": "midgame-tags-and-popups.png",
+			"caption": "Mid-game: busy ramp, scoreboard top right"
+		},
+		{
+			"file": "result-card.png",
+			"caption": "The result card over the ramp"
+		}
+	],
+	"changes": [
+		{
+			"id": "minigame-skate-jam-1",
+			"title": "Lift the combo score clear of the name tags",
+			"priority": "high",
+			"area": "layout",
+			"effort": "small",
+			"status": "done",
+			"simple": "The running combo score (like \"100 ×1\") is drawn right where each skater's name tag is, so in a game with friends the tag covers it and you can hardly read how your combo is going. It'll sit a little higher, above the name tag, so it can always be read.",
+			"shots": [
+				{
+					"file": "midgame-tags-and-popups.png",
+					"caption": "Keith's and Mikael's combo scores are hidden behind their tags",
+					"box": [
+						335,
+						390,
+						280,
+						36
+					]
+				},
+				{
+					"file": "countdown.png",
+					"caption": "How far above a head the name tags sit",
+					"box": [
+						210,
+						395,
+						540,
+						35
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/draw/skateJam.ts",
+					"line": 37,
+					"match": "const COMBO_UP = 40",
+					"note": "COMBO_UP: how far over a skater's head their combo is said"
+				}
+			],
+			"steps": [
+				"Change `COMBO_UP` from `40` to `66`. The name tag's top is about 22 px over the head, the combo text is 14 px tall and its timer bar sits at `head + 16` to `head + 24`, so at 66 the bar ends about 20 px above the tag.",
+				"Update the doc comment above it if it still says 'over their name tag': it's now 'clear over their name tag'.",
+				"This only moves `paintCombo` (and nothing else reads `COMBO_UP`). The balance meter (`paintBalance`) uses its own offsets and stays put."
+			],
+			"check": "Run `minigame:skate-jam` and look at `middle.png`: the \"100 ×1\"-style scores sit fully above each name tag, none cut by a tag."
+		},
+		{
+			"id": "minigame-skate-jam-2",
+			"title": "Keep trick messages on screen at the walls",
+			"priority": "high",
+			"area": "layout",
+			"effort": "small",
+			"status": "done",
+			"simple": "When someone lands a trick up near a wall, the message (\"Kickflip + Heelflip! +4 300\") runs off the edge of the screen and gets cut off, so you can't see the points. The messages will slide in just enough to fit.",
+			"shots": [
+				{
+					"file": "midgame-tags-and-popups.png",
+					"caption": "\"Kickflip + Heelflip! +4…\" runs off the right edge",
+					"box": [
+						706,
+						284,
+						254,
+						30
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/skateJam.ts",
+					"line": 369,
+					"match": "world.popup(`Combo ×${s.combo}!`",
+					"note": "landed(): the Combo ×5! popup"
+				},
+				{
+					"file": "src/minigames/skateJam.ts",
+					"line": 382,
+					"match": "world.popup(`+${pointsSaid(banked)}`",
+					"note": "bank(): the banked-points popup"
+				},
+				{
+					"file": "src/minigames/skateJam.ts",
+					"line": 400,
+					"match": "world.popup(lost ?",
+					"note": "wipeout(): 'Bailed! Combo lost'"
+				},
+				{
+					"file": "src/minigames/skateJam.ts",
+					"line": 451,
+					"match": "world.popup(",
+					"note": "landTricks(): the trick name popup"
+				},
+				{
+					"file": "src/minigames/skateJam.ts",
+					"line": 478,
+					"match": "world.popup(",
+					"note": "endManual(): the Manual popup"
+				},
+				{
+					"file": "src/minigames/skateJam.ts",
+					"line": 545,
+					"match": "world.popup(",
+					"note": "rail landing popup"
+				},
+				{
+					"file": "src/minigames/skateJam.ts",
+					"line": 558,
+					"match": "world.popup(",
+					"note": "grind popup"
+				},
+				{
+					"file": "src/minigames/skateJam.ts",
+					"line": 720,
+					"match": "world.popup(`Head bounce!",
+					"note": "heads(): head bounce popup"
+				},
+				{
+					"file": "src/minigames/skateJam.ts",
+					"line": 792,
+					"match": "world.popup(",
+					"note": "decide(): the winner popup"
+				}
+			],
+			"steps": [
+				"Inside `startSkateJam`, just after `const solo = racers.length === 1`, add a helper: `const say = (text: string, x: number, y: number) => { const half = text.length * 6.5 + 8; world.popup(text, Math.max(RAMP_LEFT + half, Math.min(RAMP_LEFT + VIEW_WIDTH - half, x)), y) }`. The popup is centred on `x` (`translateX(-50%)`) at 22 px type, about 13 px a character, so `half` is half its width.",
+				"Import `VIEW_WIDTH` from `'../game/constants'` (the import there already has `GRAVITY, RUNNER_SCALE, TICK_MS`).",
+				"Replace every `world.popup(` in this file with `say(` (the nine calls listed under where). Their arguments stay as they are.",
+				"Several-line popups aren't used here, so no other change is needed; the engine's popup code is untouched."
+			],
+			"check": "Run `minigame:skate-jam` with bots, or `play.mts shot skate-jam <s> --players 8 --at 1900 2100 2300`: a trick landed beside either wall has its whole message visible and centred as near the skater as it can fit."
+		},
+		{
+			"id": "minigame-skate-jam-3",
+			"title": "Space the stacked popups apart",
+			"priority": "medium",
+			"area": "layout",
+			"effort": "small",
+			"status": "done",
+			"simple": "When a combo finishes, three messages appear in the same spot at once (the trick, the points banked and \"Combo ×5!\") and they're printed on top of each other, so none can be read. They'll be spaced out one above the other.",
+			"shots": [
+				{
+					"file": "double-points-pileup.png",
+					"caption": "\"Combo ×5!\", \"+2 300\" and \"Heelflip! +100\" are piled up and unreadable",
+					"box": [
+						28,
+						232,
+						170,
+						62
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/skateJam.ts",
+					"line": 369,
+					"match": "s.y - TALL - 70)",
+					"note": "landed(): Combo ×5! sits 70 above TALL"
+				},
+				{
+					"file": "src/minigames/skateJam.ts",
+					"line": 382,
+					"match": "s.y - TALL - 50)",
+					"note": "bank(): +points sits 50 above TALL"
+				},
+				{
+					"file": "src/minigames/skateJam.ts",
+					"line": 454,
+					"match": "s.y - TALL - 30,",
+					"note": "landTricks(): trick popup at 30 (also lines 481, 548, 561)"
+				}
+			],
+			"steps": [
+				"The popups are 22 px type but are only 20 px apart. Space them 28 apart: keep the trick, manual and grind popups (lines 454, 481, 548, 561) at `s.y - TALL - 30`.",
+				"In `bank()` (line 382) change `s.y - TALL - 50` to `s.y - TALL - 58`.",
+				"In `landed()` (line 369) change `s.y - TALL - 70` to `s.y - TALL - 86`.",
+				"Leave `wipeout()` (`- 10`) and the winner popup (`- 70`) as they are; they don't fire with these."
+			],
+			"check": "Re-run `steps` that waits for a 5-trick combo, or a long `play.mts shot ... --players 8`: the three lines read separately, trick lowest, points above it, \"Combo ×5!\" on top."
+		},
+		{
+			"id": "minigame-skate-jam-4",
+			"title": "Stop skaters flying off the top of the screen",
+			"priority": "medium",
+			"area": "gameplay",
+			"effort": "small",
+			"status": "done",
+			"simple": "At top speed a skater launches so high they leave the picture, with their head, name tag and score cut off or hidden behind the scoreboard, so you can't see your own trick. They'll top out a little lower so they stay in view.",
+			"shots": [
+				{
+					"file": "skaters-off-top.png",
+					"caption": "A skater is cut off by the top edge",
+					"box": [
+						60,
+						8,
+						80,
+						60
+					]
+				},
+				{
+					"file": "double-points-top-clash.png",
+					"caption": "Two skaters up behind the scoreboard and sun, their tags under it",
+					"box": [
+						790,
+						0,
+						150,
+						100
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/skateJam.ts",
+					"line": 101,
+					"match": "const TOP_SPEED = 18",
+					"note": "TOP_SPEED: the fastest anyone rolls"
+				}
+			],
+			"steps": [
+				"Change `TOP_SPEED` from `18` to `14`. Leaving the coping at full speed gives vy = 14·0.94·0.85 ≈ 11.2, which with `AIR_GRAVITY` 0.27 rises about 230 px above the coping (y 320), so feet reach y ≈ 90 and the head about y 32. At 18 they reach y ≈ -64.",
+				"Update the comment above it ('about the coping's height again, in the air over it') to say it keeps them on screen.",
+				"This makes the very best runs a bit slower, so also run `play.mts sim skate-jam <s> --players 1 4 8` and check scores are still in the same range (about 7 000 to 35 000 now); nudge `PUMP` up from `0.22` if bots drop a lot."
+			],
+			"check": "Re-run `minigame:skate-jam` and `play.mts shot ... --at 1900 2100`: the highest skater's whole body stays under the top edge, clear of the scoreboard."
+		},
+		{
+			"id": "minigame-skate-jam-5",
+			"title": "Say how to pump and ollie in the how-to-play",
+			"priority": "medium",
+			"area": "text",
+			"effort": "small",
+			"status": "skipped",
+			"simple": "The card starts with \"Pump the ramp and fly off the coping!\" but never says how: you hold left or right as you roll, and press up for an ollie. A new player is left guessing how to get any speed at all. The card will say it.",
+			"shots": [
+				{
+					"file": "start-screen.png",
+					"caption": "The how-to-play card has no word on pumping or ollies",
+					"box": [
+						280,
+						210,
+						440,
+						170
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/skateJam.ts",
+					"line": 255,
+					"match": "'Pump the ramp and fly off the coping!",
+					"note": "skateJam.blurb"
+				}
+			],
+			"steps": [
+				"Replace the blurb with: `'Hold the way you\\u2019re rolling to pump the ramp, and fly off the coping! Up is an ollie. In the air, up kickflips, down heelflips, left or right grabs. Tap up or down landing on the flat to manual, and press a way on the rail to switch grinds. Keep landing them for a bigger combo. Most points after a minute wins!'` (use a plain `'` as the other blurbs in the game do if they don't use curly quotes).",
+				"The card and the course-select panel (`Choose your run`) both show the blurb, so it must still fit: it's about 30 characters longer, about one line more. Check both shots."
+			],
+			"check": "Take `start` again: the card fits with room above the \"press any key\" line, and the course-select panel on a phone still shows all of it.",
+			"thread": [
+				{
+					"by": "claude",
+					"kind": "proposal",
+					"action": "close",
+					"from": "minigame-fruit-kebab-1",
+					"text": "On Fruit Kebab's \"tell players how to catch the fruit\", the owner said a minigame should be quick to explain, that working out what to do is part of the fun, and that some descriptions are too wordy. This change spells out a run of controls on the start card (hold to pump, up to ollie, kickflips, heelflips, grabs, manuals, grinds) — the same spelling-out they turned down there, and it is a lot of text. Suggest closing it and leaving the card short.",
+					"at": "2026-11-25T16:36"
+				},
+				{
+					"by": "owner",
+					"kind": "accept",
+					"text": "Yes, close it.",
+					"at": "2026-11-25T16:55",
+					"status": "skipped"
+				}
+			]
+		},
+		{
+			"id": "minigame-skate-jam-6",
+			"title": "Keep two skaters' combo labels from running together",
+			"priority": "medium",
+			"area": "layout",
+			"effort": "medium",
+			"status": "done",
+			"simple": "When skaters bunch up, their combo scores are drawn on top of one another and read as nonsense (\"928×22\"). Close-together labels will be nudged apart.",
+			"shots": [
+				{
+					"file": "combo-labels-overlap.png",
+					"caption": "Two skaters' scores run together as \"928×22\"",
+					"box": [
+						195,
+						376,
+						85,
+						30
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/draw/skateJam.ts",
+					"line": 122,
+					"match": "paintCombo(ctx, image, across(s.x), s, now)",
+					"note": "the loop in `over` that paints each skater's combo"
+				},
+				{
+					"file": "src/draw/skateJam.ts",
+					"line": 247,
+					"match": "function paintCombo(",
+					"note": "paintCombo: takes x, draws at head = s.y - TALL - COMBO_UP"
+				}
+			],
+			"steps": [
+				"In the `over` layer, before the second loop, build a sorted copy: `const ordered = [...show.skaters.values()].sort((a, b) => a.x - b.x)`, and loop over it instead of `show.skaters.values()`.",
+				"Keep a `lift = new Map<Skater, number>()`. For each skater in order, find the last one painted with `Math.abs(other.x - s.x) < 80` and set `lift = lift.get(other) + 1` (else 0); store it.",
+				"Pass `lift` into `paintCombo` as a new final parameter `up: number` and subtract it: `const head = Math.round(s.y - TALL - COMBO_UP) - up * 24`.",
+				"Change `paintCombo`'s signature and the one call. Nothing else calls it."
+			],
+			"check": "Run `play.mts shot skate-jam <s> --players 8 --at 2300`: two skaters standing near each other have their scores one above the other, not overlapping."
+		},
+		{
+			"id": "minigame-skate-jam-7",
+			"title": "Give \"Double points!\" a sound",
+			"priority": "low",
+			"area": "feel",
+			"effort": "small",
+			"status": "done",
+			"simple": "At 15 seconds to go, \"Double points!\" shouts across the screen but with no sound, so it's easy to miss if you're watching your skater. A short cheer will play when it appears.",
+			"shots": [
+				{
+					"file": "double-points-pileup.png",
+					"caption": "The Double points banner; the code that shows it plays nothing",
+					"box": [
+						95,
+						120,
+						770,
+						100
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/skateJam.ts",
+					"line": 956,
+					"match": "announce: () => {",
+					"note": "run.announce: only returns the text; step() (line ~963) is where to play a sound"
+				}
+			],
+			"steps": [
+				"In `run.step()`, after the `if (world.phase() !== 'running') {...return}` block (line ~965), add: `if (world.raceTicks() === SKATE_TICKS - DOUBLE_TICKS) play('cheer')`.",
+				"`play('cheer')` is already imported and used for combo banks, so no import changes."
+			],
+			"check": "The sound is muted in the test browser: confirm in code that it fires on the one tick `announce` first returns text."
+		}
+	],
+	"fine": [
+		"The how-to-play card and countdown: well laid out, readable at 960 × 540, the sky and ramp art are on the 2 px grid.",
+		"Scene art: Fryshuset ramp, Globen, graffiti wall, floodlights, crowd on the deck and the grind rail all look finished.",
+		"The 'Double points!' banner is big, clear and gone after about a second and a half.",
+		"The result card: ranking, medals and 'Play again' / 'Choose another' read clearly.",
+		"Bots play it well: the sim at 1, 4 and 8 players ends normally with sensible scores.",
+		"The balance meter and rail sparks: pixel-aligned, colours match the palette.",
+		"Phone: the arrow buttons sit over the foot of each transition, not the flat bottom where the rail is, so the play area stays clear."
+	]
 }

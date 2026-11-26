@@ -24,26 +24,51 @@ export const ROCK_DARKER = '#413228'
 export const ROCK_LIT = '#674f40'
 export const ROCK_LIGHTEST = '#8a6f5b'
 export const SEAM = '#2f241e'
-export const WALL = '#221a16'
+export const WALL = '#2b2019'
+
+/** A rock tile's colours: its body, its strata, its pebbles' tops and shadows, and its specks. */
+type RockPalette = {
+	body: string
+	dark: string
+	darker: string
+	lit: string
+	lightest: string
+	seam: string
+	/** How many cracks wander across it. */
+	cracks: number
+	/** Specks set in it, a 2 by 2 cell each: crystal, or ore. */
+	specks: string[]
+}
+
+const CAVE_ROCK: RockPalette = {
+	body: ROCK,
+	dark: ROCK_DARK,
+	darker: ROCK_DARKER,
+	lit: ROCK_LIT,
+	lightest: ROCK_LIGHTEST,
+	seam: SEAM,
+	cracks: 6,
+	specks: ['#6fe3d4', '#e48ad8', '#9fd0ff'],
+}
 
 /**
  * Rock, 96 by 72, to tile: strata running along it, a little wavy, pebbles
  * set in it, lit along their tops and shadowed under, cracks, and occasionally
- * a fleck of crystal.
+ * a fleck of crystal (or ore), all in `palette`'s colours.
  */
-function rockTile() {
+function rockTile(palette: RockPalette) {
 	const width = 96
 	const height = 72
 	const t = tile(width, height)
 	const random = seeded(31337)
-	t.rect(0, 0, width, height, ROCK)
+	t.rect(0, 0, width, height, palette.body)
 	// Strata, a band at a time, darker and lighter by turns.
 	const bands: [number, number, string][] = [
-		[4, 8, ROCK_DARK],
-		[22, 6, ROCK_LIT],
-		[36, 10, ROCK_DARK],
-		[54, 5, ROCK_LIT],
-		[64, 6, ROCK_DARKER],
+		[4, 8, palette.dark],
+		[22, 6, palette.lit],
+		[36, 10, palette.dark],
+		[54, 5, palette.lit],
+		[64, 6, palette.darker],
 	]
 	for (const [y, h, fill] of bands)
 		for (let x = 0; x < width; x += 8) {
@@ -56,71 +81,88 @@ function rockTile() {
 		const y = Math.floor(random() * (height / 2)) * 2
 		const w = 4 + Math.floor(random() * 3) * 2
 		const h = 2 + Math.floor(random() * 2) * 2
-		t.rect(x, y, w, h, random() < 0.5 ? ROCK_LIT : ROCK_DARK)
-		t.rect(x, y, w, 2, ROCK_LIGHTEST)
-		t.rect(x, y + h, w, 2, SEAM)
+		t.rect(x, y, w, h, random() < 0.5 ? palette.lit : palette.dark)
+		t.rect(x, y, w, 2, palette.lightest)
+		t.rect(x, y + h, w, 2, palette.seam)
 	}
 	// Cracks.
-	for (let i = 0; i < 6; i++) {
+	for (let i = 0; i < palette.cracks; i++) {
 		let x = Math.floor(random() * (width / 2)) * 2
 		let y = Math.floor(random() * (height / 2)) * 2
 		for (let step = 0; step < 5; step++) {
-			t.rect(x, y, 4, 2, SEAM)
+			t.rect(x, y, 4, 2, palette.seam)
 			x += 4
 			y += random() < 0.5 ? 2 : -2
 		}
 	}
-	// A fleck of crystal occasionally.
-	const flecks = ['#6fe3d4', '#e48ad8', '#9fd0ff']
+	// A fleck of crystal (or ore) occasionally.
+	const { specks } = palette
 	for (let i = 0; i < 3; i++) {
 		const x = Math.floor(random() * (width / 2)) * 2
 		const y = Math.floor(random() * (height / 2)) * 2
-		t.rect(x, y, 2, 2, flecks[i % flecks.length])
+		t.rect(x, y, 2, 2, specks[i % specks.length])
 	}
 	return t.url()
 }
 
+/** A back wall's colours: its body, its four strata, its boulders, its cracks and its glints. */
+type WallPalette = {
+	body: string
+	strata: [string, string, string, string]
+	boulder: string
+	boulderLit: string
+	boulderShadow: string
+	crack: string
+	glint: [string, string]
+}
+
+const CAVE_WALL: WallPalette = {
+	body: WALL,
+	strata: ['#33261e', '#271d17', '#32251d', '#261c16'],
+	boulder: '#3a2c23',
+	boulderLit: '#46362b',
+	boulderShadow: '#18120f',
+	crack: '#15100d',
+	glint: ['#3c4a5a', '#2e3a48'],
+}
+
 /**
- * The cave's back wall, far off in the dark, 128 by 96 to tile: faint
+ * A cave's back wall, far off in the dark, 128 by 96 to tile: faint
  * strata, wavy, running along it; boulders set in it, just caught along
  * their tops by the lamps and shadowed under; cracks; and once in a while
  * a glint of crystal. All kept dim, never busier than what's in front.
  */
-function wallTile() {
+function wallTile(palette: WallPalette) {
 	const width = 128
 	const height = 96
 	const t = tile(width, height)
 	const random = seeded(4242)
-	t.rect(0, 0, width, height, WALL)
+	t.rect(0, 0, width, height, palette.body)
 	// Strata, a band at a time, stepping up and down along it.
-	for (const [base, fill] of [
-		[10, '#261d18'],
-		[38, '#1e1713'],
-		[62, '#271e19'],
-		[84, '#1f1814'],
-	] as const) {
-		let y: number = base
+	const bases = [10, 38, 62, 84]
+	bases.forEach((base, i) => {
+		let y = base
 		for (let x = 0; x < width; x += 8) {
-			t.rect(x, y, 8, 6, fill)
+			t.rect(x, y, 8, 6, palette.strata[i])
 			y += random() < 0.5 ? 2 : -2
 			y = Math.max(base - 4, Math.min(base + 4, y))
 		}
-	}
+	})
 	// Boulders, lit along their tops, shadowed under.
 	for (let i = 0; i < 9; i++) {
 		const x = Math.floor(random() * 64) * 2
 		const y = Math.floor(random() * 48) * 2
 		const w = 6 + Math.floor(random() * 5) * 2
-		t.rect(x, y, w, 4, '#2a201b')
-		t.rect(x + 2, y, w - 4, 2, '#30251f')
-		t.rect(x, y + 4, w, 2, '#18120f')
+		t.rect(x, y, w, 4, palette.boulder)
+		t.rect(x + 2, y, w - 4, 2, palette.boulderLit)
+		t.rect(x, y + 4, w, 2, palette.boulderShadow)
 	}
 	// Cracks, wandering.
 	for (let i = 0; i < 6; i++) {
 		let x = Math.floor(random() * 64) * 2
 		let y = Math.floor(random() * 48) * 2
 		for (let step = 0; step < 5; step++) {
-			t.rect(x, y, 4, 2, '#15100d')
+			t.rect(x, y, 4, 2, palette.crack)
 			x += 4
 			y += random() < 0.5 ? 2 : -2
 		}
@@ -129,15 +171,79 @@ function wallTile() {
 	for (let i = 0; i < 2; i++) {
 		const x = Math.floor(random() * 64) * 2
 		const y = Math.floor(random() * 48) * 2
-		t.rect(x, y, 2, 2, '#3c4a5a')
-		t.rect(x + 2, y + 2, 2, 2, '#2e3a48')
+		t.rect(x, y, 2, 2, palette.glint[0])
+		t.rect(x + 2, y + 2, 2, 2, palette.glint[1])
 	}
 	return t.url()
 }
 
 export const CAVE_TILES: CaveTiles = {
-	rock: { asset: rockTile(), width: 96, height: 72 },
-	wall: { asset: wallTile(), width: 128, height: 96 },
+	rock: { asset: rockTile(CAVE_ROCK), width: 96, height: 72 },
+	wall: { asset: wallTile(CAVE_WALL), width: 128, height: 96 },
+}
+
+/**
+ * The old mine's rock: grey slate, more cracked, flecked with ore; and its
+ * wall a step darker than the cave's.
+ */
+export const MINE_TILES: CaveTiles = {
+	rock: {
+		asset: rockTile({
+			body: '#4a4a50',
+			dark: '#3c3c42',
+			darker: '#3c3c42',
+			lit: '#56565c',
+			lightest: '#6a6a70',
+			seam: '#2a2a2e',
+			cracks: 10,
+			specks: ['#d9a441'],
+		}),
+		width: 96,
+		height: 72,
+	},
+	wall: {
+		asset: wallTile({
+			body: '#221d1c',
+			strata: ['#29231f', '#1e1918', '#28221f', '#1d1817'],
+			boulder: '#302926',
+			boulderLit: '#3a322e',
+			boulderShadow: '#141110',
+			crack: '#100d0c',
+			glint: ['#5a4a2a', '#433820'],
+		}),
+		width: 128,
+		height: 96,
+	},
+}
+
+/** Deeper in: reddish rock, and a reddish wall behind. */
+export const DEEP_TILES: CaveTiles = {
+	rock: {
+		asset: rockTile({
+			...CAVE_ROCK,
+			body: '#6a4034',
+			dark: '#54322a',
+			darker: '#54322a',
+			lit: '#7a4a3a',
+			lightest: '#94604a',
+			seam: '#2a1a17',
+		}),
+		width: 96,
+		height: 72,
+	},
+	wall: {
+		asset: wallTile({
+			...CAVE_WALL,
+			body: '#2a1a17',
+			strata: ['#34201c', '#24160f', '#33201b', '#231512'],
+			boulder: '#3c2520',
+			boulderLit: '#4a2e27',
+			boulderShadow: '#170e0c',
+			crack: '#140c0a',
+		}),
+		width: 128,
+		height: 96,
+	},
 }
 
 /** The same rock, as a CSS background, for its shelves' faces. */

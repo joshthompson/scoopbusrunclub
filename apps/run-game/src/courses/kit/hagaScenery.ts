@@ -443,3 +443,184 @@ export const HAGA_GATE = (() => {
 		across: GATE_SLANT * 2,
 	}
 })()
+
+const WATER = '#5aa3c8'
+const WATER_LIT = '#9fd6ec'
+const WATER_DARK = '#4686ad'
+/** The far bank's trees, upside down in the water: the backdrop's hills' green. */
+const REFLECTION = '#53836a'
+const GRASS_DARK = '#61864a'
+const BANK = '#8a7a52'
+const REED = '#6f8f3a'
+const REED_LIT = '#9ab45a'
+const REED_DARK = '#557030'
+const CATTAIL = '#6b4528'
+const LILY_PAD = '#5f8f3f'
+const PLANK = '#b08455'
+const PLANK_LIT = '#c99c68'
+const PLANK_DARK = '#7d5a36'
+const POST_WOOD = '#5e4128'
+const HULL = '#b84a3c'
+const HULL_LIT = '#d46a55'
+const HULL_DARK = '#8a3229'
+
+/**
+ * Brunnsviken, the bay at the foot of Haga, glimpsed past the trees on the
+ * run-in: a stretch of water lying in the grass, the far bank's trees
+ * reflected along its far edge, a wooden jetty going out into it, leaning
+ * back as everything going back into the scene does, a red rowing boat
+ * tied up beside it, and reeds along the near bank. 300 by 40.
+ */
+export const brunnsviken = (() => {
+	const W = 300
+	const H = 40
+	const random = seeded(4550)
+	const rects: PixelRect[] = []
+	/** The water's far and near rows, and where each row's edges are. */
+	const far = 6
+	const near = 34
+	const middle = (far + near + 1) / 2
+	const half = (near - far + 1) / 2
+	const edges: [number, number][] = []
+	for (let y = far; y <= near; y++) {
+		const t = Math.abs(y + 0.5 - middle) / half
+		// Flat along its banks, rounded at its ends, narrower further off.
+		const width =
+			142 * (1 - t ** 6) ** (1 / 6) * (0.86 + (0.14 * (y - far)) / (near - far))
+		const centre = 150 + (middle - y) * 0.6
+		const left = Math.round(centre - width + random() * 3)
+		const right = Math.round(centre + width - random() * 3)
+		edges[y] = [left, right]
+		// The bank's darker grass at each end of the row.
+		rects.push([left - 1, y, 1, 1, GRASS_DARK], [right, y, 1, 1, GRASS_DARK])
+		const colour = y > near - 4 ? WATER_DARK : WATER
+		rects.push([left, y, right - left, 1, colour])
+	}
+	// The far bank's edge, and its trees reflected under it, in bumps,
+	// from wherever the bank is above each column.
+	const [farLeft, farRight] = edges[far]
+	rects.push([farLeft, far - 1, farRight - farLeft, 1, GRASS_DARK])
+	const bankAbove = (x: number) => {
+		for (let y = far; y <= near; y++)
+			if (x >= edges[y][0] && x < edges[y][1]) return y
+		return near + 1
+	}
+	for (let x = edges[middle | 0][0]; x < edges[middle | 0][1]; x++) {
+		const from = bankAbove(x)
+		const deep = Math.round(2.5 + 1.5 * Math.sin(x * 0.23) + Math.sin(x * 0.07))
+		if (from > far) rects.push([x, from - 1, 1, 1, GRASS_DARK])
+		for (let y = from; y < from + deep && y < near - 6; y++)
+			rects.push([x, y, 1, 1, REFLECTION])
+	}
+	// A line of sky shining under the reflection, broken.
+	for (
+		let x = farLeft + 4;
+		x < farRight - 4;
+		x += 6 + Math.floor(random() * 10)
+	)
+		rects.push([x, far + 5, 3 + Math.floor(random() * 6), 1, WATER_LIT])
+	// Glints on the water.
+	for (let i = 0; i < 30; i++) {
+		const y = far + 8 + Math.floor(random() * (near - far - 10))
+		const [l, r] = edges[y]
+		const length = 3 + Math.floor(random() * 7)
+		const x = l + 3 + Math.floor(random() * (r - l - length - 6))
+		rects.push([x, y, length, 1, WATER_LIT])
+	}
+	// Lily pads near the bank.
+	for (const [x, y] of [
+		[52, 30],
+		[60, 32],
+		[205, 31],
+		[214, 29],
+	])
+		rects.push([x, y, 3, 1, LILY_PAD], [x, y, 1, 1, REED_LIT])
+	// The near bank: a strip of bare earth along the water's edge.
+	const [nearLeft, nearRight] = edges[near]
+	rects.push([nearLeft, near + 1, nearRight - nearLeft, 1, BANK])
+	for (let x = nearLeft; x < nearRight; x += 2 + Math.floor(random() * 5))
+		rects.push([x, near + 2, 1 + Math.floor(random() * 3), 1, GRASS_DARK])
+
+	// The rowing boat, tied up to the left of the jetty, its far side and
+	// inside showing, and its ripple.
+	const by = 22
+	const bx = 112 + Math.round((near + 2 - by) * 1.5) - 18
+	rects.push(
+		[bx + 1, by, 12, 1, HULL_LIT],
+		[bx, by + 1, 14, 1, PLANK],
+		[bx + 6, by + 1, 2, 1, PLANK_DARK],
+		[bx, by + 2, 14, 1, HULL_LIT],
+		[bx + 1, by + 3, 12, 1, HULL],
+		[bx + 3, by + 4, 8, 1, HULL_DARK],
+		[bx + 1, by + 5, 12, 1, WATER_DARK],
+	)
+	// The jetty, from the near bank out into the water, leaning right as
+	// it goes back: its deck in planks across it, the side facing us under
+	// its right edge, legs down into the water, and its shadow beside it.
+	const jetty = 112
+	const top = 16
+	const across = 10
+	const leftOf = (y: number) => jetty + Math.round((near + 2 - y) * 1.5)
+	for (let y = top; y <= near + 2; y++) {
+		const left = leftOf(y)
+		const right = left + across
+		rects.push([right + 3, y, 3, 1, WATER_DARK])
+		rects.push([right, y, 3, 1, PLANK_DARK])
+		rects.push([
+			left,
+			y,
+			across,
+			1,
+			(y - top) % 3 === 2
+				? PLANK_DARK
+				: (y - top) % 3 === 0
+					? PLANK_LIT
+					: PLANK,
+		])
+	}
+	for (let y = top + 3; y < near - 2; y += 6) {
+		const leg = leftOf(y) + across + 1
+		rects.push([leg, y + 1, 2, 3, POST_WOOD], [leg - 1, y + 4, 4, 1, WATER_LIT])
+	}
+	// Mooring posts at its far end, and the boat's rope to one.
+	for (const x of [leftOf(top), leftOf(top) + across - 2])
+		rects.push([x, top - 3, 2, 3, POST_WOOD], [x, top - 3, 2, 1, PLANK_DARK])
+	rects.push(
+		[bx + 13, by, 3, 1, BANK],
+		[bx + 15, by - 1, leftOf(by) - bx - 15, 1, BANK],
+	)
+
+	// Reeds in clumps along the near bank and at the water's ends, some
+	// with a cattail's brown head.
+	const reeds = (cx: number, base: number, count: number, tall: number) => {
+		for (let i = 0; i < count; i++) {
+			const x = cx + Math.round((random() - 0.5) * count * 1.6)
+			const height = 3 + Math.floor(random() * tall)
+			rects.push([
+				x,
+				base - height,
+				1,
+				height,
+				random() < 0.4 ? REED_DARK : REED,
+			])
+			rects.push([x, base - height, 1, 1, REED_LIT])
+			if (random() < 0.3) rects.push([x, base - height - 2, 1, 2, CATTAIL])
+		}
+	}
+	for (const [cx, count] of [
+		[nearLeft + 2, 6],
+		[nearLeft + 16, 8],
+		[70, 5],
+		[175, 7],
+		[nearRight - 20, 8],
+		[nearRight - 4, 6],
+	])
+		reeds(cx, H - 1, count, 7)
+	reeds(edges[20][0] + 1, 22, 5, 4)
+	reeds(edges[16][1] - 2, 18, 5, 4)
+	return pixelArt(
+		W,
+		H,
+		rects.filter(([x, y]) => x >= 0 && x < W && y >= 0 && y < H),
+	)
+})()

@@ -1,7 +1,13 @@
 import { createSignal } from 'solid-js'
 import { COURSES } from './courses'
 import { cheats } from './game/cheats'
+import {
+	type OnlineEntry,
+	type OnlineTable,
+	showMadeUpTables,
+} from './online/runScores'
 import { UNLOCKABLES } from './runners/bonus'
+import { CLUB } from './runners/playable'
 import { lockAll, unlockUpTo } from './saved/progress'
 import { unlockRunner } from './saved/unlocked'
 
@@ -19,6 +25,9 @@ import { unlockRunner } from './saved/unlocked'
  * - `testPodium()`: straight to a Podium on Haga, 4 to 8 made-up Players,
  *   you on the arrows (WASD for someone else), the rest running about;
  *   `testPodium(2)`, say, for that many (1 to 8)
+ * - `testHighScores()`: every high score table filled with made-up scores
+ *   (club members, a long name, yours somewhere), and straight to them.
+ *   Nothing's sent or saved; a reload brings the real ones back
  */
 declare global {
 	interface Window {
@@ -28,6 +37,7 @@ declare global {
 		busOn: () => string
 		toFinish: () => string
 		testPodium: (players?: number) => string
+		testHighScores: () => string
 	}
 }
 
@@ -64,4 +74,90 @@ window.testPodium = (players?: number) => {
 			: Math.max(1, Math.min(8, Math.round(players)))
 	setPodiumTests((n) => n + 1)
 	return 'On the podium: arrows to run, up to jump, down to slide or drop off a step (WASD for a second player)'
+}
+
+/** Each time `testHighScores()` is called, one more: the App goes to the High scores for it. */
+export const [highScoreTests, setHighScoreTests] = createSignal(0)
+
+/** A name as long as names go, with no face: for how the tables take one. */
+const LONG_NAME = 'Bartholomew Pike'
+
+/** A whole number from `low` up to `high`. */
+const between = (low: number, high: number) =>
+	low + Math.floor(Math.random() * (high - low + 1))
+
+/** A day in the last few months, as YYYY-MM-DD. */
+function someDay() {
+	const day = new Date(Date.now() - between(0, 120) * 86_400_000)
+	const pad = (n: number) => String(n).padStart(2, '0')
+	return `${day.getFullYear()}-${pad(day.getMonth() + 1)}-${pad(day.getDate())}`
+}
+
+/**
+ * A made-up table: ten scores best first, from `score()`, under club
+ * members' names and heads, sometimes the long name, with yours either in
+ * it or further down.
+ */
+function madeUpTable(
+	score: () => number,
+	extra: (score: number, rank: number) => Partial<OnlineEntry>,
+): OnlineTable {
+	const scores = Array.from({ length: 10 }, score).sort((a, b) => b - a)
+	const long = Math.random() < 0.5 ? between(0, 9) : -1
+	const yours = Math.random() < 0.5 ? between(0, 9) : -1
+	const entry = (score: number, rank: number): OnlineEntry => {
+		const member = CLUB[between(0, CLUB.length - 1)]
+		return {
+			score,
+			name: rank === long ? LONG_NAME : member.name,
+			icon:
+				rank === long || !member.member ? undefined : { member: member.member },
+			date: someDay(),
+			mine: rank === yours,
+			...extra(score, rank),
+		}
+	}
+	const entries = scores.map(entry)
+	if (yours >= 0) return { entries }
+	const low = scores[9]
+	const rank = between(10, 40)
+	return {
+		entries,
+		mine: {
+			rank,
+			entry: { ...entry(between(1, low), rank), mine: true },
+		},
+	}
+}
+
+window.testHighScores = () => {
+	const made: Record<string, OnlineTable> = {
+		endless: madeUpTable(
+			() => between(2_000, 120_000),
+			(score) => ({ courses: Math.max(1, Math.round(score / 7_000)) }),
+		),
+		'all-levels': madeUpTable(
+			() => between(3_000, 90_000),
+			(score) => ({
+				courses: Math.min(
+					COURSES.length,
+					Math.max(1, Math.round(score / 4_500)),
+				),
+			}),
+		),
+	}
+	for (const course of COURSES) {
+		// The best few got to the end; the rest, part of the way.
+		const finishers = between(2, 6)
+		made[course.id] = madeUpTable(
+			() => between(200, 9_000),
+			(_, rank) =>
+				rank < finishers
+					? { finished: true, metres: 5_000 }
+					: { finished: false, metres: between(4, 48) * 100 },
+		)
+	}
+	showMadeUpTables(made)
+	setHighScoreTests((n) => n + 1)
+	return `Made-up scores on all ${COURSES.length + 2} tables (← → to change table). Reload for the real ones`
 }

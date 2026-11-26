@@ -60,11 +60,21 @@ export function SeaGround(props: { world: View; left: number; right: number }) {
 		return level - (level - top) * Math.max(0, Math.min(1, t)) ** 0.7
 	}
 	const island = (x: number) => x >= sea.to
+	/** The path's top and bottom at `x`: on the beach's slope, as far under its top as on the island. */
+	const path = (x: number): [number, number] => {
+		const top = island(x) ? groundY(x) - PATH_BACK : beach(x) + VERGE
+		return [
+			top,
+			island(x) ? groundY(x) + PATH_FRONT : top + PATH_BACK + PATH_FRONT,
+		]
+	}
 	const parts = {
 		// Out from the cliff, behind and in front of the line across it, the
 		// crag in front of it; in front of the island, from its shore down.
-		water: columns(left, sea.from, right, (x) => [
-			x < sea.to - SHORE ? level - PATH_BACK - 4 : level + 2,
+		// Behind the island's beach too, the sand over it, so it runs up under
+		// the beach's slope.
+		water: columns(left, sea.from, right, () => [
+			level - PATH_BACK - 4,
 			VIEW_HEIGHT,
 		]),
 		// The beach, coming up out of the sea, and the island's sand.
@@ -73,14 +83,16 @@ export function SeaGround(props: { world: View; left: number; right: number }) {
 				? [groundY(x) - PATH_BACK - VERGE, level + 2]
 				: [beach(x), level + 2],
 		),
-		path: columns(left, sea.to, right, (x) => [
-			groundY(x) - PATH_BACK,
-			groundY(x) + PATH_FRONT,
-		]),
-		edge: columns(left, sea.to, right, (x) => [
-			groundY(x) + PATH_FRONT,
-			groundY(x) + PATH_FRONT + 2,
-		]),
+		// The path, from where the beach comes up out of the sea, down its
+		// slope with the sand and on into the water, thinning as it goes.
+		path: columns(left, sea.to - SHORE, right, (x) => {
+			const [top, bottom] = path(x)
+			return [Math.min(level + 2, top), Math.min(level + 2, bottom)]
+		}),
+		edge: columns(left, sea.to - SHORE, right, (x) => {
+			const [, bottom] = path(x)
+			return [Math.min(level + 2, bottom), Math.min(level + 2, bottom + 2)]
+		}),
 		wet: columns(left, sea.to - SHORE, right, (x) => [level - 4, level + 2]),
 		// Surf at the cliff's foot, hugging its crags, and along the shore.
 		foam: [

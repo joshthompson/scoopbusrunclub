@@ -9,7 +9,7 @@ import {
 } from 'solid-js'
 import { COURSES } from './courses'
 import type { Course } from './courses/types'
-import { podiumTests } from './debug'
+import { highScoreTests, podiumTests } from './debug'
 import type { Hat } from './game/hats'
 import type { Minigame } from './minigames'
 import { playMenu, playTune, unlockMusic } from './music/music'
@@ -99,6 +99,10 @@ export function App(props: {
 	createEffect(() => {
 		const test = podiumTests()
 		if (test) setScreen({ kind: 'testPodium', test })
+	})
+	// `testHighScores()`: straight to the High scores, made up.
+	createEffect(() => {
+		if (highScoreTests()) setScreen({ kind: 'highScores' })
 	})
 
 	// The music: a course's tune while it's run, and in the menus, the menus'

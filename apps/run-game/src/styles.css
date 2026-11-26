@@ -159,6 +159,11 @@ textarea {
  * web app), so they play by stepping the image to the right.
  */
 /* A new runner unlocked, on the finish screen: popping in, then glowing. */
+@keyframes unlock-backdrop-in {
+	from {
+		opacity: 0;
+	}
+}
 @keyframes new-runner-pop {
 	from {
 		transform: scale(0.4);
@@ -175,6 +180,23 @@ textarea {
 @keyframes new-runner-glow {
 	50% {
 		box-shadow: 0 0 18px 4px rgba(255, 210, 63, 0.65);
+	}
+}
+/*
+ * Gold sparks flying out from behind the new runner (`--dx`, `--dy` each),
+ * bright for most of the way so the burst reads, then fading.
+ */
+@keyframes unlock-spark {
+	from {
+		transform: translate(0, 0) scale(1);
+		opacity: 1;
+	}
+	60% {
+		opacity: 1;
+	}
+	to {
+		transform: translate(var(--dx), var(--dy)) scale(0.3);
+		opacity: 0;
 	}
 }
 
@@ -271,6 +293,13 @@ textarea {
 }
 
 /* The multiplayer Podium (multiplayer/Podium.tsx): its confetti. */
+
+/* The Podium's Standings, in once its steps have risen. */
+@keyframes board-in {
+	from {
+		opacity: 0;
+	}
+}
 
 @keyframes confetti-fall {
 	from {

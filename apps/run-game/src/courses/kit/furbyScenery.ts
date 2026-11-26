@@ -1,4 +1,4 @@
-import { type PixelRect, pixelArt, svgUrl } from './pixelArt'
+import { type PixelRect, paintedArt, pixelArt, svgUrl } from './pixelArt'
 import { seeded } from './seeded'
 
 /**
@@ -207,16 +207,58 @@ export const giantEar = pixelArt(20, 44, [
 	[12, 0, 2, 4, GIANT_FUR_LIGHT],
 ])
 
-/** Its tail, a great tuft at the back of it: 24 by 20 cells. */
-export const giantTail = pixelArt(24, 20, [
-	[4, 4, 16, 12, GIANT_FUR],
-	[0, 8, 6, 6, GIANT_FUR],
-	[18, 2, 6, 8, GIANT_FUR],
-	[8, 0, 8, 4, GIANT_FUR_LIGHT],
-	[2, 14, 10, 6, GIANT_FUR_DARK],
-	[14, 12, 8, 6, GIANT_FUR_DARK],
-	[6, 6, 4, 2, GIANT_FUR_LIGHT],
-])
+/**
+ * Its tail, a great tuft out of its back: 48 by 40 cells. Locks of fur
+ * fanning up and out to the right from a fat root low on the left, where
+ * it joins the furby, each tapering to a flick, lit along its top and
+ * shaded underneath.
+ */
+export const giantTail = (() => {
+	type Lock = { from: Point; bend: Point; to: Point; width: number }
+	type Point = [number, number]
+	/** Back to front: each a curve, `width` cells either side at its root. */
+	const locks: Lock[] = [
+		{ from: [6, 36], bend: [26, 38], to: [44, 27], width: 6 },
+		{ from: [10, 30], bend: [12, 12], to: [26, 4], width: 6 },
+		{ from: [8, 34], bend: [30, 30], to: [47, 15], width: 8 },
+		{ from: [7, 34], bend: [22, 14], to: [42, 6], width: 9 },
+	]
+	const along = ({ from, bend, to }: Lock, t: number): Point => [
+		(1 - t) ** 2 * from[0] + 2 * (1 - t) * t * bend[0] + t ** 2 * to[0],
+		(1 - t) ** 2 * from[1] + 2 * (1 - t) * t * bend[1] + t ** 2 * to[1],
+	]
+	return paintedArt(48, 40, (x, y) => {
+		// Its root, round and fat, tucked against the furby's back.
+		const root = Math.hypot(x - 6, y - 33)
+		let colour: string | undefined =
+			root < 8 ? (y > 36 ? GIANT_FUR_DARK : GIANT_FUR) : undefined
+		for (const lock of locks) {
+			// Its nearest point, and how far across it this cell is.
+			let best = { d: Number.POSITIVE_INFINITY, t: 0 }
+			for (let t = 0; t <= 1; t += 1 / 64) {
+				const [cx, cy] = along(lock, t)
+				const d = Math.hypot(x - cx, y - cy)
+				if (d < best.d) best = { d, t }
+			}
+			const w = lock.width * (1 - best.t) ** 0.6 + 0.6
+			if (best.d > w) continue
+			const [ax, ay] = along(lock, Math.max(0, best.t - 0.01))
+			const [bx, by] = along(lock, Math.min(1, best.t + 0.01))
+			const [cx, cy] = along(lock, best.t)
+			// Across it, + up: the side nearer the sky.
+			let [nx, ny] = [by - ay, ax - bx]
+			if (ny > 0) [nx, ny] = [-nx, -ny]
+			const across = ((x - cx) * nx + (y - cy) * ny) / Math.hypot(nx, ny) / w
+			colour =
+				across > 0.35
+					? GIANT_FUR_LIGHT
+					: across < -0.4 || y > 36
+						? GIANT_FUR_DARK
+						: GIANT_FUR
+		}
+		return colour
+	})
+})()
 
 /** A gear, its teeth round it, `size` cells across, in `colour`. */
 export const gear = (size: number, colour: string) => {

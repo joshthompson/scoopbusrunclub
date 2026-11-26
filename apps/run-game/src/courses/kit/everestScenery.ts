@@ -392,10 +392,10 @@ export const EVEREST_FACE = (() => {
 	}
 	const snap = (n: number) => Math.round(n / 4) * 4
 	// Outcrops of rock: stepped, wider at the foot, lit along each ledge.
-	for (let i = 0; i < 16; i++) {
+	for (let i = 0; i < 30; i++) {
 		const x = snap(random() * width)
 		const y = snap(random() * height)
-		const w = snap(24 + random() * 60)
+		const w = snap(16 + random() * 96)
 		const tiers = 2 + Math.floor(random() * 3)
 		// Lopsided: each ledge in from either side by its own amount.
 		let left = 0
@@ -411,10 +411,16 @@ export const EVEREST_FACE = (() => {
 		rect(x + 4, y + tiers * 6, Math.max(8, w - 8), 4, 'rgba(40,44,56,0.1)')
 	}
 	// Stones, scattered.
-	for (let i = 0; i < 40; i++) {
+	for (let i = 0; i < 90; i++) {
 		const x = snap(random() * width)
 		const y = snap(random() * height)
-		rect(x, y, random() < 0.5 ? 4 : 8, 4, 'rgba(40,44,56,0.16)')
+		rect(
+			x,
+			y,
+			random() < 0.6 ? 4 : random() < 0.5 ? 8 : 12,
+			4,
+			'rgba(40,44,56,0.16)',
+		)
 	}
 	return `<pattern id="everest-face" patternUnits="userSpaceOnUse" width="${width}" height="${height}">${body}</pattern>`
 })()
@@ -647,7 +653,7 @@ export function campSign(name: string, height: string) {
 				Math.round((width - pixelTextWidth(height, cell)) / 2),
 				12,
 				cell,
-				'#2b1a0c',
+				'#ffe9a8',
 			),
 			...FLAG_COLOURS.map(
 				(c, i) =>

@@ -6,29 +6,77 @@
 	"commit": "44ede93",
 	"summary": "The How to play screen is clear and its keys match the real controls. What it lacks is the phone: it says nothing about the on-screen arrow buttons, even though the same screen is shown on phones. The picture column is also uneven: the rides are tiny, the runner is much bigger than the rest, and the pictures sit at different heights from their text. One line, about bouncing on runners' heads, is unclear, and the small note under the controls is hard to read.",
 	"overview": [
-		{ "file": "instructions.png", "caption": "How to play on a computer: controls on the left, what's on a course on the right" },
-		{ "file": "instructions-phone.png", "caption": "The same screen on a phone held sideways" }
+		{
+			"file": "instructions.png",
+			"caption": "How to play on a computer: controls on the left, what's on a course on the right"
+		},
+		{
+			"file": "instructions-phone.png",
+			"caption": "The same screen on a phone held sideways"
+		}
 	],
 	"changes": [
 		{
 			"id": "menu-instructions-1",
-			"title": "Say how to play on a phone",
+			"title": "Give the controls a touch version",
 			"priority": "medium",
-			"area": "text",
+			"area": "phone",
 			"effort": "small",
-			"status": "todo",
-			"simple": "The screen lists keys and a gamepad but never mentions touch. Someone on a phone sees keys they do not have and no hint about the arrow buttons that appear on screen. After the change, the note under the controls also says what the phone's buttons do.",
+			"status": "done",
+			"simple": "On a touch device the screen still lists keyboard keys and a gamepad, which a phone has neither of, and never shows the arrow buttons that appear on screen. After the change a phone sees a touch version of the Controls instead: the four on-screen buttons and the II pause button, each with what it does, in place of the key list and the gamepad note.",
 			"shots": [
-				{ "file": "instructions-phone.png", "caption": "On a phone the controls listed are all keys; the note only mentions a gamepad", "box": [124, 100, 245, 205] }
+				{
+					"file": "instructions-phone.png",
+					"caption": "On a phone the controls listed are all keys; the note only mentions a gamepad",
+					"box": [
+						124,
+						100,
+						245,
+						205
+					]
+				}
 			],
 			"where": [
-				{ "file": "src/screens/InstructionsScreen.tsx", "line": 129, "match": "Or a gamepad: stick to run, A to jump, B to duck.", "note": "the styles.note div under the controls list in InstructionsScreen" }
+				{
+					"file": "src/screens/InstructionsScreen.tsx",
+					"line": 12,
+					"match": "const CONTROLS",
+					"note": "the keyboard controls list; a touch list goes beside it"
+				},
+				{
+					"file": "src/screens/InstructionsScreen.tsx",
+					"line": 116,
+					"match": "<For each={CONTROLS}>",
+					"note": "the Controls column's list; switch it and the note below by device"
+				},
+				{
+					"file": "src/screens/InstructionsScreen.tsx",
+					"line": 128,
+					"match": "<div style={styles.note}>",
+					"note": "the gamepad note under the controls list"
+				}
 			],
 			"steps": [
-				"Change the note's text from `Or a gamepad: stick to run, A to jump, B to duck.` to `On a phone, use the arrow buttons on screen. Or a gamepad: stick to run, A to jump, B to duck.`",
-				"The note wraps to two or three lines in its 340 px column: that is fine, the left column has room below (the right column is taller)."
+				"At the top of `src/screens/InstructionsScreen.tsx`, add `import { touchScreen } from '../input'` (the game's standard touch test, `(pointer: coarse)`).",
+				"Beside `CONTROLS` (line 12) add a touch list in the same shape: `const TOUCH_CONTROLS: { keys: string[]; does: string }[] = [ { keys: ['→'], does: 'Run' }, { keys: ['←'], does: 'Run back' }, { keys: ['↑'], does: 'Jump (hold to go higher)' }, { keys: ['↓'], does: 'Duck, slide, drop down' }, { keys: ['II'], does: 'Pause' } ]`. The arrows and `II` reuse the same `styles.key` boxes, so they read as the on-screen buttons, and `II` fits the 30 px min-width key.",
+				"In `InstructionsScreen`, before the return, add `const onTouch = touchScreen()`. Render `onTouch ? TOUCH_CONTROLS : CONTROLS` in the controls `<For>` (line 116), and make the note read `onTouch ? 'These buttons appear on screen as you run.' : 'Or a gamepad: stick to run, A to jump, B to duck.'` (lines 128 to 129).",
+				"`touchScreen()` is read once at render, so the phone shot needs the screen re-opened with touch on: in the `instructions` recipe in `src/dev/polish/menus.ts` (~line 938), after `await d.size(844, 390, true)` add `await d.click('Back')` then `await d.click('Instructions')` before the `instructions-phone` shot. (A recipe change — report it rather than make it if a helper is editing menus.ts.)"
 			],
-			"check": "Run the `instructions` recipe again: the note should mention the phone's arrow buttons and not touch the Back button on either shot."
+			"check": "Run the `instructions` recipe again: the phone shot should show the four arrow buttons and the II pause button with what each does, not the keyboard keys or the gamepad note; the computer shot is unchanged.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "Lets have an alternative version for touch",
+					"at": "2026-11-25T16:11"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Reworked this from adding a touch line to the note into a proper touch version of the Controls column. On a touch device it now swaps the key list for the on-screen buttons — → run, ← run back, ↑ jump, ↓ duck and the II pause button — with a note that they appear on screen as you run, instead of the keyboard list and the gamepad note. The computer view is unchanged. Left open for you to pick up.",
+					"at": "2026-11-25T16:16"
+				}
+			]
 		},
 		{
 			"id": "menu-instructions-2",
@@ -36,14 +84,33 @@
 			"priority": "medium",
 			"area": "art",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "The pictures beside each line vary a lot in size. The three rides are tiny and hard to tell apart, while the runner is the tallest thing on the screen. After the change the pictures are closer in size, so each is easy to read and the rows look level.",
 			"shots": [
-				{ "file": "instructions.png", "caption": "Rides are about 30 px tall, the runner about 45 px", "box": [436, 320, 120, 90] }
+				{
+					"file": "instructions.png",
+					"caption": "Rides are about 30 px tall, the runner about 45 px",
+					"box": [
+						436,
+						320,
+						120,
+						90
+					]
+				}
 			],
 			"where": [
-				{ "file": "src/screens/InstructionsScreen.tsx", "line": 91, "match": "zoom={0.6}", "note": "the Rides entry's Pictures call in the course list" },
-				{ "file": "src/screens/InstructionsScreen.tsx", "line": 101, "match": "scale={1.4}", "note": "the RunStrip for the Runners entry (a few lines below the `height={member.sprite.height}` line)" }
+				{
+					"file": "src/screens/InstructionsScreen.tsx",
+					"line": 91,
+					"match": "zoom={0.6}",
+					"note": "the Rides entry's Pictures call in the course list"
+				},
+				{
+					"file": "src/screens/InstructionsScreen.tsx",
+					"line": 101,
+					"match": "scale={1.4}",
+					"note": "the RunStrip for the Runners entry (a few lines below the `height={member.sprite.height}` line)"
+				}
 			],
 			"steps": [
 				"On the Rides entry, change `zoom={0.6}` to `zoom={0.75}`. Three rides at 0.75 are about 100 px wide, inside the 120 px icon column; if one clips, drop it to `0.7`.",
@@ -54,22 +121,70 @@
 		},
 		{
 			"id": "menu-instructions-3",
-			"title": "Explain bouncing on runners' heads",
+			"title": "Drop the Runners entry from the course list",
 			"priority": "low",
 			"area": "text",
 			"effort": "small",
-			"status": "todo",
-			"simple": "\"Runners: bounce on their heads.\" does not say whose heads or why. After the change it says that landing on another runner's head bounces you up, so a new player knows it is safe, and useful.",
+			"status": "done",
+			"simple": "The last entry in the \"On the course\" list, \"Runners: bounce on their heads.\", spells out a trick that is more fun to find in play. After the change that entry and its runner picture are gone, so the list ends on Rides and bouncing on heads stays something you discover.",
 			"shots": [
-				{ "file": "instructions.png", "caption": "The last line, next to the lone runner", "box": [572, 372, 330, 24] }
+				{
+					"file": "instructions.png",
+					"caption": "The last line, next to the lone runner",
+					"box": [
+						572,
+						372,
+						330,
+						24
+					]
+				}
 			],
 			"where": [
-				{ "file": "src/screens/InstructionsScreen.tsx", "line": 106, "match": "Runners: bounce on their heads.", "note": "the text of the last entry in the course list" }
+				{
+					"file": "src/screens/InstructionsScreen.tsx",
+					"line": 106,
+					"match": "Runners: bounce on their heads.",
+					"note": "the text of the last entry in the course list; remove the whole entry object (lines 95 to 107)"
+				},
+				{
+					"file": "src/screens/InstructionsScreen.tsx",
+					"line": 44,
+					"match": "const member = MEMBERS[0]",
+					"note": "only used by the Runners entry; becomes unused once it is gone"
+				},
+				{
+					"file": "src/screens/InstructionsScreen.tsx",
+					"line": 10,
+					"match": "import { RunStrip }",
+					"note": "the runner picture import; unused after the entry is removed"
+				},
+				{
+					"file": "src/screens/InstructionsScreen.tsx",
+					"line": 8,
+					"match": "import { MEMBERS }",
+					"note": "the runners import; unused after the entry is removed"
+				}
 			],
 			"steps": [
-				"Change `'Runners: bounce on their heads.'` to `'Other runners: land on their heads to bounce off them.'`"
+				"Remove the last entry of the `course` array (lines 95 to 107), the object whose text is `'Runners: bounce on their heads.'` and whose icon is the `member ? <RunStrip .../> : <span />`, so the list ends on the Rides entry.",
+				"That object was the only use of `member`, `RunStrip` and `MEMBERS`, so also remove `const member = MEMBERS[0]` (line 44), `import { RunStrip } from '../ui/RunStrip'` (line 10) and `import { MEMBERS } from '../runners/playable'` (line 8), or the build gets unused-import errors.",
+				"No other file changes: `RunStrip` and `MEMBERS` are used elsewhere in the game, just not on this screen."
 			],
-			"check": "Run the `instructions` recipe again: the line should fit on one or two lines beside the runner."
+			"check": "Run the `instructions` recipe again: the \"On the course\" column should end on the Rides line, with no Runners entry and no lone runner picture beside it, and the page should have no new type or lint errors.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "Lets just get rid of the runners entirely - its fun to discover this in game",
+					"at": "2026-11-25T16:11"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Reworked: instead of rewording the line, this now removes the Runners entry from the \"On the course\" list entirely, so bouncing on heads stays something you find in play. The steps also drop the now-unused runner picture and its imports so nothing is left dangling. The same discover-it-in-play point is now noted in the polish skill's \"On purpose\" list. Left open for you to pick up.",
+					"at": "2026-11-25T16:16"
+				}
+			]
 		},
 		{
 			"id": "menu-instructions-4",
@@ -77,13 +192,27 @@
 			"priority": "low",
 			"area": "layout",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "The note about the gamepad is small and faded, much harder to read than the lines above it. After the change it is the same size as the rest of the text and a little less faded.",
 			"shots": [
-				{ "file": "instructions.png", "caption": "The note at 14 px and 75% opacity", "box": [68, 398, 290, 20] }
+				{
+					"file": "instructions.png",
+					"caption": "The note at 14 px and 75% opacity",
+					"box": [
+						68,
+						398,
+						290,
+						20
+					]
+				}
 			],
 			"where": [
-				{ "file": "src/screens/InstructionsScreen.tsx", "line": 202, "match": "note: {", "note": "styles.note: font-size 14px, opacity 0.75" }
+				{
+					"file": "src/screens/InstructionsScreen.tsx",
+					"line": 202,
+					"match": "note: {",
+					"note": "styles.note: font-size 14px, opacity 0.75"
+				}
 			],
 			"steps": [
 				"In `styles.note`, change `'font-size': '14px'` to `'font-size': '16px'` and `opacity: 0.75` to `opacity: 0.85`.",
@@ -97,13 +226,27 @@
 			"priority": "low",
 			"area": "layout",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "Each key sits far from its action: for 'Run' there is a wide empty gap, so the eye has to jump across. After the change the actions sit closer to their keys.",
 			"shots": [
-				{ "file": "instructions.png", "caption": "Run and Pause sit about 100 px from their keys", "box": [68, 180, 340, 215] }
+				{
+					"file": "instructions.png",
+					"caption": "Run and Pause sit about 100 px from their keys",
+					"box": [
+						68,
+						180,
+						340,
+						215
+					]
+				}
 			],
 			"where": [
-				{ "file": "src/screens/InstructionsScreen.tsx", "line": 189, "match": "width: '150px'", "note": "styles.keys: the fixed width of the keys column; the widest row (↑ W Space) is about 130 px" }
+				{
+					"file": "src/screens/InstructionsScreen.tsx",
+					"line": 189,
+					"match": "width: '150px'",
+					"note": "styles.keys: the fixed width of the keys column; the widest row (↑ W Space) is about 130 px"
+				}
 			],
 			"steps": [
 				"In `styles.keys`, change `width: '150px'` to `width: '136px'`. The Space row must still fit: if it wraps, use `'140px'`."

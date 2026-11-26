@@ -459,8 +459,8 @@ export function createFikaDefence(world: World) {
 
 	/** Each table's board, up on a post behind it: its team's colour, name, and count. */
 	const BOARD_W = 84
-	const BOARD_H = 58
-	const BOARD_TOP = TABLE_TOP - 116
+	const BOARD_H = 66
+	const BOARD_TOP = TABLE_TOP - 144
 	const behind = layer('fika-tables', 'boost', (ctx, now, image) => {
 		const cells = cellBatch(ctx)
 		const rect = (x: number, y: number, w: number, h: number, c: string) => {
@@ -506,7 +506,7 @@ export function createFikaDefence(world: World) {
 			for (const [x, y, w] of textRuns(n))
 				rect(
 					mid - (textCells(n) * 4) / 2 + x * 4,
-					BOARD_TOP + 29 + y * 4,
+					BOARD_TOP + 34 + y * 4,
 					w * 4,
 					4,
 					'#ffffff',

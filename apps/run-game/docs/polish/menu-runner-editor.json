@@ -83,10 +83,20 @@
 				"Add `const checkMore = () => setMoreBelow(!!rowList && rowList.scrollTop + rowList.clientHeight < rowList.scrollHeight - 4)`.",
 				"On the `<div style={styles.rows}>` (line 258) add `ref={rowList}` and `onScroll={checkMore}`. Also call `checkMore()` from the existing `createEffect` at line 106 (after `scrollIntoView`, inside `queueMicrotask`) and from a new `createEffect(() => { rows(); queueMicrotask(checkMore) })` so it updates when rows come and go.",
 				"Wrap that div and a new cue in `<div style={{ position: 'relative', flex: 1, 'min-height': 0, display: 'flex', 'flex-direction': 'column' }}>`; move `flex: 1; min-height: 0` from `styles.rows` into the wrapper and leave `styles.rows` with `flex: 1`.",
-				"After the rows div add `<Show when={moreBelow()}><div style={styles.more}>\u25bc More \u25bc</div></Show>`.",
+				"After the rows div add `<Show when={moreBelow()}><div style={styles.more}>▼ More ▼</div></Show>`.",
 				"Add to `styles`: `more: { position: 'absolute', left: 0, right: '6px', bottom: 0, height: '22px', 'text-align': 'center', 'font-size': '14px', 'line-height': '22px', background: 'linear-gradient(to top, #1b2a36 40%, transparent)', 'pointer-events': 'none', animation: 'cursor-bob 0.6s ease-in-out infinite alternate' }`. Use the panel's real background colour for `#1b2a36` (see `Panel` in src/ui/Menu.tsx)."
 			],
-			"check": "Run the runner-editor recipe: `editor-new` should show a bobbing 'More' strip over the cut-off Neck row. Scroll to Shoes: the strip is gone."
+			"check": "Run the runner-editor recipe: `editor-new` should show a bobbing 'More' strip over the cut-off Neck row. Scroll to Shoes: the strip is gone.",
+			"thread": [
+				{
+					"by": "claude",
+					"kind": "proposal",
+					"action": "close",
+					"from": "menu-high-scores-1",
+					"text": "The review's screenshots hid Chrome's scroll bars, so it never saw this list's. The list does show the game's yellow pixel scroll bar, always, and on High scores you said that's enough to show there's more (menu-high-scores-1). Close this one too?",
+					"at": "2026-11-25T16:01"
+				}
+			]
 		},
 		{
 			"id": "menu-runner-editor-2",
@@ -247,7 +257,7 @@
 			],
 			"steps": [
 				"Import `touchScreen` from '../input' in RunnerEditor.tsx.",
-				"Line 361-364: replace the hint text with `{touchScreen() ? 'Tap \u25c0 \u25b6 or a colour to change \u00b7 tap Save when you are done' : '\u2191\u2193 to pick \u00b7 \u2190\u2192 to change \u00b7 R for random \u00b7 Enter to save \u00b7 Esc to go back'}` (keep the existing keyboard text exactly).",
+				"Line 361-364: replace the hint text with `{touchScreen() ? 'Tap ◀ ▶ or a colour to change · tap Save when you are done' : '↑↓ to pick · ←→ to change · R for random · Enter to save · Esc to go back'}` (keep the existing keyboard text exactly).",
 				"Line 254: change `<div style={styles.go}>Enter to save!</div>` to `<button type=\"button\" style={styles.go} onClick={save}>{touchScreen() ? 'Tap to save!' : 'Enter to save!'}</button>`, and add `border: 'none', 'font-family': 'inherit', cursor: 'pointer'` to `styles.go` (line 542)."
 			],
 			"check": "Run the recipe with the phone step: the hint and tag use the tap wording, and tapping the tag saves. Desktop shots keep 'Enter to save!'."
@@ -263,7 +273,7 @@
 			"shots": [
 				{
 					"file": "phone.png",
-					"caption": "The colour dots and the \u25c0 \u25b6 arrows are tiny on a phone",
+					"caption": "The colour dots and the ◀ ▶ arrows are tiny on a phone",
 					"box": [
 						470,
 						152,

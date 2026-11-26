@@ -1,355 +1,463 @@
 {
-  "kind": "menu",
-  "id": "high-scores",
-  "name": "High scores",
-  "reviewed": "2026-11-25",
-  "commit": "44ede93",
-  "summary": "High scores is a clean screen: a panel with yellow arrows to flip between Endless, All levels and each course, and a table of the top ten. It works and fits on a phone. The main gap is that nothing tells you the table scrolls past seven rows, and the All levels subtitle says 'your best' over everyone's scores. The rest is small: a cramped keyboard-only hint on phones, tiny column headings, and a table that swaps with no transition.",
-  "overview": [
-    {
-      "file": "endless.png",
-      "caption": "Endless, one score"
-    },
-    {
-      "file": "all-levels.png",
-      "caption": "All levels"
-    },
-    {
-      "file": "course-haga.png",
-      "caption": "A course table"
-    },
-    {
-      "file": "phone.png",
-      "caption": "On a phone held sideways"
-    }
-  ],
-  "changes": [
-    {
-      "id": "menu-high-scores-1",
-      "title": "Show that a table scrolls past seven rows",
-      "priority": "medium",
-      "area": "feedback",
-      "effort": "small",
-      "status": "todo",
-      "simple": "A table holds ten scores but only seven rows fit, and nothing on screen shows there are three more under the last one. Most players will never scroll and never see ranks 8 to 10, or their own score if it is further down. After the change a small '▼ more' marker sits under the last visible row while there is more below, and goes away at the end.",
-      "shots": [
-        {
-          "file": "ten-rows.png",
-          "caption": "Ten rows, only seven shown, no sign of more",
-          "box": [
-            180,
-            216,
-            600,
-            208
-          ]
-        }
-      ],
-      "where": [
-        {
-          "file": "src/screens/HighScoresScreen.tsx",
-          "line": 182,
-          "match": "<div style={styles.rows} ref={rowsBox}>",
-          "note": "The rows box, a fixed seven rows tall and scrolling"
-        },
-        {
-          "file": "src/screens/HighScoresScreen.tsx",
-          "line": 301,
-          "match": "rows: {",
-          "note": "Its style"
-        }
-      ],
-      "steps": [
-        "Add `const [more, setMore] = createSignal(false)` beside `rowsBox`.",
-        "Add `onScroll` to the rows `<div>` (line 182) and call a `checkMore` function: `setMore(!!rowsBox && rowsBox.scrollTop + rowsBox.clientHeight < rowsBox.scrollHeight - 2)`. Also call `checkMore()` in a `createEffect` that reads `rows()?.length`, so it is right after a table loads or changes.",
-        "Under the rows `<div>`, inside `styles.table`, add `<Show when={more()}><div style={styles.more}>▼ more</div></Show>`.",
-        "Add to `styles`: `more: { 'text-align': 'center', 'font-size': '12px', color: '#ffd23f', 'line-height': 1 }`.",
-        "Nothing else uses this markup, so no other screen changes."
-      ],
-      "check": "Run the high-scores recipe with extra rows cloned in (see steps in the scratchpad): the marker shows under row 7, and is gone once scrolled to the bottom."
-    },
-    {
-      "id": "menu-high-scores-2",
-      "title": "All levels: say the table is everyone's",
-      "priority": "medium",
-      "area": "text",
-      "effort": "small",
-      "status": "todo",
-      "simple": "The All levels table is described as 'Your best on every course, added up', but it lists everyone's totals, Josh, Jaggy and so on. It reads as though only your own score is there. After the change it says each runner's best on every course, added up, which is what it shows.",
-      "shots": [
-        {
-          "file": "all-levels.png",
-          "caption": "'Your best' above a table of several people",
-          "box": [
-            372,
-            168,
-            216,
-            20
-          ]
-        }
-      ],
-      "where": [
-        {
-          "file": "src/screens/HighScoresScreen.tsx",
-          "line": 39,
-          "match": "detail: 'Your best on every course, added up',",
-          "note": "The All levels entry of TABLES"
-        }
-      ],
-      "steps": [
-        "Change the `detail` on line 39 from `'Your best on every course, added up'` to `'Each runner’s best on every course, added up'`.",
-        "Check it fits the 14 px Cabin line under the name: it is about 270 px wide, well inside the 660 px panel."
-      ],
-      "check": "Open High scores and go right once: the line under All levels reads the new text."
-    },
-    {
-      "id": "menu-high-scores-3",
-      "title": "Shorter, clearer hint line under the table",
-      "priority": "medium",
-      "area": "phone",
-      "effort": "small",
-      "status": "todo",
-      "simple": "The hint under the table wraps onto two lines in small print, and its end ('top 10, everyone's, yours highlighted') is awkward. On a phone it also tells you to press arrow keys, which a touch player doesn't have. After the change it is one short line, and on a touch screen it says to tap the arrows instead.",
-      "shots": [
-        {
-          "file": "endless.png",
-          "caption": "Two-line, keyboard-only hint",
-          "box": [
-            180,
-            432,
-            340,
-            40
-          ]
-        },
-        {
-          "file": "phone.png",
-          "caption": "Same hint on a phone",
-          "box": [
-            205,
-            312,
-            260,
-            30
-          ]
-        }
-      ],
-      "where": [
-        {
-          "file": "src/screens/HighScoresScreen.tsx",
-          "line": 226,
-          "match": "<span style={styles.hint}>",
-          "note": "The hint text"
-        },
-        {
-          "file": "src/screens/HighScoresScreen.tsx",
-          "line": 227,
-          "match": "← → to change table · ↑ ↓ to scroll · top {ONLINE_TABLE_SIZE},",
-          "note": "Its wording"
-        },
-        {
-          "file": "src/screens/HighScoresScreen.tsx",
-          "line": 358,
-          "match": "hint: {",
-          "note": "Its style"
-        }
-      ],
-      "steps": [
-        "Import `touchScreen` from `'../input'` (it is `() => window.matchMedia('(pointer: coarse)').matches`).",
-        "Replace the hint's contents (lines 227 to 228) with `{touchScreen() ? 'Tap ◀ ▶ to change table' : '← → change table · ↑ ↓ scroll'}`.",
-        "Drop the 'top 10, everyone's, yours highlighted' part from the hint: the table is plainly everyone's, and the highlight is self-explanatory.",
-        "In `styles.hint` raise `font-size` from `'13px'` to `'14px'` and add `'white-space': 'nowrap'` so it stays on one line; the Back button is 220 px wide, leaving about 390 px."
-      ],
-      "check": "Take the high-scores recipe's first shot: the hint is one line. On the phone-sized shot it says to tap the arrows."
-    },
-    {
-      "id": "menu-high-scores-4",
-      "title": "Clearer wording on each course's table",
-      "priority": "low",
-      "area": "text",
-      "effort": "small",
-      "status": "todo",
-      "simple": "Each course's table says 'Course 1 · points on the course in one go', which is a mouthful. After the change it says 'Course 1 · best score in one go', matching how the rest of the game talks about a score.",
-      "shots": [
-        {
-          "file": "course-haga.png",
-          "caption": "Course table subtitle",
-          "box": [
-            180,
-            64,
-            600,
-            18
-          ]
-        }
-      ],
-      "where": [
-        {
-          "file": "src/screens/HighScoresScreen.tsx",
-          "line": 44,
-          "match": "detail: `Course ${course.number} · points on the course in one go`,",
-          "note": "Each course's entry of TABLES"
-        }
-      ],
-      "steps": [
-        "Change the template string on line 44 to `` `Course ${course.number} · best score in one go` ``."
-      ],
-      "check": "Go right twice on High scores: Haga's subtitle reads 'Course 1 · best score in one go'."
-    },
-    {
-      "id": "menu-high-scores-5",
-      "title": "Tell which table you're on, not just a row of dots",
-      "priority": "low",
-      "area": "layout",
-      "effort": "small",
-      "status": "todo",
-      "simple": "There are 22 tables, shown as 22 tiny identical squares with one lit. It is hard to tell where you are or how far there is to go. After the change the dots are replaced by a count such as '3 / 22' beside them (or instead of them), which says plainly where you are.",
-      "shots": [
-        {
-          "file": "course-huddinge.png",
-          "caption": "Twenty-two tiny dots, one lit",
-          "box": [
-            300,
-            86,
-            330,
-            12
-          ]
-        }
-      ],
-      "where": [
-        {
-          "file": "src/screens/HighScoresScreen.tsx",
-          "line": 157,
-          "match": "<div style={styles.dots}>",
-          "note": "The dot row"
-        },
-        {
-          "file": "src/screens/HighScoresScreen.tsx",
-          "line": 285,
-          "match": "dot: {",
-          "note": "A dot's style"
-        }
-      ],
-      "steps": [
-        "Keep the dots, and add a count after them inside `styles.dots`: `<span style={styles.count}>{at() + 1} / {TABLES.length}</span>`.",
-        "Add to `styles`: `count: { 'font-size': '12px', opacity: 0.6, 'margin-left': '6px', 'line-height': 1, 'align-self': 'center' }`.",
-        "Raise `dot` from 8px to 10px square so they are on the 2 px grid and easier to see."
-      ],
-      "check": "Go through a few tables: the count rises by one each press, and wraps to 1 / 22 after the last."
-    },
-    {
-      "id": "menu-high-scores-6",
-      "title": "Column headings are too small and faint",
-      "priority": "low",
-      "area": "layout",
-      "effort": "small",
-      "status": "todo",
-      "simple": "The headings over the table (Runner, Points, Got to, When) are 12 px at 60 percent strength, hard to read at the game's size and worse on a phone. After the change they are a little larger and brighter, so you can see what each column is.",
-      "shots": [
-        {
-          "file": "all-levels.png",
-          "caption": "Faint, tiny column headings",
-          "box": [
-            210,
-            228,
-            560,
-            16
-          ]
-        }
-      ],
-      "where": [
-        {
-          "file": "src/screens/HighScoresScreen.tsx",
-          "line": 318,
-          "match": "header: {",
-          "note": "Header row style: font-size 12px, opacity 0.6"
-        }
-      ],
-      "steps": [
-        "In `styles.header` change `'font-size'` from `'12px'` to `'14px'`, `opacity` from `0.6` to `0.8`, and `height` from `'18px'` to `'20px'`.",
-        "The `table` box grows 2 px and the panel with it; check the Back button still sits inside the panel at 960 × 540."
-      ],
-      "check": "Open High scores: the headings read clearly, nothing is clipped."
-    },
-    {
-      "id": "menu-high-scores-7",
-      "title": "Give second and third place a colour too",
-      "priority": "low",
-      "area": "feel",
-      "effort": "small",
-      "status": "todo",
-      "simple": "Only first place is gold; second and third look just like tenth. After the change second is silver and third bronze, as on the podium, so the top three stand out and the table feels more like a result.",
-      "shots": [
-        {
-          "file": "course-haga.png",
-          "caption": "Ranks 2 and 3 are plain white",
-          "box": [
-            210,
-            138,
-            400,
-            32
-          ]
-        }
-      ],
-      "where": [
-        {
-          "file": "src/screens/HighScoresScreen.tsx",
-          "line": 202,
-          "match": "...(rank === 0 ? styles.first : {}),",
-          "note": "Row style: only rank 0 gets a colour"
-        },
-        {
-          "file": "src/screens/HighScoresScreen.tsx",
-          "line": 323,
-          "match": "first: {",
-          "note": "The gold colour"
-        }
-      ],
-      "steps": [
-        "Replace line 202 with `...(rank < 3 ? styles.podium[rank] : {}),`.",
-        "Add `podium: [{ color: '#ffd23f' }, { color: '#d9e2ec' }, { color: '#e0a060' }]` to `styles` (replacing `first`). Keep 'mine' after it so a player's own row still turns solid yellow with dark text.",
-        "The `styles` object uses `satisfies Record<string, JSX.CSSProperties>`, so type the array separately: `const PODIUM: JSX.CSSProperties[] = [...]` above `styles`."
-      ],
-      "check": "Open a course table with three scores: gold, silver, bronze, unless one is yours."
-    },
-    {
-      "id": "menu-high-scores-8",
-      "title": "Fade the table in when you change it",
-      "priority": "low",
-      "area": "animation",
-      "effort": "medium",
-      "status": "todo",
-      "simple": "Pressing left or right swaps the whole table in one frame, and a table not seen yet pops in after a blank 'Loading…'. After the change the name slides a few pixels and fades, so it feels like turning a page.",
-      "shots": [
-        {
-          "file": "course-huddinge.png",
-          "caption": "Table swaps in with no transition"
-        }
-      ],
-      "where": [
-        {
-          "file": "src/screens/HighScoresScreen.tsx",
-          "line": 99,
-          "match": "const cycle = (by: number) => {",
-          "note": "Switches the table"
-        },
-        {
-          "file": "src/screens/HighScoresScreen.tsx",
-          "line": 144,
-          "match": "<div style={styles.heading}>",
-          "note": "The name block"
-        }
-      ],
-      "steps": [
-        "In `cycle`, set a `flip` signal to `by` then back to `0` after 120 ms via `setTimeout`.",
-        "Style `styles.heading` and `styles.rows` with `transform: translateX(${flip() * 8}px)`, `opacity: flip() ? 0.4 : 1` and `transition: 'transform 120ms, opacity 120ms'`.",
-        "Cancel the timeout in `onCleanup`."
-      ],
-      "check": "Press right: the name and rows slide in from the right in about a tenth of a second."
-    }
-  ],
-  "fine": [
-    "The panel, title and yellow arrow buttons match the other menus.",
-    "The Back button is the standard menu button and Escape / Backspace go back.",
-    "Names with a face, the ellipsis on long names, and the date format (17 Nov 2026) all read well.",
-    "The rows are on the 2 px grid and the numbers are right-aligned in their columns.",
-    "The 'mine' highlight turns the row solid yellow with dark text, readable.",
-    "The arrow buttons are 44 px, a fair touch target, and the phone shot isn't clipped."
-  ]
+	"kind": "menu",
+	"id": "high-scores",
+	"name": "High scores",
+	"reviewed": "2026-11-25",
+	"commit": "44ede93",
+	"summary": "High scores is a clean screen: a panel with yellow arrows to flip between Endless, All levels and each course, and a table of the top ten. It works and fits on a phone. The main gap is that nothing tells you the table scrolls past seven rows, and the All levels subtitle says 'your best' over everyone's scores. The rest is small: a cramped keyboard-only hint on phones, tiny column headings, and a table that swaps with no transition.",
+	"overview": [
+		{
+			"file": "endless.png",
+			"caption": "Endless, one score"
+		},
+		{
+			"file": "all-levels.png",
+			"caption": "All levels"
+		},
+		{
+			"file": "course-haga.png",
+			"caption": "A course table"
+		},
+		{
+			"file": "phone.png",
+			"caption": "On a phone held sideways"
+		}
+	],
+	"changes": [
+		{
+			"id": "menu-high-scores-1",
+			"title": "Show that a table scrolls past seven rows",
+			"priority": "medium",
+			"area": "feedback",
+			"effort": "small",
+			"status": "done",
+			"simple": "A table holds ten scores but only seven rows fit, and nothing on screen shows there are three more under the last one. Most players will never scroll and never see ranks 8 to 10, or their own score if it is further down. After the change a small '▼ more' marker sits under the last visible row while there is more below, and goes away at the end.",
+			"shots": [
+				{
+					"file": "ten-rows.png",
+					"caption": "Ten rows, only seven shown, no sign of more",
+					"box": [
+						180,
+						216,
+						600,
+						208
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/HighScoresScreen.tsx",
+					"line": 182,
+					"match": "<div style={styles.rows} ref={rowsBox}>",
+					"note": "The rows box, a fixed seven rows tall and scrolling"
+				},
+				{
+					"file": "src/screens/HighScoresScreen.tsx",
+					"line": 301,
+					"match": "rows: {",
+					"note": "Its style"
+				}
+			],
+			"steps": [
+				"Add `const [more, setMore] = createSignal(false)` beside `rowsBox`.",
+				"Add `onScroll` to the rows `<div>` (line 182) and call a `checkMore` function: `setMore(!!rowsBox && rowsBox.scrollTop + rowsBox.clientHeight < rowsBox.scrollHeight - 2)`. Also call `checkMore()` in a `createEffect` that reads `rows()?.length`, so it is right after a table loads or changes.",
+				"Under the rows `<div>`, inside `styles.table`, add `<Show when={more()}><div style={styles.more}>▼ more</div></Show>`.",
+				"Add to `styles`: `more: { 'text-align': 'center', 'font-size': '12px', color: '#ffd23f', 'line-height': 1 }`.",
+				"Nothing else uses this markup, so no other screen changes."
+			],
+			"check": "Run the high-scores recipe with extra rows cloned in (see steps in the scratchpad): the marker shows under row 7, and is gone once scrolled to the bottom.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "I have fixed this seperately",
+					"at": "2026-11-25T15:59"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Yes. The table's scroll bar now sits in a lane of its own at the right, always shown, and that says there's more below. Closed as done.\n\nIt also turned something up: every review's screenshots were taken with Chrome's scroll bars hidden, so a few other plans ask for a 'more' marker on lists that already show the game's scroll bar. I've suggested closing or trimming those, and the review tool now shows scroll bars, so it won't happen again.",
+					"at": "2026-11-25T16:01",
+					"status": "done"
+				}
+			]
+		},
+		{
+			"id": "menu-high-scores-2",
+			"title": "All levels: say the table is everyone's",
+			"priority": "medium",
+			"area": "text",
+			"effort": "small",
+			"status": "done",
+			"simple": "The All levels table is described as 'Your best on every course, added up', but it lists everyone's totals, Josh, Jaggy and so on. It reads as though only your own score is there. After the change it says each runner's best on every course, added up, which is what it shows.",
+			"shots": [
+				{
+					"file": "all-levels.png",
+					"caption": "'Your best' above a table of several people",
+					"box": [
+						372,
+						168,
+						216,
+						20
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/HighScoresScreen.tsx",
+					"line": 43,
+					"match": "detail: 'Your best on every course, added up',",
+					"note": "The All levels entry of TABLES"
+				}
+			],
+			"steps": [
+				"Change the `detail` on line 39 from `'Your best on every course, added up'` to `'Each runner’s best on every course, added up'`.",
+				"Check it fits the 14 px Cabin line under the name: it is about 270 px wide, well inside the 660 px panel."
+			],
+			"check": "Open High scores and go right once: the line under All levels reads the new text.",
+			"thread": [
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Made: All levels now reads 'Each runner’s best on every course, added up'.",
+					"at": "2026-11-25T16:03",
+					"status": "done"
+				}
+			]
+		},
+		{
+			"id": "menu-high-scores-3",
+			"title": "Take the hint line off the bottom",
+			"priority": "medium",
+			"area": "phone",
+			"effort": "small",
+			"status": "done",
+			"simple": "The hint under the table wraps onto two lines in small print, its end ('top 10, everyone's, yours highlighted') is awkward, and on a phone it talks about arrow keys a touch player doesn't have. The screen is easy enough to work out without it: the arrows by the table's name, the scroll bar, and your own row lit up. After the change the hint is gone, and the Back button sits on its own at the bottom right.",
+			"shots": [
+				{
+					"file": "endless.png",
+					"caption": "Two-line, keyboard-only hint",
+					"box": [
+						180,
+						432,
+						340,
+						40
+					]
+				},
+				{
+					"file": "phone.png",
+					"caption": "Same hint on a phone",
+					"box": [
+						205,
+						312,
+						260,
+						30
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/HighScoresScreen.tsx",
+					"line": 230,
+					"match": "<span style={styles.hint}>",
+					"note": "The hint, in the footer beside the Back button"
+				},
+				{
+					"file": "src/screens/HighScoresScreen.tsx",
+					"line": 371,
+					"match": "footer: {",
+					"note": "The footer's style: space-between, for the hint and the button"
+				},
+				{
+					"file": "src/screens/HighScoresScreen.tsx",
+					"line": 376,
+					"match": "hint: {",
+					"note": "The hint's style, used nowhere else"
+				}
+			],
+			"steps": [
+				"Delete the hint `<span style={styles.hint}>…</span>` (lines 230 to 233) from the footer, leaving only the Back button's `<div style={{ width: '220px' }}>`.",
+				"In `styles.footer` change `'justify-content'` from `'space-between'` to `'flex-end'`, so the Back button stays at the bottom right.",
+				"Delete `styles.hint` (line 376 on). If `ONLINE_TABLE_SIZE` is then unused in the file, drop it from the import from `'../online/runScores'`."
+			],
+			"check": "Open High scores (`testHighScores()` in the console): no hint line, and the Back button sits at the bottom right of the panel, on a computer and on a phone held sideways.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "Lets just remove this. It should be intuitive enough",
+					"at": "2026-11-25T15:59"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Rewritten: the hint comes out altogether, and the Back button stays at the bottom right on its own. Left open to make.",
+					"at": "2026-11-25T16:01"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Made: the hint line's gone, and Back sits on its own at the bottom right, on a computer and on a phone.",
+					"at": "2026-11-25T16:03",
+					"status": "done"
+				}
+			]
+		},
+		{
+			"id": "menu-high-scores-4",
+			"title": "Clearer wording on each course's table",
+			"priority": "low",
+			"area": "text",
+			"effort": "small",
+			"status": "done",
+			"simple": "Each course's table says 'Course 1 · points on the course in one go', which is a mouthful. After the change it says 'Course 1 · best score in one run'.",
+			"shots": [
+				{
+					"file": "course-haga.png",
+					"caption": "Course table subtitle",
+					"box": [
+						180,
+						64,
+						600,
+						18
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/HighScoresScreen.tsx",
+					"line": 48,
+					"match": "detail: `Course ${course.number} · points on the course in one go`,",
+					"note": "Each course's entry of TABLES"
+				}
+			],
+			"steps": [
+				"Change the template string on line 48 from `` `Course ${course.number} · points on the course in one go` `` to `` `Course ${course.number} · best score in one run` ``."
+			],
+			"check": "Go right twice on High scores: Haga's subtitle reads 'Course 1 · best score in one run'.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "Instead: `Course ${course.number} · best score in one run`",
+					"at": "2026-11-25T15:59"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Rewritten with your wording: 'Course 1 · best score in one run'. Left open to make.",
+					"at": "2026-11-25T16:01"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Made: each course's table now reads 'Course 1 · best score in one run'.",
+					"at": "2026-11-25T16:03",
+					"status": "done"
+				}
+			]
+		},
+		{
+			"id": "menu-high-scores-5",
+			"title": "Tell which table you're on, not just a row of dots",
+			"priority": "low",
+			"area": "layout",
+			"effort": "small",
+			"status": "skipped",
+			"simple": "There are 22 tables, shown as 22 tiny identical squares with one lit. It is hard to tell where you are or how far there is to go. After the change the dots are replaced by a count such as '3 / 22' beside them (or instead of them), which says plainly where you are.",
+			"shots": [
+				{
+					"file": "course-huddinge.png",
+					"caption": "Twenty-two tiny dots, one lit",
+					"box": [
+						300,
+						86,
+						330,
+						12
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/HighScoresScreen.tsx",
+					"line": 157,
+					"match": "<div style={styles.dots}>",
+					"note": "The dot row"
+				},
+				{
+					"file": "src/screens/HighScoresScreen.tsx",
+					"line": 285,
+					"match": "dot: {",
+					"note": "A dot's style"
+				}
+			],
+			"steps": [
+				"Keep the dots, and add a count after them inside `styles.dots`: `<span style={styles.count}>{at() + 1} / {TABLES.length}</span>`.",
+				"Add to `styles`: `count: { 'font-size': '12px', opacity: 0.6, 'margin-left': '6px', 'line-height': 1, 'align-self': 'center' }`.",
+				"Raise `dot` from 8px to 10px square so they are on the 2 px grid and easier to see."
+			],
+			"check": "Go through a few tables: the count rises by one each press, and wraps to 1 / 22 after the last.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "reject",
+					"text": "I like it like this",
+					"at": "2026-11-25T15:59"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Got it: the row of dots stays as it is. Closed, and noted in this plan's 'fine' list so a later review of High scores won't raise it again. It's only for this screen, as no other plan asks about dots like these.",
+					"at": "2026-11-25T16:01",
+					"status": "skipped"
+				}
+			]
+		},
+		{
+			"id": "menu-high-scores-6",
+			"title": "Column headings are too small and faint",
+			"priority": "low",
+			"area": "layout",
+			"effort": "small",
+			"status": "done",
+			"simple": "The headings over the table (Runner, Points, Got to, When) are 12 px at 60 percent strength, hard to read at the game's size and worse on a phone. After the change they are a little larger and brighter, so you can see what each column is.",
+			"shots": [
+				{
+					"file": "all-levels.png",
+					"caption": "Faint, tiny column headings",
+					"box": [
+						210,
+						228,
+						560,
+						16
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/HighScoresScreen.tsx",
+					"line": 329,
+					"match": "header: {",
+					"note": "Header row style: font-size 12px, opacity 0.6"
+				}
+			],
+			"steps": [
+				"In `styles.header` change `'font-size'` from `'12px'` to `'14px'`, `opacity` from `0.6` to `0.8`, and `height` from `'18px'` to `'20px'`.",
+				"The `table` box grows 2 px and the panel with it; check the Back button still sits inside the panel at 960 × 540."
+			],
+			"check": "Open High scores: the headings read clearly, nothing is clipped.",
+			"thread": [
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Made: the column headings are bigger and brighter, and nothing is clipped. The Back button still fits inside the panel at 960 × 540 and on a phone.",
+					"at": "2026-11-25T16:03",
+					"status": "done"
+				}
+			]
+		},
+		{
+			"id": "menu-high-scores-7",
+			"title": "Give second and third place a colour too",
+			"priority": "low",
+			"area": "feel",
+			"effort": "small",
+			"status": "done",
+			"simple": "Only first place is gold; second and third look just like tenth. After the change second is silver and third bronze, as on the podium, so the top three stand out and the table feels more like a result.",
+			"shots": [
+				{
+					"file": "course-haga.png",
+					"caption": "Ranks 2 and 3 are plain white",
+					"box": [
+						210,
+						138,
+						400,
+						32
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/HighScoresScreen.tsx",
+					"line": 206,
+					"match": "...(rank === 0 ? styles.first : {}),",
+					"note": "Row style: only rank 0 gets a colour"
+				},
+				{
+					"file": "src/screens/HighScoresScreen.tsx",
+					"line": 336,
+					"match": "first: {",
+					"note": "The gold colour"
+				}
+			],
+			"steps": [
+				"Replace line 202 with `...(rank < 3 ? styles.podium[rank] : {}),`.",
+				"Add `podium: [{ color: '#ffd23f' }, { color: '#d9e2ec' }, { color: '#e0a060' }]` to `styles` (replacing `first`). Keep 'mine' after it so a player's own row still turns solid yellow with dark text.",
+				"The `styles` object uses `satisfies Record<string, JSX.CSSProperties>`, so type the array separately: `const PODIUM: JSX.CSSProperties[] = [...]` above `styles`."
+			],
+			"check": "Open a course table with three scores: gold, silver, bronze, unless one is yours.",
+			"thread": [
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Made: the top three are gold, silver and bronze, unless one's yours (that row stays solid yellow). One change from the plan: the medal's own silver is so near white it looked like any other row, so silver is a cooler grey, and bronze is the Podium medal's bronze.",
+					"at": "2026-11-25T16:03",
+					"status": "done"
+				}
+			]
+		},
+		{
+			"id": "menu-high-scores-8",
+			"title": "Fade the table in when you change it",
+			"priority": "low",
+			"area": "animation",
+			"effort": "medium",
+			"status": "done",
+			"simple": "Pressing left or right swaps the whole table in one frame, and a table not seen yet pops in after a blank 'Loading…'. After the change the name slides a few pixels and fades, so it feels like turning a page.",
+			"shots": [
+				{
+					"file": "course-huddinge.png",
+					"caption": "Table swaps in with no transition"
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/HighScoresScreen.tsx",
+					"line": 103,
+					"match": "const cycle = (by: number) => {",
+					"note": "Switches the table"
+				},
+				{
+					"file": "src/screens/HighScoresScreen.tsx",
+					"line": 148,
+					"match": "<div style={styles.heading}>",
+					"note": "The name block"
+				}
+			],
+			"steps": [
+				"In `cycle`, set a `flip` signal to `by` then back to `0` after 120 ms via `setTimeout`.",
+				"Style `styles.heading` and `styles.rows` with `transform: translateX(${flip() * 8}px)`, `opacity: flip() ? 0.4 : 1` and `transition: 'transform 120ms, opacity 120ms'`.",
+				"Cancel the timeout in `onCleanup`."
+			],
+			"check": "Press right: the name and rows slide in from the right in about a tenth of a second.",
+			"thread": [
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Made: turning to another table, its name and rows start a little way off that side, faint, and slide in. Measured in the page, it's 8 px and 40% to settled in about 140 ms. It's set at once and let go a frame later rather than on a timer, so it slides in rather than out and back.",
+					"at": "2026-11-25T16:03",
+					"status": "done"
+				}
+			]
+		}
+	],
+	"fine": [
+		"The panel, title and yellow arrow buttons match the other menus.",
+		"The Back button is the standard menu button and Escape / Backspace go back.",
+		"Names with a face, the ellipsis on long names, and the date format (17 Nov 2026) all read well.",
+		"The rows are on the 2 px grid and the numbers are right-aligned in their columns.",
+		"The 'mine' highlight turns the row solid yellow with dark text, readable.",
+		"The arrow buttons are 44 px, a fair touch target, and the phone shot isn't clipped.",
+		"The row of small dots under the table's name, one per table with the current one lit: on purpose, the owner likes it as it is."
+	]
 }

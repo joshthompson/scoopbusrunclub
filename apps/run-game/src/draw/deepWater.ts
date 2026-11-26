@@ -1,6 +1,9 @@
 import { type Scene, createController } from 'scoopjs'
 import { VIEW_HEIGHT } from '../game/constants'
 import type { World } from '../game/world'
+import { skyFlyerItems } from './Backdrop'
+import { cycle, easeInOut, keyframed, steps } from './paint/animation'
+import type { ImageOf } from './paint/bands'
 import { cellBatch } from './paint/cellBatch'
 
 /**
@@ -28,6 +31,9 @@ const SHAFT_WIDE = 22
 const SHAFT_APART = 140
 const SHAFT_SLANT = 0.35
 const SHAFT_REACH = SHAFT_DEEP * SHAFT_SLANT + SHAFT_WIDE * 3
+
+/** How far along, either end of where they swim, what swims across it fades in and out over. */
+const SWIMMERS_FADE = 300
 
 /** A fraction, the same every time, for `i` and `salt`. */
 const hash = (i: number, salt: number) => {
@@ -81,6 +87,72 @@ export function createDeepWater(world: World, scene: Scene) {
 		const right = Math.min(to, Math.ceil(view.x() + view.width())) - from
 		return { left, width: right - left }
 	}
+	const swimmers = look.swimmers
+	const schools = (swimmers?.schools ?? []).map((school, i) => ({
+		school,
+		items: skyFlyerItems(school, i + 1),
+	}))
+	/**
+	 * Schools of fish crossing the screen, left to right, each at its own
+	 * depth and time, tails flicking: drawn on the water, behind the seabed
+	 * and everyone in it. `left` is where the camera's left edge is, in the
+	 * sea's own px.
+	 */
+	const paintSwimmers = (
+		ctx: CanvasRenderingContext2D,
+		image: ImageOf,
+		left: number,
+	) => {
+		if (!swimmers) return
+		const across = camera().width()
+		// Where the middle of the screen is.
+		const along = camera().x() + across / 2
+		const shown =
+			Math.min(1, (along - swimmers.from) / SWIMMERS_FADE) *
+			Math.min(1, (swimmers.to - along) / SWIMMERS_FADE)
+		if (shown <= 0) return
+		const seconds = secondsIn(world)
+		ctx.save()
+		for (const { school, items } of schools) {
+			const strip = image(school.asset)
+			if (!strip) continue
+			const frames = school.frames ?? 1
+			const scale = school.scale ?? 1
+			const w = school.width * scale
+			const h = school.height * scale
+			const frameWidth = strip.width / frames
+			ctx.globalAlpha = shown * (school.opacity ?? 1)
+			for (const item of items) {
+				const crossed = cycle(seconds, item.seconds, item.delay) ?? 0
+				const x = left - w + (across + w * 2) * crossed
+				const frame = frames > 1 ? steps(frames, cycle(seconds, 0.4) ?? 0) : 0
+				const bob = item.bob
+					? keyframed(
+							[
+								[0, 0],
+								[0.5, -(school.bob ?? 0)],
+								[1, 0],
+							],
+							cycle(seconds, item.bob) ?? 0,
+							easeInOut,
+						)
+					: 0
+				ctx.drawImage(
+					strip.image,
+					Math.round(frame * frames) * frameWidth,
+					0,
+					frameWidth,
+					// Its top `height`, in the picture's own px.
+					Math.min(strip.height, school.height * (frameWidth / school.width)),
+					Math.round(x),
+					Math.round(item.top + bob),
+					w,
+					h,
+				)
+			}
+		}
+		ctx.restore()
+	}
 	const water = (ctx: CanvasRenderingContext2D) => {
 		const fill = ctx.createLinearGradient(0, 0, 0, DEEPENS)
 		fill.addColorStop(0, look.water)
@@ -98,7 +170,7 @@ export function createDeepWater(world: World, scene: Scene) {
 				width: () => to - from,
 				height: () => height,
 			}),
-			draw: ({ ctx }) => {
+			draw: ({ ctx, image }) => {
 				const { left, width } = inView()
 				if (width <= 0) return
 				ctx.fillStyle = water(ctx)
@@ -106,6 +178,7 @@ export function createDeepWater(world: World, scene: Scene) {
 				// Its surface, from under it: a bright line.
 				ctx.fillStyle = look.surface
 				ctx.fillRect(left, 0, width, 2)
+				paintSwimmers(ctx, image, left)
 			},
 		}),
 		// Over everyone in it.

@@ -121,7 +121,17 @@
 				"24 is a tag's height (about 22 px) plus 2. `racers` is the world's array, so a runner's place in `mates` is stable while the group stays together.",
 				"A runner who steps out of the group drops back down by 24 at once; that's a jump, but a short one. If it looks twitchy, ease it by keeping a `Map<string, number>` of each runner's current rise and moving it a third of the way to its target each `step()`."
 			],
-			"check": "Run `npx tsx .claude/skills/minigame/play.mts shot memory-dunk <s> --players 8 --at 300 --as stack`: with several runners on one platform, each name tag is readable, stacked upward."
+			"check": "Run `npx tsx .claude/skills/minigame/play.mts shot memory-dunk <s> --players 8 --at 300 --as stack`: with several runners on one platform, each name tag is readable, stacked upward.",
+			"thread": [
+				{
+					"by": "claude",
+					"kind": "proposal",
+					"action": "close",
+					"from": "minigame-paintbrush-4",
+					"text": "On Paintbrush the owner said a general fix for name-tag overlap is coming, so staggering tags inside one minigame isn't needed. This change stacks Memory Dunk's tags on a shared platform the same way, so the general fix would cover it. Worth closing, unless you'd rather keep it as a stopgap until that lands.",
+					"at": "2026-11-25T22:23"
+				}
+			]
 		},
 		{
 			"id": "minigame-memory-dunk-4",
@@ -150,7 +160,17 @@
 				"Change the `blurb` string from `'Remember the shapes! Be on the right platform when the trapdoors open, or it’s a dunk in the sea. Every round’s one shape longer.'` to `'Watch the board, remember the shapes, then run to each shape’s platform in turn. Every other platform drops you in the sea! Every round’s one shape longer.'`",
 				"The blurb is only shown on the start card and in the minigame list, so nothing else changes. Keep it to four lines at most, as the card is now."
 			],
-			"check": "Take `start` again with `npx tsx .claude/skills/polish/app.mts minigame:memory-dunk <s>/app`: the card shows the new text in four lines or fewer, with nothing clipped."
+			"check": "Take `start` again with `npx tsx .claude/skills/polish/app.mts minigame:memory-dunk <s>/app`: the card shows the new text in four lines or fewer, with nothing clipped.",
+			"thread": [
+				{
+					"by": "claude",
+					"kind": "proposal",
+					"action": "close",
+					"from": "minigame-fruit-kebab-1",
+					"text": "On Fruit Kebab's \"tell players how to catch the fruit\", the owner said a minigame should be quick to explain and that working out what to do is part of the fun. This change rewrites the start card to spell out how to play (watch the board, run to each shape's platform in turn) — the same spelling-out they turned down there. Suggest closing it and leaving the card short.",
+					"at": "2026-11-25T16:36"
+				}
+			]
 		},
 		{
 			"id": "minigame-memory-dunk-5",

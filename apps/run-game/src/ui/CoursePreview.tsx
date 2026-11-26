@@ -307,6 +307,8 @@ export function CoursePreview(props: {
 									count={group.count}
 									now={ticks()}
 									flown={undefined}
+									filter={course.look?.geese}
+									poses={course.look?.geeseArt}
 								/>
 							</div>
 						)}

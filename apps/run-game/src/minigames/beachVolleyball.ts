@@ -97,6 +97,8 @@ const HIT_AGAIN = 6
 const REACH = HITBOX_HALF_WIDTH + 6
 /** How much of its speed it keeps bouncing off a wall, or the net. */
 const BOUNCE_KEEP = 0.6
+/** How fast it has to be going into a wall or the net to thud off it: not resting against it. */
+const THUD_SPEED = 2
 
 /** A point's start: the ball held up over the serving side, this high, this long, then dropped. */
 const DROP_HIGH = 330
@@ -182,6 +184,8 @@ export interface VolleyShow {
 	walls: { left: number; right: number }
 	/** Which team `racer` is on: 0 the left, 1 the right. */
 	teamOf: (racer: Racer) => number
+	/** Snow kicked up where the ball was hit, or came down: where, when (by the world's ticks), and if it's a big one. */
+	puffs: { x: number; y: number; at: number; big: boolean }[]
 }
 const shows = new WeakMap<World, VolleyShow>()
 
@@ -281,8 +285,14 @@ function startBeachVolleyball(world: World): MinigameRun {
 		ground,
 		walls: ARENA_WALLS,
 		teamOf,
+		puffs: [],
 	}
 	shows.set(world, show)
+	/** Snow kicked up at `x`, `y`: the last few kept, for drawing. */
+	const puff = (x: number, y: number, big: boolean) => {
+		show.puffs.push({ x, y, at: world.ticks(), big })
+		if (show.puffs.length > 6) show.puffs.shift()
+	}
 	/** When each last hit it, by the world's ticks. */
 	const hitAt = new Map<string, number>()
 
@@ -402,6 +412,7 @@ function startBeachVolleyball(world: World): MinigameRun {
 		ball.x = at.x + nx * (ball.r + 1)
 		ball.y = at.y + ny * (ball.r + 1)
 		hitAt.set(racer.id, world.ticks())
+		puff(at.x, at.y, speed > 7)
 		play(speed > 7 ? 'whoosh' : 'pop')
 	}
 
@@ -414,13 +425,11 @@ function startBeachVolleyball(world: World): MinigameRun {
 		ball.vx *= 0.3
 		points[team]++
 		show.scored = { team, at: world.ticks() }
+		puff(ball.x, ground, true)
 		play('cheer')
+		// Announced, big ("Red point!"), for as long as the umpire's arm is up:
+		// see `announce`. The winning one has the result card instead.
 		const winning = points[team] >= POINTS_TO_WIN || ticksLeft() <= 0
-		world.popup(
-			winning ? `${TEAM_NAMES[team]} win!` : `${TEAM_NAMES[team]} point!`,
-			NET_X,
-			ground - 190,
-		)
 		if (winning) decide(team)
 	}
 
@@ -490,7 +499,7 @@ function startBeachVolleyball(world: World): MinigameRun {
 		announce: () => {
 			if (world.order()) return undefined
 			const since = world.ticks() - show.pointAt
-			if (show.scored) return undefined
+			if (show.scored) return `${TEAM_NAMES[show.scored.team]} point!`
 			if (since >= ANNOUNCED_FOR) return undefined
 			if (ticksLeft() <= 0) return 'Next point wins!'
 			return points.some((p) => p === POINTS_TO_WIN - 1)
@@ -609,11 +618,13 @@ function startBeachVolleyball(world: World): MinigameRun {
 			ball.y += ball.vy
 			ball.spin += ball.vx * 3
 
-			// Off the walls.
+			// Off the walls, with a thud if it hit them hard enough to hear.
 			if (ball.x < left + ball.r) {
+				if (-ball.vx > THUD_SPEED) play('pop')
 				ball.x = left + ball.r
 				ball.vx = Math.abs(ball.vx) * BOUNCE_KEEP
 			} else if (ball.x > right - ball.r) {
+				if (ball.vx > THUD_SPEED) play('pop')
 				ball.x = right - ball.r
 				ball.vx = -Math.abs(ball.vx) * BOUNCE_KEEP
 			}
@@ -623,6 +634,8 @@ function startBeachVolleyball(world: World): MinigameRun {
 			const fromNet = ball.x - NET_X
 			if (Math.abs(fromNet) < ball.r + NET_HALF && ball.y > netTop) {
 				const side = Math.sign(fromNet) || (ball.vx > 0 ? -1 : 1)
+				// Into it, not lying against it or going away.
+				if (-ball.vx * side > THUD_SPEED) play('pop')
 				ball.x = NET_X + side * (ball.r + NET_HALF)
 				ball.vx = side * Math.abs(ball.vx) * BOUNCE_KEEP
 			} else {
@@ -634,6 +647,7 @@ function startBeachVolleyball(world: World): MinigameRun {
 					const ny = dy / reach
 					const along = ball.vx * nx + ball.vy * ny
 					if (along < 0) {
+						if (-along > THUD_SPEED) play('pop')
 						ball.vx = (ball.vx - 2 * along * nx) * BOUNCE_KEEP
 						ball.vy = (ball.vy - 2 * along * ny) * BOUNCE_KEEP
 					}
@@ -668,6 +682,12 @@ function startBeachVolleyball(world: World): MinigameRun {
 				teams: racers.map(teamOf),
 				pointAt: show.pointAt,
 				scored: show.scored ? [show.scored.team, show.scored.at] : [-1, -1],
+				puffs: show.puffs.map((p) => [
+					Math.round(p.x),
+					Math.round(p.y),
+					p.at,
+					p.big ? 1 : 0,
+				]),
 			}
 		},
 		apply(a, b, share) {
@@ -696,6 +716,13 @@ function startBeachVolleyball(world: World): MinigameRun {
 				a.scored && a.scored[0] >= 0
 					? { team: a.scored[0], at: a.scored[1] }
 					: undefined
+			if (a.puffs)
+				show.puffs = a.puffs.map(([x, y, at, big]) => ({
+					x,
+					y,
+					at,
+					big: !!big,
+				}))
 			for (const racer of racers) racer.body.celebrating = won(racer)
 		},
 	}

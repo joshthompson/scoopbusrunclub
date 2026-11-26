@@ -56,9 +56,9 @@ export const roadBlock = (() => {
 			stripes,
 			'</svg>',
 			// ROAD CLOSED, on a panel.
-			'<rect x="14" y="16" width="52" height="14" fill="#f4f4f4"/>',
-			'<rect x="14" y="16" width="52" height="2" fill="#d22b2b"/>',
-			'<text x="40" y="28" font-family="monospace" font-weight="bold" font-size="9" text-anchor="middle" fill="#1d1d1d">ROAD CLOSED</text>',
+			'<rect x="8" y="16" width="64" height="14" fill="#f4f4f4"/>',
+			'<rect x="8" y="16" width="64" height="2" fill="#d22b2b"/>',
+			'<text x="40" y="28" font-family="monospace" font-weight="bold" font-size="8" text-anchor="middle" fill="#1d1d1d">ROAD CLOSED</text>',
 			// Its lamps, lit.
 			'<rect x="4" y="0" width="6" height="4" fill="#ffb02e"/>',
 			'<rect x="70" y="0" width="6" height="4" fill="#ffb02e"/>',
@@ -440,4 +440,67 @@ export const grimeStreak = pixelArt(14, 72, [
 	[1, 66, 12, 4, 'rgba(78, 106, 36, 0.7)'],
 	[3, 64, 4, 2, 'rgba(122, 154, 58, 0.6)'],
 	[0, 70, 14, 2, 'rgba(78, 106, 36, 0.5)'],
+])
+
+// --- The catwalks ---------------------------------------------------------------
+
+/** The catwalks' steel: painted teal, its shadow, and its darkest, under it. */
+const STEEL = '#3f7d7a'
+const STEEL_SHADE = '#2a5654'
+const STEEL_DARK = '#173634'
+const STEEL_LIT = '#5a9a96'
+
+/**
+ * A catwalk's face, 28 by 14 to tile along it: a truss, its diagonals
+ * zigzagging between its top and bottom chords, as a girder's web.
+ */
+export const catwalkTruss = (() => {
+	const rects: string[] = [`<rect width="28" height="14" fill="${STEEL}"/>`]
+	for (let i = 0; i < 7; i++)
+		rects.push(
+			`<rect x="${i * 2}" y="${i * 2}" width="2" height="2" fill="${STEEL_SHADE}"/>`,
+			`<rect x="${14 + i * 2}" y="${12 - i * 2}" width="2" height="2" fill="${STEEL_SHADE}"/>`,
+		)
+	return `url(${svgUrl(28, 14, rects.join(''))})`
+})()
+
+/**
+ * A leg under a catwalk, `cells` tall and 6 wide: a post, lit down its
+ * left and in shadow down its right, banded every so often where its
+ * lengths are bolted together, on a foot plate.
+ */
+const legs = new Map<number, string>()
+export function catwalkLeg(cells: number) {
+	let leg = legs.get(cells)
+	if (!leg) {
+		const post = cells - 2
+		leg = pixelArt(6, cells, [
+			[1, 0, 4, post, STEEL],
+			[1, 0, 1, post, STEEL_LIT],
+			[4, 0, 1, post, STEEL_DARK],
+			...Array.from(
+				{ length: Math.floor(post / 14) },
+				(_, i): PixelRect => [1, 10 + i * 14, 4, 1, STEEL_SHADE],
+			),
+			// Its foot plate.
+			[0, cells - 2, 6, 1, STEEL_LIT],
+			[0, cells - 1, 6, 1, STEEL_DARK],
+		])
+		legs.set(cells, leg)
+	}
+	return leg
+}
+
+/**
+ * A runnel along the back of the sewer's floor, 48 by 3: an iron-edged lip,
+ * and in the channel under it sludge flowing, green, a glint on it.
+ */
+export const gutter = pixelArt(48, 3, [
+	[0, 0, 48, 1, '#17181b'],
+	[1, 1, 46, 2, '#1f2c0e'],
+	[3, 1, 12, 1, '#6f9a2a'],
+	[19, 2, 9, 1, '#6f9a2a'],
+	[32, 1, 13, 1, '#6f9a2a'],
+	[6, 1, 3, 1, '#7fae34'],
+	[36, 1, 2, 1, '#7fae34'],
 ])

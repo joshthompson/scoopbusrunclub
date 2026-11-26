@@ -15,7 +15,6 @@ import {
 	EVEREST_SNOW,
 	EVEREST_TRACK,
 	EVEREST_TRAIL,
-	EVEREST_YELLOW_BAND,
 } from './kit/everestGround'
 import {
 	bigBoulder,
@@ -74,9 +73,9 @@ import type {
  * mani walls, yaks grazing, prayer flags strung over the path. Up the
  * moraine to Base Camp, its tents. Into the Icefall, crevasses to jump,
  * seracs leaning over. Then the snow: the Western Cwm, up the Lhotse Face,
- * the camps clinging to it, the Yellow Band, a step of rock up it, the South
- * Col, and the ridge, the Hillary Step, and the summit, snow falling, the
- * sky gone a deep blue over the clouds.
+ * the camps clinging to it, a step of rock up it, the South Col, and the
+ * ridge, the Hillary Step, and the summit, snow falling, the sky gone a deep
+ * blue over the clouds.
  *
  * Mountain goats to ride, sure-footed, up anything; Kendal Mint Cake and
  * butter tea for a boost. The bus has legs for it, a spider's, and crawls
@@ -151,7 +150,7 @@ const CLIMB: [along: number, rise: number][] = [
 	// Camp 3, a ledge cut into it.
 	[14750, 3840],
 	[15100, 3850],
-	// The Yellow Band, and a step of rock up it.
+	// Above Camp 3, a step of rock up it.
 	[15600, 4030],
 	[15800, 4036],
 	[16300, 4210],
@@ -174,7 +173,7 @@ const CLIMB: [along: number, rise: number][] = [
 
 /** Steps up the rock, sheer: `rise` px up at `along`. A Ledge each, to jump up. */
 const STEPS: [along: number, rise: number][] = [
-	// In the Yellow Band.
+	// Above Camp 3.
 	[15700, 34],
 	// The Hillary Step.
 	[18900, 58],
@@ -209,9 +208,8 @@ const HIGH = 12000
 const BLIZZARD = 15500
 /** Where the Icefall's seracs stand, from the snow line on. */
 const ICEFALL_END = 11600
-/** The Lhotse Face's blue ice, along the course; and the Yellow Band's rock, across it. */
+/** The Lhotse Face's blue ice, along the course. */
 const LHOTSE_ICE: [from: number, to: number] = [12700, 14600]
-const YELLOW_BAND: [from: number, to: number] = [15350, 16450]
 
 /**
  * A smooth climb through `points`, never overshooting between them, so a
@@ -577,10 +575,10 @@ function scenery(obstacles: Obstacle[]): Scenery[] {
 
 	// The summit: its snow dome, heaped with prayer flags, its survey pole
 	// up out of it, just past the finish; and more flags strung either side.
-	const top = START_X + LENGTH + 150
+	const top = START_X + LENGTH + 190
 	for (let i = out.length - 1; i >= 0; i--)
 		if (Math.abs(out[i].x - top) < 90) out.splice(i, 1)
-	out.push({ x: top, asset: summitMound, scale: 2, setBack: 4 })
+	out.push({ x: top, asset: summitMound, scale: 3, setBack: 4 })
 	for (const along of [LENGTH - 120, LENGTH + 320])
 		out.push({
 			x: START_X + along,
@@ -599,10 +597,8 @@ function scenery(obstacles: Obstacle[]): Scenery[] {
 }
 
 /** A Ground layer's `edge` that lays it only `where`, and off down out of sight everywhere else. */
-const only =
-	(where: (along: number) => boolean, edge?: (x: number) => number) =>
-	(x: number) =>
-		where(x - START_X) ? (edge?.(x) ?? 0) : 99999
+const only = (where: (along: number) => boolean) => (x: number) =>
+	where(x - START_X) ? 0 : 99999
 const within =
 	([from, to]: [number, number]) =>
 	(along: number) =>
@@ -610,17 +606,6 @@ const within =
 /** Up to the snow, and from it on: halfway through its blend into white. */
 const belowSnow = (along: number) => along < SNOW_LINE
 const inSnow = (along: number) => along >= SNOW_LINE
-
-/**
- * The Yellow Band petering out at either end: its rock cut away from the
- * top, further and further, raggedly, so it slants off under the snow.
- */
-const yellowBandEnds = (x: number) => {
-	const along = x - START_X
-	const [from, to] = YELLOW_BAND
-	const t = Math.min(1, Math.min(along - from, to - along) / 320)
-	return (1 - t) * 520 + (t < 1 ? 10 * Math.sin(along / 9) : 0)
-}
 
 export const everest: CourseDefinition = {
 	id: 'everest',
@@ -667,8 +652,7 @@ export const everest: CourseDefinition = {
 			[PATH_FRONT, 'url(#everest-edge)'],
 			[PATH_FRONT + 2, 'url(#everest-rock)'],
 			// The face: rock showing through the grass and the scree, then
-			// the snow's own, wind-blown; the Lhotse Face's blue ice, and
-			// the Yellow Band's rock across it.
+			// the snow's own, wind-blown; and the Lhotse Face's blue ice.
 			[PATH_FRONT + 14, 'url(#everest-face)', false, only(belowSnow)],
 			[PATH_FRONT + 14, 'url(#everest-snow)', false, only(inSnow)],
 			[
@@ -677,17 +661,11 @@ export const everest: CourseDefinition = {
 				false,
 				only(within(LHOTSE_ICE)),
 			],
-			[
-				PATH_FRONT + 14,
-				'url(#everest-yellow-band)',
-				false,
-				only(within(YELLOW_BAND), yellowBandEnds),
-			],
 			// Darker the further down the mountain's face, in bands, for depth:
 			// smoothed, so its steps and corners don't show right down it.
-			[PATH_FRONT + 80, 'rgba(20, 34, 64, 0.06)', true],
-			[PATH_FRONT + 190, 'rgba(20, 34, 64, 0.07)', true],
-			[PATH_FRONT + 330, 'rgba(20, 34, 64, 0.08)', true],
+			[PATH_FRONT + 80, 'rgba(20, 34, 64, 0.10)', true],
+			[PATH_FRONT + 190, 'rgba(20, 34, 64, 0.15)', true],
+			[PATH_FRONT + 330, 'rgba(20, 34, 64, 0.22)', true],
 		],
 		// Grass, then bare rock past the trees, then snow past the snow line,
 		// each blending into the next.
@@ -699,7 +677,6 @@ export const everest: CourseDefinition = {
 			EVEREST_FACE +
 			EVEREST_SNOW +
 			EVEREST_BLUE_ICE +
-			EVEREST_YELLOW_BAND +
 			EVEREST_TRAIL +
 			EVEREST_TRACK,
 		// Its steps up, a buttress of granite each, snow on top, and a fixed

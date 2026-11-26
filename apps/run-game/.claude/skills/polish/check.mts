@@ -2,7 +2,7 @@
  * Checks polish plans (`docs/polish/*.json`) against `src/dev/polish/types.ts`
  * and against the code and shots they point at: every field there and the
  * right sort, every shot's PNG in its folder and every box inside it, and
- * every code reference's `match` on its `line`.
+ * every code reference's `match` on its `line` (for changes still to do).
  *
  * Run from apps/run-game:
  *   npx tsx .claude/skills/polish/check.mts [<kind>-<id> ...]
@@ -175,6 +175,8 @@ for (const file of files) {
 			const w = `${at}.where[${k}]`
 			text(ref?.note, `${w}.note`)
 			text(ref?.match, `${w}.match`)
+			// A change made or dropped points at code as it was: it's moved on since.
+			if (c?.status !== 'todo') continue
 			const src = path.join(app, ref?.file ?? '')
 			if (typeof ref?.file !== 'string' || !existsSync(src)) {
 				bad(`${w}.file: no ${ref?.file}`)

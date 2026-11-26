@@ -461,6 +461,147 @@ export const riksdag = (() => {
 })()
 
 /* -------------------------------------------------------------------------- */
+/* Börshuset                                                                   */
+/* -------------------------------------------------------------------------- */
+
+const OCHRE = '#e0c38a'
+const OCHRE_LIT = '#ecd5a6'
+const OCHRE_SHADE = '#c9a96a'
+const WHITE_STONE = '#ece6da'
+const WHITE_STONE_LIT = '#f8f4ec'
+const WHITE_STONE_SHADE = '#cdc6b8'
+const SLATE = '#6b6f73'
+const SLATE_LIT = '#868a8e'
+const SLATE_SHADE = '#53575b'
+const GILT = '#e3b23c'
+const GILT_LIT = '#f6d77a'
+const GILT_SHADE = '#a97f22'
+
+const BORSHUSET_W = 110
+const BORSHUSET_H = 80
+/** Its cornice, under the roof, where its storeys start, and its white stone base. */
+const BORS_EAVES = 18
+const BORS_BASE = 60
+/** Its middle, stood forward, under the pediment and the cupola: how far either side. */
+const BORS_MIDDLE = BORSHUSET_W / 2
+const BORS_RISALIT = 16
+/** Room over its roof for its cupola. */
+const CUPOLA_ROOM = 14
+
+/**
+ * Börshuset, the old Stock Exchange, along the north side of Stortorget:
+ * pale ochre plaster over a white stone base, two storeys of tall arched
+ * windows, its middle stood forward under a pediment, a steep slate roof,
+ * and a little gilded cupola on top. 110 by 94 cells.
+ */
+export const borshuset = (() => {
+	const r: PixelRect[] = []
+	const W = BORSHUSET_W
+	const H = BORSHUSET_H
+	const mid = BORS_MIDDLE
+	// Its roof, slate, steep, a row of little dormers along it.
+	r.push([2, 4, W - 4, BORS_EAVES - 4, SLATE])
+	r.push([6, 2, W - 12, 2, SLATE])
+	r.push([6, 2, W - 12, 1, SLATE_LIT])
+	r.push([2, 4, W - 4, 1, SLATE_LIT])
+	r.push([W - 8, 2, 6, BORS_EAVES - 2, SLATE_SHADE])
+	for (let x = 10; x < W - 12; x += 14) {
+		if (Math.abs(x + 3 - mid) < BORS_RISALIT) continue
+		r.push([x, 8, 6, 8, OCHRE_LIT])
+		r.push([x + 1, 10, 4, 6, GLASS])
+		r.push([x - 1, 7, 8, 1, SLATE_LIT])
+	}
+	// The cupola, gilded, on a little drum, a lantern and a finial on top.
+	r.push([mid - 6, -4, 12, 8, OCHRE])
+	r.push([mid - 6, -4, 12, 1, OCHRE_LIT])
+	r.push([mid + 4, -4, 2, 8, OCHRE_SHADE])
+	r.push([mid - 4, -2, 2, 5, GLASS], [mid + 2, -2, 2, 5, GLASS])
+	r.push([mid - 5, -9, 10, 5, GILT])
+	r.push([mid - 3, -11, 6, 2, GILT])
+	r.push([mid - 5, -9, 3, 3, GILT_LIT])
+	r.push([mid + 3, -9, 2, 5, GILT_SHADE])
+	r.push([mid - 1, -14, 2, 3, GILT_SHADE])
+	r.push([mid - 1, -14, 1, 1, GILT_LIT])
+	// Its plaster storeys, a cornice along their top, lit.
+	r.push([0, BORS_EAVES, W, BORS_BASE - BORS_EAVES, OCHRE])
+	r.push([0, BORS_EAVES, W, 2, WHITE_STONE_LIT])
+	r.push([0, BORS_EAVES + 2, W, 1, WHITE_STONE_SHADE])
+	r.push([W - 2, BORS_EAVES, 2, BORS_BASE - BORS_EAVES, OCHRE_SHADE])
+	// Its middle, stood forward: lit on its left, in shade on its right,
+	// under its pediment, stepped up off the cornice.
+	r.push([
+		mid - BORS_RISALIT,
+		BORS_EAVES - 2,
+		2,
+		BORS_BASE - BORS_EAVES + 2,
+		OCHRE_LIT,
+	])
+	r.push([
+		mid + BORS_RISALIT - 2,
+		BORS_EAVES - 2,
+		2,
+		BORS_BASE - BORS_EAVES + 2,
+		OCHRE_SHADE,
+	])
+	for (let i = 0; i < 4; i++)
+		r.push([
+			mid - BORS_RISALIT + i * 3,
+			BORS_EAVES - 2 - i * 2,
+			(BORS_RISALIT - i * 3) * 2,
+			2,
+			WHITE_STONE,
+		])
+	r.push([
+		mid - BORS_RISALIT + 9,
+		BORS_EAVES - 8,
+		(BORS_RISALIT - 9) * 2,
+		1,
+		WHITE_STONE_LIT,
+	])
+	r.push([mid - 2, BORS_EAVES - 6, 4, 3, OCHRE_SHADE])
+	// White pilasters between its bays.
+	for (const x of [0, W - 4, mid - BORS_RISALIT + 2, mid + BORS_RISALIT - 6])
+		r.push([x, BORS_EAVES + 3, 4, BORS_BASE - BORS_EAVES - 3, WHITE_STONE])
+	// Its windows, two storeys of them, tall and arched, the upper ones
+	// shorter, a white surround round each.
+	const bays: number[] = []
+	for (let x = 8; x < W - 10; x += 10) {
+		const inMiddle = Math.abs(x + 3 - mid) < BORS_RISALIT - 2
+		const onEdge = Math.abs(x + 3 - mid) < BORS_RISALIT + 4
+		if (onEdge && !inMiddle) continue
+		bays.push(x)
+	}
+	for (const x of bays) {
+		for (const [y, h] of [
+			[BORS_EAVES + 6, 14],
+			[BORS_EAVES + 25, 12],
+		] as const) {
+			r.push(...archAt(x - 1, y - 1, 8, h + 1, WHITE_STONE))
+			r.push(...archAt(x, y, 6, h, GLASS))
+			r.push([x + 1, y + 1, 1, 3, GLASS_LIT])
+			r.push([x - 2, y + h, 10, 1, WHITE_STONE_LIT])
+		}
+	}
+	// The white stone base, its courses, arched windows, and the doorway in
+	// the middle, up a step.
+	r.push([0, BORS_BASE, W, H - BORS_BASE, WHITE_STONE])
+	r.push([0, BORS_BASE, W, 2, WHITE_STONE_LIT])
+	for (let y = BORS_BASE + 6; y < H - 2; y += 5)
+		r.push([0, y, W, 1, WHITE_STONE_SHADE])
+	r.push([W - 2, BORS_BASE, 2, H - BORS_BASE, WHITE_STONE_SHADE])
+	for (const x of bays) {
+		if (Math.abs(x + 3 - mid) < 8) continue
+		r.push(...archAt(x, BORS_BASE + 5, 6, 10, GLASS))
+		r.push([x + 1, BORS_BASE + 6, 1, 2, GLASS_LIT])
+	}
+	r.push(...archAt(mid - 6, BORS_BASE + 4, 12, H - BORS_BASE - 6, DOOR))
+	r.push([mid - 8, H - 2, 16, 2, WHITE_STONE_SHADE])
+	r.push([mid - 8, H - 2, 16, 1, WHITE_STONE_LIT])
+	return pixelArt(W, H + CUPOLA_ROOM, lowered(r, CUPOLA_ROOM))
+})()
+export const BORSHUSET_WIDTH = BORSHUSET_W
+
+/* -------------------------------------------------------------------------- */
 /* Gamla Stan's streets                                                        */
 /* -------------------------------------------------------------------------- */
 

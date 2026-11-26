@@ -78,12 +78,12 @@
 		},
 		{
 			"id": "minigame-jump-rope-2",
-			"title": "Stop the name tags piling on each other",
+			"title": "De-overlap the name tags everywhere, smoothly",
 			"priority": "medium",
 			"area": "layout",
-			"effort": "small",
+			"effort": "medium",
 			"status": "todo",
-			"simple": "Everyone stands close together on the bridge, so their name tags overlap and some are cut off (\"DAVID\" is half hidden behind \"JOSH\"). Raising every other tag a little keeps each name readable, so you can tell which runner is yours.",
+			"simple": "When runners stand close together — most of all on the Jump Rope bridge — their name tags overlap and some get hidden (\"DAVID\" sits half behind \"JOSH\"). Rather than nudging tags in just this one game, every runner's tag will lift onto a second level when it would cover its neighbour, wherever names are shown, and glide smoothly between levels instead of snapping, so names stay readable without jumping about.",
 			"shots": [
 				{
 					"file": "countdown-tags.png",
@@ -108,18 +108,52 @@
 			],
 			"where": [
 				{
-					"file": "src/minigames/jumpRope.ts",
-					"line": 297,
-					"match": "chip: (racer) => (tripped(racer) ? 'Out' : `${jumped(racer)}`),",
-					"note": "the returned MinigameRun object in startJumpRope; add `tagRise` beside `chip`"
+					"file": "src/multiplayer/Round.tsx",
+					"line": 250,
+					"match": "const tag = (racer: Racer) => {",
+					"note": "RoundHud's tag position: where the de-overlap level is worked out"
+				},
+				{
+					"file": "src/multiplayer/Round.tsx",
+					"line": 431,
+					"match": "<NameTag",
+					"note": "the name tag drawn for every runner; apply the lift here"
+				},
+				{
+					"file": "src/multiplayer/Round.tsx",
+					"line": 438,
+					"match": "transform: 'translate(-50%, -100%)',",
+					"note": "the tag's transform, where the lift is added"
+				},
+				{
+					"file": "src/multiplayer/NameTag.tsx",
+					"line": 126,
+					"match": "tag: {",
+					"note": "styles.tag, where the smooth transition goes"
 				}
 			],
 			"steps": [
-				"In the object returned by `startJumpRope`, after the `chip` line (297), add a `tagRise` (the hook is documented on `MinigameRun` in `src/minigames/types.ts` line 82 and read in `src/multiplayer/Round.tsx` line 260): `tagRise: (racer) => (racers.filter((r) => r.body.x < racer.body.x || (r.body.x === racer.body.x && racers.indexOf(r) < racers.indexOf(racer))).length % 2) * 24,`",
-				"This lifts every second runner, counted left to right, by 24 px, so neighbouring tags sit on two levels. Tags are about 20 px tall, so 24 clears them. Runners barely move sideways in this game, so the tags will not swap levels often.",
-				"Only Jump Rope changes (the hook is per minigame)."
+				"This replaces the per-game nudge with a general de-overlap in `RoundHud`, so it works for every race and minigame (and the phone mirror, which uses `RoundHud`). Build it as a memo keyed on `world.ticks()`: list every tagged racer with their on-screen tag x (`tag(racer).x`), sort by x, and walk left to right; when a tag's x is within `TAG_GAP` (about 64 px) of the one before it, put it on the other level (0 or 1), otherwise level 0. Keep the result in a `Map<racerId, level>`.",
+				"Apply the level as a lift on the `NameTag` (Round.tsx lines 431-439): keep `top` as it is, so the tag still tracks its runner each tick, and change `transform` from `'translate(-50%, -100%)'` to `` `translate(-50%, calc(-100% - ${level * TAG_RISE}px))` `` with `TAG_RISE` about 22 px. Tags are ~20 px tall, so 22 clears them.",
+				"Make the lift smooth: in `styles.tag` (NameTag.tsx line 126) add `transition: 'transform 0.15s ease-out'`. Only the lift part of the transform changes (the `-50%`/`-100%` stay constant), so a tag eases between levels and never snaps, while its per-tick `top` tracking stays instant.",
+				"Leave the other minigames' `tagRise` hooks (Bomb Hat, Mr Claws, Jughead, Fika Defence) alone — those lift a tag over something on the head, not for overlap. The Podium's own tags sit on separated podium steps and don't overlap, so leave them as-is.",
+				"Try it and watch: in a spread-out race tags should stay on one level (no needless lifting); in a cluster they split onto two levels and glide as runners move. If a race ever looks busy with tags flicking levels, raise `TAG_GAP` so only real overlaps lift, or run the de-overlap only when `world.minigame` is set."
 			],
-			"check": "Run the `minigame:jump-rope` recipe and look at the countdown shot with four or more players: every name should be readable, in two staggered rows. Also check 8 players with `play.mts shot jump-rope <s> --players 8 --at 30`."
+			"check": "Run the `minigame:jump-rope` recipe and look at the countdown shot with four or more players, and `play.mts shot jump-rope <s> --players 8 --at 30`: every name readable, on two staggered levels. Then watch a `sim` (or a race recipe) and confirm tags glide between levels with no snapping, and that a spread-out race leaves tags on one level.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "If we do this, check it works well and isn't chaos as things snap away - all label movement should be smooth. Make sure this is applied to all name usage.",
+					"at": "2026-11-25T16:32"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Rewritten to meet both of your points. Instead of a Jump-Rope-only nudge, the de-overlap now lives in the shared name-tag code, so it applies to every race and minigame (and the phone mirror): a tag lifts onto a second level only when it would actually cover its neighbour, and tags that are well apart stay put. And the lift is animated — a tag eases between levels over about 0.15s rather than snapping — so it won't look chaotic as runners move. I've left the other minigames' head-clearance lifts and the Podium alone, and noted to raise the overlap threshold (or limit it to minigames) if any race ever looks busy.",
+					"at": "2026-11-25T16:48"
+				}
+			]
 		},
 		{
 			"id": "minigame-jump-rope-3",

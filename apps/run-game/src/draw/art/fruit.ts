@@ -124,6 +124,62 @@ export const FRUIT_ART: Record<FruitKind, FruitArt> = {
 	apple: APPLE,
 }
 
+/*
+ * Fruit splatted on the sand, once it's landed for good: a flat puddle of
+ * its juice, lit along its top and darker at its ends, with drops flung out
+ * either side, and a bit of the fruit in it. Flat, so it reads as finished
+ * with, not as fruit that could still be caught.
+ */
+
+/** A banana, splatted: pale yellow mush, a bit of its brown end in it. */
+const BANANA_SPLAT = art(['.J.ll.J.', 'J.JJJBJ.', '.dJJJJdJ'], {
+	l: '#fff6c4',
+	J: '#ffe68a',
+	d: '#e0bd4a',
+	B: '#5a3a1a',
+})
+
+/** A pineapple, splatted: yellow juice, a scrap of its green crown in it. */
+const PINEAPPLE_SPLAT = art(['.J.ll..J', 'J.GJJJ.J', '.dJJJJd.'], {
+	l: '#ffe066',
+	J: '#f2c12e',
+	d: '#b9801c',
+	G: '#3fa34d',
+})
+
+/** An orange, splatted: orange juice, a curl of its peel in it. */
+const ORANGE_SPLAT = art(['J..ll.J.', '.JJJpJ.J', 'JdJJJJd.'], {
+	l: '#ffc58a',
+	J: '#f28c28',
+	d: '#c9601a',
+	p: '#c9601a',
+})
+
+/** A strawberry, splatted: red, its seeds in it. */
+const STRAWBERRY_SPLAT = art(['.J.ll.J.', 'J.JyJJ.J', '.dJJyJd.'], {
+	l: '#ff7a80',
+	J: '#e0303a',
+	d: '#a8182a',
+	y: '#ffe08a',
+})
+
+/** An apple, splatted: red, its pale inside showing. */
+const APPLE_SPLAT = art(['J.ll..J.', '.JJfJJ.J', 'JdJffJd.'], {
+	l: '#f47a70',
+	J: '#d8342c',
+	d: '#9c1f1a',
+	f: '#f6e7b8',
+})
+
+/** Each fruit splatted: 8 cells by 3, lying flat on the path. */
+export const SPLAT_ART: Record<FruitKind, FruitArt> = {
+	banana: BANANA_SPLAT,
+	pineapple: PINEAPPLE_SPLAT,
+	orange: ORANGE_SPLAT,
+	strawberry: STRAWBERRY_SPLAT,
+	apple: APPLE_SPLAT,
+}
+
 /** How much smaller fruit's drawn skewered on a sword, than flying. */
 export const SKEWERED_SCALE = 0.75
 /** How far apart pieces skewered on a sword are, up it, in px. */

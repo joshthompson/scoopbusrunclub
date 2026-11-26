@@ -10,6 +10,7 @@ import { PYRAMIDS_FIKA } from '../game/fika'
 import { type Terrain, createTerrain, withGaps } from '../game/terrain'
 import { MS_CROCODILE } from '../runners/bonus'
 import { nearDunes } from './kit/backdrops'
+import { palmDates, palmShort } from './kit/desertPalms'
 import {
 	brokenColumn,
 	desertScrub,
@@ -37,6 +38,13 @@ import {
 	sphinxLeg,
 	sphinxShoulder,
 } from './kit/sphinxArt'
+import {
+	SPHINX_EXIT_HEIGHT,
+	SPHINX_EXIT_WIDTH,
+	SPHINX_TOMB_TILES,
+	sphinxExit,
+	torch,
+} from './kit/sphinxTomb'
 import type {
 	Cave,
 	Course,
@@ -357,6 +365,15 @@ const sphinx: Cave = {
 			height: PORCH_TOP + PATH_FRONT,
 			on: 'path',
 		},
+		// Its way out, through its rump: a doorway, its far jamb at its end,
+		// just behind the path, so whoever's leaving runs out in front of it.
+		{
+			asset: sphinxExit,
+			x: SPHINX_END - SPHINX_EXIT_WIDTH / 2,
+			width: SPHINX_EXIT_WIDTH,
+			height: SPHINX_EXIT_HEIGHT,
+			on: 'behind',
+		},
 		// Its near foreleg, out along the near side of its porch, its elbow
 		// at its chest and its paw out at the front.
 		{
@@ -374,6 +391,13 @@ const sphinx: Cave = {
 const MUMMIES = [
 	{ x: TOMB_FROM + 230, pace: 50 },
 	{ x: TOMB_FROM + 470, pace: 60 },
+]
+
+/** The palms to pick from: the old one, a short one, and one with dates. */
+const PALMS: { asset: string; scale?: number }[] = [
+	{ asset: palm },
+	{ asset: palmShort, scale: 2 },
+	{ asset: palmDates, scale: 2 },
 ]
 
 /** Nothing on the pyramids, or near their feet: they're climb enough. Nor in or near the Sphinx, nor the Nile. */
@@ -478,13 +502,19 @@ function layOut(): Pick<Course, 'obstacles' | 'boosts' | 'scenery' | 'corgis'> {
 	// A palm occasionally, an oasis, but not on a pyramid, nor by the
 	// Sphinx, nor in the Nile.
 	const scenery: Course['scenery'] = []
+	// Which palm, never the same as the last, on a seed of its own, so
+	// nothing else laid out moves.
+	const pickPalm = seeded(7001)
+	let lastPalm = 0
 	for (let at = -300; at < terrain.finishX + 900; at += 300 + random() * 700)
 		if (
 			!pyramidAt(at) &&
 			!(at > SPHINX - 300 && at < SPHINX_END + 100) &&
 			!(at > NILE_FROM - 80 && at < NILE_TO + 80)
-		)
-			scenery.push({ x: Math.round(at), asset: palm })
+		) {
+			lastPalm = (lastPalm + 1 + Math.floor(pickPalm() * 2)) % PALMS.length
+			scenery.push({ x: Math.round(at), ...PALMS[lastPalm] })
+		}
 	scenery.push(...nileBanks())
 	scenery.push(...ruins())
 	// The sarcophagus in the Sphinx's tomb, stood against the wall.
@@ -495,6 +525,17 @@ function layOut(): Pick<Course, 'obstacles' | 'boosts' | 'scenery' | 'corgis'> {
 		setBack: 0,
 		onFloor: true,
 	})
+	// A torch at each end of the tomb, stood on its floor, flickering.
+	for (const x of [TOMB_FROM + 120, TOMB_TO - 120])
+		scenery.push({
+			x,
+			asset: torch.asset,
+			strip: { count: torch.count, from: x > TOMB_FROM + TOMB / 2 ? 1 : 0 },
+			frameTicks: 9,
+			scale: 2,
+			setBack: 0,
+			onFloor: true,
+		})
 	// A signpost on the sand before its way in, telling you to duck.
 	scenery.push({ x: SPHINX - PORCH - 80, asset: duckPost, setBack: 0 })
 	return { obstacles, boosts, scenery, corgis }
@@ -621,6 +662,8 @@ export const pyramids: CourseDefinition = {
 			edge: '#e2bd7a',
 			wall: '#3f2c1a',
 			grass: '#e8c983',
+			// Its tomb's walls painted and carved; its rock the same sandstone.
+			tiles: SPHINX_TOMB_TILES,
 		},
 	},
 	cave: sphinx,

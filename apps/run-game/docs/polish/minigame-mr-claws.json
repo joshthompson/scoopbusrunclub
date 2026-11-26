@@ -103,7 +103,17 @@
         "That lifts each tag by 16 px per player to its left in the list who stands within 60 px (tag width is roughly 90-120 px, so 60 px of centre-to-centre distance is where they start to overlap), at most 3 steps. Tweak 60 up to 90 if tags still touch.",
         "`onTop` is defined earlier in `startMrClaws`, so it is in scope. `tagRise` is per-racer, called each frame in `src/multiplayer/Round.tsx` (line ~260), so nothing else is affected."
       ],
-      "check": "Re-run the recipe's `early` shot (or `play.mts shot mr-claws <s> --players 4 --at 300`) with players bunched: each tag should be readable, stepped one above another."
+      "check": "Re-run the recipe's `early` shot (or `play.mts shot mr-claws <s> --players 4 --at 300`) with players bunched: each tag should be readable, stepped one above another.",
+      "thread": [
+        {
+          "by": "claude",
+          "kind": "proposal",
+          "action": "close",
+          "from": "minigame-paintbrush-4",
+          "text": "On Paintbrush the owner said a general fix for name-tag overlap is coming, so staggering tags inside one minigame isn't needed. This change nudges Mr Claws' tags up when players bunch, the same idea, so the general fix would cover it. Worth closing, unless you'd rather keep it as a stopgap until that lands.",
+          "at": "2026-11-25T22:23"
+        }
+      ]
     },
     {
       "id": "minigame-mr-claws-5",
@@ -123,7 +133,17 @@
         "Change the blurb from `'Crab on your head: up to Pinch, down to Guard. Grab someone and Drop them in the Sea! Last one on top wins.'` to `'Crab on your head: up to Pinch, down to Guard. Grab someone and Drop them in the Sea! Grabbed? Mash to wriggle free. Last one on top wins.'`.",
         "The blurb is one more short sentence, so the card gets one line taller at most (three lines of text become four). Check it still fits at 960 x 540 in the `start` shot. Terms match GLOSSARY.md (Grabbed, Pinch, Guard, Drop, Struggle); if you prefer the glossary word, `Struggle free` also works."
       ],
-      "check": "Re-take the recipe's `start` shot: the card shows the new sentence and doesn't touch the card's edges."
+      "check": "Re-take the recipe's `start` shot: the card shows the new sentence and doesn't touch the card's edges.",
+      "thread": [
+        {
+          "by": "claude",
+          "kind": "proposal",
+          "action": "close",
+          "from": "minigame-fruit-kebab-1",
+          "text": "On Fruit Kebab's \"tell players how to catch the fruit\", the owner said a minigame should be quick to explain and that working out what to do is part of the fun. This change adds a control to the start card (mash to wriggle free when Grabbed) — the same spelling-out they turned down there. Suggest closing it and leaving the card short.",
+          "at": "2026-11-25T16:36"
+        }
+      ]
     },
     {
       "id": "minigame-mr-claws-6",

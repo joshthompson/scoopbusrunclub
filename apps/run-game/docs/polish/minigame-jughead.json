@@ -31,17 +31,27 @@
 			"area": "layout",
 			"effort": "small",
 			"status": "todo",
-			"simple": "When the toilet erupts, the urinal squirts or the cistern goes, the big yellow announcement is too long for the screen, so it breaks onto two lines and covers the whole top half of the room for a second and a half. That is exactly where the water is and exactly when you need to see where to run. After the change the announcements are short enough to sit on one line, like \"A sink's burst!\" already does, so you can still see the room.",
+			"simple": "When the toilet erupts, a valve blows or the cistern goes, the big yellow announcement is too long for the screen, so it breaks onto two lines and covers the whole top half of the room for a second and a half. That is exactly where the water is and exactly when you need to see where to run. After the change the announcements are short enough to sit on one line, like \"A sink's burst!\" already does, so you can still see the room.",
 			"shots": [
 				{
 					"file": "urinal-banner.png",
 					"caption": "\"The urinal's squirting!\" wraps to two lines and covers the pipes, the mirror and a stream.",
-					"box": [175, 120, 610, 190]
+					"box": [
+						175,
+						120,
+						610,
+						190
+					]
 				},
 				{
 					"file": "sink-banner.png",
 					"caption": "For comparison, \"A sink's burst!\" is one line and about 760 px wide: 15 letters is the most that fits comfortably.",
-					"box": [95, 100, 770, 140]
+					"box": [
+						95,
+						100,
+						770,
+						140
+					]
 				}
 			],
 			"where": [
@@ -55,12 +65,32 @@
 			"steps": [
 				"In `MISHAPS`, change `'The toilet’s erupting!'` (line 314) to `'Toilet erupts!'`.",
 				"Leave `'A sink’s burst!'` (line 315) and `'A pipe’s burst!'` (line 317) as they are: they are 15 letters and already fit on one line.",
-				"Change `'The urinal’s squirting!'` (line 316) to `'Urinal squirts!'`.",
+				"Change `'The urinal’s squirting!'` (line 316) to `'A valve blows!'` — a broken wall valve, not the urinal, so it doesn't sound gross; 14 letters, one line. The water still arcs from the same spot (the `URINAL_PIPE` jet is unchanged).",
 				"Change `'The cistern’s gone!'` (line 318) to `'Cistern’s gone!'`.",
 				"Keep the order of the five strings: each jet's `says` is an index into this array (0 toilet, 1 sink, 2 urinal, 3 pipe, 4 cistern).",
 				"Do not touch the 96 px size in `Round.tsx`: the banner is shared by every minigame that has an `announce`. Keep any new text at 15 letters or fewer."
 			],
-			"check": "Run `npx tsx .claude/skills/polish/app.mts --steps <file.js> <s>/out` with a step list that sets `Math.random = () => 0.6` after pressing Enter and waits for the text `squirts`, then screenshots: the banner should be one line, about 700 px wide, with the mirror and the pipes visible under it."
+			"check": "Run `npx tsx .claude/skills/polish/app.mts --steps <file.js> <s>/out` with a step list that sets `Math.random = () => 0.6` after pressing Enter and waits for the text `squirts`, then screenshots: the banner should be one line, about 700 px wide, with the mirror and the pipes visible under it.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "Urinal squirts sounds gross - something else instead of that",
+					"at": "2026-11-25T22:28"
+				},
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "'Urinal squirts!' sounds gross... something else",
+					"at": "2026-11-25T22:29"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Agreed. I've swapped the urinal banner for a non-gross one: the mishap now reads \"A valve blows!\" — a broken wall valve, short enough for one line. The water still arcs from the same place; only the words change. The other four stay shortened: \"Toilet erupts!\", \"A sink's burst!\", \"A pipe's burst!\" and \"Cistern's gone!\". If you'd also like the drawn urinal itself swapped for a plain pipe or valve, that's a separate art change and I can write it up.",
+					"at": "2026-11-25T22:31"
+				}
+			]
 		},
 		{
 			"id": "minigame-jughead-2",
@@ -74,7 +104,12 @@
 				{
 					"file": "early-crowd.png",
 					"caption": "A few seconds in, the player's own tag (Adam) only shows a name: nothing says Red or Blue.",
-					"box": [622, 365, 60, 28]
+					"box": [
+						622,
+						365,
+						60,
+						28
+					]
 				}
 			],
 			"where": [
@@ -105,7 +140,12 @@
 				{
 					"file": "late-spill.png",
 					"caption": "Sophie's jug slops over, with a \"Whoops!\" pop-up and a clump of drops, and no sound.",
-					"box": [30, 340, 200, 120]
+					"box": [
+						30,
+						340,
+						200,
+						120
+					]
 				}
 			],
 			"where": [
@@ -129,18 +169,28 @@
 			"priority": "medium",
 			"area": "layout",
 			"effort": "small",
-			"status": "todo",
+			"status": "skipped",
 			"simple": "Everyone wants the same stream, so players bunch up, and their name tags sit right on top of each other. In the shots one tag is half hidden behind its neighbour and a name is cut off, so you cannot tell who is who at the moment that matters most (when you are stealing water). After the change, a tag that would land on top of an earlier one is lifted a little, so the names stack up in steps and all stay readable.",
 			"shots": [
 				{
 					"file": "early-crowd.png",
 					"caption": "Mia's tag is hidden behind Anna's.",
-					"box": [195, 368, 110, 32]
+					"box": [
+						195,
+						368,
+						110,
+						32
+					]
 				},
 				{
 					"file": "sink-banner.png",
 					"caption": "Anna's tag is half covered by Sophie's.",
-					"box": [285, 370, 150, 32]
+					"box": [
+						285,
+						370,
+						150,
+						32
+					]
 				}
 			],
 			"where": [
@@ -158,7 +208,22 @@
 				"A tag will jump one step when two players pass each other, because who counts as 'earlier' is the order in `racers`, which does not change. Accept that: it is better than hiding names.",
 				"`tagRise` is only used for the tags (`Round.tsx` line 260), so nothing else moves."
 			],
-			"check": "Run `npx tsx .claude/skills/polish/app.mts minigame:jughead <s>/app` and read `early.png` and `middle.png`: when three players stand together their tags should step up in a staircase with every name readable."
+			"check": "Run `npx tsx .claude/skills/polish/app.mts minigame:jughead <s>/app` and read `early.png` and `middle.png`: when three players stand together their tags should step up in a staircase with every name readable.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "this is already being dealt with elsewhere",
+					"at": "2026-11-25T22:30"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Closed. The general name-tag overlap fix handles this, so Jughead doesn't need its own stagger. I've noted across the game (in the polish skill's \"On purpose\" list) that per-minigame tag-staggering shouldn't be raised while that general fix is planned.",
+					"at": "2026-11-25T22:31",
+					"status": "skipped"
+				}
+			]
 		},
 		{
 			"id": "minigame-jughead-5",
@@ -172,7 +237,12 @@
 				{
 					"file": "start-card.png",
 					"caption": "Six lines of capitals, the longest blurb of any minigame.",
-					"box": [250, 215, 460, 180]
+					"box": [
+						250,
+						215,
+						460,
+						180
+					]
 				}
 			],
 			"where": [
@@ -192,17 +262,22 @@
 		},
 		{
 			"id": "minigame-jughead-6",
-			"title": "Say what the tank numbers mean on the result card",
+			"title": "Drop the repeated tank-percentage line on the solo result card",
 			"priority": "low",
 			"area": "text",
 			"effort": "small",
 			"status": "todo",
-			"simple": "On your own, the result card says \"You Lost\" and then \"Lost 74%-100%\": the word is said twice and the two numbers do not say whose is whose. After the change the second line reads \"Your tank 74%, theirs 100%\", so it is clear that 74% was your team's.",
+			"simple": "On your own, the result card says \"You Lost\" and then \"Lost 74%–100%\" under it: the word is said twice, and the tank percentages already show on the leaderboard. After the change the second line is dropped, so the card shows just \"You Lost\" (or \"You Won\"), and the percentages stay on the leaderboard where they're clear.",
 			"shots": [
 				{
 					"file": "result-card.png",
 					"caption": "\"You Lost\" over \"Lost 74%-100%\".",
-					"box": [255, 195, 200, 95]
+					"box": [
+						255,
+						195,
+						200,
+						95
+					]
 				}
 			],
 			"where": [
@@ -220,12 +295,24 @@
 				}
 			],
 			"steps": [
-				"In `timeNote`, change the `${won(racer) ? 'Won' : 'Lost'} ${tanksSaid(racer)}` branch (line 1233) to `Your tank ${tanksSaid(racer).replace('–', ', theirs ')}`, so it reads 'Your tank 74%, theirs 100%'.",
-				"Change the draw branch (line 1232, `Drew ${tanksSaid(racer)}`) to `Level at ${tanksSaid(racer).split('–')[0]}`.",
-				"Leave `note` (line 1222) as it is: it is the multi-player Results line, where 'Won 100%–55% · poured 68%' sits beside the names and is short on purpose.",
-				"The tenths that `tanksSaid` adds when both are within the same whole percent come through the same replace, so 'Your tank 72.4%, theirs 72.9%' works."
+				"In `timeNote` (line 1228), return `undefined` for the single-player card so the tank-percentage line is dropped: the headline already says Won or Lost, and the percentages are on the leaderboard. Simplest: `timeNote: () => undefined,`.",
+				"Leave `note` (line 1222) as it is: it is the multi-player Results line, where 'Won 100%–55% · poured 68%' sits beside the names and is short on purpose."
 			],
-			"check": "Play `minigame:jughead` on your own to the result card with `npx tsx .claude/skills/polish/app.mts minigame:jughead <s>/app`: `result.png` should show 'Your tank 74%, theirs 100%' under 'You Lost', not clipped."
+			"check": "Play `minigame:jughead` on your own to the result card with `npx tsx .claude/skills/polish/app.mts minigame:jughead <s>/app`: `result.png` shows just 'You Lost' (or 'You Won') with no percentage line under it.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "drop the % sentence - its evident from leaderboard",
+					"at": "2026-11-25T22:30"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Done — rather than reword the percentages, the plan now drops that second line entirely. The solo result card will show just \"You Won\" or \"You Lost\", and the tank percentages stay on the leaderboard where they're clear. The multi-player Results line (\"Won 100%–55% · poured 68%\") is untouched.",
+					"at": "2026-11-25T22:31"
+				}
+			]
 		}
 	],
 	"fine": [

@@ -3,7 +3,7 @@ import lowBranchLimbAutumn from '../assets/obstacles/low-branch-limb-autumn.png'
 import lowBranchTreeAutumn from '../assets/obstacles/low-branch-tree-autumn.png'
 import tree1Autumn from '../assets/scenery/tree1-autumn.png'
 import tree2 from '../assets/scenery/tree2.png'
-import { PATH_BACK, PX_PER_M, START_X } from '../game/constants'
+import { PATH_BACK, PATH_FRONT, PX_PER_M, START_X } from '../game/constants'
 import { HUDDINGE_FIKA } from '../game/fika'
 import { createTerrain } from '../game/terrain'
 import {
@@ -27,6 +27,8 @@ import {
 import { autumnRidgeFar, autumnRidgeNear } from './kit/huddingeAutumnBands'
 import {
 	anthill,
+	blueberryBush,
+	fern,
 	mossyBoulder,
 	scotsPine,
 	spruceA,
@@ -152,6 +154,42 @@ function anthills(): Course['scenery'] {
 	return out
 }
 
+/**
+ * The odd fern, clump of bracken or blueberry bush in the grass in front
+ * of the path, below its front edge so nothing hides a runner: something
+ * going by on the hills' bare lower screen. Their own random numbers, so
+ * everything else is where it was; clear of the harvester, the deer and
+ * the ledge.
+ */
+function foreground(): Course['scenery'] {
+	const random = seeded(4733)
+	const FRONT = [
+		{ asset: fern, height: 20 },
+		{ asset: bracken, height: 24 },
+		{ asset: autumnBlueberry, height: 16 },
+		{ asset: blueberryBush, height: 16 },
+	]
+	const out: Course['scenery'] = []
+	for (
+		let at = START_X + 300;
+		at < terrain.finishX + 600;
+		at += 260 + random() * 420
+	) {
+		if (nearHarvester(at) || nearDeer(at) || nearLedge(at)) continue
+		const f = FRONT[Math.floor(random() * FRONT.length)]
+		const down = Math.round(random() * 70)
+		out.push({
+			x: Math.round(at),
+			asset: f.asset,
+			scale: 2,
+			front: true,
+			setBack: -(PATH_BACK + PATH_FRONT + f.height / 2 + down),
+			filter: TURNED.has(f.asset) ? LEAF_SHADE : SHADE,
+		})
+	}
+	return out
+}
+
 /** The trees that drop their leaves, for drifts of them round their feet. */
 const DROPPING = new Set([goldenBirch, goldenBirchB, aspen, rowan])
 
@@ -254,7 +292,7 @@ function layOut(): Pick<Course, 'obstacles' | 'boosts' | 'scenery'> {
 	// A clearing round the harvester: the trees round it left out once
 	// they're all placed, so where everything else is doesn't change.
 	scenery = scenery.filter((s) => !nearHarvester(s.x))
-	scenery.push(...anthills(), ...fallen(scenery))
+	scenery.push(...anthills(), ...fallen(scenery), ...foreground())
 	const kept = {
 		obstacles: obstacles.filter((o) => !nearDeer(o.x) && !nearLedge(o.x)),
 		boosts: boosts.filter((b) => !nearDeer(b.x) && !nearLedge(b.x)),

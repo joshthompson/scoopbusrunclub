@@ -98,13 +98,13 @@
 			"where": [
 				{
 					"file": "src/multiplayer/Round.tsx",
-					"line": 464,
+					"line": 465,
 					"match": "'font-size': size(96),",
 					"note": "The announcement <div> in the HUD: the font size is a fixed 96"
 				},
 				{
 					"file": "src/multiplayer/Round.tsx",
-					"line": 622,
+					"line": 623,
 					"match": "announce: {",
 					"note": "styles.announce: no `white-space`, so long text wraps"
 				}
@@ -194,7 +194,7 @@
 			"where": [
 				{
 					"file": "src/multiplayer/Round.tsx",
-					"line": 382,
+					"line": 383,
 					"match": "{clock(timeLeft(minigame()))}",
 					"note": "the HUD's minigame clock, big at the top in the middle"
 				},
@@ -217,7 +217,22 @@
 				"In `Round.tsx` line 382 change the clock text to the label, a space and `clock(timeLeft(minigame()))`: `{minigame().clockLabel ? `${minigame().clockLabel} ` : ''}{clock(timeLeft(minigame()))}`. The clock is centred (`styles.clock`), so \"FUSE 0:15\" stays in the middle at 48 px.",
 				"Every other minigame leaves `clockLabel` unset and looks exactly as it does now."
 			],
-			"check": "Retake the recipe and open `early.png`: the clock at the top in the middle reads \"Fuse 0:10\"."
+			"check": "Retake the recipe and open `early.png`: the clock at the top in the middle reads \"Fuse 0:10\".",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "think I already fixed this",
+					"at": "2026-11-25T16:53"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "I had a look and, from the code, the clock at the top still shows just the time with no word in front of it — there's no “Fuse” label on it yet. (The readable cream clock from the change above did land.) Did you fix this a different way, perhaps on the bomb itself or the leaderboard? If so I'll close it. Otherwise, shall I still add “Fuse” before the time as the change describes?",
+					"at": "2026-11-25T17:10",
+					"asks": true
+				}
+			]
 		},
 		{
 			"id": "minigame-bomb-hat-5",
@@ -266,7 +281,7 @@
 			"priority": "medium",
 			"area": "text",
 			"effort": "small",
-			"status": "todo",
+			"status": "skipped",
 			"simple": "The start card explains passing the bomb and being slower, but not that there are ladders to climb to the branches (you hold Up at one). Players who don't find them miss most of the places to run. After the fix, one short sentence tells them.",
 			"shots": [
 				{
@@ -293,7 +308,24 @@
 				"The card grows by about half a line; it has room (the card is about 500 px wide and 280 px tall in the shot).",
 				"The shorter `course` blurb in `arenaCourse(...)` (\"Pass the bomb on before it goes off. Last one standing wins!\") stays as it is."
 			],
-			"check": "Retake the recipe and open `start.png`: the new sentence is there and nothing is clipped."
+			"check": "Retake the recipe and open `start.png`: the new sentence is there and nothing is clipped.",
+			"thread": [
+				{
+					"by": "claude",
+					"kind": "proposal",
+					"action": "close",
+					"from": "minigame-fruit-kebab-1",
+					"text": "On Fruit Kebab's \"tell players how to catch the fruit\", the owner said a minigame should be quick to explain and that working out what to do is part of the fun. This change adds a control to the start card (hold Up at a ladder to climb) — the same spelling-out they turned down there. Suggest closing it and leaving the card short.",
+					"at": "2026-11-25T16:36"
+				},
+				{
+					"by": "owner",
+					"kind": "accept",
+					"text": "Yes, close it.",
+					"at": "2026-11-25T16:53",
+					"status": "skipped"
+				}
+			]
 		},
 		{
 			"id": "minigame-bomb-hat-7",

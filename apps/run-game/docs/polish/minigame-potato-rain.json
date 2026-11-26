@@ -18,7 +18,7 @@
       "priority": "high",
       "area": "gameplay",
       "effort": "small",
-      "status": "todo",
+      "status": "done",
       "simple": "The shadow on the path is the only warning that a potato is about to land, but it starts as a tiny faint smudge and even just before the potato lands it is thin and pale against the brown dirt. Players can easily miss it and get buried with no idea it was coming. Making the shadow start a little darker and bigger, and end properly dark, makes the warning fair and easy to read, so being hit feels like your mistake rather than a surprise.",
       "shots": [
         { "file": "shadows-faint.png", "caption": "Two shadows on the path: both are faint, thin smudges", "box": [150, 478, 70, 20] },
@@ -46,7 +46,7 @@
       "priority": "medium",
       "area": "text",
       "effort": "small",
-      "status": "todo",
+      "status": "done",
       "simple": "Once a player is buried, their badge on the scoreboard and result card reads like '6 OUT' next to their name. It looks like '6 out of something', when it really means 'picked 6 tulips, and is out'. Putting a dot between the two, '6 · Out', makes it read as two separate facts.",
       "shots": [
         { "file": "result-card.png", "caption": "'6 OUT', '4 OUT', '3 OUT' on the scoreboard: tulips and out run together", "box": [660, 205, 60, 100] },
@@ -67,7 +67,7 @@
       "priority": "low",
       "area": "art",
       "effort": "small",
-      "status": "todo",
+      "status": "done",
       "simple": "The thin white streaks above a falling potato are meant to show it is coming down fast. Right now they stop short of the potato, with a gap, and they are thin and pale against the white flowers behind, so they look like stray lines. Making them reach down behind the potato and a little brighter makes them read as speed lines trailing off it.",
       "shots": [
         { "file": "potato-falling.png", "caption": "Three thin lines above the potato, not touching it", "box": [190, 285, 75, 125] }

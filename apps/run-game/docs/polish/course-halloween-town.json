@@ -38,7 +38,7 @@
 			"priority": "high",
 			"area": "art",
 			"effort": "medium",
-			"status": "todo",
+			"status": "done",
 			"simple": "Under the path, the bottom third to half of nearly every screen is one flat dark green, with nothing on it. It is biggest on the hills, and under the haunted house it is a plain slab. It makes the course look unfinished next to the detailed graves and trees above it. Giving that ground a faint texture of mottled turf, dead grass tufts and a few pale flecks, never busier than the runners, will make the graveyard feel like a place instead of a stage.",
 			"shots": [
 				{
@@ -87,7 +87,7 @@
 			"priority": "medium",
 			"area": "art",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "On hills there is a ruler-straight horizontal line across the whole screen, behind the path, where the near hills stop and the flat field colour starts. The field is a darker green than the hill, so the line is plain, and it cuts straight through fences and tombstones standing there. Matching the two greens will make the field flow into the hills.",
 			"shots": [
 				{
@@ -117,7 +117,7 @@
 			"priority": "low",
 			"area": "art",
 			"effort": "medium",
-			"status": "todo",
+			"status": "done",
 			"simple": "From the road, the haunted house's front is a grid of identical lit windows, three rows of them all the same, so it looks like a wallpaper pattern rather than a house. If every other window were dark, shuttered or with a different curtain, the house would look older and more lived-in, and the lit ones would read as someone watching.",
 			"shots": [
 				{

@@ -19,7 +19,7 @@
 			"priority": "high",
 			"area": "art",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "Every runner crosses the finish line, and right past it the buildings stop dead and the rest of the screen is empty sky and ground. Running on past the banner shows a bare, unfinished edge to the world. Carrying the street on for another few hundred pixels makes the last thing you see the same busy Södermalm street, not a cut-off.",
 			"shots": [
 				{ "file": "x20100-past-the-finish.png", "caption": "The last building ends at the finish banner and nothing is behind or beyond it.", "box": [260, 130, 700, 340] }
@@ -40,7 +40,7 @@
 			"priority": "medium",
 			"area": "art",
 			"effort": "medium",
-			"status": "todo",
+			"status": "done",
 			"simple": "Climbing to the church and running down the other side, nearly half the screen is one flat dark green colour with nothing in it, while the road and pavement everywhere else have little marks. Adding a faint scatter of grass tufts and darker patches, like the street already has, makes the hill read as a park at night instead of a green slab.",
 			"shots": [
 				{ "file": "x12500-park-downhill.png", "caption": "Below the path is a big flat dark green slab.", "box": [0, 300, 960, 240] },
@@ -68,7 +68,7 @@
 			"priority": "low",
 			"area": "art",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "The pavement under the road fills the bottom quarter of every street screen, and its little slab marks line up in neat rows and columns, so it looks like wallpaper. Making the repeat bigger and the marks less regular will make it read as old stone slabs, not a grid.",
 			"shots": [
 				{ "file": "x15300-showers.png", "caption": "The marks on the pavement sit in an even grid.", "box": [0, 425, 960, 115] }

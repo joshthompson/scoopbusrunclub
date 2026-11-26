@@ -108,7 +108,7 @@
 				},
 				{
 					"file": "src/App.tsx",
-					"line": 173,
+					"line": 177,
 					"match": "const retry = (play: Play): Play => ({",
 					"note": "`retry`: Endless goes back to `endless(play.runner)`, the first course"
 				}
@@ -265,7 +265,17 @@
 				"After the run line's text (see change 4), add `<Show when={props.breakdown && run().length > 7}><span style={{ opacity: 0.7 }}> · scroll for more</span></Show>`.",
 				"Keys can't scroll it still. If wanted, a later change can give `tableWrap` `tabindex` and `ref` so Left/Right on the open table scrolls it. That touches `SUMMARY_MOVES` in `Game.tsx`, which every summary uses."
 			],
-			"check": "Run a long Endless run (about ten courses, with `window.toFinish()` each) to the summary and press Course scores: the medal block should be gone, 7 rows show, and the run line says \"scroll for more\"."
+			"check": "Run a long Endless run (about ten courses, with `window.toFinish()` each) to the summary and press Course scores: the medal block should be gone, 7 rows show, and the run line says \"scroll for more\".",
+			"thread": [
+				{
+					"by": "claude",
+					"kind": "proposal",
+					"action": "update",
+					"from": "menu-high-scores-1",
+					"text": "The review's screenshots hid Chrome's scroll bars, but this table does show the game's scroll bar, and on High scores you said that's enough to show there's more (menu-high-scores-1). Shall I drop the ' · scroll for more' text from this change and keep the rest: the medal block tucked away while the table's open, so it fits about two more rows?",
+					"at": "2026-11-25T16:01"
+				}
+			]
 		}
 	],
 	"fine": [

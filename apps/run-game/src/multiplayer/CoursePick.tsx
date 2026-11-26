@@ -9,7 +9,7 @@ import {
 import type { Controls } from '../input'
 import { play } from '../sfx'
 import { CoursePreview } from '../ui/CoursePreview'
-import { OUTLINED, OUTLINED_FLAT, Panel } from '../ui/Menu'
+import { OUTLINED, Panel } from '../ui/Menu'
 import { onHover } from '../ui/hover'
 import { PLAYS } from './plays'
 import type { Choosing } from './protocol'
@@ -102,7 +102,14 @@ export function CoursePick(props: {
 				<span style={{ ...styles.chip, background: props.choosing.colour }} />
 				{props.choosing.name || `P${props.choosing.number}`}: pick the next
 				course
-				<span style={styles.clock}>{props.choosing.secondsLeft}</span>
+				<span
+					style={{
+						...styles.clock,
+						...((props.choosing.secondsLeft ?? 99) <= 5 ? styles.clockLow : {}),
+					}}
+				>
+					{props.choosing.secondsLeft}
+				</span>
 			</div>
 			<div style={styles.body}>
 				<Panel style={styles.previewPanel}>
@@ -149,12 +156,6 @@ export function CoursePick(props: {
 					</For>
 				</div>
 			</div>
-			<div style={styles.hint}>
-				{props.onPick
-					? '← → to choose · ↑ or jump to pick · or click one'
-					: 'Picking on their phone…'}{' '}
-				· one of the least raced, at random, if time runs out
-			</div>
 		</div>
 	)
 }
@@ -192,6 +193,8 @@ const styles = {
 		'text-shadow': 'none',
 		'font-size': '26px',
 	},
+	/** The last five seconds: about to lose the choice. */
+	clockLow: { color: 'var(--bus-red)', 'border-color': 'var(--bus-red)' },
 	body: {
 		display: 'flex',
 		gap: '14px',
@@ -241,5 +244,4 @@ const styles = {
 	cardPlayed: { opacity: 0.6 },
 	cardName: { 'font-size': '15px', 'line-height': 1.1 },
 	cardNote: { 'font-size': '11px' },
-	hint: { ...OUTLINED_FLAT, 'font-size': '16px' },
 } satisfies Record<string, JSX.CSSProperties>

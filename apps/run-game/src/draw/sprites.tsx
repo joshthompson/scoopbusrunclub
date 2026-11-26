@@ -4237,6 +4237,7 @@ export function createObstacle(world: World, state: ObstacleState, i: number) {
 						world.ticks(),
 						world.ticks() >= 0 ? state.flown : undefined,
 						world.course.look?.geese,
+						world.course.look?.geeseArt,
 					),
 				// Flown off ahead and up, far out of their box.
 				drawReach: geeseReach(o.count),
@@ -5547,7 +5548,20 @@ function createTower(world: World, x: number, i: number) {
 		...merlonsAlong(nearLeft, farLeft, 2),
 		...merlonsAlong(nearRight, farRight, 2),
 	]
-	const frontMerlons = merlonsAlong(nearLeft, nearRight, 7)
+	/**
+	 * Towers come in three looks, by `i`: their arrow slits upstairs, and on
+	 * the third, two merlons gone from the front of its roof, a broken parapet.
+	 */
+	const look = i % 3
+	const frontMerlons = merlonsAlong(nearLeft, nearRight, 7).filter(
+		(_, k) => look !== 2 || (k !== 4 && k !== 5),
+	)
+	/** The arrow slits upstairs: where, how wide and how tall, and the crossbar's width. */
+	const upstairsSlits = [
+		[28, 62, 96].map((x) => ({ x, width: 6, height: 22, bar: 10 })),
+		[40, 84].map((x) => ({ x, width: 8, height: 24, bar: 16 })),
+		[28, 52, 76, 100].map((x) => ({ x, width: 4, height: 24, bar: 8 })),
+	][look]
 	/** Its brick, or plain stone: in front; its side, in shade; its battlements, darker. */
 	const { brick } = stone
 	const frontFills = brick ? [brick.fill] : [stone.stone]
@@ -5593,13 +5607,13 @@ function createTower(world: World, x: number, i: number) {
 		height: () => height,
 	}
 	/**
-	 * On the canvas, its half as an image, painted once and kept: every
-	 * tower on a course is the same, wherever it is.
+	 * On the canvas, its half as an image, painted once and kept: each of a
+	 * course's three looks of tower is the same, wherever it is.
 	 */
 	const picture =
 		(half: string, art: (defs?: string) => JSX.Element) =>
 		({ ctx, image }: DrawPainting) => {
-			const key = `${half}:${world.course.id}`
+			const key = `${half}:${world.course.id}:${look}`
 			const loaded = image(
 				svgArt(key, () => art(world.course.look?.groundDefs)),
 			)
@@ -5694,20 +5708,20 @@ function createTower(world: World, x: number, i: number) {
 					fill={stone.shade}
 				/>
 				{/* Arrow slits, upstairs and down. */}
-				<For each={[28, 62, 96]}>
-					{(sx) => (
+				<For each={upstairsSlits}>
+					{(slit) => (
 						<>
 							<rect
-								x={sx}
+								x={slit.x}
 								y={M + depth + 26}
-								width={6}
-								height={22}
+								width={slit.width}
+								height={slit.height}
 								fill="#2b2722"
 							/>
 							<rect
-								x={sx - 2}
+								x={slit.x - (slit.bar - slit.width) / 2}
 								y={M + depth + 34}
-								width={10}
+								width={slit.bar}
 								height={4}
 								fill="#2b2722"
 							/>
@@ -5726,7 +5740,7 @@ function createTower(world: World, x: number, i: number) {
 					)}
 				</For>
 				{/* The front edge's merlons again, over the front. */}
-				{merlonRects(merlonsAlong(nearLeft, nearRight, 7))}
+				{merlonRects(frontMerlons)}
 			</>,
 			defs,
 		)

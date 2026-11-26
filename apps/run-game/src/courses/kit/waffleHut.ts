@@ -110,12 +110,12 @@ export function waffleHut(
 		rect(58, ceiling + 11, 18, 2, SNOW)
 		rect(59, ceiling + 15, 7, 3, '#eef4fa')
 		// The chalkboard: what's on, a heart drawn on it.
-		rect(96, ceiling + 3, 36, 20, '#7a4a26')
-		rect(98, ceiling + 5, 32, 16, '#26332c')
+		rect(92, ceiling + 3, 50, 24, '#7a4a26')
+		rect(94, ceiling + 5, 46, 20, '#26332c')
 		add(
 			pixelText(
 				'VÅFFLOR',
-				98 + (32 - pixelTextWidth('VÅFFLOR', 1)) / 2,
+				94 + (46 - pixelTextWidth('VÅFFLOR', 1)) / 2,
 				ceiling + 6,
 				1,
 				'#f6f7f8',
@@ -124,8 +124,8 @@ export function waffleHut(
 		add(
 			pixelText(
 				'35 KR',
-				98 + (32 - pixelTextWidth('35 KR', 1)) / 2,
-				ceiling + 13,
+				94 + (46 - pixelTextWidth('35 KR', 1)) / 2,
+				ceiling + 16,
 				1,
 				'#ffd36b',
 			),

@@ -30,7 +30,7 @@
 			"priority": "medium",
 			"area": "layout",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "The grid is split into Items, Hats and Rides, each with a heading and a count. Going down the grid scrolls that heading out of sight, so halfway down the hats you see rows of shadows with no label, and at a group's edge you see the end of one group and the start of the next with only a thin line between. After the change the current group's heading stays pinned to the top of the grid as you scroll, and the next group's heading pushes it away, so you always know where you are.",
 			"shots": [
 				{
@@ -81,7 +81,7 @@
 			"priority": "medium",
 			"area": "phone",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "The counts under each card (x3, ???), the 'Hat · collected x1' line and the 'Found in ...' line are tiny and faded. On a phone held sideways the whole screen is shrunk to fit, which leaves them about 8 pixels tall, hard to read. After the change they're a size bigger and a little brighter, so they read at a glance on a phone and a monitor.",
 			"shots": [
 				{

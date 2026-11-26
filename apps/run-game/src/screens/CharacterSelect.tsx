@@ -1,4 +1,11 @@
-import { For, type JSX, Show, createEffect, onCleanup } from 'solid-js'
+import {
+	For,
+	type JSX,
+	Show,
+	createEffect,
+	createSignal,
+	onCleanup,
+} from 'solid-js'
 import { touchScreen } from '../input'
 import { UNLOCKABLES } from '../runners/bonus'
 import { type CustomRunner, customRunners } from '../runners/customRunners'
@@ -26,9 +33,10 @@ interface Section {
 }
 
 /**
- * Cards across a row: enough, with `CARD_HEIGHT`, for a row of your own
- * runners, then two rows each of the club and the unlocks, all on the
- * screen at once without scrolling.
+ * Cards across a row: a row of your own runners, then two rows of the club
+ * (14 members) and three of the unlocks (23). That's a little more than the
+ * frame holds, so it scrolls: the first time, the last row of unlocks is
+ * under the bottom edge, and the frame's scroll bar shows there's more.
  */
 const COLUMNS = 9
 
@@ -105,6 +113,11 @@ export function CharacterSelect(props: {
 		const entry = selected()
 		return entry?.kind === 'locked' ? entry : undefined
 	}
+	/** The selected card's runner, if it's one of your own: E changes them. */
+	const customPicked = () => {
+		const entry = selected()
+		return entry?.kind === 'runner' ? entry.runner.custom : undefined
+	}
 	const choose = (entry: Entry) => {
 		if (entry.kind === 'locked') {
 			play('back')
@@ -127,12 +140,41 @@ export function CharacterSelect(props: {
 	}
 
 	const cards: HTMLElement[] = []
+	const headings: HTMLElement[] = []
 	let frame: HTMLDivElement | undefined
+	/**
+	 * Room under the last row, so the grid scrolled right down stops with a
+	 * heading (or failing that a row) at its top, not a sliver of the cards
+	 * over it: the New card cut in half.
+	 */
+	const [tail, setTail] = createSignal(0)
+	createEffect(() => {
+		// Again whenever cards come or go.
+		const all = rows()
+		if (!frame) return
+		// Less the room there is now, as drawn.
+		const now = Number.parseFloat(getComputedStyle(frame).paddingBottom)
+		const over = frame.scrollHeight - (now - GRID_PADDING) - frame.clientHeight
+		if (over <= 0) return setTail(0)
+		// Where the grid can stop, scrolled: each heading, and each row
+		// that isn't a section's first, with the frame's padding over it.
+		const firsts = new Set(starts())
+		const stops = [
+			...headings.map((heading) => heading.offsetTop),
+			...all
+				.filter((row) => !firsts.has(row[0]))
+				.map((row) => cards[row[0]]?.offsetTop ?? 0),
+		].map((top) => top - GRID_PADDING)
+		const stop = Math.min(...stops.filter((top) => top >= over))
+		setTail(Number.isFinite(stop) ? stop - over : 0)
+	})
 	// Keep the selected card in view as the keyboard moves through them: on
 	// the top or bottom row, right to the top or bottom, padding and all.
 	createEffect(() => {
 		const at = selectedIndex()
 		const all = rows()
+		// The bottom moves with the room under the last row.
+		tail()
 		const row = all.findIndex((r) => r.includes(at))
 		if (frame && row === 0) frame.scrollTo({ top: 0 })
 		else if (frame && row === all.length - 1)
@@ -277,7 +319,8 @@ export function CharacterSelect(props: {
 									<div style={styles.previewTag}>
 										{runner().custom
 											? touchScreen()
-												? 'Your runner · Edit to change'
+												? // The Edit button's by Run, to tap.
+													'Your runner'
 												: 'Your runner · Press E to edit'
 											: 'Club member'}
 									</div>
@@ -290,26 +333,50 @@ export function CharacterSelect(props: {
 						)
 					}}
 				</Show>
-				<button
-					type="button"
-					style={{
-						...styles.go,
-						...(selected()?.kind === 'locked' ? styles.goLocked : {}),
-					}}
-					disabled={selected()?.kind === 'locked'}
-					onClick={() => {
-						const entry = selected()
-						if (entry) choose(entry)
-					}}
-				>
-					{selected()?.kind === 'locked'
-						? 'Locked'
-						: touchScreen()
-							? selected()?.kind === 'new'
-								? 'Make ▶'
-								: 'Run ▶'
-							: 'Enter to run!'}
-				</button>
+				<div style={styles.goRow}>
+					{/* On a phone, your own runner's Edit tag is too small to tap: this is it, big. */}
+					<Show when={touchScreen() && customPicked()}>
+						{(custom) => (
+							<button
+								type="button"
+								style={styles.editBig}
+								onClick={() => {
+									play('select')
+									props.onEdit(custom())
+								}}
+							>
+								Edit
+							</button>
+						)}
+					</Show>
+					<button
+						type="button"
+						style={{
+							...styles.go,
+							// Edit beside it, or "Enter to make!": narrower, to fit.
+							...((touchScreen() && customPicked()) ||
+							(!touchScreen() && selected()?.kind === 'new')
+								? styles.goNarrow
+								: {}),
+							...(selected()?.kind === 'locked' ? styles.goLocked : {}),
+						}}
+						disabled={selected()?.kind === 'locked'}
+						onClick={() => {
+							const entry = selected()
+							if (entry) choose(entry)
+						}}
+					>
+						{selected()?.kind === 'locked'
+							? 'Locked'
+							: touchScreen()
+								? selected()?.kind === 'new'
+									? 'Make ▶'
+									: 'Run ▶'
+								: selected()?.kind === 'new'
+									? 'Enter to make!'
+									: 'Enter to run!'}
+					</button>
+				</div>
 			</Panel>
 
 			<div
@@ -317,12 +384,22 @@ export function CharacterSelect(props: {
 					frame = el
 				}}
 				class="bare-scrollbar"
-				style={styles.gridFrame}
+				style={{
+					...styles.gridFrame,
+					'padding-bottom': `${GRID_PADDING + tail()}px`,
+				}}
 			>
 				<For each={sections()}>
 					{(section, s) => (
 						<div style={styles.section}>
-							<div style={styles.heading}>{section.title}</div>
+							<div
+								ref={(el) => {
+									headings[s()] = el
+								}}
+								style={styles.heading}
+							>
+								{section.title}
+							</div>
 							<div style={styles.grid}>
 								<For each={section.entries}>
 									{(entry, i) => {
@@ -402,7 +479,8 @@ export function CharacterSelect(props: {
 														)}
 													</Show>
 												</button>
-												<Show when={runner?.custom}>
+												{/* For the mouse: on a phone, the preview's Edit button is the one to tap. */}
+												<Show when={!touchScreen() && runner?.custom}>
 													{(custom) => (
 														<button
 															type="button"
@@ -434,7 +512,9 @@ export function CharacterSelect(props: {
 			<div style={styles.hint}>
 				{touchScreen()
 					? 'Tap a runner to see them · tap Run ▶ to start'
-					: 'Arrows to pick · Enter to run · E to change your runner · Esc for the menu'}
+					: customPicked()
+						? 'Arrows to pick · Enter to run · E to change your runner · Esc for the menu'
+						: 'Arrows to pick · Enter to run · Esc for the menu'}
 			</div>
 		</div>
 	)
@@ -480,6 +560,8 @@ const CARD_ART_SCALE = 1.25
  */
 const PANEL_TOP = 76
 const PANEL_HEIGHT = 420
+/** The cards' frame's padding, over the first row and under the last. */
+const GRID_PADDING = 4
 /** A card's padding at the sides, and its border. */
 const CARD_PADDING = 3
 const CARD_BORDER = 3
@@ -588,9 +670,15 @@ const styles = {
 		'white-space': 'nowrap',
 		'line-height': 1.25,
 	},
+	/** Along the preview's foot: Run, and on a phone, for your own runner, Edit beside it. */
+	goRow: {
+		'margin-top': 'auto',
+		display: 'flex',
+		gap: '10px',
+		'flex-shrink': 0,
+	},
 	/** Run! Big enough for a thumb, and pulsing, so it's plain it's what to press. */
 	go: {
-		'margin-top': 'auto',
 		padding: '10px 22px',
 		background: '#ffd23f',
 		color: 'var(--ink)',
@@ -600,6 +688,22 @@ const styles = {
 		'box-shadow': '4px 4px 0 #b33a2a',
 		'flex-shrink': 0,
 		animation: 'go-pulse 1.2s ease-in-out infinite',
+	},
+	/**
+	 * Narrower at the sides: Run with Edit beside it, to fit them both, or
+	 * "Enter to make!", to fit the panel.
+	 */
+	goNarrow: {
+		padding: '10px 14px',
+	},
+	/** Edit, on a phone: as tall as Run, beside it, and dressed as the Menu button is. */
+	editBig: {
+		padding: '4px 14px',
+		background: 'var(--ink)',
+		color: 'white',
+		border: '3px solid white',
+		'font-size': '18px',
+		'flex-shrink': 0,
 	},
 	/** Someone still a "?": nothing to run as yet. */
 	goLocked: {
@@ -621,7 +725,7 @@ const styles = {
 		// border, less the 14 px bar (`bare-scrollbar`, flush to the right
 		// edge) and nine columns' 588 px, halved. That's room for the ring
 		// and shadow (3 px left, 5 px right).
-		padding: '4px 5px',
+		padding: `${GRID_PADDING}px 5px`,
 		display: 'flex',
 		'flex-direction': 'column',
 		gap: '4px',

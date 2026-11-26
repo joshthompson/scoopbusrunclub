@@ -100,6 +100,8 @@ interface Block {
 	left: number
 	right: number
 	top: number
+	/** Its top a frame ago: lower, while it's rising. */
+	from: number
 }
 
 /** A "Boing!", over the head it came off. */
@@ -126,6 +128,11 @@ export function PodiumPlay(props: {
 	controlsFor: (seat: Seat) => () => Controls
 	/** Each of the top three's step, by their seat's id. */
 	steps: () => Map<string, HTMLElement>
+	/**
+	 * How far below its place a step still is, by its id, at `now` (the
+	 * frame's time): they rise into place as the Podium opens.
+	 */
+	sunk: (id: string, now: number) => number
 	/** The box the steps stand in: everyone else starts either side of it. */
 	ground: () => HTMLElement | undefined
 	/** The whole screen, which they can't run off. */
@@ -157,29 +164,29 @@ export function PodiumPlay(props: {
 		}
 		return { left, top, width: el.offsetWidth, height: el.offsetHeight }
 	}
+	/** Each step's top as it was last frame, for one rising under someone falling. */
+	const lastTops = new Map<string, number>()
 	/**
-	 * The steps, by their seat's id, laid out (their rising animation's a
-	 * transform, so ignored): stood on a little way into their lit tops.
+	 * The steps, by their seat's id, at `now`: laid out (where they end up:
+	 * their rise is drawn as a transform, so ignored), then however far
+	 * below that they still are, rising. Stood on a little way into their
+	 * lit tops.
 	 */
-	const blocks = () =>
+	const blocks = (now: number) =>
 		new Map(
 			[...props.steps()].map(([id, step]): [string, Block] => {
 				const box = within(step)
-				return [
-					id,
-					{
-						left: box.left,
-						right: box.left + box.width,
-						top: box.top + STEP_STAND * PODIUM_CELL,
-					},
-				]
+				const top = box.top + STEP_STAND * PODIUM_CELL + props.sunk(id, now)
+				const from = lastTops.get(id) ?? top
+				lastTops.set(id, top)
+				return [id, { left: box.left, right: box.left + box.width, top, from }]
 			}),
 		)
 
-	function spawn(): Body[] | undefined {
+	function spawn(now: number): Body[] | undefined {
 		const ground = props.ground()
 		if (!ground?.offsetHeight) return undefined
-		const steps = blocks()
+		const steps = blocks(now)
 		const made: Body[] = []
 		// Those off the podium, either side of it in turn, outwards.
 		let besideAt = 0
@@ -336,6 +343,8 @@ export function PodiumPlay(props: {
 				body.grounded = false
 				body.vy = 0
 			}
+			// Stood on a step, wherever it is: carried up as it rises.
+			else if (on) body.feet = on.top
 		}
 		if (!body.grounded) {
 			const was = body.feet
@@ -348,7 +357,10 @@ export function PodiumPlay(props: {
 				for (const [id, b] of steps) {
 					if (body.dropping > 0 && id === body.droppingFrom) continue
 					if (body.x < b.left || body.x > b.right) continue
-					if (was > b.top + 1 || body.feet < b.top || b.top >= land) continue
+					// Above it last frame, from where it was then: a step rising
+					// fast doesn't come up through anyone falling onto it.
+					if (was > Math.max(b.top, b.from) + 1) continue
+					if (body.feet < b.top || b.top >= land) continue
 					land = b.top
 					landOn = id
 				}
@@ -419,7 +431,7 @@ export function PodiumPlay(props: {
 			raf = requestAnimationFrame(loop)
 			let all = bodies()
 			if (!all.length) {
-				const made = spawn()
+				const made = spawn(now)
 				if (!made) return
 				setBodies(made)
 				all = made
@@ -429,7 +441,7 @@ export function PodiumPlay(props: {
 			carry = Math.min(carry + (now - last) / (1000 / 60), 5)
 			last = now
 			if (carry < 1) return
-			const steps = blocks()
+			const steps = blocks(now)
 			const width = props.screen()?.offsetWidth ?? 0
 			for (; carry >= 1; carry--) {
 				ticks++

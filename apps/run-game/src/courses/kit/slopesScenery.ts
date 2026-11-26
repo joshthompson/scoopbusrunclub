@@ -408,7 +408,7 @@ export const SLOPES_FACE = (() => {
 		rect(x + 2, y, w - 4, 4, 'rgba(255,255,255,0.8)')
 	}
 	// Little pines, down the hill, in clumps, snow on their tiers.
-	for (let i = 0; i < 6; i++) {
+	for (let i = 0; i < 12; i++) {
 		const cx = snap(random() * width)
 		const cy = snap(random() * height)
 		for (let j = 0; j < 3; j++) {

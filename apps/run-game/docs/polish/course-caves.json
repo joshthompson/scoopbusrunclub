@@ -34,7 +34,7 @@
 			"priority": "medium",
 			"area": "art",
 			"effort": "large",
-			"status": "todo",
+			"status": "done",
 			"simple": "From the first tunnel to the last, the rock over your head is the same brown pattern, and in the tunnels it fills half the screen. After a few minutes nothing tells you that you've gone deeper, or into the old mine. Giving the mine stretch and the deep stretch their own rock (greyer and more cracked in the mine, redder further in) makes the run feel like it travels somewhere.",
 			"shots": [
 				{
@@ -75,7 +75,16 @@
 				"A zone starts with a straight vertical edge through the rock, so put each `from` inside a tunnel with thick rock over it, not at a chamber's open roof. Move any `from` by up to 300 px if the seam shows.",
 				"Only this course uses `zones` with these tiles. The shared `Backdrop.tsx` already paints zones for Karolinska, Halloween Town and Rocket Launch, so nothing else changes."
 			],
-			"check": "Run `npx tsx .claude/skills/course-art-pass/tour.mts caves <s> --as after 4500 7500 14700` and compare with tunnel-x4500 and mole-ledge-x14700: the mine and the deep stretch should have visibly different rock, with no hard seam at the zone edges."
+			"check": "Run `npx tsx .claude/skills/course-art-pass/tour.mts caves <s> --as after 4500 7500 14700` and compare with tunnel-x4500 and mole-ledge-x14700: the mine and the deep stretch should have visibly different rock, with no hard seam at the zone edges.",
+			"thread": [
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Made: the old mine's rock is grey slate now, more cracked and flecked with gold ore, with a darker wall behind it. After the mine it turns back to the cave's brown, and from the climb up to the mole to the way out it's red (so is the hill over the way out). One change from the plan: the plan's straight edge between one rock and the next showed as a hard vertical line, so each new rock now starts along a slanting, ragged fault, 240 px across, like one rock giving way to another. That's a new `fault` option on the cave's zones, and only the Caves uses it, so Karolinska, Halloween Town and Rocket Launch look the same as before. Still the same everywhere: the shelves' faces, which keep the brown rock in the mine and in the red stretch.",
+					"at": "2026-11-25T16:37",
+					"status": "done"
+				}
+			]
 		},
 		{
 			"id": "course-caves-2",
@@ -83,7 +92,7 @@
 			"priority": "medium",
 			"area": "art",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "Behind the runners the cave wall is so dark that its cracks and boulders hardly show, so every big chamber looks like a flat black hole with a few floating pickups in it. Raising the wall by one step of brightness lets the rock texture read and gives the chambers some depth, while keeping it clearly darker than the ground and shelves in front.",
 			"shots": [
 				{
@@ -123,7 +132,16 @@
 				"Line 114, the boulder body, `#2a201b` to `#3a2c23`; line 115, its lit top, `#30251f` to `#46362b`. Leave the shadow (`#18120f`, line 116) and the cracks (`#15100d`, line 123) as they are, so the cracks get more contrast, not less.",
 				"The wall must stay clearly darker than `ROCK` (`#5a4639`), the shelves' face and the lamps' glow. If it flattens the glow of the lamps and glow-shrooms, step the new values halfway back."
 			],
-			"check": "Tour `caves <s> --as after 2500 4500 12500` and compare with chamber-x2500 and tunnel-x4500: the strata and boulders on the back wall should be readable, and still far darker than the shelves."
+			"check": "Tour `caves <s> --as after 2500 4500 12500` and compare with chamber-x2500 and tunnel-x4500: the strata and boulders on the back wall should be readable, and still far darker than the shelves.",
+			"thread": [
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Made: the back wall, its strata and its boulders are a step brighter, as the plan says. Chambers have some texture behind the runners now, and the wall is still far darker than the shelves and lamps.",
+					"at": "2026-11-25T16:37",
+					"status": "done"
+				}
+			]
 		},
 		{
 			"id": "course-caves-3",
@@ -131,7 +149,7 @@
 			"priority": "low",
 			"area": "text",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "The sign over the way out is meant to read UTGÅNG (Swedish for exit), but the little ring over the A is missing, so it reads UTGANG. Drawing the ring properly fixes the word here, and everywhere else the game writes an Å (the ferry's ÅBO sign, the Karolinska signs, the waffle hut's VÅFFLOR).",
 			"shots": [
 				{
@@ -159,7 +177,16 @@
 				"This glyph is shared: it also changes ÅBO in `src/courses/kit/ferryScenery.ts` (line 968), `NÖDUTGÅNG`, `PÅ` in `karolinskaScenery.ts` (lines 1033 and 1833) and `VÅFFLOR` in `waffleHut.ts` (line 117). Look at each after, since the A inside it is now a row shorter.",
 				"Check the Ä on line 117 reads differently from the new Å; leave it alone."
 			],
-			"check": "Tour `caves <s> --as after 19700` and zoom on the sign: it should read UTGÅNG with a visible ring. Glance at the ferry's sign and the waffle hut's too."
+			"check": "Tour `caves <s> --as after 19700` and zoom on the sign: it should read UTGÅNG with a visible ring. Glance at the ferry's sign and the waffle hut's too.",
+			"thread": [
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Made: the sign reads UTGÅNG. One change from the plan: its Å, with the ring sitting right on the A's point, read like UTG&NG, so the Å is now a ring over a short A with a flat top and a crossbar, the usual 5 by 7 shape. It's the same width, and KRYA PÅ DIG on Karolinska's banner reads fine with it.",
+					"at": "2026-11-25T16:37",
+					"status": "done"
+				}
+			]
 		},
 		{
 			"id": "course-caves-4",
@@ -167,7 +194,7 @@
 			"priority": "low",
 			"area": "art",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "The UTGÅNG sign stands on the little hump just before the way out, and it is tilted to follow the slope, so its board leans and its letters look smeared. Setting it a bit further back, on the flat, makes it stand up straight and easier to read.",
 			"shots": [
 				{
@@ -195,7 +222,16 @@
 				"If its foot then floats or sinks on the hump, move line 1066 from `EXIT - 260` to `EXIT - 340`, where the last tunnel's floor is flatter, and check `room(x)` still holds at the new x.",
 				"Only the Caves uses this sign."
 			],
-			"check": "Tour `caves <s> --as after 19700`: the sign's board should be level, with its foot on the path."
+			"check": "Tour `caves <s> --as after 19700`: the sign's board should be level, with its foot on the path.",
+			"thread": [
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Made: the sign stands upright now, not sheared to the hump. Its foot still hung off the hump's slope at the old spot, so it's moved back to 340 px before the way out (the plan's fallback), where it stands on the path.",
+					"at": "2026-11-25T16:37",
+					"status": "done"
+				}
+			]
 		},
 		{
 			"id": "course-caves-5",
@@ -203,7 +239,7 @@
 			"priority": "low",
 			"area": "art",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "Before the spider chamber ends there is a spot where a plain wooden box, half off the bottom of the screen, sits under the path, like a crate someone sank in the floor. It is the top of the lift shaft that brings you back up from the secret mine. Making the shaft dark, like a hole going down, makes it read as the lift's hatch and not a stray crate.",
 			"shots": [
 				{
@@ -231,7 +267,16 @@
 				"`LIFT_SHAFT` is also used for the shaft inside the secret mine (`src/draw/secret.tsx` createDuct draws both). Only the Caves has a lift, but look at the ride out of the mine too, as the shaft is darker there.",
 				"If it still reads as a box, in `createDuct` draw a 2 px `duct.seam` line across the top edge, at `street + 4`."
 			],
-			"check": "Tour `caves <s> --as after 11290`: the area under the hatch should read as a dark shaft, not a brown crate. Ride up the lift in the real game to check the shaft there."
+			"check": "Tour `caves <s> --as after 11290`: the area under the hatch should read as a dark shaft, not a brown crate. Ride up the lift in the real game to check the shaft there.",
+			"thread": [
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Made: the shaft is one step darker, as the plan says, and the plan's fallback is in too: a dark band right under the hatch's collar, so it reads as a hole going down and not a crate. The band is drawn for lifts only (only the Caves has one), so other courses' air ducts don't change. The ride up the lift in the real game wasn't checked; the shaft is darker in there too.",
+					"at": "2026-11-25T16:37",
+					"status": "done"
+				}
+			]
 		},
 		{
 			"id": "course-caves-6",
@@ -239,7 +284,7 @@
 			"priority": "low",
 			"area": "art",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "A bright green line runs along the bottom of the cave path, and down the edge of the pits, as it does on the meadow. Underground it looks like grass growing in the dark. A darker, bluish moss keeps the lip but looks like it belongs in the cave.",
 			"shots": [
 				{
@@ -265,7 +310,16 @@
 				"Line 1250: `#5e8d3c` to `#3f6b4a`. This is the grass for the hill outside too, which is meant to stay green: `#3f6b4a` is a deeper green that still works on the hill, in the meadow's colours.",
 				"If the hill's grass line looks too dark in `start-mouth.png`, instead leave `grass` and add a darker colour only inside the cave by using `look.cave.zones`, as in course-caves-1."
 			],
-			"check": "Tour `caves <s> --as after 500 2500 14700`: the floor's lip in the cave should be moss, not meadow green, and the hill outside should still be grass."
+			"check": "Tour `caves <s> --as after 500 2500 14700`: the floor's lip in the cave should be moss, not meadow green, and the hill outside should still be grass.",
+			"thread": [
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Made, but not where the plan said. Its colour, `look.cave.grass`, is the line over the hill, which is now the deeper green. The line under the cave's path and down the pits' edges is `--grass-dark-green`, so the Caves' palette sets that to the same deep moss, `#3f6b4a`. Out on the meadow it's the edge of the path, a deeper green that still looks like grass.",
+					"at": "2026-11-25T16:37",
+					"status": "done"
+				}
+			]
 		},
 		{
 			"id": "course-caves-7",
@@ -273,7 +327,7 @@
 			"priority": "low",
 			"area": "art",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "The way into the hill is a plain dark slot in a flat slope of rock, with nothing to mark it as the entrance. The mine has timber frames and lamps, and the way out has a sign. Putting a timber frame and a lamp at the mouth makes it look like the place you're meant to go in, and gives the first view of the cave some light.",
 			"shots": [
 				{
@@ -301,7 +355,16 @@
 				"`timberFrame` is 30 by 50 cells at scale 2, so 60 by 100 px: it fits the 120 px tunnel at the mouth. If it pokes through the rock over the mouth, use `MOUTH + 60`.",
 				"Do this after the `take`s so nothing else is placed on top, and keep it outside the `room(x)` test, which excludes the first 200 px."
 			],
-			"check": "Tour `caves <s> --as after 500 1000`: the mouth should have a frame round it and a lamp just inside, not floating above or sunk into the floor."
+			"check": "Tour `caves <s> --as after 500 1000`: the mouth should have a frame round it and a lamp just inside, not floating above or sunk into the floor.",
+			"thread": [
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Made: a timber frame round the mouth and a lamp just inside it, both standing on the floor.",
+					"at": "2026-11-25T16:37",
+					"status": "done"
+				}
+			]
 		}
 	],
 	"fine": [

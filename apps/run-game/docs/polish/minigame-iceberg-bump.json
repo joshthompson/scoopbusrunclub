@@ -1,153 +1,319 @@
 {
-  "kind": "minigame",
-  "id": "iceberg-bump",
-  "name": "Iceberg Bump",
-  "reviewed": "2026-11-25",
-  "commit": "44ede93",
-  "summary": "Iceberg Bump plays well and looks tidy: the tipping, the splashes and the countdown all read clearly. What lets it down is the penguins. They only start 15 seconds in, but games against bots often finish before that, so many players never see them. When they do come they are tiny, nothing tells you to jump them, they arrive in silence, and the Tripped! pop-ups pile on top of the name tags. Fixing those five things would make the game's best idea show up every time.",
-  "overview": [
-    { "file": "start-screen.png", "caption": "The start card: the blurb says nothing about penguins or jumping" },
-    { "file": "middle-penguin-in-air.png", "caption": "Twenty-three seconds in: the iceberg tipped, a penguin leaping at the left" },
-    { "file": "penguins-announced.png", "caption": "The Penguins! announcement, with the first penguin sliding in at the right end" },
-    { "file": "result-card.png", "caption": "The result card over the end of the game" }
-  ],
-  "changes": [
-    {
-      "id": "minigame-iceberg-bump-1",
-      "title": "Start the penguins sooner",
-      "priority": "high",
-      "area": "gameplay",
-      "effort": "small",
-      "status": "todo",
-      "simple": "The penguins only turn up 15 seconds into the game, and the emperor penguins 40 seconds in. In practice many games, especially against bots, are over by then, so most players never meet the penguins at all. They should start about 8 seconds in and the emperors about 30 seconds in, so nearly every game has some.",
-      "shots": [
-        { "file": "ended-early.png", "caption": "A game that ended with 0:47 left, 13 seconds in: two penguins' worth of time, none seen", "box": [420, 8, 120, 55] }
-      ],
-      "where": [
-        { "file": "src/minigames/icebergBump.ts", "line": 67, "match": "const PENGUINS_LEFT = Math.round(45_000 / TICK_MS)", "note": "How long before the end the penguins start" },
-        { "file": "src/minigames/icebergBump.ts", "line": 68, "match": "const EMPERORS_LEFT = Math.round(20_000 / TICK_MS)", "note": "How long before the end the emperors start" }
-      ],
-      "steps": [
-        "Change `PENGUINS_LEFT` from `Math.round(45_000 / TICK_MS)` to `Math.round(52_000 / TICK_MS)`. This also moves the Penguins! announcement and the start of the penguin spacing ramp (`late`) earlier, to 8 s in.",
-        "Change `EMPERORS_LEFT` from `Math.round(20_000 / TICK_MS)` to `Math.round(30_000 / TICK_MS)`.",
-        "Re-run `npx tsx .claude/skills/minigame/play.mts sim iceberg-bump <s> --players 4 8` and check the games still end sensibly. The ramp is now spread over 52 s, so `PENGUIN_EVERY_FIRST` (260) can stay."
-      ],
-      "check": "Run the minigame recipe again: Penguins! should show about 8 s in (clock about 0:52) and the `early` shot (6 s) is just before it. Games with 4 bots should usually see at least one penguin."
-    },
-    {
-      "id": "minigame-iceberg-bump-2",
-      "title": "Tell players about the penguins and jumping",
-      "priority": "high",
-      "area": "text",
-      "effort": "small",
-      "status": "todo",
-      "simple": "The start card says the iceberg is 'slippy' and to bump the others into the sea, but not that penguins come later or that jumping is how you dodge them. Players meet the penguins with no idea what to do. The card will say 'slippery' and tell them to jump the penguins.",
-      "shots": [
-        { "file": "start-screen.png", "caption": "The blurb on the start card", "box": [250, 255, 470, 110] }
-      ],
-      "where": [
-        { "file": "src/minigames/icebergBump.ts", "line": 171, "match": "'Stay on the iceberg! It tips wherever everyone stands, and it’s slippy. Bump the others into the sea. Last one on wins!',", "note": "`blurb` of the `icebergBump` minigame" }
-      ],
-      "steps": [
-        "Change the `blurb` string from `'Stay on the iceberg! It tips wherever everyone stands, and it’s slippy. Bump the others into the sea. Last one on wins!'` to `'Stay on the iceberg! It tips wherever everyone stands, and it’s slippery. Bump the others into the sea, and jump the penguins! Last one on wins!'`.",
-        "The blurb is also shown wherever the minigame is listed (the Round lobby, the minigame list). It adds about one line; check it fits the start card (it has room for a fourth line)."
-      ],
-      "check": "Re-run the recipe and look at `start`: the blurb mentions penguins and says slippery, and fits the card."
-    },
-    {
-      "id": "minigame-iceberg-bump-3",
-      "title": "Make the penguins bigger",
-      "priority": "medium",
-      "area": "art",
-      "effort": "medium",
-      "status": "todo",
-      "simple": "The penguins are tiny: a regular one is about as tall as a runner's knee and even the emperor is hard to spot against the white ice. You have to see them to jump them. Making both bigger, and making the emperor clearly a giant, makes them easy to see coming.",
-      "shots": [
-        { "file": "penguins-announced.png", "caption": "A penguin sliding in at the right end: easy to miss", "box": [735, 462, 64, 36] }
-      ],
-      "where": [
-        { "file": "src/draw/art/penguin.ts", "line": 26, "match": "export const PENGUIN_WIDTH = 16 * 2", "note": "The regular penguin's size" },
-        { "file": "src/draw/art/penguin.ts", "line": 57, "match": "export const EMPEROR_PENGUIN_WIDTH = 24 * 2", "note": "The emperor's size" },
-        { "file": "src/minigames/icebergBump.ts", "line": 100, "match": "const PENGUIN_REACH = 16", "note": "How near a penguin has to be to trip someone" }
-      ],
-      "steps": [
-        "Redraw `PENGUIN` (the belly-sliding penguin, currently 16 x 7 cells) at 24 x 10 cells, using the `pixel-art` skill, keeping its colours (`k` `#3a4656`, `K` `#1d2530`, `W` `#f4f8fb`, `O` `#f29a2e`). Set `PENGUIN_WIDTH` to `24 * 2` and `PENGUIN_HEIGHT` to `10 * 2`.",
-        "Redraw `EMPEROR_PENGUIN` (currently 24 x 10 cells) at 32 x 14 cells, keeping its colours, with the yellow neck patch (`Y`, `y`) clearer. Set `EMPEROR_PENGUIN_WIDTH` to `32 * 2` and `EMPEROR_PENGUIN_HEIGHT` to `14 * 2`.",
-        "So the hit area matches what's drawn, change `PENGUIN_REACH` from `16` to `22` and `EMPEROR_REACH` (line 86) from `24` to `30`, and `EMPEROR_TALL` (line 87) from `22` to `28`. The bots' look-ahead (lines 433) can stay.",
-        "Only `src/draw/icebergBump.ts` uses this art, so nothing else changes."
-      ],
-      "check": "Re-run the penguin moment (a steps file waiting 9 s after Go! then shooting): the penguin should be about the height of a runner's shin and the emperor clearly bigger, still tobogganing flat along the top of the ice."
-    },
-    {
-      "id": "minigame-iceberg-bump-4",
-      "title": "Keep Tripped! and Whack! clear of the name tags",
-      "priority": "medium",
-      "area": "layout",
-      "effort": "small",
-      "status": "todo",
-      "simple": "When a penguin trips two people at once, both 'Tripped!' pop-ups appear in exactly the same spot, so they overlap into an unreadable smudge, and they sit right behind the players' name tags. The pop-ups should float higher, above the tags, and be staggered so each can be read.",
-      "shots": [
-        { "file": "tripped-popups.png", "caption": "Two Tripped! pop-ups on top of each other, behind Mikael's name tag", "box": [490, 355, 175, 55] }
-      ],
-      "where": [
-        { "file": "src/minigames/icebergBump.ts", "line": 374, "match": "world.popup('Whack!', b.x, b.feetY - 80)", "note": "Emperor hit, in `stepPenguins`" },
-        { "file": "src/minigames/icebergBump.ts", "line": 379, "match": "world.popup('Tripped!', b.x, b.feetY - 80)", "note": "Regular penguin hit, in `stepPenguins`" }
-      ],
-      "steps": [
-        "In the `for (const racer of onBerg())` loop, add `const lift = 40 + (racer.number ?? 0) % 2 * 26` (a new line before the `if (p.emperor)` at line 369).",
-        "Change `b.feetY - 80` to `b.feetY - 80 - lift` in both popup calls, so they sit above the name tag (tags are at about 62 to 82 px over the feet) and neighbours land at different heights.",
-        "Leave the 'Splash!' popup (line 268, `WATERLINE - 70`) as it is: it is in the sea, away from the tags."
-      ],
-      "check": "Re-run the penguin moment: when two are tripped at once, both words should be readable, above the tags."
-    },
-    {
-      "id": "minigame-iceberg-bump-5",
-      "title": "A sound for each penguin leaping in",
-      "priority": "low",
-      "area": "feel",
-      "effort": "small",
-      "status": "todo",
-      "simple": "Penguins arrive with a splash, and that is all. The big 'Penguins!' banner has no sound with it, and a penguin leaping out of the sea has nothing to make you look round. A quick honk as each one leaps in gives a warning you can hear.",
-      "shots": [
-        { "file": "penguins-announced.png", "caption": "The Penguins! banner, with no sound of its own", "box": [240, 110, 480, 110] }
-      ],
-      "where": [
-        { "file": "src/minigames/icebergBump.ts", "line": 332, "match": "splash(x)", "note": "End of the `leap` helper in `stepPenguins`" }
-      ],
-      "steps": [
-        "After `splash(x)` in `leap`, add `play('honk')`. (`'honk'` is an existing sound in `src/sfx.ts`.) If two penguins leap at once it plays twice, which is fine as it's quiet (volume 0.05)."
-      ],
-      "check": "Can't be heard in the muted browser: check by reading the code. In play, each penguin leaping gives a honk with its splash."
-    },
-    {
-      "id": "minigame-iceberg-bump-6",
-      "title": "Let the iceberg's underwater bulk show more",
-      "priority": "low",
-      "area": "art",
-      "effort": "small",
-      "status": "todo",
-      "simple": "Above the water the iceberg is a thin flat slab, about as tall as a runner's shin, and the big lump of ice below it is washed out by the sea in front. It reads as a raft more than an iceberg. Making the sea a bit clearer lets the ice underneath show through.",
-      "shots": [
-        { "file": "tripped-popups.png", "caption": "The iceberg: a thin slab, its bulk faint under the sea", "box": [180, 440, 600, 100] }
-      ],
-      "where": [
-        { "file": "src/draw/icebergBump.ts", "line": 45, "match": "const SEA_OVER = 0.6", "note": "How opaque the sea is drawn over the iceberg and swimmers" }
-      ],
-      "steps": [
-        "Change `SEA_OVER` from `0.6` to `0.45`. It also fades swimmers a little less, which is fine. Nothing else uses it."
-      ],
-      "check": "Re-run the recipe and look at `middle`: the ice under the waterline should be clearly visible, with swimmers still readable."
-    }
-  ],
-  "fine": [
-    "The start card and countdown",
-    "The standings board and the countdown clock, which stay readable over the sky",
-    "The tilting iceberg and its bob, and how everyone slides with it",
-    "Splash columns, drops and foam rings, and the sound that goes with them",
-    "The arctic backdrop: far icebergs, floes and the sea",
-    "The Penguins! banner's size and timing",
-    "The result card and its standings, and the 'Lasted' times",
-    "Bots: they keep to their spots, jump penguins and fall off at a believable rate",
-    "No errors thrown in the page"
-  ]
+	"kind": "minigame",
+	"id": "iceberg-bump",
+	"name": "Iceberg Bump",
+	"reviewed": "2026-11-25",
+	"commit": "44ede93",
+	"summary": "Iceberg Bump plays well and looks tidy: the tipping, the splashes and the countdown all read clearly. What lets it down is the penguins. They only start 15 seconds in, but games against bots often finish before that, so many players never see them. When they do come they are tiny, nothing tells you to jump them, they arrive in silence, and the Tripped! pop-ups pile on top of the name tags. Fixing those five things would make the game's best idea show up every time.",
+	"overview": [
+		{
+			"file": "start-screen.png",
+			"caption": "The start card: the blurb says nothing about penguins or jumping"
+		},
+		{
+			"file": "middle-penguin-in-air.png",
+			"caption": "Twenty-three seconds in: the iceberg tipped, a penguin leaping at the left"
+		},
+		{
+			"file": "penguins-announced.png",
+			"caption": "The Penguins! announcement, with the first penguin sliding in at the right end"
+		},
+		{
+			"file": "result-card.png",
+			"caption": "The result card over the end of the game"
+		}
+	],
+	"changes": [
+		{
+			"id": "minigame-iceberg-bump-1",
+			"title": "Start the penguins sooner",
+			"priority": "high",
+			"area": "gameplay",
+			"effort": "small",
+			"status": "todo",
+			"simple": "The penguins only turn up 15 seconds into the game, and the emperor penguins 40 seconds in. In practice many games, especially against bots, are over by then, so most players never meet the penguins at all. They should start about 8 seconds in and the emperors about 30 seconds in, so nearly every game has some.",
+			"shots": [
+				{
+					"file": "ended-early.png",
+					"caption": "A game that ended with 0:47 left, 13 seconds in: two penguins' worth of time, none seen",
+					"box": [
+						420,
+						8,
+						120,
+						55
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/icebergBump.ts",
+					"line": 67,
+					"match": "const PENGUINS_LEFT = Math.round(45_000 / TICK_MS)",
+					"note": "How long before the end the penguins start"
+				},
+				{
+					"file": "src/minigames/icebergBump.ts",
+					"line": 68,
+					"match": "const EMPERORS_LEFT = Math.round(20_000 / TICK_MS)",
+					"note": "How long before the end the emperors start"
+				}
+			],
+			"steps": [
+				"Change `PENGUINS_LEFT` from `Math.round(45_000 / TICK_MS)` to `Math.round(52_000 / TICK_MS)`. This also moves the Penguins! announcement and the start of the penguin spacing ramp (`late`) earlier, to 8 s in.",
+				"Change `EMPERORS_LEFT` from `Math.round(20_000 / TICK_MS)` to `Math.round(30_000 / TICK_MS)`.",
+				"Re-run `npx tsx .claude/skills/minigame/play.mts sim iceberg-bump <s> --players 4 8` and check the games still end sensibly. The ramp is now spread over 52 s, so `PENGUIN_EVERY_FIRST` (260) can stay."
+			],
+			"check": "Run the minigame recipe again: Penguins! should show about 8 s in (clock about 0:52) and the `early` shot (6 s) is just before it. Games with 4 bots should usually see at least one penguin."
+		},
+		{
+			"id": "minigame-iceberg-bump-2",
+			"title": "Fix 'slippy' to 'slippery' on the start card",
+			"priority": "low",
+			"area": "text",
+			"effort": "small",
+			"status": "todo",
+			"simple": "The start card says the iceberg is 'slippy', which reads like a slip of the pen. After the change it says 'slippery'. The penguins stay a surprise — the card won't mention them or how to dodge them.",
+			"shots": [
+				{
+					"file": "start-screen.png",
+					"caption": "The blurb on the start card",
+					"box": [
+						250,
+						255,
+						470,
+						110
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/icebergBump.ts",
+					"line": 171,
+					"match": "'Stay on the iceberg! It tips wherever everyone stands, and it’s slippy. Bump the others into the sea. Last one on wins!',",
+					"note": "`blurb` of the `icebergBump` minigame"
+				}
+			],
+			"steps": [
+				"Change the `blurb` string from `'Stay on the iceberg! It tips wherever everyone stands, and it’s slippy. Bump the others into the sea. Last one on wins!'` to `'Stay on the iceberg! It tips wherever everyone stands, and it’s slippery. Bump the others into the sea. Last one on wins!'` — the single word `slippy` to `slippery`, nothing else.",
+				"The blurb is also shown wherever the minigame is listed; it's the same length bar one letter, so nothing else needs checking."
+			],
+			"check": "Re-run the recipe and look at `start`: the blurb says 'slippery', and still says nothing about penguins.",
+			"thread": [
+				{
+					"by": "claude",
+					"kind": "proposal",
+					"action": "update",
+					"from": "minigame-fruit-kebab-1",
+					"text": "On Fruit Kebab's \"tell players how to catch the fruit\", the owner said a minigame should be quick to explain and that working out what to do is part of the fun. The heart of this change — telling players on the start card to jump the penguins — is the same spelling-out they turned down there, and meeting the penguins is more of a surprise if the card stays quiet about them. But the change also fixes a real wording slip, \"slippy\" to \"slippery\". Suggest keeping only that wording fix and dropping the added \"jump the penguins!\", so the blurb reads \"Stay on the iceberg! It tips wherever everyone stands, and it's slippery. Bump the others into the sea. Last one on wins!\". The separate change to make the penguins bigger still gives players a fair chance to react.",
+					"at": "2026-11-25T16:36"
+				},
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "Yes, update it as you suggest.",
+					"at": "2026-11-25T16:47"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Updated as proposed: kept only the wording fix, 'slippy' to 'slippery', and dropped the added “jump the penguins!”. The card stays quiet about the penguins, so meeting them is still a surprise — and making the emperors bigger (the next change) is what gives players a fair chance to react.",
+					"at": "2026-11-25T17:10"
+				}
+			]
+		},
+		{
+			"id": "minigame-iceberg-bump-3",
+			"title": "Make the emperor penguins bigger, and bigger still at the end",
+			"priority": "medium",
+			"area": "art",
+			"effort": "medium",
+			"status": "todo",
+			"simple": "The emperor penguins are meant to be the big, scary ones, but they're only a little taller than a regular penguin and easy to miss against the white ice. After the change the emperors are clearly giant, and in the last fifteen seconds they grow bigger still, so the end of the game has its own rising dread. The regular penguins stay the size they are.",
+			"shots": [
+				{
+					"file": "penguins-announced.png",
+					"caption": "A penguin sliding in at the right end: easy to miss",
+					"box": [
+						735,
+						462,
+						64,
+						36
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/draw/art/penguin.ts",
+					"line": 57,
+					"match": "export const EMPEROR_PENGUIN_WIDTH = 24 * 2",
+					"note": "The emperor's drawn size"
+				},
+				{
+					"file": "src/minigames/icebergBump.ts",
+					"line": 86,
+					"match": "const EMPEROR_REACH = 24",
+					"note": "How near an emperor has to be to trip someone; EMPEROR_TALL is the line below"
+				},
+				{
+					"file": "src/minigames/icebergBump.ts",
+					"line": 116,
+					"match": "emperor?: boolean",
+					"note": "The Penguin interface: add a per-penguin scale beside this"
+				},
+				{
+					"file": "src/minigames/icebergBump.ts",
+					"line": 329,
+					"match": "emperor: Math.random() < emperors || undefined,",
+					"note": "leap(): where an emperor is decided, so where its end-of-game scale is set"
+				},
+				{
+					"file": "src/draw/icebergBump.ts",
+					"line": 185,
+					"match": "const width = p.emperor ? EMPEROR_PENGUIN_WIDTH : PENGUIN_WIDTH",
+					"note": "The penguins layer: where the drawn size is chosen"
+				}
+			],
+			"steps": [
+				"Bigger emperors: redraw `EMPEROR_PENGUIN` (currently 24 x 10 cells) at about 32 x 14 cells with the `pixel-art` skill, keeping its colours and making the yellow neck patch clearer. Set `EMPEROR_PENGUIN_WIDTH` to `32 * 2` and `EMPEROR_PENGUIN_HEIGHT` to `14 * 2`. Leave `PENGUIN` and `PENGUIN_WIDTH` as they are — the regular penguins keep their size.",
+				"So the hit area matches the art, change `EMPEROR_REACH` from `24` to `30` and `EMPEROR_TALL` (the line below) from `22` to `28`.",
+				"Ever bigger at the end: add `scale?: number` to the `Penguin` interface (1 when unset). Add `const FINAL_LEFT = Math.round(15_000 / TICK_MS)` by the other timing constants. In `leap()`, where `emperor` is decided, give an emperor a scale that ramps up over the last 15 s: `const finalShare = Math.max(0, Math.min(1, (now - (ICEBERG_TICKS - FINAL_LEFT)) / FINAL_LEFT)); const scale = emperor ? 1 + 0.5 * finalShare : 1`, and store `scale` on the pushed penguin. So a fresh emperor is 1, and one in the dying seconds is about 1.5; regular penguins keep scale 1.",
+				"Draw it: in `src/draw/icebergBump.ts` (the penguins layer) multiply the chosen `width` and `height` by `p.scale ?? 1`, so a scaled emperor draws bigger. In `stepPenguins`, multiply `EMPEROR_REACH` and `EMPEROR_TALL` by `p.scale ?? 1` where they are used, so the giant ones trip from a little further and need a higher jump to clear.",
+				"Carry it to phones: in `frame()` add `Math.round((p.scale ?? 1) * 100) / 100` to each penguin tuple (after the emperor flag), and read it back in `apply()` (default 1).",
+				"Timing: the emperors already start about 30 s in once `EMPERORS_LEFT` is moved to 30 s (the “Start the penguins sooner” change, iceberg-bump-1), so nothing more is needed here for when they appear."
+			],
+			"check": "Re-run the penguin moments (a steps file that waits into the game then shoots): an emperor around 30 s should be clearly a giant beside a regular penguin, and an emperor in the last 15 seconds bigger still, both still tobogganing flat along the top of the ice.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "Lets make the emperor ones bigger (and have them start at 30s). Final 15 seconds can have ever bigger emperors.",
+					"at": "2026-11-25T16:48"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Rewritten around the emperors, as you asked. They now get clearly bigger, and I've added a ramp so emperors in the final fifteen seconds grow bigger still. The regular penguins are left at their current size. On the timing: the “Start the penguins sooner” change already moves the emperors to about 30 seconds in, so this change just covers the size — I didn't duplicate the timing here. If you'd rather the regular penguins were a little bigger too, say and I'll fold that back in.",
+					"at": "2026-11-25T17:10"
+				}
+			]
+		},
+		{
+			"id": "minigame-iceberg-bump-4",
+			"title": "Keep Tripped! and Whack! clear of the name tags",
+			"priority": "medium",
+			"area": "layout",
+			"effort": "small",
+			"status": "todo",
+			"simple": "When a penguin trips two people at once, both 'Tripped!' pop-ups appear in exactly the same spot, so they overlap into an unreadable smudge, and they sit right behind the players' name tags. The pop-ups should float higher, above the tags, and be staggered so each can be read.",
+			"shots": [
+				{
+					"file": "tripped-popups.png",
+					"caption": "Two Tripped! pop-ups on top of each other, behind Mikael's name tag",
+					"box": [
+						490,
+						355,
+						175,
+						55
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/icebergBump.ts",
+					"line": 374,
+					"match": "world.popup('Whack!', b.x, b.feetY - 80)",
+					"note": "Emperor hit, in `stepPenguins`"
+				},
+				{
+					"file": "src/minigames/icebergBump.ts",
+					"line": 379,
+					"match": "world.popup('Tripped!', b.x, b.feetY - 80)",
+					"note": "Regular penguin hit, in `stepPenguins`"
+				}
+			],
+			"steps": [
+				"In the `for (const racer of onBerg())` loop, add `const lift = 40 + (racer.number ?? 0) % 2 * 26` (a new line before the `if (p.emperor)` at line 369).",
+				"Change `b.feetY - 80` to `b.feetY - 80 - lift` in both popup calls, so they sit above the name tag (tags are at about 62 to 82 px over the feet) and neighbours land at different heights.",
+				"Leave the 'Splash!' popup (line 268, `WATERLINE - 70`) as it is: it is in the sea, away from the tags."
+			],
+			"check": "Re-run the penguin moment: when two are tripped at once, both words should be readable, above the tags."
+		},
+		{
+			"id": "minigame-iceberg-bump-5",
+			"title": "A sound for each penguin leaping in",
+			"priority": "low",
+			"area": "feel",
+			"effort": "small",
+			"status": "todo",
+			"simple": "Penguins arrive with a splash, and that is all. The big 'Penguins!' banner has no sound with it, and a penguin leaping out of the sea has nothing to make you look round. A quick honk as each one leaps in gives a warning you can hear.",
+			"shots": [
+				{
+					"file": "penguins-announced.png",
+					"caption": "The Penguins! banner, with no sound of its own",
+					"box": [
+						240,
+						110,
+						480,
+						110
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/icebergBump.ts",
+					"line": 332,
+					"match": "splash(x)",
+					"note": "End of the `leap` helper in `stepPenguins`"
+				}
+			],
+			"steps": [
+				"After `splash(x)` in `leap`, add `play('honk')`. (`'honk'` is an existing sound in `src/sfx.ts`.) If two penguins leap at once it plays twice, which is fine as it's quiet (volume 0.05)."
+			],
+			"check": "Can't be heard in the muted browser: check by reading the code. In play, each penguin leaping gives a honk with its splash."
+		},
+		{
+			"id": "minigame-iceberg-bump-6",
+			"title": "Let the iceberg's underwater bulk show more",
+			"priority": "low",
+			"area": "art",
+			"effort": "small",
+			"status": "todo",
+			"simple": "Above the water the iceberg is a thin flat slab, about as tall as a runner's shin, and the big lump of ice below it is washed out by the sea in front. It reads as a raft more than an iceberg. Making the sea a bit clearer lets the ice underneath show through.",
+			"shots": [
+				{
+					"file": "tripped-popups.png",
+					"caption": "The iceberg: a thin slab, its bulk faint under the sea",
+					"box": [
+						180,
+						440,
+						600,
+						100
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/draw/icebergBump.ts",
+					"line": 45,
+					"match": "const SEA_OVER = 0.6",
+					"note": "How opaque the sea is drawn over the iceberg and swimmers"
+				}
+			],
+			"steps": [
+				"Change `SEA_OVER` from `0.6` to `0.45`. It also fades swimmers a little less, which is fine. Nothing else uses it."
+			],
+			"check": "Re-run the recipe and look at `middle`: the ice under the waterline should be clearly visible, with swimmers still readable."
+		}
+	],
+	"fine": [
+		"The start card and countdown",
+		"The standings board and the countdown clock, which stay readable over the sky",
+		"The tilting iceberg and its bob, and how everyone slides with it",
+		"Splash columns, drops and foam rings, and the sound that goes with them",
+		"The arctic backdrop: far icebergs, floes and the sea",
+		"The Penguins! banner's size and timing",
+		"The result card and its standings, and the 'Lasted' times",
+		"Bots: they keep to their spots, jump penguins and fall off at a believable rate",
+		"No errors thrown in the page"
+	]
 }

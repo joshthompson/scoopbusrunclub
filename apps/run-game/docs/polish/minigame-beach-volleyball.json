@@ -30,18 +30,28 @@
 			"priority": "high",
 			"area": "feedback",
 			"effort": "small",
-			"status": "todo",
+			"status": "skipped",
 			"simple": "Each runner's name tag is in their own player colour, so a Red-team runner can wear a blue tag and a Blue-team runner a red one. Your hat says one team and your tag says the other, which is confusing in a game that is all about two teams. After this the tags are red for Red and blue for Blue, matching the hats and the scoreboard.",
 			"shots": [
 				{
 					"file": "play-middle.png",
 					"caption": "ANNA wears a red hat (Red team) under a blue tag, beside ADAM's red tag half hidden behind it.",
-					"box": [198, 376, 92, 32]
+					"box": [
+						198,
+						376,
+						92,
+						32
+					]
 				},
 				{
 					"file": "play-late.png",
 					"caption": "Again ANNA's blue tag on the red team.",
-					"box": [152, 376, 100, 34]
+					"box": [
+						152,
+						376,
+						100,
+						34
+					]
 				}
 			],
 			"where": [
@@ -70,7 +80,22 @@
 				"In `src/minigames/beachVolleyball.ts`, in the `run` object, add `tagColour: (racer) => TEAM_COLOURS[teamOf(racer)],` on the line after `chip` (line 473). `TEAM_COLOURS` is already imported and is `['#d23a3a', '#3a62d2']`.",
 				"Shared code: `Round.tsx` draws the tag for every minigame and race, but the hook is optional, so nothing else changes. Hungry Hungry Goose (`src/minigames/hungryGoose.ts`, same team colours from `game/teams`) has the same problem and should get the same one-line `tagColour` afterwards; Jughead could use its `TEAM_TEXT` the same way."
 			],
-			"check": "Run `npx tsx .claude/skills/polish/app.mts minigame:beach-volleyball <s>/app` and read middle.png: ANNA's tag should be red like her hat, CLAIRE's and MIKAEL's blue like theirs. The bot robot icon stays."
+			"check": "Run `npx tsx .claude/skills/polish/app.mts minigame:beach-volleyball <s>/app` and read middle.png: ANNA's tag should be red like her hat, CLAIRE's and MIKAEL's blue like theirs. The bot robot icon stays.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "reject",
+					"text": "No, it should be by player as when theres lots of players colour is the main thing to help you find yourself",
+					"at": "2026-11-25T16:58"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Closed. Kept as it is: each runner's name tag stays in their own player colour, even in a two-team game, so in a crowd the colour is still how you find yourself. I've noted it as a deliberate, game-wide choice so a review leaves it alone.",
+					"at": "2026-11-25T17:10",
+					"status": "skipped"
+				}
+			]
 		},
 		{
 			"id": "minigame-beach-volleyball-2",
@@ -78,13 +103,18 @@
 			"priority": "medium",
 			"area": "feedback",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "When a team scores, all that happens is a small word (\"Red point!\") that floats up and fades in under a second, in the middle of a pause nearly two seconds long. Players miss who scored unless they look at the scoreboard. After this the same big wobbling words used for \"Match point!\" fill the screen for the whole pause.",
 			"shots": [
 				{
 					"file": "point-scored.png",
 					"caption": "Just after a point: the ball lies on the sand and the umpire's arm is up, but nothing on screen says who scored. (The small popup is drawn by the game screen, which this capture leaves out.)",
-					"box": [220, 432, 64, 56]
+					"box": [
+						220,
+						432,
+						64,
+						56
+					]
 				}
 			],
 			"where": [
@@ -115,13 +145,18 @@
 			"priority": "medium",
 			"area": "feel",
 			"effort": "medium",
-			"status": "todo",
+			"status": "done",
 			"simple": "Hitting the ball only makes a sound, and when it hits the sand to score a point it just stops dead. There's no flash, no puff, no weight. After this every hit kicks up a little burst of snow where it connects, and a landing throws up a bigger one, so hits and points feel solid.",
 			"shots": [
 				{
 					"file": "point-scored.png",
 					"caption": "The ball just lands on the sand and sits: no splash, no snow thrown up.",
-					"box": [220, 432, 64, 56]
+					"box": [
+						220,
+						432,
+						64,
+						56
+					]
 				}
 			],
 			"where": [
@@ -172,18 +207,28 @@
 			"priority": "medium",
 			"area": "bug",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "A hard hit can send the ball right off the top of the screen. For a moment it simply vanishes, leaving its little shadow on the sand, and nobody knows where to stand. After this a small ball-coloured arrow sits at the top edge, over the spot where the ball will come back down.",
 			"shots": [
 				{
 					"file": "ball-off-top.png",
 					"caption": "No ball anywhere: it is above the top of the screen, and only its shadow shows, bottom right.",
-					"box": [770, 480, 56, 20]
+					"box": [
+						770,
+						480,
+						56,
+						20
+					]
 				},
 				{
 					"file": "ball-off-top.png",
 					"caption": "The top edge, where the arrow would go.",
-					"box": [0, 0, 960, 24]
+					"box": [
+						0,
+						0,
+						960,
+						24
+					]
 				}
 			],
 			"where": [
@@ -207,13 +252,18 @@
 			"priority": "medium",
 			"area": "layout",
 			"effort": "small",
-			"status": "todo",
+			"status": "skipped",
 			"simple": "The red and blue team list in the top right corner is drawn at half size, so the player names are only about 7 pixels tall, too small to read on a normal screen. After this it's a little larger, so you can tell who's on which team without squinting.",
 			"shots": [
 				{
 					"file": "play-middle.png",
 					"caption": "The team list: team names are small, the player names tiny.",
-					"box": [818, 12, 128, 112]
+					"box": [
+						818,
+						12,
+						128,
+						112
+					]
 				}
 			],
 			"where": [
@@ -229,7 +279,22 @@
 				"Shared code: this is the corner board for every minigame, so all of them get a board 40% larger (width and height). Check the largest one, an 8-player race board, still leaves the top-centre timer and the action clear, and update the doc comment on the constant (`half, so it hides little of the game`) to say what it is now.",
 				"If 0.7 covers too much in other minigames, use 0.6 and keep team rows at `size(20)` and member rows at `size(14)`."
 			],
-			"check": "Run the app recipe again for this minigame and for one other with a long list (for example `minigame:fruit-kebab`), read middle.png from each: the names should read at full size, and the board should not reach the timer."
+			"check": "Run the app recipe again for this minigame and for one other with a long list (for example `minigame:fruit-kebab`), read middle.png from each: the names should read at full size, and the board should not reach the timer.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "reject",
+					"text": "No, its small so it's consistent with other leaderboards. They are small because we should not overlap game space",
+					"at": "2026-11-25T16:59"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Closed. The corner team list is small on purpose: it matches the leaderboards in the other minigames, and it's kept small so it never covers the play. I've noted it as a deliberate, game-wide choice. It also bears on the “make the leaderboard readable” change in the Round plan — I've suggested closing that one for the same reason.",
+					"at": "2026-11-25T17:10",
+					"status": "skipped"
+				}
+			]
 		},
 		{
 			"id": "minigame-beach-volleyball-6",
@@ -237,13 +302,18 @@
 			"priority": "low",
 			"area": "text",
 			"effort": "small",
-			"status": "todo",
+			"status": "skipped",
 			"simple": "The start card explains the ball but not the teams: nothing says that you are on a team of two, that your hat shows which, or that a robot fills in if a team is a player short. After this one more sentence says so.",
 			"shots": [
 				{
 					"file": "start-card.png",
 					"caption": "The description: ends on `First team to 3 wins!` with no word on teams or hats.",
-					"box": [284, 238, 392, 124]
+					"box": [
+						284,
+						238,
+						392,
+						124
+					]
 				}
 			],
 			"where": [
@@ -258,7 +328,24 @@
 				"Change the `blurb` (line 130) from `'Two teams, a net and a big floaty ball: run or jump into it to send it over. It comes down on your side, they score. It gets smaller and quicker the longer a point goes on. First team to 3 wins!'` to `'Two teams, a net and a big floaty ball: run or jump into it to send it over. It comes down on your side, they score. It gets smaller and quicker the longer a point goes on. Your team wears matching hats, and a bot joins any team that is a player short. First team to 3 wins!'`.",
 				"The start card gets two lines longer. Check the card still fits on 960 by 540 (it is about 300 px tall now)."
 			],
-			"check": "Run `app.mts minigame:beach-volleyball` and read start.png: the card shows the new sentence and is not clipped."
+			"check": "Run `app.mts minigame:beach-volleyball` and read start.png: the card shows the new sentence and is not clipped.",
+			"thread": [
+				{
+					"by": "claude",
+					"kind": "proposal",
+					"action": "close",
+					"from": "minigame-fruit-kebab-1",
+					"text": "On Fruit Kebab's \"tell players how to catch the fruit\", the owner said a minigame should be quick to explain, that working out what to do is part of the fun, and that some descriptions are too wordy. This change adds two more lines about the teams, the matching hats and bots filling in — detail a player picks up anyway, and it makes the card longer. Suggest closing it and leaving the card as it is.",
+					"at": "2026-11-25T16:36"
+				},
+				{
+					"by": "owner",
+					"kind": "accept",
+					"text": "Yes, close it.",
+					"at": "2026-11-25T16:59",
+					"status": "skipped"
+				}
+			]
 		},
 		{
 			"id": "minigame-beach-volleyball-7",
@@ -266,13 +353,18 @@
 			"priority": "low",
 			"area": "feel",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "The ball hits the net, the net's top and the walls in silence. Only hits by players, and a point, make a sound. After this the ball gives a soft thud when it bounces off the net or a wall, so you can tell what just happened without looking.",
 			"shots": [
 				{
 					"file": "play-middle.png",
 					"caption": "The ball is close to the net and the umpire's stand, where it bounces.",
-					"box": [440, 270, 120, 240]
+					"box": [
+						440,
+						270,
+						120,
+						240
+					]
 				}
 			],
 			"where": [
@@ -307,13 +399,18 @@
 			"priority": "low",
 			"area": "art",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "The umpire's stand is squeezed right up against the back pole of the net, so the two read as one tangled shape, and the ball and the right-hand team's runners pass over the umpire's face. After this the stand sits a little further away, with clear sand between it and the net.",
 			"shots": [
 				{
 					"file": "play-middle.png",
 					"caption": "The stand's left leg touches the net's back pole, and the ball sits over the umpire's head.",
-					"box": [446, 270, 112, 210]
+					"box": [
+						446,
+						270,
+						112,
+						210
+					]
 				}
 			],
 			"where": [
@@ -332,6 +429,8 @@
 		}
 	],
 	"fine": [
+		"Name tags in each player's own colour, not their team's: on purpose, so that with lots of players on screen colour is still how you find yourself (the owner's call, and game-wide).",
+		"The corner team list drawn small: on purpose, consistent with the other minigames' leaderboards and kept small so it never covers the play (the owner's call, and game-wide).",
 		"The court art: the furrowed lines in the snow lean back with the net, and look drawn by a stick.",
 		"The net's poles, tape and mesh, snow-capped.",
 		"The scoreboard: big, in team colours, and up out of the way of the name tags.",

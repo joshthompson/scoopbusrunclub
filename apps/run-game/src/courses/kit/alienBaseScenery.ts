@@ -1501,6 +1501,66 @@ export const CHAMBER_DOOR = {
 	height: 200,
 }
 
+/**
+ * The airlock at the dome's mouth, the way into the base: a heavy white
+ * post of the dome's frame, a floor to over the glass, with the airlock's
+ * glass pane slid up beside it on its inner side, a green light at head
+ * height saying it's open, and a plinth in the chamber door's hazard
+ * stripes. A cell a pixel, 20 by 240 cells: its `Scenery` takes `scale: 2`.
+ */
+export const domeGate = (() => {
+	const w = 20
+	const h = 240
+	const g = new Grid(w, h)
+	// The glass pane, slid up out of the way: hung from a bracket, down
+	// the post's inner side, with a glint down it and a seal along its
+	// foot.
+	g.rect(15, 6, 5, 4, FRAME)
+	g.rect(15, 6, 5, 1, RIB_LIT)
+	g.rect(15, 9, 5, 1, RIB_DARK)
+	g.rect(16, 10, 3, 118, PANE)
+	g.rect(16, 10, 1, 118, PANE_GLINT)
+	g.rect(18, 10, 1, 118, PANE_JUNGLE)
+	for (let y = 24; y < 120; y += 26) g.rect(17, y, 1, 6, PANE_GLINT)
+	g.rect(15, 128, 5, 3, FRAME)
+	g.rect(15, 128, 5, 1, RIB_LIT)
+	g.rect(15, 130, 5, 1, RIB_DARK)
+	// The post, heavier than a rib: lit left, shaded right, a groove down
+	// its middle.
+	g.rect(3, 0, 12, h, FRAME)
+	g.rect(3, 0, 1, h, RIB_LIT)
+	g.rect(12, 0, 1, h, FRAME_SHADE)
+	g.rect(13, 0, 2, h, RIB_DARK)
+	for (let y = 2; y < h - 24; y += 6) g.rect(8, y, 1, 3, FRAME_SHADE)
+	// Collars at its joints, bolted.
+	for (let y = h - 44; y > 4; y -= 48) {
+		g.rect(1, y, 16, 6, FRAME)
+		g.rect(1, y, 16, 1, RIB_LIT)
+		g.rect(1, y + 5, 16, 1, RIB_DARK)
+		g.rect(15, y + 1, 2, 4, FRAME_SHADE)
+		for (const x of [3, 13]) {
+			g.set(x, y + 2, RIB_DARK)
+			g.set(x, y + 3, RIB_DARK)
+		}
+	}
+	// Its light, green: the airlock's open.
+	g.rect(4, h - 64, 8, 8, PLATE)
+	g.rect(4, h - 64, 8, 1, PLATE_LIT)
+	g.rect(6, h - 62, 4, 4, GLOW)
+	g.rect(6, h - 62, 2, 1, '#d8ffe8')
+	g.rect(5, h - 57, 6, 1, PLATE_DARK)
+	// Its plinth, hazard-striped, a lit cap over it and a dark foot.
+	g.rect(1, h - 20, 18, 2, FRAME)
+	g.rect(1, h - 20, 18, 1, RIB_LIT)
+	g.rect(0, h - 18, w, 18, HAZARD_DARK)
+	for (let y = h - 17; y < h - 2; y++)
+		for (let x = 1; x < w - 1; x++)
+			g.set(x, y, Math.floor((x + y) / 4) % 2 === 0 ? HAZARD : HAZARD_DARK)
+	g.rect(0, h - 18, w, 1, PLATE_LIT)
+	g.rect(0, h - 2, w, 2, PLATE_DARK)
+	return g.url(1)
+})()
+
 // --- The cage ----------------------------------------------------------------
 
 /** A cage's bars: two cells wide, lit down their left and shaded down their right. */

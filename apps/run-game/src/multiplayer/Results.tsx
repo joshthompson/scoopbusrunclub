@@ -165,19 +165,24 @@ export function Results(props: {
 									<Show when={placing(seat)}>
 										{(p) => (
 											<span style={styles.how}>
-												{ordinal(p().place)} ·{' '}
-												{p().note ??
-													(p().how === 'won'
-														? 'Last standing'
-														: p().how === 'finished'
-															? props.baby
-																? 'Finished'
-																: 'Beat the bus'
-															: p().how === 'running'
-																? 'Still going'
-																: p().how === 'fallen'
-																	? 'Fell'
-																	: 'Scooped')}
+												{ordinal(p().place)}
+												{/* Beside a leaderboard, it says how they did: just the place. */}
+												<Show when={!props.board}>
+													{' '}
+													·{' '}
+													{p().note ??
+														(p().how === 'won'
+															? 'Last standing'
+															: p().how === 'finished'
+																? props.baby
+																	? 'Finished'
+																	: 'Beat the bus'
+																: p().how === 'running'
+																	? 'Still going'
+																	: p().how === 'fallen'
+																		? 'Fell'
+																		: 'Scooped')}
+												</Show>
 											</span>
 										)}
 									</Show>
@@ -273,23 +278,26 @@ const styles = {
 	title: { ...OUTLINED, 'font-size': '34px' },
 	/**
 	 * The Standings, and a minigame's leaderboard beside them: no wider
-	 * than leaves the corner clear for how to join, and as tall as there's
-	 * room for, so nothing's ever scrolled with as many as can play.
+	 * than leaves the corner clear for how to join, and up to as tall as
+	 * there's room for, so nothing's ever scrolled with as many as can play.
 	 */
 	columns: {
 		display: 'flex',
 		'justify-content': 'center',
-		'align-items': 'stretch',
+		'align-items': 'flex-start',
 		gap: '14px',
 		flex: 1,
 		'min-height': 0,
 		width: '100%',
 		'max-width': '720px',
 	},
+	/** Only as tall as its rows need, from a sensible minimum. */
 	panel: {
 		width: '600px',
 		'flex-shrink': 0,
-		'min-height': 0,
+		'min-height': '200px',
+		'max-height': '100%',
+		'box-sizing': 'border-box',
 		gap: '4px',
 		padding: '14px 18px',
 		overflow: 'hidden',
@@ -322,8 +330,9 @@ const styles = {
 		border: '2px solid white',
 		'flex-shrink': 0,
 	},
+	/** Never squeezed below 96px by what's beside it. */
 	name: {
-		flex: 1,
+		flex: '1 0 96px',
 		'white-space': 'nowrap',
 		overflow: 'hidden',
 		'text-overflow': 'ellipsis',
@@ -338,7 +347,7 @@ const styles = {
 		color: '#ffd23f',
 		'flex-shrink': 0,
 	},
-	points: { width: '96px', 'text-align': 'right', 'white-space': 'nowrap' },
+	points: { width: '80px', 'text-align': 'right', 'white-space': 'nowrap' },
 	gained: { color: '#ffd23f', 'font-size': '15px' },
 	next: { ...OUTLINED_FLAT, 'font-size': '22px' },
 	buttons: { display: 'flex', gap: '12px' },

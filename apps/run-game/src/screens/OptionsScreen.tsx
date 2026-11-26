@@ -85,13 +85,16 @@ export function OptionsScreen(props: { onBack: () => void }) {
 							]}
 							onBack={props.onBack}
 						/>
-						<Show when={cleared()}>
-							<div style={styles.note}>All cleared.</div>
-						</Show>
+						{/* A line kept for the note, so the box doesn't jump when it shows. */}
+						<div style={styles.noteSlot}>
+							<Show when={cleared()}>
+								<div style={styles.note}>All cleared.</div>
+							</Show>
+						</div>
 					</Panel>
 				</Match>
 				<Match when={confirming()}>
-					<Panel title="Clear local data?" style={{ width: '480px' }}>
+					<Panel title="Clear local data?" style={{ width: '540px' }}>
 						<p style={styles.warning}>
 							This forgets every runner you've made, your options, how far
 							you've got in Endless, your high scores and your high score name,
@@ -180,10 +183,12 @@ const styles = {
 	warning: {
 		margin: '0 0 6px',
 		'font-family': '"Cabin", sans-serif',
-		'font-size': '17px',
+		'font-size': '20px',
 		'line-height': 1.35,
 		'text-align': 'center',
 	},
+	/** Holds one line of the 16px note, shown or not (its line pinned to fit). */
+	noteSlot: { 'min-height': '20px', 'line-height': '20px' },
 	note: {
 		'text-align': 'center',
 		color: '#ffd23f',

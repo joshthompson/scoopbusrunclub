@@ -502,8 +502,8 @@ export const ASPHALT = (() => {
 	return t.pattern('midnatt-asphalt')
 })()
 export const PAVEMENT = (() => {
-	const W = 128
-	const H = 12
+	const W = 192
+	const H = 24
 	const ROW = 6
 	const random = seeded(1993)
 	const t = tile(W * CELL, H * CELL)
@@ -518,10 +518,11 @@ export const PAVEMENT = (() => {
 	const shade = 'rgba(18, 18, 26, 0.26)'
 	const glint = 'rgba(225, 228, 255, 0.08)'
 	// A slab's corner here and there, along each row of them: the joint
-	// over it and down its side in shadow, its top edge glinting.
+	// over it and down its side in shadow, its top edge glinting. Each row
+	// shifted along from the one above, as laid slabs are.
 	for (let row = 0; row < H / ROW; row++)
-		for (let i = 0; i < 3; i++) {
-			const x = Math.round(((i + random() * 0.7) * W) / 3)
+		for (let i = 0; i < 4; i++) {
+			const x = Math.round(((i + random() * 0.7) * W) / 4 + row * 17)
 			const y = row * ROW
 			const w = 6 + Math.floor(random() * 8)
 			cell(x, y, w, 1, shade)
@@ -529,4 +530,51 @@ export const PAVEMENT = (() => {
 			cell(x + 1, y + 1, w - 1, 1, glint)
 		}
 	return t.pattern('midnatt-pavement')
+})()
+/**
+ * Vitabergsparken's grass at night, `url(#midnatt-turf)`: see-through, over
+ * the grass's own green. Tufts, their blades a little lighter; patches,
+ * darker, where it's worn or in shadow; and a fleck of dew catching a lamp.
+ */
+export const GRASS_TURF = (() => {
+	const W = 128
+	const H = 24
+	const random = seeded(1611)
+	const t = tile(W * CELL, H * CELL)
+	const cell = (x: number, y: number, w: number, h: number, fill: string) =>
+		t.rect(
+			(((x % W) + W) % W) * CELL,
+			(((y % H) + H) % H) * CELL,
+			w * CELL,
+			h * CELL,
+			fill,
+		)
+	// Patches first, darker, so the tufts sit over them.
+	for (let i = 0; i < 14; i++)
+		cell(
+			Math.floor(((i + random()) * W) / 14),
+			Math.floor(random() * (H - 1)),
+			6 + Math.floor(random() * 7),
+			2,
+			'rgba(6, 12, 8, 0.28)',
+		)
+	// Tufts: a blade, 2 or 3 cells tall.
+	for (let i = 0; i < 40; i++)
+		cell(
+			Math.floor(((i + random()) * W) / 40),
+			Math.floor(random() * H),
+			1,
+			2 + Math.floor(random() * 2),
+			'rgba(70, 110, 78, 0.22)',
+		)
+	// Dew, catching the light.
+	for (let i = 0; i < 6; i++)
+		cell(
+			Math.floor(((i + random()) * W) / 6),
+			Math.floor(random() * H),
+			1,
+			1,
+			'rgba(200, 230, 190, 0.06)',
+		)
+	return t.pattern('midnatt-turf')
 })()

@@ -16,6 +16,7 @@ import {
 	birchLeft,
 	birchRight,
 	birchTall,
+	brunnsviken,
 	echoTemple,
 	gatehouseLeft,
 	gatehouseRight,
@@ -92,7 +93,12 @@ function layOut(): Pick<Course, 'obstacles' | 'boosts' | 'scenery'> {
 	for (let i = scenery.length - 1; i >= 0; i--)
 		if (Math.abs(scenery[i].x - TEMPLE_X) < TEMPLE_ROOM) scenery.splice(i, 1)
 	scenery.push({ x: TEMPLE_X, asset: echoTemple, scale: 2 })
+	// Brunnsviken, glimpsed on the run-in, with nothing stood in front of it.
+	for (let i = scenery.length - 1; i >= 0; i--)
+		if (Math.abs(scenery[i].x - WATER_X) < WATER_ROOM) scenery.splice(i, 1)
+	scenery.push({ x: WATER_X, asset: brunnsviken, scale: 2 })
 	scenery.push(...parkScenery())
+	scenery.push(...foreground([...obstacles, ...boosts]))
 	// Koppartälten, the Copper Tents, at the top of the hill, levelled on it.
 	scenery.push({
 		x: TENTS_X,
@@ -157,6 +163,11 @@ const TEMPLE_X = START_X + 3870 * PX_PER_M
 /** Half the Echo Temple's width, and a little more: no trees in front of it. */
 const TEMPLE_ROOM = 64 + 40
 
+/** Where Brunnsviken comes into sight: down in the dip on the run-in, 4.55 km in. */
+const WATER_X = START_X + 4550 * PX_PER_M
+/** Half Brunnsviken's width, and a little more: no trees in front of it. */
+const WATER_ROOM = 300 + 40
+
 /**
  * Haga's own: birches, lilacs, and the park's benches and lamps, in among
  * the oaks and pines. Their own random numbers, so the rest of the course is
@@ -170,6 +181,7 @@ function parkScenery(): Course['scenery'] {
 		const x = Math.round(at)
 		if (Math.abs(x - TENTS_X) < TENTS_ROOM) continue
 		if (Math.abs(x - TEMPLE_X) < TEMPLE_ROOM) continue
+		if (Math.abs(x - WATER_X) < WATER_ROOM) continue
 		if (Math.abs(x - GATE_MIDDLE) < GATE_ROOM) continue
 		const roll = random()
 		// Occasionally a bench, with a lamp beside it.
@@ -182,6 +194,47 @@ function parkScenery(): Course['scenery'] {
 				asset: trees[Math.floor(random() * trees.length)],
 				scale: 2,
 			})
+	}
+	return scenery
+}
+
+/** How far a shrub in front of the path keeps from a hazard or boost on it. */
+const FOREGROUND_ROOM = 60
+
+/**
+ * Now and then a shrub, a patch of flowers or a lilac in the grass in front
+ * of the path, below its front edge, so the near field isn't bare. None
+ * before a landmark, nor by anything on the path. Its own random numbers, so
+ * the rest of the course is laid out the same as ever.
+ */
+function foreground(onPath: { x: number }[]): Course['scenery'] {
+	const random = seeded(4417)
+	const pick = <T>(list: T[]) => list[Math.floor(random() * list.length)]
+	// The PNGs have their cells baked in at 2 by 2; the lilac's drawn a cell a pixel.
+	const kinds = [
+		{ asset: shrub1, scale: 1, height: 14 },
+		{ asset: shrub2, scale: 1, height: 14 },
+		{ asset: flower1, scale: 1, height: 14 },
+		{ asset: flower2, scale: 1, height: 11 },
+		{ asset: lilacBush, scale: 2, height: 18 * 2 },
+	]
+	const scenery: Course['scenery'] = []
+	for (let at = 100; at < terrain.finishX + 600; at += 300 + random() * 500) {
+		const x = Math.round(at)
+		const { asset, scale, height } = pick(kinds)
+		const down = Math.round(random() * 60)
+		if (Math.abs(x - TENTS_X) < TENTS_ROOM) continue
+		if (Math.abs(x - TEMPLE_X) < TEMPLE_ROOM) continue
+		if (Math.abs(x - GATE_MIDDLE) < GATE_ROOM) continue
+		if (onPath.some((o) => Math.abs(o.x - x) < FOREGROUND_ROOM)) continue
+		scenery.push({
+			x,
+			asset,
+			scale,
+			front: true,
+			// Below the path's front edge, and further the taller it is.
+			setBack: -(PATH_BACK + PATH_FRONT + height / 2 + down),
+		})
 	}
 	return scenery
 }

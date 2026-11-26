@@ -344,7 +344,7 @@ const BRIDGE: PlatformDefinition = {
 	// Solid: duck on it and you slide along it, not down through it.
 	solid: 6,
 	art: BRIDGE_ART,
-	// It gives under you, and bounces; jump on it five times running and it
+	// It gives under you, and bounces; jump on it three times running and it
 	// snaps, Machu Picchu's special goal.
 	rope: { give: 14, breaks: BRIDGE_BREAKS },
 }
@@ -946,19 +946,21 @@ export const machuPicchu: CourseDefinition = {
 				only((along) => along >= CITADEL - 300 && along < EDGE, terracesIn),
 			],
 			// Darker the further down the mountain's face, in bands, for depth.
-			[PATH_FRONT + 90, 'rgba(16, 40, 30, 0.07)', true],
-			[PATH_FRONT + 200, 'rgba(16, 40, 30, 0.08)', true],
-			[PATH_FRONT + 340, 'rgba(16, 40, 30, 0.1)', true],
+			[PATH_FRONT + 90, 'rgba(16, 40, 30, 0.1)', true],
+			[PATH_FRONT + 200, 'rgba(16, 40, 30, 0.12)', true],
+			[PATH_FRONT + 340, 'rgba(16, 40, 30, 0.15)', true],
 		],
 		ridge,
 		strips: machuPicchuStrips({ citadel: X(CITADEL - 300), valley: X(EDGE) }),
 		groundDefs: MACHU_PAVING + MACHU_FACE + MACHU_CLOUD_FOREST + MACHU_TERRACES,
 		// Down into a gorge: granite, darker the deeper, the river far down.
-		gap: 'linear-gradient(to bottom, #6f6a5c, #4a463c 60px, #22261f 150px)',
+		gap: 'linear-gradient(to bottom, #8d8774, #6a6556 60px, #3c4638 150px, #2f4a4c 260px)',
 		pit: {
-			wall: '#9a9483',
-			shade: '#6a6556',
-			seams: 'rgba(40, 36, 26, 0.35)',
+			wall: '#b8b29f',
+			shade: '#8a8470',
+			seams: 'rgba(40, 36, 26, 0.5)',
+			// Lit from above: the granite shows well down before the shadow.
+			darkness: 0.55,
 		},
 		// Terraces: grass on top, a dry stone wall under it.
 		platform: {

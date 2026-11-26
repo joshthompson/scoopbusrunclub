@@ -30,7 +30,7 @@
 			"priority": "high",
 			"area": "bug",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "The rainbow's coloured bands sit under the path, and at each end they stop in a hard straight edge, as though someone had sliced a block off, while the path carries on flat beside it. Everyone who runs the course sees it twice. After the change the bands get thinner as the rainbow comes down to the ground and vanish exactly where it meets it, so the rainbow looks like it grows out of the field.",
 			"shots": [
 				{
@@ -72,7 +72,7 @@
 			"priority": "medium",
 			"area": "art",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "The tree you have to duck under is a dark, heavy magenta with a maroon trunk, the one thing in the whole pastel world that looks muddy. After the change it is a lighter candy pink that matches the lollipop trees, and still stands out enough to read as something to duck.",
 			"shots": [
 				{
@@ -101,7 +101,7 @@
 			"priority": "low",
 			"area": "art",
 			"effort": "medium",
-			"status": "todo",
+			"status": "done",
 			"simple": "Out the back of the Giant Furby sits a lumpy purple blob in big square blocks, hovering a little above the path. It doesn't read as a tail, and its blocks are twice as chunky as the rest of the art. After the change it is a finer, fluffier tuft that clearly belongs to the furby.",
 			"shots": [
 				{
@@ -137,7 +137,7 @@
 			"priority": "low",
 			"area": "art",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "The green field below the path takes up the bottom third of the screen, and between the odd tiny sweet it is bare. After the change there are more sweets lying about down there, and a few larger ones, so the front of the screen feels as full as the sweet land behind the path.",
 			"shots": [
 				{

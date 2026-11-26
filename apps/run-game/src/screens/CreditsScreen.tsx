@@ -1,9 +1,10 @@
 import { For, type JSX } from 'solid-js'
-import { CoffeeLink } from '../ui/CoffeeLink'
+import { COFFEE_LINK, CUP } from '../ui/CoffeeLink'
 import { Menu, Panel } from '../ui/Menu'
 
-const CREDITS: { role: string; names: string[] }[] = [
-	{ role: 'Made by', names: ['Josh Thompson'] },
+/** `big` sets a credit's names a step larger: the maker, over the helpers. */
+const CREDITS: { role: string; names: string[]; big?: boolean }[] = [
+	{ role: 'Made by', names: ['Josh Thompson'], big: true },
 	{
 		role: 'Play Testing',
 		names: [
@@ -37,17 +38,34 @@ export function CreditsScreen(props: { onBack: () => void }) {
 								}}
 							>
 								<For each={credit.names}>
-									{(name) => <div style={styles.name}>{name}</div>}
+									{(name) => (
+										<div
+											style={{
+												...styles.name,
+												...(credit.big ? { 'font-size': '36px' } : {}),
+											}}
+										>
+											{name}
+										</div>
+									)}
 								</For>
 							</div>
 						</div>
 					)}
 				</For>
-				{/* Coffee over Back, the two as wide as each other. */}
+				{/* Coffee over Back. Starts on Back, so a quick Enter doesn't open a tab. */}
 				<div style={styles.buttons}>
-					<CoffeeLink />
 					<Menu
-						items={[{ label: 'Back', choose: props.onBack }]}
+						items={[
+							{
+								label: 'Buy me a coffee',
+								icon: CUP,
+								choose: () =>
+									window.open(COFFEE_LINK, '_blank', 'noopener,noreferrer'),
+							},
+							{ label: 'Back', choose: props.onBack },
+						]}
+						initial={1}
 						onBack={props.onBack}
 					/>
 				</div>
@@ -64,10 +82,7 @@ const styles = {
 		'place-items': 'center',
 	},
 	buttons: {
-		display: 'flex',
-		'flex-direction': 'column',
-		gap: '12px',
-		'min-width': '200px',
+		'min-width': '260px',
 		'margin-top': '6px',
 	},
 	credit: {
@@ -79,7 +94,7 @@ const styles = {
 	},
 	role: {
 		'font-size': '16px',
-		opacity: 0.75,
+		opacity: 0.9,
 		'letter-spacing': '0.1em',
 	},
 	names: {

@@ -292,17 +292,33 @@ function startFruitKebab(world: World): MinigameRun {
 			return at === undefined ? undefined : `Kebab in ${clock(at, 'down')}`
 		},
 		// A bot: under whichever fruit's coming down nearest, a little off
-		// as often as not, and jumping up into it as it comes.
+		// as often as not, and jumping up into it as it comes. Leaving a
+		// piece to another bot that's nearer it, so they spread out, not all
+		// in a clump under the one; any piece, though, rather than none.
 		bot: (racer) => {
 			if (done(racer)) return IDLE
 			const b = racer.body
 			const point = swordPoint(racer)
 			const aim = botAim(racer.id)
-			let best: Fruit | undefined
-			for (const f of fruit) {
-				if (f.splatAt !== undefined || f.vy < -1) continue
-				if (!best || Math.abs(f.x - b.x) < Math.abs(best.x - b.x)) best = f
+			const taken = (f: Fruit) =>
+				racers.some(
+					(r) =>
+						r !== racer &&
+						!done(r) &&
+						!r.out &&
+						r.bot &&
+						Math.abs(r.body.x - f.x) < Math.abs(b.x - f.x),
+				)
+			const pick = (skipTaken: boolean) => {
+				let best: Fruit | undefined
+				for (const f of fruit) {
+					if (f.splatAt !== undefined || f.vy < -1) continue
+					if (skipTaken && taken(f)) continue
+					if (!best || Math.abs(f.x - b.x) < Math.abs(best.x - b.x)) best = f
+				}
+				return best
 			}
+			const best = pick(true) ?? pick(false)
 			if (!best) return IDLE
 			const dx = best.x + aim - b.x
 			const above = point.y - best.y

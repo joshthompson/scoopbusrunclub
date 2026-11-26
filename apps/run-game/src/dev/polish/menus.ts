@@ -665,10 +665,6 @@ export const MENUS: Menu[] = [
 			'src/ui/ArrowPad.tsx',
 		],
 		async steps(d) {
-			// A phone at the pad with no Room code yet.
-			const entry = await d.tab('?pad', PHONE)
-			await entry.wait(1200)
-			await entry.shot('pad-join', 'No Room yet: the code form')
 			const code = await makeRoom(d)
 			const phone = await joinPhone(d, code, true)
 			await phone.shot('pad-lobby', 'The phone in the lobby: it starts it')
@@ -684,7 +680,6 @@ export const MENUS: Menu[] = [
 				'Minigames picked: How to race still there',
 			)
 			await phone.run(scrollAll.replace('SCROLL', '0'))
-			console.log('  pad buttons:', (await phone.buttons()).join(' | '))
 			await phone.click('Races')
 			await phone.click('Make your own').catch(async () => {
 				await phone.click('Change runner')
@@ -727,6 +722,10 @@ export const MENUS: Menu[] = [
 				'host-reaction',
 				'The big screen with a reaction from the phone',
 			)
+			// A phone at the pad with no Room code yet.
+			const entry = await d.tab('?pad', PHONE)
+			await entry.wait(1200)
+			await entry.shot('pad-join', 'No Room yet: the code form')
 			// A fresh Room with two phones: the second not ready, then Ready, which locks.
 			await d.goto('')
 			const code2 = await makeRoom(d)
@@ -878,13 +877,11 @@ export const MENUS: Menu[] = [
 			await d.key('ArrowRight')
 			await d.wait(1500)
 			await d.shot('scores-next', 'The next table along')
-			// Full tables, seeded (an entry needs its id): Endless, Haga and Huddinge.
-			await d.run(
-				`(() => { const rows = (n, base) => Array.from({ length: n }, (_, i) => ({ id: 'r' + i, runner: i % 3 ? 'Keith' : 'Extremelylongrunnername', score: base - i * 700, date: '2026-01-0' + (1 + (i % 9)), courses: 9 - (i % 9), metres: 4000 + i * 300, finished: i % 2 === 0 })); localStorage.setItem('scoopbus-run:high-scores', JSON.stringify({ endless: rows(10, 123456), haga: rows(10, 9000), huddinge: rows(4, 5000) })) })()`,
-			)
-			await d.goto('')
-			await d.click('High Scores')
-			await d.wait(1500)
+			// The tables are the online ones: `testHighScores()` fills every one
+			// with made-up scores (a long name, yours in or below the ten) and
+			// opens them, sending nothing.
+			await d.run('window.testHighScores()')
+			await d.wait(500)
 			await d.shot('scores-full', 'Ten rows: the scroll area')
 			await d.key('ArrowDown')
 			await d.key('ArrowDown')
@@ -939,6 +936,9 @@ export const MENUS: Menu[] = [
 			await d.wait(1000)
 			await d.shot('instructions', 'Instructions')
 			await d.size(844, 390, true)
+			// Touch is read when the screen opens: open it again to get the touch controls.
+			await d.click('Back')
+			await d.click('Instructions')
 			await d.wait(800)
 			await d.shot('instructions-phone', 'On a phone held sideways')
 		},
@@ -1055,8 +1055,8 @@ const courseSteps = (id: string) => async (d: Driver) => {
 		await d.run('window.toFinish()')
 		await d.hold('ArrowRight')
 		for (const [ms, shot] of [
-			[500, 'finish-banner'],
-			[500, 'finish-line'],
+			[250, 'finish-banner'],
+			[350, 'finish-line'],
 		] as const) {
 			await d.wait(ms)
 			if (/Run again|Next:/.test(await d.text())) break
@@ -1123,17 +1123,17 @@ const MINIGAME_MOMENTS: Record<
 	(d: Driver, name: string) => Promise<void>
 > = {
 	'fika-defence': async (d, name) => {
-		if (await runAboutUntil(d, /0:29/, 30000)) {
+		if (await runAboutUntil(d, /0:(29|28|27)/, 30000)) {
 			await d.wait(400)
 			await d.shot('moose-banner', `${name}: the Moose banner`)
 		}
-		if (await runAboutUntil(d, /0:15/, 30000)) {
+		if (await runAboutUntil(d, /0:1[3-5]/, 30000)) {
 			await d.wait(400)
 			await d.shot('frenzy-banner', `${name}: the frenzy banner`)
 		}
 	},
 	'hungry-goose': async (d, name) => {
-		if (await runAboutUntil(d, /0:10/, 45000)) {
+		if (await runAboutUntil(d, /0:(10|09|08)/, 50000)) {
 			for (let i = 0; i < 3; i++) {
 				await d.wait(150)
 				await d.shot(`frenzy-${i + 1}`, `${name}: the last ten seconds`)
@@ -1178,6 +1178,10 @@ const minigameSteps = (id: string) => async (d: Driver) => {
 	if (!name) throw new Error(`No minigame ${id}`)
 	// A game of timing needs its jumps timed: Jump Rope, jumping on the beat.
 	const jumpOnly = id === 'jump-rope'
+	// Iceberg Bump: running about tips you off in 3 s. Stand still instead.
+	const standStill = id === 'iceberg-bump'
+	const about = (ms: number) =>
+		standStill ? d.wait(ms) : runAbout(d, ms, jumpOnly)
 	await toCourses(d)
 	await d.click(name)
 	await d.wait(1500)
@@ -1188,7 +1192,7 @@ const minigameSteps = (id: string) => async (d: Driver) => {
 	await d.wait(2500)
 	if (!(await isOver(d)))
 		await d.shot('go', `${name}: just after the countdown`)
-	await runAbout(d, 4000, jumpOnly)
+	await about(4000)
 	// Bots finish a game in 7 to 18 s: what's left is only shot while it's on.
 	if (!(await isOver(d))) {
 		await d.shot('early', `${name}: a few seconds in`)
@@ -1200,11 +1204,11 @@ const minigameSteps = (id: string) => async (d: Driver) => {
 		await MINIGAME_MOMENTS[id]?.(d, name)
 	}
 	if (!(await isOver(d))) {
-		await runAbout(d, 15000, jumpOnly)
+		await about(15000)
 		if (!(await isOver(d))) await d.shot('middle', `${name}: twenty seconds in`)
 	}
 	if (!(await isOver(d))) {
-		await runAbout(d, 15000, jumpOnly)
+		await about(15000)
 		if (!(await isOver(d)))
 			await d.shot('late', `${name}: thirty-five seconds in`)
 	}

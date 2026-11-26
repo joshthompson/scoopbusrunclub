@@ -6,10 +6,22 @@
 	"commit": "44ede93",
 	"summary": "The runner grid looks good and works: the preview, the locked question marks and the unlocked runners all read well, and the keyboard moves about it sensibly. A few things trip people up. Pick the New card and the big button still says 'Enter to run!' when it will open the runner maker. Make a runner with the mouse and, when you come back, the pick has jumped to whatever card was under the pointer. Even the first time you see the screen, a third row of unlocks is hidden below the edge with nothing to say there's more. On a phone, the little Edit tag on your own runners is too small to tap.",
 	"overview": [
-		{ "file": "first-time-grid.png", "caption": "First time: the club and two of the three rows of unlocks" },
-		{ "file": "everyone-unlocked.png", "caption": "Everyone unlocked: scrolled down, the New card is cut off at the top" },
-		{ "file": "locked-picked.png", "caption": "A locked runner picked: a question mark, 'Locked', and where to find them" },
-		{ "file": "phone-custom.png", "caption": "On a phone held sideways, with one custom runner (844 × 390)" }
+		{
+			"file": "first-time-grid.png",
+			"caption": "First time: the club and two of the three rows of unlocks"
+		},
+		{
+			"file": "everyone-unlocked.png",
+			"caption": "Everyone unlocked: scrolled down, the New card is cut off at the top"
+		},
+		{
+			"file": "locked-picked.png",
+			"caption": "A locked runner picked: a question mark, 'Locked', and where to find them"
+		},
+		{
+			"file": "phone-custom.png",
+			"caption": "On a phone held sideways, with one custom runner (844 × 390)"
+		}
 	],
 	"changes": [
 		{
@@ -18,13 +30,27 @@
 			"priority": "medium",
 			"area": "text",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "Pick the New card with the keyboard and the big yellow button says 'Enter to run!', but pressing Enter doesn't start a run: it opens the runner maker. On a phone the same button already says 'Make'. It should say something like 'Enter to make!' so it tells the truth.",
 			"shots": [
-				{ "file": "new-card-picked.png", "caption": "New runner picked, button reads 'Enter to run!'", "box": [38, 410, 250, 62] }
+				{
+					"file": "new-card-picked.png",
+					"caption": "New runner picked, button reads 'Enter to run!'",
+					"box": [
+						38,
+						410,
+						250,
+						62
+					]
+				}
 			],
 			"where": [
-				{ "file": "src/screens/CharacterSelect.tsx", "line": 311, "match": ": 'Enter to run!'", "note": "the final branch of the button label's ternary (keyboard, not touch)" }
+				{
+					"file": "src/screens/CharacterSelect.tsx",
+					"line": 311,
+					"match": ": 'Enter to run!'",
+					"note": "the final branch of the button label's ternary (keyboard, not touch)"
+				}
 			],
 			"steps": [
 				"In the button label at the end of the ternary (lines 305-311), replace `: 'Enter to run!'` with `: selected()?.kind === 'new' ? 'Enter to make!' : 'Enter to run!'`.",
@@ -38,15 +64,43 @@
 			"priority": "medium",
 			"area": "bug",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "After you save a new runner with the mouse, you come back to the grid and the pick has jumped to some other card: whichever one happens to be under the mouse where the Save button was (often a locked question mark). Your new runner isn't the one shown. The grid should only follow the mouse when the mouse actually moves, so the new runner stays picked.",
 			"shots": [
-				{ "file": "after-save.png", "caption": "A runner was just saved, yet a locked card is picked", "box": [330, 416, 66, 70] },
-				{ "file": "after-save.png", "caption": "The runner just made, which should be the one picked", "box": [398, 102, 60, 64] }
+				{
+					"file": "after-save.png",
+					"caption": "A runner was just saved, yet a locked card is picked",
+					"box": [
+						330,
+						416,
+						66,
+						70
+					]
+				},
+				{
+					"file": "after-save.png",
+					"caption": "The runner just made, which should be the one picked",
+					"box": [
+						398,
+						102,
+						60,
+						64
+					]
+				}
 			],
 			"where": [
-				{ "file": "src/ui/hover.ts", "line": 39, "match": "if (!usingKeys) pick()", "note": "end of `onHover`: picks even when the mouse hasn't moved, so a screen opening under it counts as a hover" },
-				{ "file": "src/screens/CharacterSelect.tsx", "line": 357, "match": "onMouseEnter={onHover(() => {", "note": "each card's hover pick, one of the callers" }
+				{
+					"file": "src/ui/hover.ts",
+					"line": 39,
+					"match": "if (!usingKeys) pick()",
+					"note": "end of `onHover`: picks even when the mouse hasn't moved, so a screen opening under it counts as a hover"
+				},
+				{
+					"file": "src/screens/CharacterSelect.tsx",
+					"line": 357,
+					"match": "onMouseEnter={onHover(() => {",
+					"note": "each card's hover pick, one of the callers"
+				}
 			],
 			"steps": [
 				"In `onHover` (src/ui/hover.ts, lines 32-40) change the body to: `if (moved(event)) { usingKeys = false; at = { x: event.clientX, y: event.clientY }; pick() }`. That is: pick only when the pointer really is somewhere new, and drop the `if (!usingKeys) pick()` line.",
@@ -62,16 +116,49 @@
 			"priority": "medium",
 			"area": "layout",
 			"effort": "medium",
-			"status": "todo",
+			"status": "done",
 			"simple": "There are 23 unlockable runners, which take three rows, so the whole grid is six rows and doesn't fit the box. The first time you open the screen only two of the three rows of question marks show; the last row is hidden with nothing to say so. Scrolled to the bottom, the New card is cut in half at the top. A little arrow at the edge of the box, shown only when there's more above or below, would tell players to scroll.",
 			"shots": [
-				{ "file": "first-time-grid.png", "caption": "A third row of unlocks is hidden under the bottom edge", "box": [330, 420, 600, 70] },
-				{ "file": "everyone-unlocked.png", "caption": "Scrolled down: New is a sliver at the top, nothing says there's more above", "box": [330, 78, 600, 22] }
+				{
+					"file": "first-time-grid.png",
+					"caption": "A third row of unlocks is hidden under the bottom edge",
+					"box": [
+						330,
+						420,
+						600,
+						70
+					]
+				},
+				{
+					"file": "everyone-unlocked.png",
+					"caption": "Scrolled down: New is a sliver at the top, nothing says there's more above",
+					"box": [
+						330,
+						78,
+						600,
+						22
+					]
+				}
 			],
 			"where": [
-				{ "file": "src/screens/CharacterSelect.tsx", "line": 315, "match": "<div", "note": "the scrolling grid frame (`ref` sets `frame`; style `styles.gridFrame`)" },
-				{ "file": "src/screens/CharacterSelect.tsx", "line": 611, "match": "gridFrame: {", "note": "its style: absolute, `overflow: 'hidden auto'`" },
-				{ "file": "src/screens/CharacterSelect.tsx", "line": 29, "match": "* Cards across a row: enough, with `CARD_HEIGHT`, for a row of your own", "note": "the comment on COLUMNS, which says everything fits without scrolling: it no longer does" }
+				{
+					"file": "src/screens/CharacterSelect.tsx",
+					"line": 315,
+					"match": "<div",
+					"note": "the scrolling grid frame (`ref` sets `frame`; style `styles.gridFrame`)"
+				},
+				{
+					"file": "src/screens/CharacterSelect.tsx",
+					"line": 611,
+					"match": "gridFrame: {",
+					"note": "its style: absolute, `overflow: 'hidden auto'`"
+				},
+				{
+					"file": "src/screens/CharacterSelect.tsx",
+					"line": 29,
+					"match": "* Cards across a row: enough, with `CARD_HEIGHT`, for a row of your own",
+					"note": "the comment on COLUMNS, which says everything fits without scrolling: it no longer does"
+				}
 			],
 			"steps": [
 				"Add two signals at the top of `CharacterSelect`: `const [more, setMore] = createSignal({ above: false, below: false })` (import `createSignal`), and a function `const measure = () => { if (frame) setMore({ above: frame.scrollTop > 2, below: frame.scrollTop + frame.clientHeight < frame.scrollHeight - 2 }) }`.",
@@ -81,7 +168,30 @@
 				"Fix the comment on `COLUMNS` (lines 28-32): it should say nine columns fit a row of own runners, then 2 rows of the club (14 members) and 3 of unlocks (23), scrolling a little.",
 				"Optional, bigger: to avoid scrolling at all, the grid needs about 50 px more height (six rows at 63 px, plus three headings and gaps, is about 460 px against 412 px inside the frame). `PANEL_HEIGHT` can't grow (420, the hint is under it). `CARD_HEIGHT` 63 to 56 would almost do it but crowds the names: leave the scrolling in and use the cue."
 			],
-			"check": "Run `runner-select`: in `select-new` a ▼ should show at the bottom edge of the grid and no ▲; in `select-unlocked` (scrolled to the bottom) a ▲ at the top and no ▼. Press ArrowUp to the first row: ▲ goes."
+			"check": "Run `runner-select`: in `select-new` a ▼ should show at the bottom edge of the grid and no ▲; in `select-unlocked` (scrolled to the bottom) a ▲ at the top and no ▼. Press ArrowUp to the first row: ▲ goes.",
+			"thread": [
+				{
+					"by": "claude",
+					"kind": "proposal",
+					"action": "update",
+					"from": "menu-high-scores-1",
+					"text": "The review's screenshots hid Chrome's scroll bars, but the runner grid does show the game's scroll bar, always, and on High scores you said that's enough to show there's more (menu-high-scores-1). Shall I drop the little ▲ ▼ arrows from this change and keep only the rest: the New card cut in half when scrolled to the bottom, and the out-of-date note on how many columns fit?",
+					"at": "2026-11-25T16:01"
+				},
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "Yes, update it as you suggest.",
+					"at": "2026-11-25T16:56"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "I went to make the update, and the code already does all of it. There are no little arrows: the grid's own scroll bar shows there's more, which is what you settled on for High scores. The grid now stops cleanly as you scroll down, so the New card is no longer sliced in half at the top. And the note beside the grid has been rewritten to say the runners are a touch more than fits, so it scrolls. Nothing left to do — closed.",
+					"at": "2026-11-25T17:10",
+					"status": "done"
+				}
+			]
 		},
 		{
 			"id": "menu-runner-select-4",
@@ -89,16 +199,49 @@
 			"priority": "medium",
 			"area": "phone",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "On your own runners' cards there's a small 'Edit' tag in the corner. On a phone, where the whole game is shrunk to fit the screen, it ends up about as big as a grain of rice, so fingers hit the card instead. The preview panel already says 'Edit to change', so there is a better target to use: a proper Edit button under the Run button on a phone.",
 			"shots": [
-				{ "file": "phone-custom.png", "caption": "The Edit tag on the custom runner's card is a few pixels across", "box": [386, 76, 26, 16] },
-				{ "file": "phone-custom.png", "caption": "The preview says 'Your runner · Edit to change' but has nothing to tap", "box": [108, 246, 170, 24] }
+				{
+					"file": "phone-custom.png",
+					"caption": "The Edit tag on the custom runner's card is a few pixels across",
+					"box": [
+						386,
+						76,
+						26,
+						16
+					]
+				},
+				{
+					"file": "phone-custom.png",
+					"caption": "The preview says 'Your runner · Edit to change' but has nothing to tap",
+					"box": [
+						108,
+						246,
+						170,
+						24
+					]
+				}
 			],
 			"where": [
-				{ "file": "src/screens/CharacterSelect.tsx", "line": 405, "match": "<Show when={runner?.custom}>", "note": "the Edit tag on a card" },
-				{ "file": "src/screens/CharacterSelect.tsx", "line": 756, "match": "edit: {", "note": "its style: 9 px text, padding 2px 3px 0" },
-				{ "file": "src/screens/CharacterSelect.tsx", "line": 280, "match": "'Your runner · Edit to change'", "note": "the touch tag in the preview, which names an action that isn't a button" }
+				{
+					"file": "src/screens/CharacterSelect.tsx",
+					"line": 405,
+					"match": "<Show when={runner?.custom}>",
+					"note": "the Edit tag on a card"
+				},
+				{
+					"file": "src/screens/CharacterSelect.tsx",
+					"line": 756,
+					"match": "edit: {",
+					"note": "its style: 9 px text, padding 2px 3px 0"
+				},
+				{
+					"file": "src/screens/CharacterSelect.tsx",
+					"line": 280,
+					"match": "'Your runner · Edit to change'",
+					"note": "the touch tag in the preview, which names an action that isn't a button"
+				}
 			],
 			"steps": [
 				"In the preview (after the `previewTag` block, lines 276-284) add, for a custom runner on a touch screen, a button: `<Show when={touchScreen() && runner().custom}>` with `<button type=\"button\" style={styles.editBig} onClick={() => { play('select'); props.onEdit(runner().custom) }}>Edit</button>`.",
@@ -115,13 +258,27 @@
 			"priority": "low",
 			"area": "feedback",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "The line along the bottom always says 'E to change your runner', even when a club member or an unlock is picked, where pressing E does nothing. It should only show when one of your own runners is picked, so every instruction on the line works.",
 			"shots": [
-				{ "file": "everyone-unlocked.png", "caption": "Captain Ratsson picked: E does nothing, but the hint offers it", "box": [172, 500, 618, 22] }
+				{
+					"file": "everyone-unlocked.png",
+					"caption": "Captain Ratsson picked: E does nothing, but the hint offers it",
+					"box": [
+						172,
+						500,
+						618,
+						22
+					]
+				}
 			],
 			"where": [
-				{ "file": "src/screens/CharacterSelect.tsx", "line": 437, "match": "'Arrows to pick · Enter to run · E to change your runner · Esc for the menu'", "note": "the desktop hint line under the panels" }
+				{
+					"file": "src/screens/CharacterSelect.tsx",
+					"line": 437,
+					"match": "'Arrows to pick · Enter to run · E to change your runner · Esc for the menu'",
+					"note": "the desktop hint line under the panels"
+				}
 			],
 			"steps": [
 				"Make the desktop hint depend on the pick: `selected()?.kind === 'runner' && (selected() as Extract<Entry, { kind: 'runner' }>).runner.custom ? 'Arrows to pick · Enter to run · E to change your runner · Esc for the menu' : 'Arrows to pick · Enter to run · Esc for the menu'`.",

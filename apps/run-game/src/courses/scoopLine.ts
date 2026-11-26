@@ -745,7 +745,7 @@ const PLATFORMS: PlatformDefinition[] = (() => {
 		out.push(platform(shop + at, width, height, shopShelf(width, height, at)))
 	// Lifeboats on their davits, over the sun deck.
 	const sunDeck = room('sunDeck').from
-	for (const at of [420, 1500, 1900])
+	for (const at of [560, 1500, 1900])
 		out.push(
 			platform(sunDeck + at, 140, LIFEBOAT_UP, SUN_DECK_DAVITS.asset, {
 				width: LIFEBOAT_WIDTH,
@@ -1088,7 +1088,7 @@ function scenery(random: () => number): Course['scenery'] {
 	n = 0
 	for (let x = flagsTo + 60; x < FINISH + 900; x += 150 + random() * 120) {
 		if (x > AURA.from - 140 && x < AURA.to + 140) continue
-		if (x > FINISH + 60 && x < FINISH + 380) continue
+		if (x > FINISH - 140 && x < FINISH + 380) continue
 		const asset = turkuBits[n++ % turkuBits.length]
 		if (asset === lamp) pieces.push({ x: Math.round(x), asset })
 		else add(x, asset)

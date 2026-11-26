@@ -179,6 +179,44 @@ export const HOSPITAL_FLOOR = (() => {
 	return t.pattern('k-floor')
 })()
 
+/**
+ * The lab bench's front, seen shrunk, a pattern (`k-bench`) for
+ * `groundDefs`, laid under the path where it runs along the bench: the
+ * laminate's panels, a joint between them, long streaks of its grain, and
+ * scuffs and flecks. See-through, so the bench's own colour shows.
+ */
+export const BENCH_FRONT = (() => {
+	const W = 240
+	const H = 120
+	const t = tile(W, H)
+	const random = seeded(48157)
+	const JOINT = 'rgba(60, 74, 70, 0.22)'
+	const GRAIN = 'rgba(60, 74, 70, 0.09)'
+	const SCUFF = 'rgba(60, 74, 70, 0.14)'
+	const SHINE = 'rgba(255, 255, 255, 0.3)'
+	// The joint between two panels, its near edge catching the light.
+	t.rect(0, 0, 2, H, JOINT)
+	t.rect(2, 0, 2, H, SHINE)
+	// Grain: long and faint, along the bench.
+	for (let n = 0; n < 10; n++) {
+		const x = Math.round((random() * W) / 2) * 2
+		const y = Math.round((random() * (H - 2)) / 2) * 2
+		t.rect(x, y, 24 + Math.round(random() * 30) * 2, 2, GRAIN)
+	}
+	// Scuffs, short, and flecks.
+	for (let n = 0; n < 5; n++) {
+		const x = Math.round((random() * (W - 20)) / 2) * 2 + 8
+		const y = Math.round((random() * (H - 4)) / 2) * 2
+		t.rect(x, y, 6 + Math.round(random() * 4) * 2, 2, SCUFF)
+	}
+	for (let n = 0; n < 10; n++) {
+		const x = Math.round((random() * (W - 10)) / 2) * 2 + 6
+		const y = Math.round((random() * (H - 2)) / 2) * 2
+		t.rect(x, y, 2, 2, random() < 0.5 ? SHINE : SCUFF)
+	}
+	return t.pattern('k-bench')
+})()
+
 const WALL = '#e4ebdc'
 const WALL_PANEL = '#dbe3d2'
 const WAINSCOT = '#b6c8b4'
@@ -954,7 +992,7 @@ export const cafeCounter = svgUrl(
 		[0, 36, 70, 12, '#9a6a3e'],
 		[0, 47, 70, 1, '#6e4a2a'],
 		...[8, 24, 40, 56].map((x): PixelRect => [x, 38, 2, 8, '#8a5a32']),
-	]) + pixelText('KAFE', 35 - pixelTextWidth('KAFE', 1) / 2, 4, 1, '#f2e6c8'),
+	]) + pixelText('KAFÉ', 35 - pixelTextWidth('KAFÉ', 1) / 2, 4, 1, '#f2e6c8'),
 )
 
 /** A ward's door, pale, a round window in it, its number, and a handle: 34 by 62. */

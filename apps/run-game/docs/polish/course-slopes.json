@@ -38,7 +38,7 @@
 			"priority": "high",
 			"area": "art",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "For the whole run, the lower third of the screen is one smooth slab of nearly white snow with a few tiny marks on it. The player looks at it from start to finish, and it makes the mountain feel flat, like a backdrop, rather than a big slope. The snow should get darker and bluer the further it drops away below the piste, and have more little pines and bumps on it, so it reads as a great hillside falling away and the piste stands out against it.",
 			"shots": [
 				{
@@ -104,7 +104,7 @@
 			"priority": "medium",
 			"area": "art",
 			"effort": "medium",
-			"status": "todo",
+			"status": "done",
 			"simple": "The two widest creeks, one on the black run and one in the village, are on a steep slope. So the hole under them is a black triangle with a diagonal top, and above that triangle there is a flat pale-lilac slab, like a frozen lake hanging in the air. It reads as a glitch rather than a deep icy crack, and it is the hazard players are meant to be watching. The creek should have clear walls on both sides and a flat dark floor, the same as the shallower creek earlier on, which looks fine.",
 			"shots": [
 				{
@@ -143,7 +143,7 @@
 				},
 				{
 					"file": "src/draw/Backdrop.tsx",
-					"line": 1377,
+					"line": 1379,
 					"match": "'clip-path': props.world.course.look?.pit",
 					"note": "in `Ground`: the pit's top is cut on a straight line from the near rim to the far rim, which is a long diagonal on a steep slope"
 				}
@@ -163,7 +163,7 @@
 			"priority": "low",
 			"area": "layout",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "In the waffle hut the chalkboard says VAFFLOR (waffles) and 35 KR (the price). The word is wider than the board, so it runs off both ends onto the wooden wall, and the two lines sit hard against each other. The board should be a bit bigger so the writing sits inside it with a small gap between the lines.",
 			"shots": [
 				{
@@ -218,7 +218,7 @@
 			"priority": "low",
 			"area": "layout",
 			"effort": "small",
-			"status": "todo",
+			"status": "skipped",
 			"simple": "At the start, the how-to-do-tricks sign is squeezed in between the bus's snow plough and the purple course-name rock: it touches the plough on its left and covers part of the rock's writing on its right. Moving it to just after the start line, past the rack of skis, gives it room, and it is still in view in the first few seconds of the run, when someone first reaches the kickers.",
 			"shots": [
 				{
@@ -246,10 +246,26 @@
 				"The sign is no longer on screen during the countdown. If the owner wants it there, the other option is to shorten the text so it fits the 172 px gap between the plough and the rock: but `FORWARD ROLL` and `BACKFLIP` are the names the on-screen popups use, so leave those alone.",
 				"The sign is 218 px wide and at `at(640)` it must not sit on a tree or a pylon: `scenery()` leaves `taken` room round pieces already pushed, and the one pushed at `at(900)` is a lift pylon, which is far enough off."
 			],
-			"check": "Run the recipe again (`npx tsx .claude/skills/polish/app.mts course:slopes <s>/after`). The countdown should show the bus, the name rock and the start arch with space between each. A tour frame at x1000 should show the sign by the piste."
+			"check": "Run the recipe again (`npx tsx .claude/skills/polish/app.mts course:slopes <s>/after`). The countdown should show the bus, the name rock and the start arch with space between each. A tour frame at x1000 should show the sign by the piste.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "reject",
+					"text": "Nope, this would mean you would be travelling whilst you see it. It is good that it is visible before the game starts moving",
+					"at": "2026-11-25T16:17"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Closed. Makes sense — the tricks sign sits before the start line so you read it standing still, before the countdown ends and the course starts moving; moving it past the line would leave you reading it on the run. I've noted that in this plan's fine list, so the crowding against the plough and the name rock won't be raised again.",
+					"at": "2026-11-25T16:17",
+					"status": "skipped"
+				}
+			]
 		}
 	],
 	"fine": [
+		"The tricks sign crowding the plough and the name rock at the start: on purpose, it sits before the start line so you read it standing still, before the game starts moving.",
 		"The start card (title, the three controls) and the PAUSED menu are the game's standard ones, and read clearly over the course.",
 		"The finished and scooped summaries: layout, the on-foot goal line, the medal row and the score table all read fine.",
 		"The HUD, the bus-distance arrow and the GATE! +25 popup read well against the white snow.",

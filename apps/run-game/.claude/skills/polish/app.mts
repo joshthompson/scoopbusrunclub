@@ -206,7 +206,7 @@ try {
 		[
 			'--headless=new',
 			'--mute-audio',
-			'--hide-scrollbars',
+			// Scroll bars shown, as players see them: the game draws its own.
 			'--autoplay-policy=no-user-gesture-required',
 			`--remote-debugging-port=${debug}`,
 			`--user-data-dir=${profile}`,

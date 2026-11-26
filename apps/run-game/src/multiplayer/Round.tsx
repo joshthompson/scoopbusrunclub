@@ -187,7 +187,7 @@ export function Round(props: {
 							}
 							prompt={
 								props.starter
-									? `${props.starter.name || `P${props.starter.number}`}: press any key to start`
+									? `${props.starter.name || `P${props.starter.number}`}: ${touchScreen() ? 'tap a button' : 'press any key'} to start`
 									: 'Press Enter to start'
 							}
 						>
@@ -375,8 +375,9 @@ export function RoundHud(props: {
 					</div>
 				</Show>
 			</div>
-			{/* A minigame's clock, big at the top in the middle, readable over anything. */}
-			<Show when={world.minigame}>
+			{/* A minigame's clock, big at the top in the middle, readable over anything.
+			    Not on your own once it's over: the result card has the time. */}
+			<Show when={!(props.solo && roundOver(world)) && world.minigame}>
 				{(minigame) => (
 					<div style={{ ...styles.clock, 'font-size': size(48) }}>
 						{clock(timeLeft(minigame()))}
@@ -393,7 +394,7 @@ export function RoundHud(props: {
 						title={world.course.name}
 						kicker={props.solo ? undefined : roundWords()}
 						textScale={props.textScale}
-						top={props.onPause && touchScreen() ? 68 : 14}
+						top={props.onPause && touchScreen() ? 80 : 14}
 					/>
 				)}
 			</Show>
@@ -601,13 +602,13 @@ const styles = {
 	},
 	pauseButton: {
 		'pointer-events': 'auto',
-		width: '40px',
-		height: '40px',
+		width: '52px',
+		height: '52px',
 		padding: '4px 0 0',
 		background: 'rgba(255, 255, 255, 0.6)',
 		border: '3px solid var(--ink)',
 		color: 'var(--ink)',
-		'font-size': '18px',
+		'font-size': '22px',
 		'line-height': 1,
 	},
 	busWarning: {

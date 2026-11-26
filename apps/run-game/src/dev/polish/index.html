@@ -5,6 +5,56 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Polish</title>
 <link rel="stylesheet" href="/src/dev/polish/style.css">
+<script>
+/*
+ * No reloading by itself: a reload loses the scroll, an open screenshot and
+ * a half-read thread. Vite reloads the page when a plan's saved or the
+ * game's code changes, and has no way to say no, so its socket's wrapped
+ * here, before its client (a module, so run after this) opens it: a reload
+ * it asks for shows the header's Reload button instead. Hot updates that
+ * need no reload (the stylesheet's) still go through.
+ */
+;(() => {
+	const Native = WebSocket
+	const stale = (why) => {
+		const button = document.getElementById('reload')
+		if (!button) return void addEventListener('DOMContentLoaded', () => stale(why))
+		button.title = why
+		button.hidden = false
+	}
+	/** Whether Vite would reload this page: its own rule, from its client. */
+	const reloadsThis = (payload) => {
+		if (!payload.path?.endsWith('.html')) return true
+		const page = decodeURI(location.pathname)
+		const changed = `/run/${payload.path.slice(1)}`
+		return page === changed || payload.path === '/index.html' || page + 'index.html' === changed
+	}
+	window.WebSocket = class extends Native {
+		constructor(url, protocols) {
+			super(url, protocols)
+			if (protocols !== 'vite-hmr') return
+			const add = this.addEventListener.bind(this)
+			let opened = false
+			add('open', () => { opened = true })
+			this.addEventListener = (type, listener, options) => {
+				if (type === 'message')
+					return add(type, (event) => {
+						const payload = JSON.parse(event.data)
+						if (payload.type !== 'full-reload') return listener.call(this, event)
+						if (reloadsThis(payload)) stale(`Changed: ${payload.triggeredBy?.split('/apps/run-game/').pop() ?? payload.path ?? 'the code'}`)
+					}, options)
+				// Lost the dev server: Vite would wait for it to come back, then reload.
+				if (type === 'close')
+					return add(type, (event) => {
+						if (!opened) return listener.call(this, event)
+						stale('The dev server stopped: reload once it’s running again')
+					}, options)
+				return add(type, listener, options)
+			}
+		}
+	}
+})()
+</script>
 </head>
 <body>
 <main>
@@ -14,6 +64,7 @@
 			<p class="lede">Every course, minigame and menu, gone over for what would make it feel finished. Each change says what to do in plain words, and exactly where in the code. Plans are written by the <code>polish</code> skill to <code>docs/polish/</code>.</p>
 		</div>
 		<div class="stats" id="stats"></div>
+		<button type="button" id="reload" class="primary reload" onclick="location.reload()" hidden>Reload</button>
 	</header>
 	<div class="filters" id="filters">
 		<label>Show

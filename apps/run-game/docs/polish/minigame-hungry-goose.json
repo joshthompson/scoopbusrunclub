@@ -143,12 +143,12 @@
 		},
 		{
 			"id": "minigame-hungry-goose-3",
-			"title": "Lift the field up the screen",
+			"title": "Give the field a little more room at the bottom",
 			"priority": "high",
 			"area": "layout",
 			"effort": "medium",
 			"status": "todo",
-			"simple": "The whole game happens in a thin strip at the very bottom, while more than half the screen above is empty sky. The runners are tiny and the eggs hard to see. On a phone the touch buttons sit right on top of both nests, which is where you need to be. After the change the camera looks a little lower so the field sits further up, with the buttons clear of the nests.",
+			"simple": "The whole game is crammed into a thin strip along the very bottom edge, with no room beneath it, and on a phone the touch buttons sit right on top of both nests. After the change the view looks a little further down, so the field lifts off the bottom edge with a clear band of ground and sea under it, and the phone buttons no longer cover a nest. The empty sky above shrinks a little to make the room.",
 			"shots": [
 				{
 					"file": "late-play.png",
@@ -202,13 +202,26 @@
 				}
 			],
 			"steps": [
-				"In `ARENA` (`src/minigames/hungryGoose.ts`) change `cameraY: 0` to `cameraY: 150`. `world.ts` sets the camera from `arena.cameraY` at the start (`world.setCameraY(arena.cameraY)`), and the arena camera is held still.",
-				"Change `FIELD_TOP` from `VIEW_HEIGHT * (1 - ZOOM)` to `VIEW_HEIGHT * (1 - ZOOM) + 150`, so the layers drawn in world coordinates (sky, clouds, geese, nests, eggs) keep matching the screen. If `cameraY` turns out to move the view at the zoomed scale, use `75` for both instead.",
-				"Try it and look at the bottom of the screen: the ground, grass and fence should reach the edge with no empty strip. If a gap shows under the field, lower the number until it does not. The aim is for the ground line to sit around y 380 to 400 on a 540 screen, clear of the phone pad (its buttons start at about y 320 of a 390 high phone screen).",
-				"The clouds (`CLOUDS`, y from -480 to -120) and the flock (`y = -360`) were placed for the old view: shift them down by the same amount so none disappear off the top, by adding 150 to each y in `CLOUDS` and to the `-360`.",
-				"Shared code: `FIELD_TOP` is exported and used only by the Hungry Goose drawing. The camera for this arena is only used by this minigame."
+				"In `ARENA` (`src/minigames/hungryGoose.ts`) change `cameraY: 0` to `cameraY: 100`: a gentle amount, not hauling the field up to the middle. `world.ts` sets the camera from `arena.cameraY` at the start and holds it there.",
+				"Change `FIELD_TOP` from `VIEW_HEIGHT * (1 - ZOOM)` to `VIEW_HEIGHT * (1 - ZOOM) + 100`, so the layers drawn in world coordinates (sky, clouds, geese, nests, eggs) keep lining up with the screen. If `cameraY` turns out to move the view at the zoomed scale, use `50` for both instead.",
+				"The clouds (`CLOUDS`, y from -480 to -120) and the flock (`y = -360`) were placed for the old view: add the same 100 to each of their y values so none slide off the top.",
+				"Tune the number so there is a clear band under the field: aim for the ground line around y 390 to 410 on a 540 screen, with ground and sea below it, and the phone pad (its buttons start about y 320 of a 390-high phone screen) clear of both nests. A little more or less than 100 is fine — the aim is a little more room at the bottom, not the field lifted far up."
 			],
-			"check": "Run `app.mts minigame:hungry-goose` and a phone run (`d.size(844, 390, true)`): the nests and runners should sit in the lower half with sky above, and the touch buttons should not cover a nest."
+			"check": "Run `app.mts minigame:hungry-goose` and a phone run (`d.size(844, 390, true)`): the nests and runners should sit a little off the bottom edge with a clear band beneath them, and the touch buttons should not cover a nest.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "lets make the whole level have a little more space at the bottom",
+					"at": "2026-11-25T16:55"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Reframed around giving the field a little more room at the bottom, as you asked, rather than hauling it up to fill the sky. The view now looks a gentler amount lower (a smaller shift than before) so the field lifts off the bottom edge with a clear band of ground and sea beneath it, and the phone buttons clear both nests. The exact amount is left to tune by eye.",
+					"at": "2026-11-25T17:10"
+				}
+			]
 		},
 		{
 			"id": "minigame-hungry-goose-4",
@@ -216,7 +229,7 @@
 			"priority": "medium",
 			"area": "text",
 			"effort": "small",
-			"status": "todo",
+			"status": "skipped",
 			"simple": "The start card never says you grab an egg just by running into it, or that you steal from the other nest by standing in it for a moment. New players have to find that out. After the change the card says it in plain words and still fits.",
 			"shots": [
 				{
@@ -252,7 +265,24 @@
 				"Change `blurb` from `'A giant goose is laying eggs! Carry them home to your team’s nest, or steal them from theirs. Bounce on a carrier to make them drop it. Golden eggs are worth 3. Most eggs in your nest after a minute wins!'` to `'A giant goose is laying eggs! Run into one to pick it up, and carry it home to your nest. Stand in the other nest to steal from it, and bounce on anyone carrying to make them drop theirs. Golden eggs are worth 3. Most eggs after a minute wins!'`.",
 				"It is a few words longer: check the card still fits at 960 by 540 and on the phone shot."
 			],
-			"check": "Take the `start` shot again: the card should say run into an egg and stand in the other nest, and still fit in the card."
+			"check": "Take the `start` shot again: the card should say run into an egg and stand in the other nest, and still fit in the card.",
+			"thread": [
+				{
+					"by": "claude",
+					"kind": "proposal",
+					"action": "close",
+					"from": "minigame-fruit-kebab-1",
+					"text": "On Fruit Kebab's \"tell players how to catch the fruit\", the owner said a minigame should be quick to explain and that working out what to do is part of the fun. This change spells the controls out on the start card (run into an egg to pick it up, stand in the other nest to steal) — the same thing they turned down there. Suggest closing it and leaving the card short.",
+					"at": "2026-11-25T16:36"
+				},
+				{
+					"by": "owner",
+					"kind": "accept",
+					"text": "Yes, close it.",
+					"at": "2026-11-25T16:56",
+					"status": "skipped"
+				}
+			]
 		},
 		{
 			"id": "minigame-hungry-goose-5",
@@ -351,7 +381,17 @@
 				"With 4 on a team the last is 240 + 40 from the nest, still well inside the walls (the field is 1920 wide and the nests 240 wide).",
 				"Tags are 100 to 140 screen pixels wide and the zoom halves distances, so they will still touch in play. That is a name tag problem shared with the other minigames, not fixed here."
 			],
-			"check": "Take the `start` shot again: each team mate should be a clear gap from the next and their tags should not overlap."
+			"check": "Take the `start` shot again: each team mate should be a clear gap from the next and their tags should not overlap.",
+			"thread": [
+				{
+					"by": "claude",
+					"kind": "proposal",
+					"action": "close",
+					"from": "minigame-paintbrush-4",
+					"text": "On Paintbrush the owner said a general fix for name-tag overlap is coming, so per-minigame tag work isn't needed. This change spreads Hungry Goose's team mates apart only so their tags can be read at the start; the general fix makes the tags readable without moving anyone. Probably closable — unless you also want the wider start spacing for its own sake, in which case keep it.",
+					"at": "2026-11-25T22:31"
+				}
+			]
 		},
 		{
 			"id": "minigame-hungry-goose-7",

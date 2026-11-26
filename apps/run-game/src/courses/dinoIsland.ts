@@ -47,6 +47,7 @@ import {
 	BARNACLE_ROCK,
 	BEACH,
 	CORAL,
+	FISH_SCHOOL,
 	KELP,
 	OCTOPUS,
 	REEF,
@@ -466,6 +467,31 @@ function scenery(random: () => number, clearOf: number[]): Scenery[] {
 			filter: 'brightness(0.7) saturate(0.85)',
 		})
 	}
+	// And on behind the diplodocus's tail, left out only behind its body and
+	// head. From their own random numbers, so nothing laid out after them
+	// moves. Stood on the forest floor behind it, not up its tail: set back
+	// from the tail by as far as it's up off the floor under them (each one's
+	// width, drawn, to find that).
+	const back = seeded(6502)
+	const behindTail = [
+		{ asset: FLORA[1], width: 80 },
+		{ asset: monkeyPuzzle, width: 80 },
+		{ asset: FLORA[0], width: 60 },
+		{ asset: ginkgo, width: 72 },
+	]
+	const forestFloor = (x: number) => Y0 + rolling(Math.min(x, DIPLO))
+	let b = 0
+	for (let x = DIPLO - 200; x < SHOULDER - 500; x += 40 + back() * 70) {
+		const tree = behindTail[b++ % behindTail.length]
+		const under = [x - tree.width / 2, x, x + tree.width / 2]
+		const up =
+			Math.min(...under.map(forestFloor)) - Math.min(...under.map(groundY))
+		pieces.push({
+			...art(x, tree.asset),
+			setBack: Math.round(46 + back() * 24 - up),
+			filter: 'brightness(0.7) saturate(0.85)',
+		})
+	}
 	for (let x = -800; x < VOLCANO.from + 700; x += 34 + random() * 80) {
 		// None up on the diplodocus, nor in the pond.
 		if (x > DIPLO - 40 && x < POND.to + 40) continue
@@ -526,8 +552,9 @@ function scenery(random: () => number, clearOf: number[]): Scenery[] {
 	}
 	// The nest, on the path, its egg kicked out of it (see `egg`).
 	pieces.push({ ...art(NEST_X, NEST_EMPTY), setBack: -PATH_BACK - 3 })
-	// Under the sea: coral, kelp swaying and octopuses, on the seabed. No
-	// fish: stood still on the spot, they'd look stuck.
+	// Under the sea: coral, kelp swaying and octopuses, on the seabed. Its
+	// fish swim across the open water, up where everyone swims (see the
+	// look's `deepWater.swimmers`): stood still on the seabed, they'd look stuck.
 	n = 0
 	for (let x = CLIFF + 260; x < SHORE.from; x += 90 + random() * 150) {
 		if (within(x, { from: SHELF.from - 60, to: SHELF.to + 60 })) continue
@@ -1030,6 +1057,26 @@ export const dinoIsland: CourseDefinition = {
 			deep: '#123f66',
 			light: 'rgba(214, 246, 255, 0.3)',
 			surface: '#bfeaff',
+			// Schools of fish in the open water, at the depth everyone swims
+			// at, crossing it: the seabed's a long way down under them.
+			swimmers: {
+				from: CLIFF + 40,
+				to: SHORE.rise,
+				schools: [
+					{
+						asset: FISH_SCHOOL.asset,
+						width: FISH_SCHOOL.width,
+						// Just its fish, not the clear water under them.
+						height: 56,
+						frames: FISH_SCHOOL.count,
+						scale: 2,
+						count: 3,
+						seconds: 14,
+						bob: 8,
+						band: [120, 420],
+					},
+				],
+			},
 		},
 		busJets: { from: CLIFF + 40, to: SHORE.to - 100, turbine: true },
 		cave: {

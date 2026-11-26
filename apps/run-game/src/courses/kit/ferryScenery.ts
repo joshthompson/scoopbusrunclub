@@ -43,40 +43,51 @@ export const STRIPE_Y = 452
 export const WATERLINE = 520
 
 /**
- * The ferry's plated side, 64 by 600, lined up with the world from y 0: a
- * row of windows every deck, down to 400; portholes; its red stripe; and
- * under the waterline, red antifouling.
+ * The ferry's plated side, 192 by 600, lined up with the world from y 0: a
+ * row of windows every deck, down to 400, some lit and some with their
+ * curtain half drawn; portholes; its red stripe; and under the waterline,
+ * red antifouling.
  */
 export const HULL_TILE = {
-	width: 64,
+	width: 192,
 	height: 600,
 	asset: svgUrl(
-		64,
+		192,
 		600,
 		[
-			rect(0, 0, 64, 600, FERRY_WHITE),
+			rect(0, 0, 192, 600, FERRY_WHITE),
 			// A deck's row of windows, every 40, and the deck's seam under it.
 			...Array.from({ length: 10 }, (_, i) => {
 				const y = i * 40
+				// A pane, 14 wide from `k * 16`: lit, curtained, or left dark.
+				const pane = (k: number) =>
+					(i * 5 + k * 7) % 9 === 0
+						? rect(k * 16 + 1, y + 14, 12, 9, '#f2dc8a')
+						: (i * 3 + k * 5) % 11 === 0
+							? rect(k * 16, y + 13, 14, 6, '#b9503f')
+							: ''
 				return [
-					rect(0, y + 12, 64, 12, GLASS),
-					rect(0, y + 12, 64, 2, GLASS_LIT),
-					...[14, 30, 46, 62].map((x) => rect(x, y + 12, 2, 12, FERRY_WHITE)),
-					rect(0, y + 34, 64, 2, WHITE_SHADE),
+					rect(0, y + 12, 192, 12, GLASS),
+					rect(0, y + 12, 192, 2, GLASS_LIT),
+					...Array.from({ length: 12 }, (_, k) =>
+						rect(14 + k * 16, y + 12, 2, 12, FERRY_WHITE),
+					),
+					...Array.from({ length: 12 }, (_, k) => pane(k)),
+					rect(0, y + 34, 192, 2, WHITE_SHADE),
 				].join('')
 			}),
 			// Portholes, low down.
-			...[12, 44].map(
+			...[12, 44, 76, 108, 140, 172].map(
 				(x) =>
 					`${pixelCircle(x - 2 + 12 / 2, 406 + 12 / 2, 6, WHITE_SHADE)}${pixelCircle(x + 8 / 2, 408 + 8 / 2, 4, GLASS)}`,
 			),
 			// Its stripe, and a thin one under it.
-			rect(0, STRIPE_Y, 64, 18, FERRY_RED),
-			rect(0, STRIPE_Y + 22, 64, 4, FERRY_RED),
-			rect(0, STRIPE_Y + 40, 64, 2, WHITE_SHADE),
+			rect(0, STRIPE_Y, 192, 18, FERRY_RED),
+			rect(0, STRIPE_Y + 22, 192, 4, FERRY_RED),
+			rect(0, STRIPE_Y + 40, 192, 2, WHITE_SHADE),
 			// Under the water.
-			rect(0, WATERLINE - 8, 64, 600 - WATERLINE + 8, '#7a1f24'),
-			rect(0, WATERLINE - 8, 64, 2, '#5a1418'),
+			rect(0, WATERLINE - 8, 192, 600 - WATERLINE + 8, '#7a1f24'),
+			rect(0, WATERLINE - 8, 192, 2, '#5a1418'),
 		].join(''),
 	),
 }
@@ -759,6 +770,30 @@ export const corridorWall: Wall = (width, height, n) => {
 				const x = 30 + i * 120
 				// Numbered on from the last panel's, four doors to a full one.
 				const number = String(5101 + n * 8 + i * 2)
+				// A lamp between it and the next.
+				const lamp = [
+					rect(x + 84, height - 116, 8, 10, '#fff2b0'),
+					rect(x + 86, height - 106, 4, 4, '#a8794a'),
+				]
+				// On every other panel, a fire hose's cabinet in a door's place.
+				if (n % 2 === 1 && i === 2)
+					return [
+						rect(x, height - 96, 40, 56, '#b52a2a'),
+						rect(x + 6, height - 88, 28, 40, '#e8d9c0'),
+						rect(x + 10, height - 80, 20, 24, '#d8c9a8'),
+						rect(x + 16, height - 74, 8, 12, '#f3f4f1'),
+						...lamp,
+					].join('')
+				// And on those between, a plain grey door, for the crew.
+				if (n % 2 === 0 && i === 1)
+					return [
+						rect(x - 2, height - 98, 44, 98, '#5a5f66'),
+						rect(x, height - 96, 40, 96, '#8d949b'),
+						rect(x + 32, height - 52, 4, 6, '#e2c25a'),
+						rect(x + 6, height - 114, 29, 11, '#d9d2c3'),
+						pixelText('CREW', x + 8, height - 112, 1, INK),
+						...lamp,
+					].join('')
 				return [
 					rect(x - 2, height - 98, 44, 98, '#6b4428'),
 					rect(x, height - 96, 40, 96, '#8a5a36'),
@@ -768,9 +803,7 @@ export const corridorWall: Wall = (width, height, n) => {
 					// Its number, on a brass plate.
 					rect(x + 6, height - 114, 29, 11, '#d9b45a'),
 					pixelText(number, x + 8, height - 112, 1, INK),
-					// A lamp between it and the next.
-					rect(x + 84, height - 116, 8, 10, '#fff2b0'),
-					rect(x + 86, height - 106, 4, 4, '#a8794a'),
+					...lamp,
 				].join('')
 			}),
 		].join(''),
@@ -973,8 +1006,17 @@ export const bowHallWall: Wall = (width, height, n) =>
 							// The info desk.
 							rect(40, height - 120, 200, 16, '#1f4f8a'),
 							pixelText('INFO', 116, height - 119, 2, FERRY_WHITE),
+							// Its posts, down to the counter.
+							rect(44, height - 104, 4, 42, '#1f4f8a'),
+							rect(232, height - 104, 4, 42, '#1f4f8a'),
+							// The counter, its two front panels, and its lip.
 							rect(40, height - 60, 200, 54, '#b89a72'),
-							rect(40, height - 62, 200, 4, '#8a6c4a'),
+							rect(52, height - 52, 84, 40, '#a3845c'),
+							rect(144, height - 52, 84, 40, '#a3845c'),
+							rect(36, height - 64, 208, 6, '#d8c9a8'),
+							// A service bell on it.
+							rect(200, height - 72, 14, 8, '#e2c25a'),
+							rect(204, height - 76, 6, 4, '#e2c25a'),
 						].join('')
 					: [
 							rect(40, 72, 70, 22, '#2f9e4a'),

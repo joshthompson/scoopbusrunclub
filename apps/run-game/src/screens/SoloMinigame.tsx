@@ -1,6 +1,12 @@
 import { For, type JSX, Show, createSignal, onCleanup } from 'solid-js'
 import type { World } from '../game/world'
-import { type Action, type Controls, anyControls, setTouch } from '../input'
+import {
+	type Action,
+	type Controls,
+	anyControls,
+	setTouch,
+	touchScreen,
+} from '../input'
 import { type Minigame, botsFor } from '../minigames'
 import { IDLE } from '../minigames/types'
 import { ordinal } from '../multiplayer/Medal'
@@ -55,6 +61,8 @@ export function SoloMinigame(props: {
 		/** Its leaderboard, as it ended. */
 		board?: Board
 	}>()
+	/** Whether it's paused: the pause menu's up. */
+	const [paused, setPaused] = createSignal(false)
 	/** The bots: the club, but you, at random. */
 	const bots = [...CLUB]
 		.filter((runner) => runner.id !== props.runner.id)
@@ -100,7 +108,7 @@ export function SoloMinigame(props: {
 			onWorld={(made) => {
 				world = made
 			}}
-			onPause={() => {}}
+			onPause={setPaused}
 			onOver={(order) => {
 				const at = order.findIndex((r) => r.id === 'solo')
 				const you = order[at]
@@ -133,7 +141,10 @@ export function SoloMinigame(props: {
 				],
 				over: (
 					<>
-						<TouchControls />
+						{/* Only while it's played: not under the result or the pause menu. */}
+						<Show when={!result() && !paused()}>
+							<TouchControls />
+						</Show>
 						<Show when={result()}>
 							{(said) => (
 								<Result
@@ -143,6 +154,7 @@ export function SoloMinigame(props: {
 									board={said().board}
 									onAgain={props.onAgain}
 									onBack={props.onBack}
+									onMenu={props.onMenu}
 								/>
 							)}
 						</Show>
@@ -154,10 +166,10 @@ export function SoloMinigame(props: {
 }
 
 /**
- * How it went, over the game: where you came and what it says of you,
- * beside its leaderboard as it ended, bigger than in the corner. And
- * what's next: the arrows or WASD between them, Enter for another go, Esc
- * to choose another.
+ * How it went, over the game, top to bottom: where you came and what it
+ * says of you, its leaderboard as it ended, bigger than in the corner, and
+ * what's next: the arrows or WASD between them, Enter for the picked one,
+ * Esc to choose another.
  */
 function Result(props: {
 	name: string
@@ -166,6 +178,7 @@ function Result(props: {
 	board?: Board
 	onAgain: () => void
 	onBack: () => void
+	onMenu: () => void
 }) {
 	const [picked, setPicked] = createSignal(0)
 	const yellow = flashClock()
@@ -182,6 +195,13 @@ function Result(props: {
 			choose: () => {
 				play('back')
 				props.onBack()
+			},
+		},
+		{
+			label: 'Main menu',
+			choose: () => {
+				play('back')
+				props.onMenu()
 			},
 		},
 	]
@@ -232,6 +252,9 @@ function Result(props: {
 								type="button"
 								style={{
 									...styles.button,
+									...(touchScreen()
+										? { padding: '12px 20px', 'font-size': '22px' }
+										: {}),
 									...(i() === picked()
 										? { background: '#ffd23f', color: 'var(--ink)' }
 										: {}),
@@ -240,7 +263,7 @@ function Result(props: {
 								onClick={button.choose}
 							>
 								{button.label}
-								{i() === picked() ? ' ↵' : ''}
+								{i() === picked() && !touchScreen() ? ' ↵' : ''}
 							</button>
 						)}
 					</For>
@@ -265,10 +288,11 @@ const styles = {
 		padding: '22px 30px',
 		'min-width': '360px',
 	},
-	/** Where you came and the leaderboard, side by side: never too tall for the screen. */
+	/** Where you came over the leaderboard, as a title over its table. */
 	columns: {
 		display: 'flex',
-		gap: '28px',
+		'flex-direction': 'column',
+		gap: '16px',
 		'align-items': 'center',
 	},
 	how: {
@@ -287,7 +311,13 @@ const styles = {
 	name: { 'font-size': '20px', opacity: 0.8 },
 	result: { ...OUTLINED, color: '#ffd23f', 'font-size': '40px' },
 	said: { 'font-size': '20px' },
-	buttons: { display: 'flex', gap: '12px', 'margin-top': '6px' },
+	buttons: {
+		display: 'flex',
+		'flex-wrap': 'wrap',
+		'justify-content': 'center',
+		gap: '12px',
+		'margin-top': '6px',
+	},
 	button: {
 		padding: '6px 14px',
 		background: 'rgba(15, 31, 41, 0.9)',

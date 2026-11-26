@@ -34,7 +34,7 @@
 			"priority": "high",
 			"area": "art",
 			"effort": "medium",
-			"status": "todo",
+			"status": "done",
 			"simple": "The tomb inside the Sphinx is the course's big moment, but the whole room is one flat dark-brown shape. There's a sarcophagus and two mummies standing in front of it, and that's all. It should look like a tomb: carved wall panels with hieroglyphs and a few painted bands, so it reads as an Egyptian burial chamber rather than a hole. Everyone who goes through the Sphinx sees it, and it's the best place to make the course feel finished.",
 			"shots": [
 				{
@@ -84,7 +84,7 @@
 			"priority": "high",
 			"area": "art",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "Each pyramid's brick face ends in a long slanted line at the bottom with a little step half way along it, so the bottom of the pyramid looks like a torn-off edge sitting in the sand rather than something standing on it. It should end in one level base. Three pyramids, all of them on the main route, and every player runs over each.",
 			"shots": [
 				{
@@ -132,7 +132,7 @@
 			"priority": "medium",
 			"area": "art",
 			"effort": "medium",
-			"status": "todo",
+			"status": "done",
 			"simple": "Coming out of the tomb, the passage just ends in a hard-edged dark rectangle cut into the Sphinx's flat back. The way in has a proper stone porch with a carved front. The way out should have a doorway too, so it reads as a place you leave rather than where the art runs out.",
 			"shots": [
 				{
@@ -189,7 +189,7 @@
 			"priority": "low",
 			"area": "art",
 			"effort": "medium",
-			"status": "todo",
+			"status": "done",
 			"simple": "Every palm tree along the 5 km is the same drawing, same height and same lean, so the long open stretch between the first and second pyramid reads as a row of copies. A second and third palm (a shorter one, one with a coconut cluster) would break it up, and a few more things to look at in the empty middle would help too.",
 			"shots": [
 				{

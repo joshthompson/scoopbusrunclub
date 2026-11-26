@@ -25,17 +25,20 @@ const PANE = '#e9b23f'
 const PANE_LIT = '#ffd56b'
 const PANE_DARK = '#9c6a1e'
 const FRAME = '#211b28'
+/** A window with no light behind it. */
+const PANE_UNLIT = '#2a2230'
 
 /**
- * Its siding, 96 by 120, a storey to a tile: clapboards, each lit along its
- * top and shaded under, and a tall window, lit from inside, its frame dark.
+ * Its siding, 192 by 120, a storey to a tile: clapboards, each lit along its
+ * top and shaded under, and two tall windows: one lit from inside, its frame
+ * dark; the other dark, nobody in, its shutters open either side of it.
  */
 function sidingTile() {
-	const t = tile(96, 120)
-	t.rect(0, 0, 96, 120, SIDING)
+	const t = tile(192, 120)
+	t.rect(0, 0, 192, 120, SIDING)
 	for (let y = 0; y < 120; y += 8) {
-		t.rect(0, y, 96, 2, SIDING_LIT)
-		t.rect(0, y + 6, 96, 2, SIDING_SHADE)
+		t.rect(0, y, 192, 2, SIDING_LIT)
+		t.rect(0, y + 6, 192, 2, SIDING_SHADE)
 	}
 	// A window a storey, its middle 70 down the floor under it: the floors
 	// are 120 apart, at 180 and 300, both 60 down a tile.
@@ -50,22 +53,37 @@ function sidingTile() {
 	// Its sill, and its lintel.
 	t.rect(28, 144, 40, 4, TRIM)
 	t.rect(28, 72, 40, 4, TRIM)
-	return { asset: t.url(), width: 96, height: 120 }
+	// The dark one beside it, and its shutters, slatted.
+	t.rect(128, 76, 32, 70, FRAME)
+	for (const [x, y] of [
+		[132, 80],
+		[146, 80],
+		[132, 112],
+		[146, 112],
+	])
+		t.rect(x, y, 10, 28, PANE_UNLIT)
+	for (const x of [122, 160]) {
+		t.rect(x, 76, 6, 70, FRAME)
+		for (let y = 80; y < 144; y += 8) t.rect(x, y, 6, 2, SIDING_SHADE)
+	}
+	t.rect(124, 144, 40, 4, TRIM)
+	t.rect(124, 72, 40, 4, TRIM)
+	return { asset: t.url(), width: 192, height: 120 }
 }
 
 /**
- * Its front under the path, 96 by 240: under the upper floor, the storey
- * under it, sided and windowed as over it (from 200 down to 320, a tile's
- * 200 to 80); and its stone foundations, from the ground floor's path's
- * front edge, 320, down.
+ * Its front under the path, 192 by 240: under the upper floor, the storey
+ * under it, sided and windowed as over it, a lit window then a dark one
+ * (from 200 down to 320, a tile's 200 to 80); and its stone foundations,
+ * from the ground floor's path's front edge, 320, down.
  */
 function frontTile() {
-	const t = tile(96, 240)
+	const t = tile(192, 240)
 	// The storey: y 200 to 320, a tile's 200 round to 80.
 	for (let y = 200; y < 320; y += 8) {
-		t.rect(0, y % 240, 96, 8, SIDING)
-		t.rect(0, y % 240, 96, 2, SIDING_LIT)
-		t.rect(0, (y + 6) % 240, 96, 2, SIDING_SHADE)
+		t.rect(0, y % 240, 192, 8, SIDING)
+		t.rect(0, y % 240, 192, 2, SIDING_LIT)
+		t.rect(0, (y + 6) % 240, 192, 2, SIDING_SHADE)
 	}
 	t.rect(32, 216, 32, 70, FRAME)
 	for (const [x, y] of [
@@ -76,21 +94,41 @@ function frontTile() {
 	])
 		t.rect(x, y % 240, 10, 28, PANE)
 	t.rect(28, 284 % 240, 40, 4, TRIM)
+	// The dark one, shuttered, as over it.
+	t.rect(128, 216, 32, 70, FRAME)
+	for (const [x, y] of [
+		[132, 220],
+		[146, 220],
+		[132, 252],
+		[146, 252],
+	])
+		t.rect(x, y % 240, 10, 28, PANE_UNLIT)
+	for (const x of [122, 160]) {
+		t.rect(x, 216, 6, 24, FRAME)
+		t.rect(x, 0, 6, 46, FRAME)
+		for (let y = 220; y < 284; y += 8) t.rect(x, y % 240, 6, 2, SIDING_SHADE)
+	}
+	t.rect(124, 284 % 240, 40, 4, TRIM)
 	// The foundations: rough stone, from 80 down to where the storey over
 	// them starts again.
-	t.rect(0, 80, 96, 120, STONE)
-	t.rect(0, 80, 96, 2, STONE_LIT)
+	t.rect(0, 80, 192, 120, STONE)
+	t.rect(0, 80, 192, 2, STONE_LIT)
 	for (const [x, y, w] of [
 		[0, 92, 30],
 		[40, 100, 36],
 		[14, 112, 28],
 		[60, 120, 30],
 		[4, 134, 40],
+		[96, 92, 30],
+		[130, 104, 40],
+		[110, 118, 26],
+		[156, 126, 32],
+		[100, 136, 36],
 	]) {
 		t.rect(x, y, w, 2, STONE_SEAM)
 		t.rect(x, y - 2, 2, 2, STONE_LIT)
 	}
-	return { asset: t.url(), width: 96, height: 240 }
+	return { asset: t.url(), width: 192, height: 240 }
 }
 
 // --- Its walls, inside --------------------------------------------------------

@@ -920,6 +920,9 @@ function createDuct(world: World, secret: Secret, art: SecretLook) {
 			fill(duct.width - 4, 0, 4, tall)
 			ctx.fillStyle = duct.seam
 			for (let yy = 24; yy < tall; yy += 32) fill(0, yy, duct.width, 2)
+			// A lift's shaft: in shadow just under its hatch (the grate's 8 px
+			// higher than the shaft's top), so it reads as a hole going down.
+			if (duct.cage) fill(0, duct.grate.height - 8, duct.width, 6)
 			// A lift's cable, down from the top to its cage: on its way up
 			// with someone in it, or waiting at the bottom.
 			const cageHeight = duct.cage?.height

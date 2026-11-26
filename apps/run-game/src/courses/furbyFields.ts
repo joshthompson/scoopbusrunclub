@@ -266,7 +266,7 @@ const giantFurby: Cave = {
 			x: GIANT_END + 30,
 			width: 96,
 			height: 80,
-			sink: -30,
+			sink: -6,
 			on: 'behind',
 		},
 		// Inside: its workings, along the back of it, for whoever's in there.
@@ -588,9 +588,11 @@ function nearField(): Course['scenery'] {
 		() => ({ asset: rockCandy('#ffc4d8', '#e08cae'), height: 28 }),
 		() => ({ asset: sugarGrass, height: 20 }),
 		() => ({ asset: sugarGrass, height: 20 }),
+		() => ({ asset: gumdrop(pick(SWEETS)), height: 40 }),
+		() => ({ asset: droppedLollipop(pick(SWEETS)), height: 40 }),
 	]
 	const pieces: Course['scenery'] = []
-	for (let x = 200; x < terrain.finishX + 600; x += 70 + random() * 190) {
+	for (let x = 200; x < terrain.finishX + 600; x += 45 + random() * 120) {
 		const { asset, height } = pick(kinds)()
 		const down = Math.round(random() * 100)
 		if (x > GIANT - 200 && x < GIANT_END + 200) continue
@@ -654,7 +656,7 @@ export const furbyFields: CourseDefinition = {
 		horizonTrees: false,
 		sun: 'hue-rotate(280deg) saturate(1.6)',
 		// Candy trees' low branches: trunk and leaves alike, candy pink.
-		foliage: 'sepia(0.8) hue-rotate(270deg) saturate(2.2) brightness(1.15)',
+		foliage: 'sepia(0.6) hue-rotate(290deg) saturate(1.5) brightness(1.5)',
 		// Chocolate, not mud.
 		mud: 'sepia(1) saturate(2.2) hue-rotate(-20deg) brightness(0.7)',
 		// Gumdrops, not rocks.

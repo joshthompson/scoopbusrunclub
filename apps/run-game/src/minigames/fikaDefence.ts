@@ -525,6 +525,7 @@ function startFikaDefence(world: World): MinigameRun {
 		}
 		show.raiders.push(raider)
 		if (kind === 'goose') play('honk')
+		if (kind === 'moose') play('groan')
 	}
 
 	/** Raider `r` seen off by `racer` (their place in the racers): whatever it had dropped, and off it goes. */
@@ -554,7 +555,7 @@ function startFikaDefence(world: World): MinigameRun {
 			moose: 'Hmph!',
 		}[r.kind]
 		world.popup(said, r.x, r.y - RAIDER_SIZE[r.kind].tall - 30)
-		play(r.kind === 'goose' ? 'honk' : 'stomp')
+		play(r.kind === 'goose' ? 'honk' : r.kind === 'moose' ? 'groan' : 'stomp')
 	}
 
 	/** Off a raider's head or back, whose top is at `top`: up, as off anyone's. */
@@ -789,7 +790,10 @@ function startFikaDefence(world: World): MinigameRun {
 				// Its head over the table's end, from whichever side it's come.
 				const stop = r.side < 0 ? from - 10 : to + 10
 				if (r.stage === 'coming') {
-					if (toward(stop, MOOSE_IN)) setStage('stealing')
+					if (toward(stop, MOOSE_IN)) {
+						setStage('stealing')
+						if (moosesSent === 1) world.popup('Shove it!', r.x, r.y - 110)
+					}
 				} else if (r.stage === 'stealing') {
 					r.facing = r.side < 0 ? 1 : -1
 					if (age > 0 && age % MOOSE_MUNCHES === 0) {

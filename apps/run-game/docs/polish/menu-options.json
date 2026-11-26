@@ -70,7 +70,7 @@
 			"priority": "low",
 			"area": "animation",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "After you clear your data, the words \"All cleared.\" appear under the menu, and that makes the whole box grow, so it jumps up and the list moves while the cursor is still on it. Saving a space for the note from the start keeps the box still and the message simply blinks into place.",
 			"shots": [
 				{
@@ -111,7 +111,7 @@
 			"priority": "low",
 			"area": "phone",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "On a phone the game is shrunk to fit, and the paragraph that explains what clearing deletes becomes very small, though it is the most important text on that screen. Making it a little bigger, and the box a little wider to keep the lines short, makes it comfortable to read before pressing the red button.",
 			"shots": [
 				{

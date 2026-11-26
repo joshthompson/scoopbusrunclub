@@ -15,6 +15,7 @@ import { HALLOWEEN_FIKA } from '../game/fika'
 import { type Gap, createTerrain, withGaps } from '../game/terrain'
 import { SKELETON } from '../runners/bonus'
 import { fullMoon } from './kit/fullMoon'
+import { GRAVE_TURF } from './kit/graveTurf'
 import {
 	celticCross,
 	graveLantern,
@@ -834,7 +835,7 @@ export const halloweenTown: CourseDefinition = {
 		hills: [
 			'brightness(0.28) saturate(0.6) hue-rotate(230deg)',
 			'brightness(0.24) saturate(0.6) hue-rotate(260deg)',
-			'brightness(0.42) saturate(0.45)',
+			'brightness(0.33) saturate(0.45)',
 		],
 		// A blood moon, full, glowing.
 		sunAsset: fullMoon,
@@ -904,7 +905,10 @@ export const halloweenTown: CourseDefinition = {
 			[-PATH_BACK + 5, 'url(#h-path)'],
 			[PATH_FRONT, 'url(#h-edge)'],
 			[PATH_FRONT + 2, '#2c3427'],
+			[PATH_FRONT + 2, 'url(#grave-turf)'],
 		],
+		// The graveyard's turf, under the path.
+		groundDefs: GRAVE_TURF,
 		platform: {
 			top: '#6b4a33',
 			face: '#3e2a1e',

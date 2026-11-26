@@ -38,7 +38,7 @@
 			"priority": "high",
 			"area": "bug",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "Right at the finish, a green tree stands in the middle of the finish arch, between its two poles, as if it were growing in the finish line. Everyone who completes the course sees it, and it makes the end look like a mistake. After the change the stretch of quay under and just before the arch has nothing planted in it, so the arch frames the runner and Posankka, the pink pig-duck, cleanly.",
 			"shots": [
 				{
@@ -79,7 +79,7 @@
 			"priority": "medium",
 			"area": "art",
 			"effort": "medium",
-			"status": "todo",
+			"status": "done",
 			"simple": "Out on the sun deck, more than half of the screen is the ferry's side: the same row of dark windows repeated 7 times down and every 64 px across, with nothing different in any of them. It reads as wallpaper, and the same hull is the backdrop for every room, so it is seen the whole way along. After the change the windows vary: a few are lit warm yellow and a few have a red curtain half drawn, scattered in a pattern that only repeats every 192 px instead of every 64 px, and the portholes at the bottom are spaced the same way. The ship looks lived in.",
 			"shots": [
 				{
@@ -128,7 +128,7 @@
 			"priority": "medium",
 			"area": "art",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "In the hall by the bow, the INFO sign floats in the air about 40 px above a flat tan box, so it does not read as a desk at all, and nobody works there. After the change the sign is held up by two posts to the counter, the counter has a lip and two panels, and a brass service bell sits on it, so it is clearly an info desk.",
 			"shots": [
 				{
@@ -171,7 +171,7 @@
 			"priority": "low",
 			"area": "art",
 			"effort": "medium",
-			"status": "todo",
+			"status": "done",
 			"simple": "The cabins' corridor is 1,800 px long (nearly half a kilometre of running) and every 120 px it is the same brown door, the same number plate and the same wall lamp. Only the numbers change. After the change, on every other panel, one door is swapped for a red fire-hose cabinet, and on the panels in between, one for a plain grey service door, so the eye has something to catch while running down it.",
 			"shots": [
 				{
@@ -213,7 +213,7 @@
 			"priority": "low",
 			"area": "art",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "The yellow 2 KM sign stands exactly where the first lifeboat hangs over the sun deck, so its post and the boat's mast end up tangled together at the left of the screen. After the change the lifeboat hangs a little further along, clear of the sign, so both read on their own.",
 			"shots": [
 				{

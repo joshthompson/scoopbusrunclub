@@ -31,7 +31,7 @@
 			"area": "bug",
 			"effort": "small",
 			"status": "todo",
-			"simple": "Turn a phone on its side after a round and the screen is too short for everything on it. The bottom row of reaction buttons is cut off, and the \"Next Round now\" button, which only the player who started the room can press, is off the bottom with no way to get to it. After the fix the screen scrolls, so everything can be reached.",
+			"simple": "Turn a phone on its side after a round and the screen is too short for everything on it. The bottom row of reaction buttons is cut off, and the \"Next Round now\" button, which only the player who started the room can press, is off the bottom with no way to get to it. After the fix the screen scrolls, so everything can be reached. The \"How was that?\" heading over the reaction buttons also goes, since the emoji buttons already read as reactions.",
 			"shots": [
 				{
 					"file": "landscape-results.png",
@@ -47,24 +47,45 @@
 			"where": [
 				{
 					"file": "src/multiplayer/Pad.tsx",
-					"line": 1979,
+					"line": 1972,
 					"match": "lobby: {",
 					"note": "styles.lobby: the between-rounds container, centred with no scrolling (495 px of content in a 390 px screen)"
 				},
 				{
 					"file": "src/multiplayer/Pad.tsx",
-					"line": 800,
+					"line": 793,
 					"match": "styles.lobby,",
 					"note": "the Match when={true} block that uses it, with the reactions, \"Next Round now\" and \"Finish here\""
+				},
+				{
+					"file": "src/multiplayer/Pad.tsx",
+					"line": 819,
+					"match": ": 'How was that?'",
+					"note": "the ReactionBar title on the results screen; 'Cheer them on' during a round comes from the same ternary"
 				}
 			],
 			"steps": [
 				"In `styles.lobby` (Pad.tsx:1979) add `'overflow-y': 'auto'` and `'min-height': 0`.",
 				"Change `'justify-content': 'center'` to `'justify-content': 'safe center'`, so it stays centred when it fits but starts at the top when it does not (plain `center` would clip the top of an overflowing column).",
 				"Add `'touch-action': 'pan-y'`, as `styles.scroll` has.",
-				"`styles.lobby` is also the container for the Podium, the lobby wrappers and the \"Starter's\" block, so check those still look the same in portrait: with room to spare, nothing should move."
+				"`styles.lobby` is also the container for the Podium, the lobby wrappers and the \"Starter's\" block, so check those still look the same in portrait: with room to spare, nothing should move.",
+				"Drop the \"How was that?\" heading over the reactions: at Pad.tsx:816 change the `title` ternary from `v().stage === 'round' ? 'Cheer them on' : 'How was that?'` to `v().stage === 'round' ? 'Cheer them on' : undefined`. ReactionBar's `<Show when={props.title}>` then shows no heading on the results screen. Leave \"Cheer them on\" during a live round, which is an encouragement, not a label."
 			],
-			"check": "Run the `pad` recipe, then in a phone tab call `phone.size(844, 390, true)` at the results screen: you can scroll to the second row of reactions and to \"Next Round now\". Portrait should look as it does now."
+			"check": "Run the `pad` recipe, then in a phone tab call `phone.size(844, 390, true)` at the results screen: you can scroll to the second row of reactions and to \"Next Round now\". The results screen no longer shows \"How was that?\" over the reactions, but a live round still shows \"Cheer them on\". Portrait should look as it does now.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "Sure, but lets also clean it up. Remove \"How was that?\" as the emoji reactions are fairly obvious",
+					"at": "2026-11-26T08:40"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Folded the cleanup into the plan. The scroll fix stays, and on the results screen the \"How was that?\" heading over the reaction buttons now goes, since the emoji buttons already read as reactions. I left \"Cheer them on\", which shows while a round is still running, as that's an encouragement rather than a label; say the word and I'll drop that one too.",
+					"at": "2026-11-26T08:43"
+				}
+			]
 		},
 		{
 			"id": "menu-pad-2",
@@ -73,7 +94,7 @@
 			"area": "text",
 			"effort": "small",
 			"status": "todo",
-			"simple": "After a round the phone says \"Beat the bus! 1st of 1\" in the red bar and again as a big title, with nothing new under it. The long words also squash the room code onto two lines, so the red bar grows taller for this screen only and the page jumps. After the fix the bar says just \"1st of 1\", the big title says which round is done, and the bar stays the same height.",
+			"simple": "After a round the phone says \"Beat the bus! 1st of 1\" in the red bar and again as a big title, with nothing new under it. The long words also squash the room code onto two lines, so the red bar grows taller for this screen only and the page jumps. After the fix the red bar shows just the place, \"1st of 1\", the big title says how they did (\"Beat the bus!\"), the points and round sit on the line below, and the bar stays the same height.",
 			"shots": [
 				{
 					"file": "results.png",
@@ -105,23 +126,37 @@
 				},
 				{
 					"file": "src/multiplayer/Pad.tsx",
-					"line": 808,
+					"line": 801,
 					"match": "<div style={styles.heading}>{statusText(v())}</div>",
 					"note": "the between-rounds heading, a copy of the bar"
 				},
 				{
 					"file": "src/multiplayer/Pad.tsx",
-					"line": 1454,
+					"line": 1447,
 					"match": "function betweenText(view: PadView)",
 					"note": "the line under that heading: points and round"
 				}
 			],
 			"steps": [
 				"In `status.ts` `case 'finished'`, when `view.stage === 'results'` return just the place: `view.place ? `${ordinal(view.place)}${of}` : word` (so \"1st of 1\", short enough for one line). Leave the in-race wording (\"Beat the bus! 1st of 3\") as it is.",
-				"At Pad.tsx:808 change the heading to the word for how they did: keep `statusText(v())` for stages other than `results`, but for `results` use `view.status === 'finished' ? (view.gameMode === 'baby' ? 'Finished!' : 'Beat the bus!') : statusText(v())`, so the title says what happened and the bar says where they came. (If that is more than wanted: simply keep the title and rely on the shorter bar.)",
+				"At Pad.tsx:808 change the heading to the word for how they did: keep `statusText(v())` for stages other than `results`, but for `results` use `view.status === 'finished' ? (view.gameMode === 'baby' ? 'Finished!' : 'Beat the bus!') : statusText(v())`, so the header says what happened (\"Beat the bus!\"), the red bar says where they came (\"1st of 1\"), and the points-and-round line sits under the header, with nothing said twice.",
 				"Leave `betweenText` as it is: \"1 pt · Round 1 of 5 done\" already says the new part."
 			],
-			"check": "Run the `pad` recipe: the `pad-results` shot has the bar at the same 66 px height as the lobby shot with \"1st of 1\" on one line, and the room code on one line."
+			"check": "Run the `pad` recipe: the `pad-results` shot has the bar at the same 66 px height as the lobby shot with \"1st of 1\" on one line, and the room code on one line.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "yeah, clean up header to not include this",
+					"at": "2026-11-25T17:01"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Firmed up the plan to match what you asked. The big title between rounds will show just how they did (\"Beat the bus!\", or \"Finished!\" in Baby Mode) and no longer repeat the place; the place stays in the red bar as \"1st of 1\", with the points and round on the line below. I dropped the alternative I'd floated of leaving the title as it is.",
+					"at": "2026-11-25T22:23"
+				}
+			]
 		},
 		{
 			"id": "menu-pad-3",
@@ -168,19 +203,19 @@
 				},
 				{
 					"file": "src/multiplayer/Pad.tsx",
-					"line": 1638,
+					"line": 1631,
 					"match": "codeInput: {",
 					"note": "the code box style"
 				},
 				{
 					"file": "src/multiplayer/Pad.tsx",
-					"line": 1930,
+					"line": 1923,
 					"match": "smallButton: {",
 					"note": "shared small button (also Cancel the start, Leave the Room: leave it alone)"
 				},
 				{
 					"file": "src/multiplayer/Pad.tsx",
-					"line": 1663,
+					"line": 1656,
 					"match": "startOff: { opacity: 0.45 }",
 					"note": "the faded style the lobby's Start button already uses"
 				}
@@ -273,19 +308,19 @@
 			"where": [
 				{
 					"file": "src/multiplayer/Pad.tsx",
-					"line": 990,
+					"line": 983,
 					"match": "<div style={styles.scroll}>",
 					"note": "LobbyScreen: the scrolling area, above the footer"
 				},
 				{
 					"file": "src/multiplayer/Pad.tsx",
-					"line": 1665,
+					"line": 1658,
 					"match": "scroll: {",
 					"note": "its style"
 				},
 				{
 					"file": "src/multiplayer/Pad.tsx",
-					"line": 1770,
+					"line": 1763,
 					"match": "footer: {",
 					"note": "the footer it sits over"
 				}
@@ -320,13 +355,13 @@
 			"where": [
 				{
 					"file": "src/multiplayer/Pad.tsx",
-					"line": 993,
+					"line": 986,
 					"match": "style={{ ...styles.youCard, ...(locked() ? styles.locked : {}) }}",
 					"note": "LobbyScreen: the card gets `styles.locked` (opacity .45, grayscale)"
 				},
 				{
 					"file": "src/multiplayer/Pad.tsx",
-					"line": 2026,
+					"line": 2019,
 					"match": "locked: {",
 					"note": "the fade style, also used by WatchToggle"
 				}
@@ -394,7 +429,7 @@
 			"where": [
 				{
 					"file": "src/multiplayer/Pad.tsx",
-					"line": 1261,
+					"line": 1254,
 					"match": "<div style={styles.sectionTitle}>How to race?</div>",
 					"note": "Starter: the heading and the list of GAME_MODES under it, to 1286"
 				}
@@ -428,7 +463,7 @@
 			"where": [
 				{
 					"file": "src/multiplayer/Pad.tsx",
-					"line": 2048,
+					"line": 2041,
 					"match": "pauseButton: {",
 					"note": "its style: width and height 40 px"
 				}

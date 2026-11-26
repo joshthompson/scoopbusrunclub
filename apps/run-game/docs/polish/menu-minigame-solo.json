@@ -34,7 +34,7 @@
 			"priority": "medium",
 			"area": "text",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "On a phone, a minigame's opening card says 'ADAM: PRESS ANY KEY TO START'. A phone has no keys, so a new player may wonder what to do. After the change it says 'ADAM: TAP A BUTTON TO START' on a touch screen, and keeps the key wording on a computer.",
 			"shots": [
 				{
@@ -65,12 +65,12 @@
 		},
 		{
 			"id": "menu-minigame-solo-2",
-			"title": "Bigger result buttons on a phone",
+			"title": "Stack the result card: title, table, then buttons",
 			"priority": "medium",
-			"area": "phone",
-			"effort": "small",
-			"status": "todo",
-			"simple": "The 'Play again' and 'Choose another' buttons on the result card are about 32 pixels tall on a phone, smaller than a thumb can hit comfortably. They should grow on a touch screen so they are easy to tap, and stay as they are on a computer.",
+			"area": "layout",
+			"effort": "medium",
+			"status": "done",
+			"simple": "When a minigame you played on your own ends, the result card puts where you came and the leaderboard side by side, with the two buttons below. It'll be laid out as a clear stack instead: the big result ('You won!' / 'You lost' / '2nd of 4') as a title at the top, the leaderboard as a table under it, and the buttons at the bottom — which also grow on a phone so they're easy to tap.",
 			"shots": [
 				{
 					"file": "phone-result-card.png",
@@ -86,30 +86,44 @@
 			"where": [
 				{
 					"file": "src/screens/SoloMinigame.tsx",
-					"line": 292,
-					"match": "padding: '6px 14px'",
-					"note": "`styles.button` in SoloMinigame.tsx"
+					"line": 207,
+					"match": "<div style={styles.columns}>",
+					"note": "the block holding the result title and the board, side by side"
 				},
 				{
 					"file": "src/screens/SoloMinigame.tsx",
-					"line": 297,
-					"match": "'font-size': '18px'",
-					"note": "`styles.button`, its font size"
+					"line": 269,
+					"match": "columns: {",
+					"note": "styles.columns, the row to make a vertical stack"
 				},
 				{
 					"file": "src/screens/SoloMinigame.tsx",
-					"line": 233,
-					"match": "style={{",
-					"note": "The `<button>` in Result's `For` where `styles.button` is spread"
+					"line": 234,
+					"match": "...styles.button,",
+					"note": "the result button's style, for the phone sizing"
 				}
 			],
 			"steps": [
-				"Import `touchScreen` from `'../input'` (line 3 already imports `anyControls` and `setTouch` from there).",
-				"In the button's style at line 234, after `...styles.button,` add `...(touchScreen() ? { padding: '12px 20px', 'font-size': '22px' } : {}),` (before the picked-colours spread).",
-				"In `styles.buttons` (line 290) leave `gap: '12px'`. On a touch screen the two buttons at 22px type are about 330 px wide together, which fits in the card's 360 px minimum.",
-				"Only this card changes: `styles.button` is local to SoloMinigame.tsx."
+				"Stack the card instead of placing the result and board side by side. In `styles.columns` (line 269) add `'flex-direction': 'column'` and change `gap` from `'28px'` to `'16px'`. The `Panel` is already a centred column, so this makes the inner block read title-over-table, with the buttons already sitting below it.",
+				"The `how` block (line 208) already holds the result title (`styles.result`, 'You won!' / '2nd of 4') and the `said` line under it ('Kebab in 0:20', 'Lasted 0:03'); the board (`BoardView`) now drops below it as the table. Leave the name fallback (shown only when there's no board) where it is, above the title.",
+				"Bigger buttons on a phone: import `touchScreen` from `'../input'` (line 3 already imports `anyControls` and `setTouch` from there), and in the button's style at line 234, after `...styles.button,` add `...(touchScreen() ? { padding: '12px 20px', 'font-size': '22px' } : {}),` before the picked-colours spread.",
+				"`styles.columns` and `styles.button` are local to SoloMinigame.tsx, so only this card changes."
 			],
-			"check": "Phone result shot: each button should be at least 44 px tall in the 844 x 390 PNG and the card should still fit between the clock and the touch arrows."
+			"check": "Run the `minigame-solo` recipe. On desktop and on a phone (`d.size(844, 390, true)`) the result card should read top to bottom: the big result title, the leaderboard table under it, then the buttons. On the phone each button should be at least 44 px tall and the card should still fit between the clock and the touch arrows.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "Lets improve this view overall - new layout:\nTitle: You Lost/Won\nTable\nButtons",
+					"at": "2026-11-25T16:42"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Reworked into the stacked layout you described: the big result as the title, the leaderboard as a table beneath it, and the buttons at the bottom — in place of the old result-beside-board arrangement. The buttons also grow on a phone so they're easy to tap, which was this change's first job. One note: for a ranked game the title keeps your exact placing ('2nd of 4') rather than a flat 'You lost', since that reads as more useful — tell me if you'd prefer the blunt Won/Lost there.",
+					"at": "2026-11-25T16:48"
+				}
+			]
 		},
 		{
 			"id": "menu-minigame-solo-3",
@@ -117,7 +131,7 @@
 			"priority": "low",
 			"area": "consistency",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "The picked button on the result card shows a little 'return key' arrow. On a phone there is no return key, so the symbol means nothing. It should only show where there is a keyboard.",
 			"shots": [
 				{
@@ -151,7 +165,7 @@
 			"priority": "low",
 			"area": "feedback",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "When a minigame is over, the big clock above the result card stays on screen frozen at the time that was left, such as 0:48 over '4th of 4, Lasted 0:03', or 1:36 over a 0-3 loss. It looks like it is still meant to mean something, and it clashes with the time on the card. Once the card is up the clock should go away.",
 			"shots": [
 				{
@@ -185,7 +199,7 @@
 			"priority": "low",
 			"area": "phone",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "The pause button in the top corner is about 29 pixels square on a phone. That is hard to hit, and it sits just above the leaderboard. Making it larger helps players on a phone get to the menu.",
 			"shots": [
 				{
@@ -226,7 +240,7 @@
 			"priority": "low",
 			"area": "consistency",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "The pause menu offers Choose another and Main menu, but the result card only offers Play again and Choose another. A player who wants to leave has to go back a screen first. Adding Main menu makes the two menus offer the same ways out.",
 			"shots": [
 				{
@@ -264,12 +278,12 @@
 		},
 		{
 			"id": "menu-minigame-solo-7",
-			"title": "Hide the touch arrows when the result card is up",
+			"title": "Hide the touch arrows when the result card or pause menu is up",
 			"priority": "low",
 			"area": "phone",
 			"effort": "small",
-			"status": "todo",
-			"simple": "On a phone the four arrow buttons stay on screen, dimmed, behind the result card. They do nothing there and crowd the bottom of the card. They should go once the game is over and only come back for the next game.",
+			"status": "done",
+			"simple": "On a phone the four arrow buttons stay on screen, dimmed, behind the result card — and behind the pause menu too. They do nothing there and crowd the screen. They should go whenever the result card or the pause menu is up, and only come back while the game is actually being played.",
 			"shots": [
 				{
 					"file": "phone-result-card.png",
@@ -288,13 +302,34 @@
 					"line": 136,
 					"match": "<TouchControls />",
 					"note": "The buttons, always drawn in `over`"
+				},
+				{
+					"file": "src/screens/SoloMinigame.tsx",
+					"line": 103,
+					"match": "onPause={() => {}}",
+					"note": "Round tells solo when it's paused, but it's ignored here"
 				}
 			],
 			"steps": [
-				"Wrap line 136 in `<Show when={!result()}><TouchControls /></Show>` (`Show` and `result` already exist in the file).",
-				"The Result card is rendered only when `result()` is set, so the buttons are swapped for the card with no gap."
+				"Track paused in `SoloMinigame`: add `const [paused, setPaused] = createSignal(false)` near the `result` signal (line 52), and change `onPause={() => {}}` (line 103) to `onPause={setPaused}` — `Round` already calls `onPause(true)`/`onPause(false)` as it pauses and resumes (Round.tsx line 146).",
+				"Wrap the buttons so they only show in play: change line 136 `<TouchControls />` to `<Show when={!result() && !paused()}><TouchControls /></Show>` (`Show` and `result` already exist in the file).",
+				"The Result card shows only when `result()` is set and the pause menu only when `paused()`, so the arrows are swapped out for whichever is up, with no gap."
 			],
-			"check": "Phone result shot: no arrow buttons at the bottom."
+			"check": "Phone result shot and a phone pause shot (pause part-way through a game): no arrow buttons at the bottom in either. During play they're back.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "yep and pause menu",
+					"at": "2026-11-25T16:42"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Done as described, and extended to the pause menu as you asked: the four touch arrows now hide whenever the result card or the pause menu is up, and only come back while the game is actually being played.",
+					"at": "2026-11-25T16:48"
+				}
+			]
 		}
 	],
 	"fine": [

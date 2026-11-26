@@ -1,0 +1,15 @@
+{
+	"hooks": {
+		"Stop": [
+			{
+				"hooks": [
+					{
+						"type": "command",
+						"command": "d=\"$CLAUDE_PROJECT_DIR/apps/run-game\"; ls \"$d\"/docs/polish/working/*.json >/dev/null 2>&1 && cd \"$d\" && npx tsx .claude/skills/polish/working.mts stop-hook; exit 0",
+						"timeout": 30
+					}
+				]
+			}
+		]
+	}
+}

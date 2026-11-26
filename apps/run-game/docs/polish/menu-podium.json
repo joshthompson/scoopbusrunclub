@@ -30,7 +30,7 @@
 			"priority": "high",
 			"area": "layout",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "The line under 'Finished!' is too long, so its end ('...jump on the Podium!') disappears behind the Standings panel in the corner and is cut off. Every game ends on this screen, so everybody sees it. After the change the Room's name and round count stay under the title, and the 'run about and jump' hint moves down beside the buttons, where there is space and nothing covers it.",
 			"shots": [
 				{
@@ -63,9 +63,9 @@
 				},
 				{
 					"file": "src/multiplayer/Podium.tsx",
-					"line": 200,
-					"match": "<span style={styles.next}>",
-					"note": "The footer's hint text beside the buttons"
+					"line": 198,
+					"match": "<div style={styles.footer}>",
+					"note": "The footer: the 'run about' hint used to sit here beside the buttons (now removed)"
 				}
 			],
 			"steps": [
@@ -81,6 +81,13 @@
 					"kind": "comment",
 					"text": "I remove the \"run about...\" text as it's unnecessary",
 					"at": "2026-11-25T15:24"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "You've taken the 'run about…' line out, so nothing runs under the Standings any more — the fault is gone. Closed. I've noted in the plan that the footer is meant to carry only its buttons, with no hint line, so a later review won't suggest putting one back.",
+					"at": "2026-11-25T15:28",
+					"status": "done"
 				}
 			]
 		},
@@ -90,7 +97,7 @@
 			"priority": "medium",
 			"area": "text",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "The subtitle reads 'Test Room ·7 Rounds' with a space before the dot but none after it, so the number sticks to the dot. It'll read 'Test Room · 7 Rounds'.",
 			"shots": [
 				{
@@ -108,7 +115,7 @@
 				{
 					"file": "src/multiplayer/Podium.tsx",
 					"line": 146,
-					"match": "{props.title} ·{props.rounds} Round",
+					"match": "{props.title} · {props.rounds} Round",
 					"note": "Subtitle JSX text"
 				}
 			],
@@ -122,6 +129,13 @@
 					"kind": "comment",
 					"text": "fixed",
 					"at": "2026-11-25T15:24"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Confirmed in the code — the subtitle now reads 'Test Room · 7 Rounds', with a space on both sides of the dot. Closed.",
+					"at": "2026-11-25T15:28",
+					"status": "done"
 				}
 			]
 		},
@@ -131,7 +145,7 @@
 			"priority": "medium",
 			"area": "text",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "A Player who joined from their own computer, and isn't the Starter, is told 'Back to the lobby when P1’s ready'. The game calls that person the Starter everywhere else, and 'P1' can be the wrong person. It'll say 'Back to the lobby when the Starter’s ready'. This wording isn't in the screenshots, since the recipe only plays the Host's screen.",
 			"shots": [
 				{
@@ -148,9 +162,9 @@
 			"where": [
 				{
 					"file": "src/multiplayer/Podium.tsx",
-					"line": 203,
-					"match": "'Back to the lobby when P1’s ready'",
-					"note": "Footer hint when there is no onLobby (a joined computer that isn't the Starter)"
+					"line": 198,
+					"match": "<div style={styles.footer}>",
+					"note": "The footer: the 'waiting for the Starter' hint used to sit here (now removed)"
 				}
 			],
 			"steps": [
@@ -164,6 +178,13 @@
 					"kind": "comment",
 					"text": "Remove text fully - feels unnecessary to have it at all",
 					"at": "2026-11-25T15:24"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "You've removed the whole 'Back to the lobby when…' line, so the wrong name can no longer show — the fault is gone. Closed. Noted with change 1 that the footer carries no hint text on purpose.",
+					"at": "2026-11-25T15:28",
+					"status": "done"
 				}
 			]
 		},
@@ -173,8 +194,8 @@
 			"priority": "low",
 			"area": "animation",
 			"effort": "small",
-			"status": "todo",
-			"simple": "When the Podium appears the sky is nearly empty: each bit of confetti waits up to four seconds before it first falls, so the celebration builds slowly. After the change the confetti is already falling when the screen appears, so it feels like a party from the first moment.",
+			"status": "done",
+			"simple": "When the Podium opens, the confetti that hasn't fallen yet sits as a line of still dots along the very top edge, in plain view. After the change the waiting bits rest just above the top of the screen, out of sight, and fall in from there, so nothing is parked at the edge; shortening the wait a little lets the sky fill within about a second and a half, so it feels like a party from the first moment.",
 			"shots": [
 				{
 					"file": "podium-four.png",
@@ -192,26 +213,46 @@
 					"file": "src/multiplayer/Podium.tsx",
 					"line": 36,
 					"match": "delay: Math.random() * 4,",
-					"note": "CONFETTI table: each bit's start delay"
+					"note": "CONFETTI table: how long each bit waits before its first fall"
 				},
 				{
 					"file": "src/multiplayer/Podium.tsx",
 					"line": 137,
 					"match": "animation: `confetti-fall ${bit.fall}s linear ${bit.delay}s infinite`",
-					"note": "Where the delay is applied"
+					"note": "Where the fall animation is set on each bit"
+				},
+				{
+					"file": "src/styles.css",
+					"line": 275,
+					"match": "@keyframes confetti-fall",
+					"note": "The fall begins just above the top: its first frame is translate(0, -40px)"
 				}
 			],
 			"steps": [
-				"Line 36: change `delay: Math.random() * 4,` to `delay: -Math.random() * 5.5,` (negative: each bit starts part-way through its fall; 5.5 is the longest `fall`, 3 + 2.5).",
-				"Nothing else changes; the animation and its keyframes in `src/styles.css` (`confetti-fall`, line 275) stay."
+				"In `src/multiplayer/Podium.tsx` (line 137) add the `backwards` fill mode so a bit shows the animation's first frame while it is still waiting: change `animation: \\`confetti-fall ${bit.fall}s linear ${bit.delay}s infinite\\`` to `animation: \\`confetti-fall ${bit.fall}s linear ${bit.delay}s infinite backwards\\``. The `confetti-fall` keyframe's first frame is `translate(0, -40px)` (`src/styles.css` line 275), which rests the waiting bit just above the top edge, out of view, instead of at `top: 0` where it shows now.",
+				"In the `CONFETTI` table (line 36) shorten the wait so the sky fills quickly from above: change `delay: Math.random() * 4,` to `delay: Math.random() * 1.5,`. Every bit still starts above the screen (previous step); they just begin falling within the first second and a half.",
+				"Leave the keyframes themselves unchanged — the fix is the fill mode plus the shorter wait."
 			],
-			"check": "Run the `podium` recipe: the first shot (3 s in) shows confetti spread over the whole screen, not just a few bits.",
+			"check": "Run the `podium` recipe and look at the opening frames: no still dots sit along the top edge; confetti falls in from just above the top and fills the sky within about a second and a half.",
 			"thread": [
 				{
 					"by": "owner",
 					"kind": "comment",
 					"text": "its fine, but can we make it so the screen doesn't start with confetti waiting at the top in the view of the user - it should start just above the screen",
 					"at": "2026-11-25T15:24"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Good catch — the bits that are waiting sit right at the top edge, in view. I've rewritten this so each bit rests just above the screen while it waits (out of sight) and only drops in from there, rather than being spread across the whole screen as I first suggested. I also shortened the wait a touch so the sky still fills quickly. It's left open for you to make.",
+					"at": "2026-11-25T15:28"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Made. The waiting confetti now rests just above the screen and falls in from there, and it all starts within the first second and a half. In the Podium recipe nothing sits along the top edge half a second in, and the sky's full by three seconds.",
+					"at": "2026-11-25T15:38",
+					"status": "done"
 				}
 			]
 		},
@@ -220,9 +261,9 @@
 			"title": "Let the steps and Standings arrive instead of appearing",
 			"priority": "medium",
 			"area": "animation",
-			"effort": "medium",
-			"status": "todo",
-			"simple": "Only the 'Finished!' title animates in. The three steps, the Players on them and the Standings panel are simply there from the first frame, which makes the big moment feel flat. After the change the steps rise up from the path one after another (third, second, then first), the Players drop onto them, and the Standings panel slides in from the right.",
+			"effort": "large",
+			"status": "done",
+			"simple": "Only the 'Finished!' title animates in. The three steps, the Players on them and the Standings panel are simply there from the first frame, which makes the big moment feel flat. After the change the three steps rise up out of the path into place — third, then second, then first — carrying their runners up with them, and because they are the same platforms everyone plays on, a runner can already be riding, landing or ducking on a step as it lifts. The Standings panel, a corner readout no one plays on, fades in after the steps have settled.",
 			"shots": [
 				{
 					"file": "podium-four.png",
@@ -247,49 +288,70 @@
 			],
 			"where": [
 				{
-					"file": "src/multiplayer/Podium.tsx",
+					"file": "src/multiplayer/PodiumPlay.tsx",
+					"line": 164,
+					"match": "const blocks = () =>",
+					"note": "Where each step's platform box (left/right/top) is worked out; the rise must feed into `top` here so runners ride it"
+				},
+				{
+					"file": "src/multiplayer/PodiumPlay.tsx",
 					"line": 243,
-					"match": "<div style={styles.column}>",
-					"note": "Step's column div: the step image and the runner above it"
+					"match": "function step(body: Body, steps: Map<string, Block>, width: number)",
+					"note": "A runner stood on a step (`body.on`) must track the step's top as it rises, not only on landing"
 				},
 				{
 					"file": "src/multiplayer/Podium.tsx",
-					"line": 181,
-					"match": "<div style={styles.board}>",
-					"note": "The Standings panel"
+					"line": 237,
+					"match": "<div style={styles.column}>",
+					"note": "The step's column: the step art the rise is drawn on"
 				},
 				{
-					"file": "src/styles.css",
-					"line": 290,
-					"match": "@keyframes title-in",
-					"note": "Where the new keyframes go, after it"
+					"file": "src/multiplayer/Podium.tsx",
+					"line": 180,
+					"match": "<div style={styles.board}>",
+					"note": "The Standings panel: a corner UI readout, a plain fade is enough"
 				}
 			],
 			"steps": [
-				"In `src/styles.css` after `title-in`, add `@keyframes step-rise { from { opacity: 0; transform: translateY(60px); } }` and `@keyframes board-in { from { opacity: 0; transform: translateX(40px); } }`.",
-				"In `Step` (line 243) give `styles.column` an inline `animation: \\`step-rise 0.5s cubic-bezier(0.2, 1.2, 0.4, 1) ${delay}s both\\`, with `delay` 0.5 for place 3, 0.8 for place 2, 1.1 for place 1 (`{ 1: 1.1, 2: 0.8, 3: 0.5 }[props.place]`). Because the runner is inside the column, it rises with its step.",
-				"On `styles.board` (line 181) add `animation: 'board-in 0.4s ease-out 1.4s both'` so it arrives after the steps.",
-				"Check `PodiumPlay` (src/multiplayer/PodiumPlay.tsx) reads each step's position with `getBoundingClientRect` only once the loose runners land; if it reads on mount, runners would be put at the lowered position, so measure the step after the animation (start loose runners at `delay` 1.1 s) or animate only `opacity` instead. Read the file before choosing.",
-				"Shared code: only `Podium.tsx` and `styles.css` change; Host, joined computer and the test Podium all get it."
+				"Drive the rise from the game, not CSS. Drop the earlier `step-rise` keyframe idea entirely: the steps are already real platforms the loose runners stand on, jump onto and duck through (`PodiumPlay`), so the entrance should move those same platforms.",
+				"In `PodiumPlay`, give each step a rise driven by the play loop's `ticks`: a value that starts the step low (its top near `PODIUM_FRONT`, the path the loose runners stand on) and eases up to its laid-out top over the opening, offset so they arrive in order — place 3 first, then 2, then 1 (for example begin at ticks 0, 12 and 24 and ease over about 30 ticks each). Hold it per step id, read from `ticks`.",
+				"In `blocks()` (line 164) subtract the current rise from each step's `top`, so the platform the physics reads is where the step is right now. The loop recomputes `blocks()` every frame, so runners land on, stand on, jump onto and duck through the step at its live height while it lifts.",
+				"In `step()` (line 243), for a runner whose `body.on` is a step, set `body.feet` to that block's `top` each frame — not only on landing — so a runner standing on a rising step is carried up with it instead of being left hanging in the air. The top three start on their steps as today and ride up with them.",
+				"Draw the step art at the same offset: give the `Step`'s column (or its image) a `transform: translateY(rise)` from the same value, so what is drawn and what is played on stay together.",
+				"The Standings panel is a corner readout, not part of the play area, so give it a plain fade: add a short `opacity` ease (about 0.4 s) on `styles.board`, timed to finish just after the steps settle. No platform behaviour there.",
+				"Shared code: `Podium.tsx` and `PodiumPlay.tsx` change; Host, joined computer and the test Podium all get it."
 			],
-			"check": "Run the `podium` recipe with a shot at 0.4 s and 1.2 s: steps part-way up in order, the board last, and the 3 s shot unchanged from today. Runners still stand on their steps' tops.",
+			"check": "Run the `podium` recipe with shots early in the opening: the steps are part-way up, in order (third risen highest first), each runner riding its own step, and a loose runner can stand or land on a step while it is still lifting. By 3 s everything is settled and unchanged from today, with the runners still on their steps' tops.",
 			"thread": [
 				{
 					"by": "owner",
 					"kind": "comment",
 					"text": "Do this but it should not be with css transition - it should use game engine and the podiums need to be platforms that function as you'd expect",
 					"at": "2026-11-25T15:24"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Rewritten to do it with the engine. The steps are already the platforms the loose runners stand on, jump onto and duck through, so the plan now raises them through the game's own physics — the step tops ease up into place and a runner rides or lands on its step as it lifts — instead of a CSS slide. The Standings panel, which is a corner readout nobody plays on, still just fades in. It's a bigger job now, so I've marked it large and left it open for you.",
+					"at": "2026-11-25T15:28"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Made, with the game's own frames, not CSS. The steps rise out of the ground in order (third, then second, then first, all in place within a second), and they're the same platforms the whole time: whoever's stood on one is carried up with it, and a runner jumping onto a step mid-rise lands on it rather than falling through. The Standings fade in once the steps have settled. Seen in the Podium recipe with four Players, and with one Player standing still and jumping as their step rose.",
+					"at": "2026-11-25T15:43",
+					"status": "done"
 				}
 			]
 		},
 		{
 			"id": "menu-podium-6",
-			"title": "Tell a keyboard Player how to leave the Podium",
+			"title": "Esc or Enter returns to the lobby; no keyboard menu",
 			"priority": "low",
 			"area": "feedback",
 			"effort": "small",
-			"status": "todo",
-			"simple": "When someone is running about with the arrow keys, the arrows no longer move between the two buttons (so Enter can't end the Room by accident). That leaves 'Back to the Title' / 'End the Room' reachable only by mouse, and nothing says so. After the change a short hint says which key does what, and Escape and Enter still go back to the lobby.",
+			"status": "done",
+			"simple": "On the Podium the arrow keys could step between the two buttons ('Back to the lobby' and 'End the Room'), which risked ending the Room by accident. After the change the keyboard doesn't move between the buttons at all: Escape and Enter both go back to the lobby, and 'End the Room' is left to the mouse so it can't be triggered by a stray key. The buttons stay clickable with the mouse as before.",
 			"shots": [
 				{
 					"file": "podium-four-running.png",
@@ -305,29 +367,43 @@
 			"where": [
 				{
 					"file": "src/multiplayer/Podium.tsx",
-					"line": 107,
+					"line": 149,
 					"match": "const move = arrowsRun() ? undefined : MOVES[event.key]",
-					"note": "Arrows don't move the button choice while someone runs with them"
+					"note": "The arrow-key button navigation to remove"
 				},
 				{
 					"file": "src/multiplayer/Podium.tsx",
-					"line": 200,
-					"match": "<span style={styles.next}>",
-					"note": "Footer hint"
+					"line": 158,
+					"match": "if (event.key === 'Enter') buttons[picked()].choose()",
+					"note": "Enter should go to the lobby, not the picked button"
 				}
 			],
 			"steps": [
-				"In `onKey` (line 116-117) add `if (event.key === 'Backspace' && arrowsRun()) buttons[buttons.length - 1].choose()` so there is a key for the last button too, or, if no extra key is wanted, add nothing and only do the hint.",
-				"Footer hint (line 200): when `arrowsRun()`, append ' · Enter: lobby' so the Player knows the highlighted button is Enter's. Keep it short: the footer is tight (see change 1).",
-				"Decide with the owner whether a key for 'End the Room' is wanted at all: ending by accident is why it isn't one today."
+				"In `onKey` remove the button navigation: delete `const move = arrowsRun() ? undefined : MOVES[event.key]` and the whole `if (move) { … }` block (lines 107-115). Arrow keys then only run the Player about (via their controls); they never move between the buttons.",
+				"Change `if (event.key === 'Enter') buttons[picked()].choose()` (line 116) to `if (event.key === 'Enter') lobby?.choose()`, so Enter always returns to the lobby. A joined computer that isn't the Starter has no lobby button, so for them Enter does nothing — which is right: they wait for the Starter. Leave `if (event.key === 'Escape') lobby?.choose()` (line 117) as it is.",
+				"`MOVES` (line 23) and `arrowsRun` (line 101) are now used only by the deleted block — remove both. Keep `picked`/`setPicked`: the mouse hover still uses them to highlight a button (`onMouseEnter`).",
+				"The `↵` marker (line 213) shows on the hovered button; since Enter now always goes to the lobby, show it on the lobby button instead (mark the button whose action is `onLobby`), or drop the marker entirely. The footer is otherwise unchanged."
 			],
-			"check": "Run the `podium` recipe: with the arrows held, the hint is on screen and, if added, Backspace ends the Podium.",
+			"check": "Run the `podium` recipe: the arrow keys only run the Player about; Escape and Enter both return to the lobby; 'End the Room' responds only to the mouse.",
 			"thread": [
 				{
 					"by": "owner",
 					"kind": "comment",
 					"text": "Buttons are clickable with mouse... but lets just make it so esc or enter returns to lobby - we dont need to support menu items here",
 					"at": "2026-11-25T15:24"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Rewritten to match. The arrow keys no longer move between the two buttons at all; both Escape and Enter simply go back to the lobby, and 'End the Room' is left to the mouse so it can't be hit by accident. The buttons stay clickable with the mouse as they are. I retitled the change and left it open for you to make.",
+					"at": "2026-11-25T15:28"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Made. The arrow keys only run your Player about now, and Enter and Escape both go back to the lobby. Ending the Room is left to the mouse. The ↵ mark sits on 'Back to the lobby', since that's what Enter does. On a joined computer that isn't the Starter's, Enter and Escape do nothing: they wait for the Starter. Checked on the test Podium: the arrows left the buttons alone, and Enter and Escape each went back.",
+					"at": "2026-11-25T15:45",
+					"status": "done"
 				}
 			]
 		},
@@ -337,7 +413,7 @@
 			"priority": "low",
 			"area": "text",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "The game's glossary says the Podium 'goes back to the lobby by itself', but the real screen stays up until the Starter chooses (it says 'Stay as long as you like'). The glossary should say what the game does so nobody builds on the wrong idea.",
 			"shots": [
 				{
@@ -370,6 +446,19 @@
 					"kind": "comment",
 					"text": "we stopped it returning to the lobby automatically as players were having fun navigating the lobby",
 					"at": "2026-11-25T15:24"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "That confirms it: the Podium now stays up and never returns on its own, so the glossary's 'goes back to the lobby by itself' is out of date. The change stands as written — the glossary should say it stays up and goes back only when the Starter says. It's a docs change (GLOSSARY.md), so I've left it open for whoever makes it rather than editing the glossary from here.",
+					"at": "2026-11-25T15:28"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Made. The glossary now says the Podium stays up for as long as everyone likes, and goes back to the lobby when the Starter says.",
+					"at": "2026-11-25T15:45",
+					"status": "done"
 				}
 			]
 		}
@@ -381,6 +470,7 @@
 		"Fewer than three Players: the empty steps stand bare, still there to jump on, and look intentional.",
 		"Name tags and hats follow the runners; the top three's tags stay clear of their heads.",
 		"Footer buttons: the chosen one is yellow with the return arrow, and hover moves the choice.",
+		"Footer carries only its buttons, with no hint line beside them: the 'run about and jump' and 'waiting for the Starter' hints were removed on purpose as unnecessary (owner, 2026-11-25), so a later review needn't suggest adding one.",
 		"Sounds: the cheer plays on mount, and select/back/move sounds are on the buttons.",
 		"Page errors: none thrown during the recipe or the one, two and eight Player runs.",
 		"Phone: it is a computer/Host screen, and letterboxes like every other game screen, so no phone-specific fault was raised."

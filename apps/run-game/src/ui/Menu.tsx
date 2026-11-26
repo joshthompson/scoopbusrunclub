@@ -32,6 +32,8 @@ export interface MenuItem {
 	/** Shown greyed out, with `tag` stuck on it, and can't be picked. */
 	disabled?: boolean
 	tag?: string
+	/** A pixel image (a data URL) shown in the cursor slot, in place of the arrow. */
+	icon?: string
 	choose?: () => void
 }
 
@@ -129,7 +131,17 @@ export function Menu(props: {
 									visibility: isSelected() ? 'visible' : 'hidden',
 								}}
 							>
-								→
+								<Show when={item.icon} fallback={'→'}>
+									<img
+										src={item.icon}
+										alt=""
+										width={18}
+										height={24}
+										class="pixelated"
+										draggable={false}
+										style={{ display: 'block', margin: '0 auto' }}
+									/>
+								</Show>
 							</span>
 							<span style={{ flex: 1, 'text-align': 'left' }}>
 								{item.label}

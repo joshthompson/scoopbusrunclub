@@ -30,7 +30,7 @@
 			"priority": "low",
 			"area": "art",
 			"effort": "large",
-			"status": "todo",
+			"status": "skipped",
 			"simple": "Every lap passes the exact same grandstand, down to the door and the crowd, and it fills half of the screen. Over 5 km it feels like running past one stand over and over, with only the flats behind changing. A second version (a different crowd, a banner or a scoreboard on it) used every other lap would make the laps feel like they go somewhere.",
 			"shots": [
 				{
@@ -80,10 +80,26 @@
 				"In `paintStadiumBackdrop`, compute the lap index as `first + n` in the loop at line 215 and pass `lap % 2 ? grandstandB : grandstand` at line 223. Keep the two versions in step: the DOM one and the canvas one must pick the same stand for the same lap.",
 				"Stadium.tsx draws the Kristineberg backdrop only (`look.stadium`), so no other course changes."
 			],
-			"check": "Run `npx tsx .claude/skills/course-art-pass/tour.mts kristineberg <s> --as after 4500 11500`: consecutive laps' stands should differ, and the stand should be the same in the live game and the tour."
+			"check": "Run `npx tsx .claude/skills/course-art-pass/tour.mts kristineberg <s> --as after 4500 11500`: consecutive laps' stands should differ, and the stand should be the same in the live game and the tour.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "This is fine as it loosely reflects a track which you continuously loop around",
+					"at": "2026-11-25T16:12"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Closed. That makes sense — passing the same grandstand each lap reads as the one stand you loop past on a running track. I've noted it as on purpose for Kristineberg, so the next review won't raise it.",
+					"at": "2026-11-25T16:16",
+					"status": "skipped"
+				}
+			]
 		}
 	],
 	"fine": [
+		"The grandstand repeating every lap: on purpose, it reads as the one stand you loop past on a running track.",
 		"The start screen's card, countdown and HUD read cleanly (start-screen, countdown).",
 		"Pause menu, finish summary and scooped card: layout and copy are fine, and they are shared UI not specific to this course.",
 		"Hurdles, tall hurdles, potholes, kids and corgis are all drawn clearly on the track and not hidden behind scenery (x500 to x19500 tour).",

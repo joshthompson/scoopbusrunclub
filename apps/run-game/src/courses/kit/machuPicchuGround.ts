@@ -16,9 +16,9 @@ const snap = (n: number, to: number) => Math.round(n / to) * to
 
 // --- The cloud forest -----------------------------------------------------------
 
-const CANOPY_LIT = 'rgba(170,225,120,0.32)'
-const CANOPY_MID = 'rgba(40,90,40,0.1)'
-const CANOPY_SHADE = 'rgba(10,40,20,0.28)'
+const CANOPY_LIT = 'rgba(170,225,120,0.5)'
+const CANOPY_MID = 'rgba(40,90,40,0.3)'
+const CANOPY_SHADE = 'rgba(10,40,20,0.45)'
 const FERN_SPIKE = 'rgba(8,36,22,0.34)'
 const FERN_TIP = 'rgba(150,215,110,0.28)'
 const BROMELIAD = 'rgba(226,84,52,0.8)'
@@ -137,7 +137,7 @@ export const MACHU_CLOUD_FOREST = (() => {
 		outcrop(face.rect, x - wide / 2, y, wide, high)
 	}
 	// Clumps of treetops, three or four domes each, overlapping.
-	for (let i = 0; i < 16; i++) {
+	for (let i = 0; i < 24; i++) {
 		const [x, y] = spot(34)
 		for (let d = 0; d < 3 + Math.floor(random() * 2); d++) {
 			const r = snap(8 + random() * 14, 4)
@@ -150,7 +150,7 @@ export const MACHU_CLOUD_FOREST = (() => {
 		}
 	}
 	// Tree ferns, bromeliads.
-	for (let i = 0; i < 10; i++) {
+	for (let i = 0; i < 14; i++) {
 		const [x, y] = spot(18)
 		treeFern(face.rect, x, y)
 	}

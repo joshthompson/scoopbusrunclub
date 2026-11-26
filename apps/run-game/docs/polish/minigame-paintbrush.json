@@ -101,16 +101,16 @@
 		},
 		{
 			"id": "minigame-paintbrush-2",
-			"title": "Say what the panels are worth on the start card",
+			"title": "Simplify the start card text",
 			"priority": "medium",
 			"area": "text",
 			"effort": "small",
 			"status": "todo",
-			"simple": "The start card says to climb to the panels up top, but not why: it doesn't say they're worth extra, so it sounds like an optional detour. It's also a wall of five long sentences. Shorter text that says 'top panels count double or more' tells the player the one thing that decides a close game.",
+			"simple": "The start card's blurb is wordier than it needs to be, filling six lines of small capitals. Tightening it to short, plain sentences — your hat paints the wall, grab cans, climb to the panels before the planks crumble, most wall wins — makes it quicker to read before the game starts.",
 			"shots": [
 				{
 					"file": "start-screen.png",
-					"caption": "The blurb is six lines of small capitals and never mentions the panels' bonus",
+					"caption": "The blurb fills six lines of small capitals",
 					"box": [
 						250,
 						225,
@@ -123,15 +123,29 @@
 				{
 					"file": "src/minigames/paintbrush.ts",
 					"line": 390,
-					"match": "'Your hat\u2019s a paintbrush: wherever it goes, it paints the warehouse wall in your colour.",
+					"match": "'Your hat’s a paintbrush: wherever it goes, it paints the warehouse wall in your colour.",
 					"note": "the minigame's `blurb` string"
 				}
 			],
 			"steps": [
-				"Replace the whole `blurb` string (line 390) with: `'Your hat\u2019s a paintbrush: it paints the wall in your colour wherever you go. Grab paint cans for a big brush, and bounce on heads to splat. The panels up top count double or more, but their planks crumble! Most wall after a minute wins!'`.",
-				"It stays a single string; check the card still fits above the 'press any key' line (it should come out about a line shorter)."
+				"Replace the `blurb` string (line 390) with a tighter version, for example: `'Your hat paints the wall wherever you go. Grab cans for a bigger brush, bounce on heads to splat, and climb to the panels before the planks crumble. Most wall after a minute wins!'`. Keep it a single string, and don't name how much the panels are worth — the owner rejected spelling out their bonus on the card.",
+				"Check the card still fits above the 'press any key' line (it comes out a line or two shorter than now)."
 			],
-			"check": "Open the recipe's `start` shot: the card is shorter and the panels' bonus is named."
+			"check": "Open the recipe's `start` shot: the blurb is shorter (fewer lines) and reads cleanly.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "No, reject. Also simplify this text in general",
+					"at": "2026-11-25T17:22"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "You rejected advertising how much the panels are worth on the card, so I've dropped that idea. I've turned this change into simply tightening the blurb, as you asked: shorter, plainer sentences with the same meaning — it still tells players to climb to the panels before the planks crumble, just without saying they count double. I also noted in this plan's \"fine\" list that the card leaves the panels' bonus unspoken on purpose, so a later review won't raise it again.",
+					"at": "2026-11-25T22:23"
+				}
+			]
 		},
 		{
 			"id": "minigame-paintbrush-3",
@@ -184,7 +198,7 @@
 			"priority": "medium",
 			"area": "layout",
 			"effort": "small",
-			"status": "todo",
+			"status": "skipped",
 			"simple": "Everyone starts at the bottom of the wall and tends to stay there, so their name tags pile up and the ones underneath vanish: here Sophie's tag is completely behind Anna's. In a four-player game you can't tell where everyone is. Raising every other player's tag a little, in a staggered pattern, keeps them all readable.",
 			"shots": [
 				{
@@ -220,7 +234,22 @@
 				"Add `tagRise: (racer) => (racers.indexOf(racer) % 2) * 24,` on the line after `chip: percent,` (line 1157). `tagRise` is in `MinigameRun` (`src/minigames/types.ts`, line 82) and Round.tsx (line 260) adds it to the tag's height. Racers' indexes 0, 2, 4, 6 stay where they are, and 1, 3, 5, 7 go 24 px up.",
 				"No other game's tags change. At eight players a pair still overlaps sometimes, but not whole tags."
 			],
-			"check": "Run `play.mts shot paintbrush <s> --players 4 --at 30 100 200`: no tag is hidden by another at the start line."
+			"check": "Run `play.mts shot paintbrush <s> --players 4 --at 30 100 200`: no tag is hidden by another at the start line.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "we have another issue that is looking to fix this in general - so can probably ignore that here",
+					"at": "2026-11-25T17:22"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Closed. You've got a general fix for name-tag overlap on the way, so there's no need to stagger Paintbrush's tags on their own. I've noted across the game (in the polish skill's \"On purpose\" list) that per-minigame tag-staggering shouldn't be raised while that general fix is planned, so reviews won't bring it up again. I've also offered to close the same staggering changes on Memory Dunk, Mr Claws, Jughead and Hungry Goose.",
+					"at": "2026-11-25T22:23",
+					"status": "skipped"
+				}
+			]
 		},
 		{
 			"id": "minigame-paintbrush-5",
@@ -360,6 +389,7 @@
 		"The result card layout (placing, share of the wall, ranked board, buttons) matches other minigames.",
 		"Bots and humans all get on the wall and `sim` games end at 62.5 s with a winner for 1, 4 and 8 players.",
 		"Sounds are in place for cans (fika), head bounces (squelch), crumbling planks (rubble, stalactite) and the win (finished).",
+		"The start card leaving the panels' bonus unspoken: on purpose — the card gives the basics and lets players find the scoring themselves.",
 		"No errors thrown in the page."
 	]
 }

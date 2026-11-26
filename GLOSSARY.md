@@ -337,7 +337,7 @@ The points each Player has built up across a Room's Rounds, one point per Player
 _Avoid_: Leaderboard (that's club results), scoreboard, high scores
 
 **Podium**:
-The end of a Room's go, after its last Round: the top three in the Standings on their steps, with gold, silver and bronze medals, and everyone else under them. It goes back to the lobby by itself, or when the Starter says.
+The end of a Room's go, after its last Round: the top three in the Standings on their steps, with gold, silver and bronze medals, and everyone else under them. It stays up for as long as everyone likes, and goes back to the lobby when the Starter says.
 _Avoid_: Winners' screen, final results
 
 **Room List**:

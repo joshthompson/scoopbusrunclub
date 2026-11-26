@@ -33,8 +33,12 @@ import { paintPicture } from './paint/picture'
 const CELL = 2
 /** How tall someone stands on their board: their combo's said over that. */
 const TALL = 29 * RUNNER_SCALE
-/** How far over their head their combo's said: over their name tag. */
-const COMBO_UP = 40
+/** How far over their head their combo's said: clear over their name tag. */
+const COMBO_UP = 66
+/** How much higher a combo's said for each one close beside it, so they don't run together. */
+const COMBO_STACK = 24
+/** How close two skaters can be before their combos stack. */
+const COMBO_NEAR = 80
 /** Sparks off the rail: how many at once, and how long each flies. */
 const SPARKS = 7
 const SPARK_TICKS = 12
@@ -118,8 +122,18 @@ export function createSkateJam(world: World) {
 		for (const s of show.skaters.values()) {
 			if (s.grind !== undefined) paintSparks(ctx, across(s.x), RAIL_Y, s, now)
 		}
-		for (const s of show.skaters.values()) {
-			paintCombo(ctx, image, across(s.x), s, now)
+		// Left to right, each combo said a line higher than one close
+		// beside it, so two skaters bunched up don't read as one.
+		const ordered = [...show.skaters.values()].sort((a, b) => a.x - b.x)
+		const lift = new Map<Skater, number>()
+		for (const s of ordered) {
+			if (s.pot > 0) {
+				const near = ordered.findLast(
+					(o) => lift.has(o) && Math.abs(o.x - s.x) < COMBO_NEAR,
+				)
+				lift.set(s, near ? (lift.get(near) ?? 0) + 1 : 0)
+			}
+			paintCombo(ctx, image, across(s.x), s, now, lift.get(s) ?? 0)
 			if (s.manual) paintBalance(ctx, across(s.x), s)
 		}
 	})
@@ -250,8 +264,9 @@ function paintCombo(
 	x: number,
 	s: Skater,
 	now: number,
+	up: number,
 ) {
-	const head = Math.round(s.y - TALL - COMBO_UP)
+	const head = Math.round(s.y - TALL - COMBO_UP) - up * COMBO_STACK
 	if (s.pot <= 0) return
 	const points = pointsSaid(s.pot)
 	const times = s.combo > 1 ? ` ×${s.combo}` : ''

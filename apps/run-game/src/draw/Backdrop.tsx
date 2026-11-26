@@ -1107,11 +1107,20 @@ export function Ground(props: { world: View }) {
 	const rainbow = props.world.course.look?.rainbow
 	const overRainbow = (x: number) =>
 		!!rainbow && x > rainbow.from && x < rainbow.to
+	/**
+	 * How much of a rainbow's bands show at `x`, 0 to 1: none at its feet,
+	 * where the path meets the field, and all of them once it's their depth up.
+	 */
+	const taper = (x: number, ground: number) => {
+		if (!rainbow) return 1
+		const lift = rainbow.base(x) - ground
+		return Math.max(0, Math.min(1, lift / (RAINBOW.length * RAINBOW_BAND)))
+	}
 	const ridge = props.world.course.look?.ridge
 	const bottoms = tops.map((top, i) => {
 		const x = DRAWN_FROM + i * STEP + STEP / 2
 		if (top !== undefined && overRainbow(x))
-			return top + PATH_FRONT + RAINBOW.length * RAINBOW_BAND
+			return top + PATH_FRONT + RAINBOW.length * RAINBOW_BAND * taper(x, top)
 		// Up on a ridge: only as far down as the mountain goes there.
 		const under = top !== undefined ? ridge?.(x) : undefined
 		return under === undefined || top === undefined
@@ -1131,12 +1140,14 @@ export function Ground(props: { world: View }) {
 		const from = Math.floor((left - DRAWN_FROM) / STEP)
 		const to = Math.ceil((right - DRAWN_FROM) / STEP)
 		const foot = (x: number) => Math.round(terrain.groundY(x)) + below
-		let d = `M${from * STEP},${foot(left)}`
+		// One level base along the sand, at the lower of its feet.
+		const base = Math.max(foot(left), foot(right))
+		let d = `M${from * STEP},${base}`
 		for (let i = from; i < to; i++) {
 			const top = tops[i]
 			if (top !== undefined) d += ` V${top + below} H${(i + 1) * STEP}`
 		}
-		return `${d} V${foot(right)} Z`
+		return `${d} V${base} Z`
 	}
 
 	const { cave } = props.world.course
@@ -1196,8 +1207,10 @@ export function Ground(props: { world: View }) {
 	const zoned = tileZones.map((zone, k) => {
 		const only =
 			(span: Span): Span =>
-			(x, ground) =>
-				zoneAt(tileZones, x) === k ? span(x, ground) : undefined
+			(x, ground) => {
+				const range = span(x, ground)
+				return range && zonePart(tileZones, k, x, range[0], range[1])
+			}
 		return {
 			tiles: zone.tiles,
 			wall: columns(only(wallSpan)),
@@ -1371,7 +1384,7 @@ export function Ground(props: { world: View }) {
 							width: `${pit.width}px`,
 							top: `${pit.top}px`,
 							bottom: 0,
-							background: pitLook,
+							background: props.world.course.look?.pit ? undefined : pitLook,
 							overflow: 'hidden',
 							// Its top straight across from one bank to the other.
 							'clip-path': props.world.course.look?.pit
@@ -1379,6 +1392,21 @@ export function Ground(props: { world: View }) {
 								: undefined,
 						}}
 					>
+						<Show when={props.world.course.look?.pit}>
+							{/* The drop, down from that slanting top. */}
+							<div
+								style={{
+									position: 'absolute',
+									left: 0,
+									top: `${pit.near - pit.top}px`,
+									width: '100%',
+									height: `${VIEW_HEIGHT}px`,
+									background: pitLook,
+									transform: `skewY(${Math.atan(pitSlant(pit))}rad)`,
+									'transform-origin': '0 0',
+								}}
+							/>
+						</Show>
 						<Show when={props.world.course.look?.pitFire}>
 							<HellFire width={pit.width} seed={pit.left} />
 						</Show>
@@ -1501,8 +1529,12 @@ export function Ground(props: { world: View }) {
 							d={columns((x, ground) =>
 								overRainbow(x)
 									? [
-											ground + PATH_FRONT + k() * RAINBOW_BAND,
-											ground + PATH_FRONT + (k() + 1) * RAINBOW_BAND,
+											ground +
+												PATH_FRONT +
+												k() * RAINBOW_BAND * taper(x, ground),
+											ground +
+												PATH_FRONT +
+												(k() + 1) * RAINBOW_BAND * taper(x, ground),
 										]
 									: undefined,
 							)}
@@ -2092,10 +2124,18 @@ export function CaveCoverArt(props: CavePartProps) {
 		const top = ceiling - 4
 		const under = cave.sand?.(middle)
 		if (look.tiles) {
-			const k = zoneAt(zones, middle)
 			const path = Math.round(terrain.groundY(middle) / 2) * 2 + PATH_FRONT + 2
-			rock[k] += column(x, top, Math.min(foot, path))
-			front[k] += column(x, path, foot)
+			// Dug down under the sand (the Sphinx's tomb): sand under its top.
+			const bottom = under === undefined ? path : Math.min(path, under)
+			// Zone by zone: two, either side of a fault, where one starts along one.
+			zones.forEach((_, k) => {
+				const part = zonePart(zones, k, middle, top, Math.min(foot, bottom))
+				if (part) rock[k] += column(x, part[0], part[1])
+				const face =
+					under === undefined && zonePart(zones, k, middle, path, foot)
+				if (face) front[k] += column(x, face[0], face[1])
+			})
+			if (under !== undefined) sand += column(x, Math.max(top, under), foot)
 		} else if (under === undefined) plainRock += column(x, top, foot)
 		else {
 			plainRock += column(x, top, Math.min(foot, under))
@@ -2204,6 +2244,36 @@ function zoneAt(zones: { from: number }[], x: number) {
 	let k = 0
 	for (let i = 1; i < zones.length; i++) if (zones[i].from <= x) k = i
 	return k
+}
+
+/**
+ * The part of `top` to `bottom`, down a column at `x`, that's zone `k`'s:
+ * all of it, if `x`'s in `k`, unless `k` starts along a `fault` there. Along
+ * a fault, a ragged line climbs from the bottom of the screen at its `from`
+ * to the top at `from + fault`: the last zone over it and to its left, the
+ * new one under it and to its right.
+ */
+function zonePart(
+	zones: { from: number; fault?: number }[],
+	k: number,
+	x: number,
+	top: number,
+	bottom: number,
+): [number, number] | undefined {
+	const here = zoneAt(zones, x)
+	const zone = zones[here]
+	const along = x - zone.from
+	if (!zone.fault || here === 0 || along >= zone.fault)
+		return here === k ? [top, bottom] : undefined
+	// Ragged, a little up and down, 2 px at a time.
+	const rag = Math.round(Math.sin(x * 0.37) * 2 + Math.sin(x * 0.11) * 2) * 2
+	const fault =
+		Math.round((VIEW_HEIGHT * (1 - along / zone.fault)) / 2) * 2 + rag
+	if (k === here)
+		return fault < bottom ? [Math.max(top, fault), bottom] : undefined
+	if (k === here - 1)
+		return fault > top ? [top, Math.min(bottom, fault)] : undefined
+	return undefined
 }
 
 /**
@@ -2450,6 +2520,15 @@ export const PIT_WALLS = 240
 export const PIT_DARK = 150
 
 /**
+ * How far a walled pit's top falls per px across it, near rim to far rim.
+ * Its drop and its darkening are slanted by it, so they're measured down
+ * from that top, not from the higher rim: on a steep slope, the far side
+ * of a wide creek isn't all dark before it starts.
+ */
+export const pitSlant = (pit: { width: number; near: number; far: number }) =>
+	pit.width > 0 ? (pit.far - pit.near) / pit.width : 0
+
+/**
  * Inside a Gap: its walls going down either side, ragged, the far one lit
  * and the near one in shadow, seams across them, darker and darker the
  * deeper, so it's plain it's somewhere to fall. Snow over a crevasse's lips
@@ -2465,7 +2544,7 @@ function PitInside(props: {
 	seed: number
 }) {
 	const { width } = props
-	const { rects, rim, bottom } = pitInside(props)
+	const { rects, bottom } = pitInside(props)
 	return (
 		<>
 			<svg
@@ -2481,21 +2560,31 @@ function PitInside(props: {
 					)}
 				</For>
 			</svg>
-			{/* Darker and darker, the deeper. */}
+			{/* Darker and darker, the deeper under its slanting top. */}
 			<div
 				style={{
 					position: 'absolute',
-					inset: 0,
-					background: pitDarkening(rim),
+					left: 0,
+					top: `${props.near}px`,
+					width: '100%',
+					height: `${VIEW_HEIGHT}px`,
+					background: pitDarkening(0, props.look.darkness),
+					transform: `skewY(${Math.atan(pitSlant(props))}rad)`,
+					'transform-origin': '0 0',
 				}}
 			/>
 		</>
 	)
 }
 
-/** A pit getting darker and darker the deeper it goes, from its rim: a CSS background. */
-export const pitDarkening = (rim: number) =>
-	`linear-gradient(to bottom, transparent ${rim + 20}px, rgba(4, 6, 12, 0.6) ${rim + PIT_DARK / 2}px, rgba(4, 6, 12, 0.94) ${rim + PIT_DARK}px)`
+/**
+ * A pit getting darker and darker the deeper it goes, from its rim: a CSS
+ * background. `darkness` scales how dark it is down to `PIT_DARK`
+ * (`PitLook.darkness`); it's all the way dark by where its walls end
+ * whatever, so they don't stop in a hard line.
+ */
+export const pitDarkening = (rim: number, darkness = 1) =>
+	`linear-gradient(to bottom, transparent ${rim + 20}px, rgba(4, 6, 12, ${0.6 * darkness}) ${rim + PIT_DARK / 2}px, rgba(4, 6, 12, ${0.94 * darkness}) ${rim + PIT_DARK}px, rgba(4, 6, 12, 0.94) ${rim + PIT_WALLS}px)`
 
 /**
  * What's drawn inside a pit (see `PitInside`), in its own pixels: its
@@ -2592,7 +2681,7 @@ export function pitInside(props: {
 			}
 		}
 	}
-	return { rects, rim, bottom }
+	return { rects, rim, bottom, darkness: look.darkness }
 }
 
 /**

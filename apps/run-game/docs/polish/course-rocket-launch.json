@@ -1,253 +1,268 @@
 {
- "kind": "course",
- "id": "rocket-launch",
- "name": "Rocket Launch",
- "reviewed": "2026-11-25",
- "commit": "44ede93",
- "summary": "Rocket Launch is in very good shape and nothing threw an error. The launch, the explosion, the swim through space, the fall onto the purple planet, the green domes and the boss chamber each look like their own place, and the finish party is lively. What most needs doing is the start card: it says Run, Jump and Duck, but about 40% of the course is swum through space with up and down. After that it is two seams: the planet's glowing edge starts with a hard vertical step, and the ground under the gantry stairs is a flat tan slab with hard edges. One thing could not be seen in the real game: the finish summary, because the debug jump to the finish drops everyone into the shut boss chamber.",
- "overview": [
-  {
-   "file": "start-screen.png",
-   "caption": "The start card, over the launch site"
-  },
-  {
-   "file": "uh-oh.png",
-   "caption": "Mid-flight: Uh oh..., the rocket tilting"
-  },
-  {
-   "file": "lift-off.png",
-   "caption": "Lift off: everyone at the rocket's windows, smoke on the pad"
-  },
-  {
-   "file": "gravity-planet-edge.png",
-   "caption": "Out of space: 'Gravity!', the planet's curved edge"
-  },
-  {
-   "file": "x14500-dome.png",
-   "caption": "Inside the second dome: platforms, aliens, plants"
-  },
-  {
-   "file": "boss-room.png",
-   "caption": "The boss's chamber, bolts flying"
-  },
-  {
-   "file": "finish.png",
-   "caption": "Out of the chamber, the finish with the locals cheering"
-  }
- ],
- "changes": [
-  {
-   "id": "course-rocket-launch-1",
-   "title": "Start card: say you swim in space",
-   "priority": "high",
-   "area": "text",
-   "effort": "small",
-   "status": "todo",
-   "simple": "The card before the race says Run, Jump and Duck. But between the rocket and the planet, a big slice of the course is spent swimming through space, where up goes up, down goes down, and right goes faster. Nothing says so, so people find out by trial and error. On this course the card should say that Jump also swims up and Duck swims down.",
-   "shots": [
-    {
-     "file": "start-screen.png",
-     "caption": "Run / Jump / Duck, on a course that is mostly swum",
-     "box": [
-      270,
-      240,
-      430,
-      90
-     ]
-    }
-   ],
-   "where": [
-    {
-     "file": "src/ui/RaceStart.tsx",
-     "line": 175,
-     "match": "export function ControlKeys() {",
-     "note": "ControlKeys: the three controls on every start card"
-    },
-    {
-     "file": "src/ui/RaceStart.tsx",
-     "line": 200,
-     "match": "'Jump', 'hold for higher'",
-     "note": "the Jump control"
-    },
-    {
-     "file": "src/ui/RaceStart.tsx",
-     "line": 201,
-     "match": "'Duck', 'slide under things'",
-     "note": "the Duck control"
-    },
-    {
-     "file": "src/screens/Game.tsx",
-     "line": 622,
-     "match": "<ControlKeys />",
-     "note": "where the start card is made, with props.course in reach"
-    }
-   ],
-   "steps": [
-    "In `ControlKeys` (RaceStart.tsx line 175) take a prop: `export function ControlKeys(props: { swims?: boolean })`.",
-    "Line 200, the Jump control: when `props.swims`, change the detail `'hold for higher'` to `'or swim up'` ... in full `'hold for higher, swim up'` is 24 characters; use `'higher, or swim up'` (18). Keys unchanged.",
-    "Line 201, the Duck control: when `props.swims`, change `'slide under things'` to `'slide, or swim down'` (19). Keys unchanged. The three columns are `white-space: nowrap`, so check they still fit the card on one row.",
-    "In Game.tsx line 622 change `<ControlKeys />` to `<ControlKeys swims={!!props.course.deepWater} />`.",
-    "Shared code: `ControlKeys` is on every course's start card. With `swims` off nothing changes. Other courses with Deep Water (the Cliff uses a glider, not swimming, so check `deepWater` isn't set there) would get the same wording: a swimming course is right for it. If the Cliff plan's `glider` prop is made too, merge the two props."
-   ],
-   "check": "Run `npx tsx .claude/skills/polish/app.mts course:rocket-launch <s>/app` and open start.png: Jump and Duck should read the new details and still fit on one row. Haga's start card should be unchanged."
-  },
-  {
-   "id": "course-rocket-launch-2",
-   "title": "Planet's glow: no hard step at its left end",
-   "priority": "medium",
-   "area": "art",
-   "effort": "small",
-   "status": "todo",
-   "simple": "As everyone drops out of space onto the planet, the green glow along its curved edge begins with a straight vertical cut, like a piece of tape, instead of fading in. It is right where everyone lands, so it is seen every run. The glow should start further back, below the screen's bottom, so the edge runs unbroken.",
-   "shots": [
-    {
-     "file": "x7500-planet-edge.png",
-     "caption": "The glow starts with a vertical step",
-     "box": [
-      300,
-      395,
-      70,
-      70
-     ]
-    },
-    {
-     "file": "gravity-planet-edge.png",
-     "caption": "The same step as they fall in",
-     "box": [
-      215,
-      425,
-      70,
-      60
-     ]
-    }
-   ],
-   "where": [
-    {
-     "file": "src/courses/rocketLaunch.ts",
-     "line": 944,
-     "match": "within(x, { from: PLANET_EDGE, to: PLANET_TOP + 200 }) ? 0 : 99999,",
-     "note": "the outer atmosphere ground layer (28 px band)"
-    },
-    {
-     "file": "src/courses/rocketLaunch.ts",
-     "line": 951,
-     "match": "within(x, { from: PLANET_EDGE, to: PLANET_TOP + 200 }) ? 0 : 99999,",
-     "note": "the inner atmosphere ground layer"
-    }
-   ],
-   "steps": [
-    "Line 944 and line 951: in both, change `from: PLANET_EDGE` to `from: PLANET_FOOT`. The planet's dust is drawn from `PLANET_FOOT` (about 7354) but the glow only from `PLANET_EDGE` (about 7491), so the glow's first column is a straight cut where the dust's curve is already under way. `PLANET_FOOT` is declared at line 180, above these, so it's in scope.",
-    "If a vertical cut is still visible at the new start, it will be below the bottom of the screen at `PLANET_DEEPEST`; nothing else to do.",
-    "Only these two layers change; nothing else uses them."
-   ],
-   "check": "Tour `npx tsx .claude/skills/course-art-pass/tour.mts rocket-launch <s> --as polish 7500 7400 7600`: the green band should run unbroken down the curve with no vertical step at the runner's left."
-  },
-  {
-   "id": "course-rocket-launch-3",
-   "title": "Under the gantry stairs: no flat tan slab",
-   "priority": "medium",
-   "area": "art",
-   "effort": "small",
-   "status": "todo",
-   "simple": "Where the stairs go up to the rocket, the ground below them is cut away and what shows is one flat tan block with straight vertical edges, where the concrete path just stops. Everyone runs past it in the first few seconds. It should read as the dark steel base of the gantry, or the pad carried straight on underneath.",
-   "shots": [
-    {
-     "file": "x1330-gantry.png",
-     "caption": "A flat tan slab under the stairs, the concrete ending in a straight cut either side",
-     "box": [
-      88,
-      488,
-      362,
-      52
-     ]
-    },
-    {
-     "file": "running-stairs.png",
-     "caption": "The same, on the real run",
-     "box": [
-      90,
-      488,
-      360,
-      52
-     ]
-    }
-   ],
-   "where": [
-    {
-     "file": "src/courses/rocketLaunch.ts",
-     "line": 967,
-     "match": "ridge: (x) =>",
-     "note": "look.ridge: open under the stairs and walkway, so the page's grass colour shows"
-    },
-    {
-     "file": "src/courses/rocketLaunch.ts",
-     "line": 969,
-     "match": "? groundY(x) + PATH_FRONT + 6",
-     "note": "the stairs' underside, as high as the stairs"
-    },
-    {
-     "file": "src/courses/rocketLaunch.ts",
-     "line": 785,
-     "match": "steel: ['#9a3a2a', '#7e2f22', '#b0b4b8', '#d8dce0', '#5c6064'],",
-     "note": "the steel floor's five colours"
-    }
-   ],
-   "steps": [
-    "Cause: `ridge` says nothing is under the path along the stairs (`STAIRS.from` 1080 to `WALKWAY_END` 1444), so below it you see the plain `--grass-green` (`#a8a38f` in this course's `look.palette`).",
-    "Line 969: change `groundY(x) + PATH_FRONT + 6` to `G0 + PATH_FRONT + 6` for the stairs and walkway span only, so the ground goes down to the pad's level beneath them rather than the stairs' own rising line. (`G0` is the pad's height.)",
-    "Then the ground layers fill the gap with the `steel` strip colours. Line 785: if the red reads wrong under the stairs, change `steel[0]` `'#9a3a2a'` to `'#5c6064'` and `steel[1]` `'#7e2f22'` to `'#4a4e52'` (a darker steel), keeping `[2]`, `[3]` and `[4]`.",
-    "Check the pad's concrete path also reads continuous at x 1060 and 1470, where the pad meets the steel floor."
-   ],
-   "check": "Tour `npx tsx .claude/skills/course-art-pass/tour.mts rocket-launch <s> --as polish 1100 1330 1470`: under the stairs there should be steel-coloured ground to the screen's bottom, no tan slab, no straight cut at x=88 or 450. The runner on the stairs should still stand on the stairs."
-  },
-  {
-   "id": "course-rocket-launch-4",
-   "title": "Dome mouth: a gate, not a raw cut",
-   "priority": "low",
-   "area": "art",
-   "effort": "medium",
-   "status": "todo",
-   "simple": "Walking down the ramp into the aliens' base, the planet's purple ground and sky end in a perfectly straight vertical line where the green dome begins. The boss's chamber has a proper door, but the dome entrance is just a cut. A glass airlock frame would make it feel like a way in.",
-   "shots": [
-    {
-     "file": "x12250-dome-mouth.png",
-     "caption": "Planet outside, dome inside, with a bare vertical join",
-     "box": [
-      370,
-      0,
-      40,
-      540
-     ]
-    }
-   ],
-   "where": [
-    {
-     "file": "src/courses/rocketLaunch.ts",
-     "line": 655,
-     "match": "for (const dome of DOMES)",
-     "note": "scenery: the dome ribs loop, where the gate is added after"
-    },
-    {
-     "file": "src/courses/kit/rocketPlanetScenery.ts",
-     "line": 1298,
-     "match": "})()",
-     "note": "add the new export at the end of the file"
-    }
-   ],
-   "steps": [
-    "Draw a new export `domeGate` in `rocketPlanetScenery.ts` with the `pixel-art` skill: about 14 x 70 cells, a white steel arch-post like the dome's ribs (`DOME_RIB`) with a thin glass-green panel hanging at its top and a hazard-striped foot, matching the chamber door's style.",
-    "Import it in rocketLaunch.ts with the other `rocketPlanetScenery` imports and place it with `pieces.push({ x: BASE.from + 4, asset: domeGate, scale: 2, setBack: RIB_BACK - 10 })` just after the dome ribs loop.",
-    "Nothing shared changes: the new art is only on this course."
-   ],
-   "check": "Tour `npx tsx .claude/skills/course-art-pass/tour.mts rocket-launch <s> --as polish 12250 12330`: the join should have a frame over it."
-  }
- ],
- "fine": [
-  "Start card layout, countdown, pause menu: nothing clipped.",
-  "The launch: climbing the stairs, 'All aboard!', 'Lift off!' with smoke, the camera following the rocket, 'Uh oh...', the explosion and 'Whee!' all read well and have weight.",
-  "Space: asteroids, satellites, the Earth, the nebula and fika read clearly, with the swimmer easy to find and nothing in the backdrop mistakable for an obstacle.",
-  "The planet: craters, geysers, bones, the crashed rocket, the saucer, the waving aliens and the space buggy; the sky colours.",
-  "The base: the three domes' ribs, vines, plants, platforms and troopers read as one place; bolts are slow and visible.",
-  "The boss chamber: its health bar, girders and bolts read, the door out, and the finish party all read well."
- ]
+	"kind": "course",
+	"id": "rocket-launch",
+	"name": "Rocket Launch",
+	"reviewed": "2026-11-25",
+	"commit": "44ede93",
+	"summary": "Rocket Launch is in very good shape and nothing threw an error. The launch, the explosion, the swim through space, the fall onto the purple planet, the green domes and the boss chamber each look like their own place, and the finish party is lively. What most needs doing is the start card: it says Run, Jump and Duck, but about 40% of the course is swum through space with up and down. After that it is two seams: the planet's glowing edge starts with a hard vertical step, and the ground under the gantry stairs is a flat tan slab with hard edges. One thing could not be seen in the real game: the finish summary, because the debug jump to the finish drops everyone into the shut boss chamber.",
+	"overview": [
+		{
+			"file": "start-screen.png",
+			"caption": "The start card, over the launch site"
+		},
+		{
+			"file": "uh-oh.png",
+			"caption": "Mid-flight: Uh oh..., the rocket tilting"
+		},
+		{
+			"file": "lift-off.png",
+			"caption": "Lift off: everyone at the rocket's windows, smoke on the pad"
+		},
+		{
+			"file": "gravity-planet-edge.png",
+			"caption": "Out of space: 'Gravity!', the planet's curved edge"
+		},
+		{
+			"file": "x14500-dome.png",
+			"caption": "Inside the second dome: platforms, aliens, plants"
+		},
+		{
+			"file": "boss-room.png",
+			"caption": "The boss's chamber, bolts flying"
+		},
+		{
+			"file": "finish.png",
+			"caption": "Out of the chamber, the finish with the locals cheering"
+		}
+	],
+	"changes": [
+		{
+			"id": "course-rocket-launch-1",
+			"title": "Start card: say you swim in space",
+			"priority": "high",
+			"area": "text",
+			"effort": "small",
+			"status": "skipped",
+			"simple": "The card before the race says Run, Jump and Duck. But between the rocket and the planet, a big slice of the course is spent swimming through space, where up goes up, down goes down, and right goes faster. Nothing says so, so people find out by trial and error. On this course the card should say that Jump also swims up and Duck swims down.",
+			"shots": [
+				{
+					"file": "start-screen.png",
+					"caption": "Run / Jump / Duck, on a course that is mostly swum",
+					"box": [
+						270,
+						240,
+						430,
+						90
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/ui/RaceStart.tsx",
+					"line": 175,
+					"match": "export function ControlKeys() {",
+					"note": "ControlKeys: the three controls on every start card"
+				},
+				{
+					"file": "src/ui/RaceStart.tsx",
+					"line": 200,
+					"match": "'Jump', 'hold for higher'",
+					"note": "the Jump control"
+				},
+				{
+					"file": "src/ui/RaceStart.tsx",
+					"line": 201,
+					"match": "'Duck', 'slide under things'",
+					"note": "the Duck control"
+				},
+				{
+					"file": "src/screens/Game.tsx",
+					"line": 622,
+					"match": "<ControlKeys />",
+					"note": "where the start card is made, with props.course in reach"
+				}
+			],
+			"steps": [
+				"In `ControlKeys` (RaceStart.tsx line 175) take a prop: `export function ControlKeys(props: { swims?: boolean })`.",
+				"Line 200, the Jump control: when `props.swims`, change the detail `'hold for higher'` to `'or swim up'` ... in full `'hold for higher, swim up'` is 24 characters; use `'higher, or swim up'` (18). Keys unchanged.",
+				"Line 201, the Duck control: when `props.swims`, change `'slide under things'` to `'slide, or swim down'` (19). Keys unchanged. The three columns are `white-space: nowrap`, so check they still fit the card on one row.",
+				"In Game.tsx line 622 change `<ControlKeys />` to `<ControlKeys swims={!!props.course.deepWater} />`.",
+				"Shared code: `ControlKeys` is on every course's start card. With `swims` off nothing changes. Other courses with Deep Water (the Cliff uses a glider, not swimming, so check `deepWater` isn't set there) would get the same wording: a swimming course is right for it. If the Cliff plan's `glider` prop is made too, merge the two props."
+			],
+			"check": "Run `npx tsx .claude/skills/polish/app.mts course:rocket-launch <s>/app` and open start.png: Jump and Duck should read the new details and still fit on one row. Haga's start card should be unchanged.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "reject",
+					"text": "Lots of levels have little alternative control sections and we will never explain them here (or potentially anywhere) as this is part of the fun to work out whats going on in the chaos",
+					"at": "2026-11-25T16:06"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Closed it. You're right that the swim-through-space stretch, and the other courses' little control sections, are meant to be worked out, not spelled out. The start card stays Run / Jump / Duck. I've noted this as on purpose for every course, both in the polish skill's 'On purpose' list and as a check, so reviews won't raise 'the start card should explain these controls' again. It also bears on The Cliff's matching change, which I've flagged to close.",
+					"at": "2026-11-25T16:07",
+					"status": "skipped"
+				}
+			]
+		},
+		{
+			"id": "course-rocket-launch-2",
+			"title": "Planet's glow: no hard step at its left end",
+			"priority": "medium",
+			"area": "art",
+			"effort": "small",
+			"status": "done",
+			"simple": "As everyone drops out of space onto the planet, the green glow along its curved edge begins with a straight vertical cut, like a piece of tape, instead of fading in. It is right where everyone lands, so it is seen every run. The glow should start further back, below the screen's bottom, so the edge runs unbroken.",
+			"shots": [
+				{
+					"file": "x7500-planet-edge.png",
+					"caption": "The glow starts with a vertical step",
+					"box": [
+						300,
+						395,
+						70,
+						70
+					]
+				},
+				{
+					"file": "gravity-planet-edge.png",
+					"caption": "The same step as they fall in",
+					"box": [
+						215,
+						425,
+						70,
+						60
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/rocketLaunch.ts",
+					"line": 944,
+					"match": "within(x, { from: PLANET_EDGE, to: PLANET_TOP + 200 }) ? 0 : 99999,",
+					"note": "the outer atmosphere ground layer (28 px band)"
+				},
+				{
+					"file": "src/courses/rocketLaunch.ts",
+					"line": 951,
+					"match": "within(x, { from: PLANET_EDGE, to: PLANET_TOP + 200 }) ? 0 : 99999,",
+					"note": "the inner atmosphere ground layer"
+				}
+			],
+			"steps": [
+				"Line 944 and line 951: in both, change `from: PLANET_EDGE` to `from: PLANET_FOOT`. The planet's dust is drawn from `PLANET_FOOT` (about 7354) but the glow only from `PLANET_EDGE` (about 7491), so the glow's first column is a straight cut where the dust's curve is already under way. `PLANET_FOOT` is declared at line 180, above these, so it's in scope.",
+				"If a vertical cut is still visible at the new start, it will be below the bottom of the screen at `PLANET_DEEPEST`; nothing else to do.",
+				"Only these two layers change; nothing else uses them."
+			],
+			"check": "Tour `npx tsx .claude/skills/course-art-pass/tour.mts rocket-launch <s> --as polish 7500 7400 7600`: the green band should run unbroken down the curve with no vertical step at the runner's left."
+		},
+		{
+			"id": "course-rocket-launch-3",
+			"title": "Under the gantry stairs: no flat tan slab",
+			"priority": "medium",
+			"area": "art",
+			"effort": "small",
+			"status": "done",
+			"simple": "Where the stairs go up to the rocket, the ground below them is cut away and what shows is one flat tan block with straight vertical edges, where the concrete path just stops. Everyone runs past it in the first few seconds. It should read as the dark steel base of the gantry, or the pad carried straight on underneath.",
+			"shots": [
+				{
+					"file": "x1330-gantry.png",
+					"caption": "A flat tan slab under the stairs, the concrete ending in a straight cut either side",
+					"box": [
+						88,
+						488,
+						362,
+						52
+					]
+				},
+				{
+					"file": "running-stairs.png",
+					"caption": "The same, on the real run",
+					"box": [
+						90,
+						488,
+						360,
+						52
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/rocketLaunch.ts",
+					"line": 967,
+					"match": "ridge: (x) =>",
+					"note": "look.ridge: open under the stairs and walkway, so the page's grass colour shows"
+				},
+				{
+					"file": "src/courses/rocketLaunch.ts",
+					"line": 969,
+					"match": "? groundY(x) + PATH_FRONT + 6",
+					"note": "the stairs' underside, as high as the stairs"
+				},
+				{
+					"file": "src/courses/rocketLaunch.ts",
+					"line": 785,
+					"match": "steel: ['#9a3a2a', '#7e2f22', '#b0b4b8', '#d8dce0', '#5c6064'],",
+					"note": "the steel floor's five colours"
+				}
+			],
+			"steps": [
+				"Cause: `ridge` says nothing is under the path along the stairs (`STAIRS.from` 1080 to `WALKWAY_END` 1444), so below it you see the plain `--grass-green` (`#a8a38f` in this course's `look.palette`).",
+				"Line 969: change `groundY(x) + PATH_FRONT + 6` to `G0 + PATH_FRONT + 6` for the stairs and walkway span only, so the ground goes down to the pad's level beneath them rather than the stairs' own rising line. (`G0` is the pad's height.)",
+				"Then the ground layers fill the gap with the `steel` strip colours. Line 785: if the red reads wrong under the stairs, change `steel[0]` `'#9a3a2a'` to `'#5c6064'` and `steel[1]` `'#7e2f22'` to `'#4a4e52'` (a darker steel), keeping `[2]`, `[3]` and `[4]`.",
+				"Check the pad's concrete path also reads continuous at x 1060 and 1470, where the pad meets the steel floor."
+			],
+			"check": "Tour `npx tsx .claude/skills/course-art-pass/tour.mts rocket-launch <s> --as polish 1100 1330 1470`: under the stairs there should be steel-coloured ground to the screen's bottom, no tan slab, no straight cut at x=88 or 450. The runner on the stairs should still stand on the stairs."
+		},
+		{
+			"id": "course-rocket-launch-4",
+			"title": "Dome mouth: a gate, not a raw cut",
+			"priority": "low",
+			"area": "art",
+			"effort": "medium",
+			"status": "done",
+			"simple": "Walking down the ramp into the aliens' base, the planet's purple ground and sky end in a perfectly straight vertical line where the green dome begins. The boss's chamber has a proper door, but the dome entrance is just a cut. A glass airlock frame would make it feel like a way in.",
+			"shots": [
+				{
+					"file": "x12250-dome-mouth.png",
+					"caption": "Planet outside, dome inside, with a bare vertical join",
+					"box": [
+						370,
+						0,
+						40,
+						540
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/rocketLaunch.ts",
+					"line": 655,
+					"match": "for (const dome of DOMES)",
+					"note": "scenery: the dome ribs loop, where the gate is added after"
+				},
+				{
+					"file": "src/courses/kit/rocketPlanetScenery.ts",
+					"line": 1298,
+					"match": "})()",
+					"note": "add the new export at the end of the file"
+				}
+			],
+			"steps": [
+				"Draw a new export `domeGate` in `rocketPlanetScenery.ts` with the `pixel-art` skill: about 14 x 70 cells, a white steel arch-post like the dome's ribs (`DOME_RIB`) with a thin glass-green panel hanging at its top and a hazard-striped foot, matching the chamber door's style.",
+				"Import it in rocketLaunch.ts with the other `rocketPlanetScenery` imports and place it with `pieces.push({ x: BASE.from + 4, asset: domeGate, scale: 2, setBack: RIB_BACK - 10 })` just after the dome ribs loop.",
+				"Nothing shared changes: the new art is only on this course."
+			],
+			"check": "Tour `npx tsx .claude/skills/course-art-pass/tour.mts rocket-launch <s> --as polish 12250 12330`: the join should have a frame over it."
+		}
+	],
+	"fine": [
+		"Start card layout, countdown, pause menu: nothing clipped.",
+		"The launch: climbing the stairs, 'All aboard!', 'Lift off!' with smoke, the camera following the rocket, 'Uh oh...', the explosion and 'Whee!' all read well and have weight.",
+		"Space: asteroids, satellites, the Earth, the nebula and fika read clearly, with the swimmer easy to find and nothing in the backdrop mistakable for an obstacle.",
+		"The planet: craters, geysers, bones, the crashed rocket, the saucer, the waving aliens and the space buggy; the sky colours.",
+		"The base: the three domes' ribs, vines, plants, platforms and troopers read as one place; bolts are slow and visible.",
+		"The boss chamber: its health bar, girders and bolts read, the door out, and the finish party all read well."
+	]
 }

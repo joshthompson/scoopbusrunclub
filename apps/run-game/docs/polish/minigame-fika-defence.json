@@ -34,7 +34,7 @@
 			"priority": "high",
 			"area": "layout",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "Each team has a sign over its table showing how much fika is left, and it is the main score of the game. Right now the number is squeezed in under the team name with no gap, and its bottom touches the frame, so numbers like 12 and 5 look crushed. On top of that, the players' name tags sit at exactly the height of the sign, so there is nearly always a tag across the number. After the change the sign is a little taller with a clear gap between the name and the number, and it is raised so the tags stand under it instead of in front of it.",
 			"shots": [
 				{
@@ -87,7 +87,7 @@
 			"priority": "medium",
 			"area": "feel",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "The moose is the biggest event in the game and it comes twice, but it walks in without any sound, while a goose honks as it arrives. Shoving it off also makes a small thud, the same one used for gulls and squirrels. After the change the moose lets out a low grumble when it comes on screen and again when it has had enough and goes, so you hear it coming and it feels heavy.",
 			"shots": [
 				{
@@ -123,7 +123,7 @@
 			"priority": "low",
 			"area": "feedback",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "The start card says to shove the moose, but nothing says so in the moment, and the moose just stands at the table eating a cake every couple of seconds. A new player may not realise they can push it, or that the bar that appears over it is how fed up it is. After the change, the first time a moose reaches a table a \"Shove it!\" label pops up over it, the way \"Hiss!\" and \"Munch!\" do.",
 			"shots": [
 				{

@@ -19,7 +19,7 @@
 			"priority": "medium",
 			"area": "art",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "The roofs get taller as the course goes on, and the camera climbs with them. The city behind the runner moves less than the roofs do, so by the finish it has sunk below the roof's edge. All that is left behind the runner is a flat strip of purple haze under an empty sky, and the finish is the dullest picture on the course. After the change the city stays up behind the roof all the way, so the last stretch looks as good as the first.",
 			"shots": [
 				{ "file": "finish-roof.png", "caption": "At the finish no skyline shows, only a flat purple strip behind the roof.", "box": [0, 150, 960, 95] }
@@ -41,7 +41,7 @@
 			"priority": "medium",
 			"area": "art",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "Water towers, aerials, chimneys, washing lines, gardens and the neon sign are each scattered by their own random numbers, so they land on top of each other. A water tower sits behind the SCOOP neon sign so you can't tell what either is, a washing line is hung through a popcorn pick-up, and a tower stands right behind the start banner's pole and the finish banner's pole. After the change each thing on a roof has its own space, so every roof reads as a place and the pick-ups can be seen.",
 			"shots": [
 				{ "file": "neon-over-tower.png", "caption": "A water tower stands right behind the neon sign.", "box": [610, 340, 150, 80] },
@@ -70,7 +70,7 @@
 			"priority": "medium",
 			"area": "art",
 			"effort": "medium",
-			"status": "todo",
+			"status": "done",
 			"simple": "Some high walls are climbed on three or four planks stepping up the side. Each plank is just a yellow bar floating in the air, with nothing under it, so you can't tell what you're climbing. After the change each plank stands on a steel scaffold frame with poles and cross-braces that goes down to the roof, so it looks like real scaffolding.",
 			"shots": [
 				{ "file": "scaffold-planks.png", "caption": "Three planks floating up the side of the tall wall, with nothing holding them.", "box": [335, 205, 340, 150] }
@@ -95,7 +95,7 @@
 			"priority": "low",
 			"area": "art",
 			"effort": "large",
-			"status": "todo",
+			"status": "done",
 			"simple": "The course says its birds are pigeons, but they are the same long-necked Canada geese as everywhere else, only turned grey, so you still see geese in a city. After the change they are short, round pigeons with a bobbing head, which fits a rooftop.",
 			"shots": [
 				{ "file": "pigeons-roof.png", "caption": "Four grey geese on a roof, long necks and black heads.", "box": [125, 195, 125, 40] }
@@ -118,7 +118,7 @@
 			"priority": "low",
 			"area": "art",
 			"effort": "large",
-			"status": "todo",
+			"status": "done",
 			"simple": "On the tall roofs, half the screen is a flat wall of windows, and every building is one of only four patterns, repeated across its whole front. They look like wallpaper. After the change some buildings get a ground-floor shop front or a fire escape or a painted sign, so the walls have something to look at and each building is its own.",
 			"shots": [
 				{ "file": "finish-roof.png", "caption": "More than half the finish picture is one repeating window grid.", "box": [0, 245, 960, 295] }

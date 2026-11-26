@@ -103,16 +103,16 @@ export function createPotatoRain(world: World) {
 		for (const p of show.potatoes) {
 			const x = Math.round(p.x - ARENA_LEFT)
 			if (p.landedAt === undefined) {
-				// Its shadow: small and faint to begin with, as wide as it is
+				// Its shadow: easy to see from the start, as wide as it is
 				// and dark by the time it lands.
 				const { near } = potatoAt(p, ground, now)
 				paintShadow(
 					ctx,
 					x,
 					ground - 1,
-					POTATO_WIDTH * (0.35 + 0.75 * near),
-					6 + 8 * near,
-					0.1 + 0.5 * near * near,
+					POTATO_WIDTH * (0.5 + 0.65 * near),
+					8 + 10 * near,
+					0.22 + 0.7 * near * near,
 				)
 				continue
 			}
@@ -156,8 +156,9 @@ export function createPotatoRain(world: World) {
 			const at = potatoAt(p, ground, now)
 			if (!at.falling) continue
 			const top = Math.round(at.y - POTATO_HEIGHT / 2)
-			// Streaks over it, it's coming down that fast.
-			ctx.fillStyle = 'rgba(255, 255, 255, 0.55)'
+			// Streaks over it, it's coming down that fast, reaching down behind
+			// it: its picture's top 15 to 22 px are sky, so 24 px in is potato.
+			ctx.fillStyle = 'rgba(255, 255, 255, 0.75)'
 			for (const [across, long] of [
 				[-0.3, 70],
 				[0.05, 110],
@@ -167,7 +168,7 @@ export function createPotatoRain(world: World) {
 					Math.round(x + across * POTATO_WIDTH),
 					top - long,
 					CELL,
-					long - 6,
+					long + 24,
 				)
 			paintPicture(
 				ctx,
@@ -194,7 +195,7 @@ function paintShadow(
 ) {
 	const rows = Math.max(1, Math.round(height / CELL))
 	for (const [scale, strength] of [
-		[1, alpha * 0.6],
+		[1, alpha * 0.7],
 		[0.65, alpha * 0.6],
 	]) {
 		ctx.fillStyle = `rgba(40, 24, 10, ${strength.toFixed(3)})`

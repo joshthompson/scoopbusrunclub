@@ -204,11 +204,18 @@ function cloudSea(
 			cloud += pixelCircle(x + shift + 4, y + 5, r - 2, colours.cloud)
 		}
 	}
+	// Its body going into shade lower down, softly, over 40 px, not in a
+	// hard line: only where it's deep enough to have any shade at all.
+	const id = `sea${seed}`
+	const shade =
+		bottom > base + 26
+			? `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="0" y1="${base + 6}" x2="0" y2="${base + 46}"><stop offset="0" stop-color="${colours.shade}" stop-opacity="0"/><stop offset="1" stop-color="${colours.shade}"/></linearGradient><rect x="0" y="${base + 6}" width="${W}" height="${bottom - base - 6}" fill="url(#${id})"/>`
+			: ''
 	return [
 		lit,
 		cloud,
 		`<rect x="0" y="${base + 6}" width="${W}" height="${bottom - base - 6}" fill="${colours.cloud}"/>`,
-		`<rect x="0" y="${base + 26}" width="${W}" height="${bottom - base - 26}" fill="${colours.shade}"/>`,
+		shade,
 	].join('')
 }
 

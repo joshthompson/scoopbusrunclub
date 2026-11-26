@@ -18,7 +18,7 @@
 			"priority": "medium",
 			"area": "art",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "On Huddinge's hills the bottom half of the screen is just plain olive ground with a few tiny specks, because everything (trees, rocks, signs) stands on or behind the path. It makes the course feel flat and unfinished at the bottom, and the hills are the course's whole idea. After this, now and then a fern, a clump of bracken or a blueberry bush stands in the grass in front of the path, as they already do on Furby Fields and Dino Island, so the lower screen has something going by. The plants are already drawn for Huddinge, they just are not used.",
 			"shots": [
 				{ "file": "x16500-bare-hill.png", "caption": "4 km in, on a hill: the lower 55% of the screen is empty olive", "box": [0, 300, 960, 240] },
@@ -47,7 +47,7 @@
 			"priority": "low",
 			"area": "art",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "Under the nearer ridge of forest, along the horizon, there is a solid dark brown strip with a hard straight-ish lower edge against the lighter olive field below it. It reads as a stripe rather than as forest floor in shadow. After this, the strip is a little lighter and closer in colour to the field below it, so the forest meets the ground without a visible line.",
 			"shots": [
 				{ "file": "x12900-ridge-band.png", "caption": "The dark strip under the near ridge, ending in a hard edge", "box": [0, 205, 960, 50] }

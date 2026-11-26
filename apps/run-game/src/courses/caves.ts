@@ -20,6 +20,8 @@ import { CAVE_DETAILS, type CaveDetail } from './kit/caveDetails'
 import { CAVE_PAINTINGS, DROP_HINT } from './kit/cavePaintings'
 import {
 	CAVE_TILES,
+	DEEP_TILES,
+	MINE_TILES,
 	ROCK,
 	ROCK_FACE,
 	ROCK_LIGHTEST,
@@ -129,6 +131,9 @@ const DROP_OUT = 280
 const STACK_SLOPE = 240
 /** How long a Tunnel in a stack is. */
 const STACK_SLIDE = 440
+
+/** How far along the rock takes to turn from one sort to the next (see `look.cave.zones`). */
+const ZONE_FAULT = 240
 
 /** How long the tunnel to the way out is, at least. */
 const LAST_TUNNEL = 360
@@ -1063,8 +1068,9 @@ function layOut(): Pick<Course, 'obstacles' | 'boosts' | 'scenery'> {
 	}
 	// The way out, signposted, just before it.
 	if (EXIT_SIGN) {
-		const x = EXIT - 260
-		scenery.push({ ...onFloor(x, EXIT_SIGN.asset) })
+		const x = EXIT - 340
+		// Not `onFloor`: on the hump before the way out, that would lean it.
+		scenery.push({ x, asset: EXIT_SIGN.asset, scale: 2, setBack: -2 })
 		take(x, EXIT_SIGN.width + 2)
 	}
 
@@ -1138,6 +1144,11 @@ function layOut(): Pick<Course, 'obstacles' | 'boosts' | 'scenery'> {
 		scenery.push(onFloor(x, lampPost))
 		take(x, 16)
 	}
+	// The way in: timbers round the mouth, and a lamp just inside it.
+	scenery.push(onFloor(MOUTH + 30, timberFrame))
+	take(MOUTH + 30, 34)
+	scenery.push(onFloor(MOUTH + 110, lampPost))
+	take(MOUTH + 110, 16)
 	// Toadstools, stalagmites and crystals, all along the floor; and the
 	// odd thing left lying about, or living down here: the mine's things
 	// in the mine, the low ones in the tunnels.
@@ -1239,6 +1250,9 @@ export const caves: CourseDefinition = {
 			'--hud-ink': '#fff4e6',
 			'--hud-shadow':
 				'2px 0 #1b1530, -2px 0 #1b1530, 0 2px #1b1530, 0 -2px #1b1530',
+			// The lip along the path's front and down the pits' edges: a deep
+			// moss, not the meadow's grass, as it's mostly underground.
+			'--grass-dark-green': '#3f6b4a',
 		},
 		// A ravine's drop: on down into the dark.
 		gap: 'linear-gradient(to bottom, #251c18, #0d0907 110px)',
@@ -1247,8 +1261,23 @@ export const caves: CourseDefinition = {
 			seam: SEAM,
 			edge: ROCK_LIGHTEST,
 			wall: WALL,
-			grass: '#5e8d3c',
+			grass: '#3f6b4a',
 			tiles: CAVE_TILES,
+			// Grey, cracked slate through the old mine; back to the cave's own
+			// rock after it; and redder, deeper in.
+			zones: [
+				{ from: MINE_AT - 320, tiles: MINE_TILES, fault: ZONE_FAULT },
+				{
+					from: MINE_AT + MINE.buffers + 200,
+					tiles: CAVE_TILES,
+					fault: ZONE_FAULT,
+				},
+				{
+					from: (CLIMB_AT ?? MINE_AT + 5000) - 300,
+					tiles: DEEP_TILES,
+					fault: ZONE_FAULT,
+				},
+			],
 			stalactites: true,
 		},
 		// Terraces and floors of rock: a worn lip, moss along it, and the
@@ -1273,9 +1302,9 @@ export const caves: CourseDefinition = {
 			duct: {
 				grate: HATCH,
 				width: LIFT.width,
-				steel: LIFT_SHAFT.timber,
-				lit: LIFT_SHAFT.timberLit,
-				shade: LIFT_SHAFT.timberShade,
+				steel: LIFT_SHAFT.timberShade,
+				lit: LIFT_SHAFT.timber,
+				shade: LIFT_SHAFT.seam,
 				seam: LIFT_SHAFT.seam,
 				air: LIFT_SHAFT.air,
 				cage: LIFT_CAGE,

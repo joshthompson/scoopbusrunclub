@@ -17,6 +17,13 @@ The **target** is the argument:
 
 The plan's format is in `src/dev/polish/types.ts`, and its comments are the rules for each field. Everything below runs from `apps/run-game`, with `<s>` as your scratchpad.
 
+While you review, `/run/dev/polish` shows a spinner on the part. Start it before step 1, and stop it once you've reported, or if you stop early:
+
+```sh
+npx tsx .claude/skills/polish/working.mts start <kind>-<id> --doing reviewing
+npx tsx .claude/skills/polish/working.mts done <kind>-<id>
+```
+
 ## Steps
 
 ### 1. Read the part
@@ -86,6 +93,8 @@ If you changed `menus.ts`, run `npx tsc --noEmit -p .` and `npx biome check --wr
 
 Give the plan's summary, its change count by priority, the three changes that matter most in a line each, and the page: `http://localhost:3011/run/dev/polish#<kind>-<id>` (on `pnpm dev`).
 
+Then stop the part's spinner: `npx tsx .claude/skills/polish/working.mts done <kind>-<id>`.
+
 ## The lens
 
 Each heading is an `area`. Go through every one for every part.
@@ -111,4 +120,4 @@ The owner says so on `/run/dev/polish`, by rejecting a change as on purpose, and
 
 ## Many parts at once
 
-Give each part its own helper running this skill with its target, at most four at a time: each starts its own Vite and Chrome. Each writes only its own plan and shot folder. Have a helper that wants a recipe change in `menus.ts` report it rather than make it, then make those changes yourself afterwards, so two helpers never edit the file at once.
+Give each part its own helper running this skill with its target, at most four at a time: each starts its own Vite and Chrome. Each writes only its own plan and shot folder, and starts and stops its own part's spinner. Have a helper that wants a recipe change in `menus.ts` report it rather than make it, then make those changes yourself afterwards, so two helpers never edit the file at once.

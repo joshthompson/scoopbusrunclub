@@ -34,7 +34,7 @@
 			"priority": "high",
 			"area": "art",
 			"effort": "large",
-			"status": "todo",
+			"status": "done",
 			"simple": "In both big caverns, more than half of what you see is the same flat brick wall, in a dark brown, with a few small things on the floor. Over nearly 10 000 steps of running it never changes, and nothing tells you that you are in a building site first and a town second. Giving the wall its own picture (a run of big pipes along it, some arched vents, damp streaks and lamp glows) fills the empty top of the screen and makes the underground feel like a place.",
 			"shots": [
 				{
@@ -94,7 +94,7 @@
 			"priority": "medium",
 			"area": "art",
 			"effort": "medium",
-			"status": "todo",
+			"status": "done",
 			"simple": "The walkways in the caverns are thin teal lines hanging in front of the wall, some of them 600 steps long with nothing under them. They look like lines drawn on the screen rather than something you could stand on. Making their edge thicker, with a criss-cross girder pattern, and giving the long ones a post every so often down to the one below or to the floor makes them look built.",
 			"shots": [
 				{
@@ -158,7 +158,7 @@
 			"priority": "medium",
 			"area": "art",
 			"effort": "medium",
-			"status": "todo",
+			"status": "done",
 			"simple": "At the start and the finish you run along a bright street, and under it the lower half of the screen is a plain wall of brick with nothing in it. It is also the very first and the very last thing you see, so it sets the tone. Putting buried pipes, a cable run and an old drain cover into this slab says there is a whole other world under the road, which is the point of the course.",
 			"shots": [
 				{
@@ -203,7 +203,7 @@
 			"priority": "low",
 			"area": "text",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "The road block across the street, the first thing you see after you drop, says ROAD CLOSED, but the letters are wider than the white panel behind them: the last D runs off the edge. Making the panel a little wider and the letters a little smaller makes it read cleanly.",
 			"shots": [
 				{
@@ -251,7 +251,7 @@
 			"priority": "low",
 			"area": "art",
 			"effort": "medium",
-			"status": "todo",
+			"status": "done",
 			"simple": "Down in the sewer, the floor you run on is the same grey tarmac with a pale kerb line as the street above. It looks like a road that has been put in a cellar. A runnel of green water along the back of the floor and some wet patches would make it look like a sewer.",
 			"shots": [
 				{
@@ -293,7 +293,7 @@
 			"priority": "low",
 			"area": "art",
 			"effort": "small",
-			"status": "todo",
+			"status": "done",
 			"simple": "In the town cavern, a Swamp Man can rise out of the sludge right in front of a market stall, so the two pictures overlap and look like one muddle. Keeping the scenery a little way clear of every Swamp Man and drain gives each one a clear shape to read.",
 			"shots": [
 				{

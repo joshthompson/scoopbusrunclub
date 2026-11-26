@@ -4,7 +4,7 @@ import {
 	SKATE_WALL,
 } from '../courses/kit/skateJamScenery'
 import { SKATEBOARD_FLIP, SKATEBOARD_FLIP_TICKS } from '../draw/art/skateboard'
-import { GRAVITY, RUNNER_SCALE, TICK_MS } from '../game/constants'
+import { GRAVITY, RUNNER_SCALE, TICK_MS, VIEW_WIDTH } from '../game/constants'
 import type { Terrain } from '../game/terrain'
 import type { Racer, World } from '../game/world'
 import type { Controls } from '../input'
@@ -97,8 +97,8 @@ const PUMP_FLAT = 0.35
 /** Pushing along the flat: up to how fast, and how quickly. */
 const PUSH_TOP = 9
 const PUSH_GRIP = 0.1
-/** The fastest anyone can go: about the coping's height again, in the air over it. */
-const TOP_SPEED = 18
+/** The fastest anyone can go: high enough off the coping to fly, low enough to stay on screen. */
+const TOP_SPEED = 14
 /** How hard an ollie pops them up off the ramp. */
 const OLLIE = 7.4
 /**
@@ -315,6 +315,16 @@ function startSkateJam(world: World): MinigameRun {
 	// Found, by playing it: not by watching its preview.
 	if (!world.preview) collect('ride:skateboard')
 	const solo = racers.length === 1
+	// A popup, slid in from the walls just enough to be read whole: it's
+	// centred on x, at about 13 px a letter.
+	const say = (text: string, x: number, y: number) => {
+		const half = text.length * 6.5 + 8
+		world.popup(
+			text,
+			Math.max(RAMP_LEFT + half, Math.min(RAMP_LEFT + VIEW_WIDTH - half, x)),
+			y,
+		)
+	}
 
 	// Everyone on their board along the flat and up the bottom of each
 	// transition, in no particular order, facing the middle.
@@ -366,7 +376,7 @@ function startSkateJam(world: World): MinigameRun {
 		s.combo++
 		s.landedAt = world.ticks()
 		if (s.combo < COMBO_MOST) return
-		world.popup(`Combo ×${s.combo}!`, s.x, s.y - TALL - 70)
+		say(`Combo ×${s.combo}!`, s.x, s.y - TALL - 86)
 		play('cheer')
 		bank(s)
 	}
@@ -379,7 +389,7 @@ function startSkateJam(world: World): MinigameRun {
 		}
 		const banked = s.pot * Math.max(1, s.combo)
 		s.score += banked
-		if (s.combo > 1) world.popup(`+${pointsSaid(banked)}`, s.x, s.y - TALL - 50)
+		if (s.combo > 1) say(`+${pointsSaid(banked)}`, s.x, s.y - TALL - 58)
 		s.pot = 0
 		s.combo = 0
 	}
@@ -397,7 +407,7 @@ function startSkateJam(world: World): MinigameRun {
 		s.pot = 0
 		s.combo = 0
 		play('stumble')
-		world.popup(lost ? `${why} Combo lost` : why, s.x, s.y - TALL - 10)
+		say(lost ? `${why} Combo lost` : why, s.x, s.y - TALL - 10)
 	}
 
 	/**
@@ -448,11 +458,7 @@ function startSkateJam(world: World): MinigameRun {
 		if (!tricks.length) return
 		const base = tricks.reduce((sum, t) => sum + TRICK_POINTS[t], 0)
 		const worth = score(s, base * tricks.length)
-		world.popup(
-			`${skateName(tricks)}! +${pointsSaid(worth)}`,
-			s.x,
-			s.y - TALL - 30,
-		)
+		say(`${skateName(tricks)}! +${pointsSaid(worth)}`, s.x, s.y - TALL - 30)
 		play('trick')
 		landed(s)
 	}
@@ -475,7 +481,7 @@ function startSkateJam(world: World): MinigameRun {
 		if (!m) return
 		s.manual = undefined
 		const worth = score(s, (world.ticks() - m.at) * MANUAL_POINTS)
-		world.popup(
+		say(
 			`${m.nose ? 'Nose manual' : 'Manual'}! +${pointsSaid(worth)}`,
 			s.x,
 			s.y - TALL - 30,
@@ -542,11 +548,7 @@ function startSkateJam(world: World): MinigameRun {
 				s.grindKind = next
 				s.grinds++
 				const worth = score(s, GRIND_SWITCH_POINTS)
-				world.popup(
-					`${GRINDS[next]}! +${pointsSaid(worth)}`,
-					s.x,
-					s.y - TALL - 30,
-				)
+				say(`${GRINDS[next]}! +${pointsSaid(worth)}`, s.x, s.y - TALL - 30)
 				play('grind')
 				landed(s)
 			}
@@ -555,7 +557,7 @@ function startSkateJam(world: World): MinigameRun {
 				const ticks = now - s.grind
 				s.grind = undefined
 				const worth = score(s, ticks * GRIND_POINTS)
-				world.popup(
+				say(
 					`${GRINDS[s.grindKind]}${s.grinds > 1 ? ' combo' : ' grind'}! +${pointsSaid(worth)}`,
 					s.x,
 					s.y - TALL - 30,
@@ -717,7 +719,7 @@ function startSkateJam(world: World): MinigameRun {
 				const worth = score(s, BOUNCE_POINTS)
 				s.landedAt = world.ticks()
 				s.combo = Math.max(1, s.combo)
-				world.popup(`Head bounce! +${pointsSaid(worth)}`, s.x, head - 30)
+				say(`Head bounce! +${pointsSaid(worth)}`, s.x, head - 30)
 				play('stomp')
 				wipeout(o, 'Bonk!')
 				break
@@ -789,7 +791,7 @@ function startSkateJam(world: World): MinigameRun {
 		world.setOrder(order)
 		world.decidedAt = world.ticks()
 		const winner = skaterOf(order[0])
-		world.popup(
+		say(
 			solo
 				? `${pointsSaid(winner.score)} points!`
 				: `${order[0].runner.name} wins!`,
@@ -964,6 +966,8 @@ function startSkateJam(world: World): MinigameRun {
 				for (const racer of racers) place(racer, skaterOf(racer))
 				return
 			}
+			// Double points: a cheer as it's called out.
+			if (world.raceTicks() === SKATE_TICKS - DOUBLE_TICKS) play('cheer')
 			const wasY = new Map<Skater, number>()
 			for (const racer of racers) {
 				const s = skaterOf(racer)

@@ -19,10 +19,15 @@ import {
 	SANDCASTLE,
 	SEA_FAR,
 	SEA_NEAR,
+	beachHut,
 	buoy,
 	deckchair,
+	dunegrass,
 	lighthouse,
 	lymeGrass,
+	palmLeaning,
+	palmShort,
+	rowingBoat,
 	sandcastle,
 	seaFar,
 	seaNear,
@@ -81,6 +86,12 @@ const WRECK_ROOM = 360
 const GLIDERS = Array.from({ length: 10 }, (_, i) => CLIFF - 60 - i * 56).sort(
 	(a, b) => a - b,
 )
+
+/**
+ * A hut, a boat and a palm on the beach just past the finish line, a
+ * landmark to run in to: clear of the line's arch and of what's on the path.
+ */
+const LANDMARK = FINISH + 220
 
 /** The island's dunes, gentle, past a flat beach to land on. */
 const LANDING = 300
@@ -303,17 +314,41 @@ function scenery(random: () => number): Course['scenery'] {
 		})
 	pieces.push({ x: START_X - 420, asset: lighthouse, scale: 2, setBack: 22 })
 	pieces.push({ x: GLIDERS[0] - 50, asset: windsock, scale: 2 })
-	// The island: palms, and the beach's things.
-	const beach = [palm, umbrella, palm, sandcastle, palm, deckchair, palm]
+	// The island: palms of three kinds, and the beach's things, kept clear
+	// of a hut and a boat pulled up on the sand past the finish.
+	const beach = [
+		palm,
+		umbrella,
+		palmLeaning,
+		sandcastle,
+		palmShort,
+		beachHut,
+		palm,
+		deckchair,
+		dunegrass,
+	]
+	const palms = [palm, palmLeaning, palmShort]
 	n = 0
 	for (let x = ISLAND + 140; x < FINISH + 900; x += 130 + random() * 200) {
-		const asset = beach[n++ % beach.length]
+		let asset = beach[n++ % beach.length]
+		if (Math.abs(x - LANDMARK) < 260) continue
+		// Not another hut on the same screen as the landmark's.
+		if (asset === beachHut && Math.abs(x - LANDMARK) < 1000) asset = dunegrass
 		pieces.push({
 			x: Math.round(x),
 			asset,
-			...(asset === palm ? { setBack: 4 } : { scale: 2, setBack: 2 }),
+			...(asset === palm
+				? { setBack: 4 }
+				: palms.includes(asset)
+					? { scale: 2, setBack: 4 }
+					: { scale: 2, setBack: 2 }),
 		})
 	}
+	pieces.push(
+		{ x: LANDMARK - 80, asset: beachHut, scale: 2, setBack: 10 },
+		{ x: LANDMARK + 40, asset: rowingBoat, scale: 2, setBack: 4 },
+		{ x: LANDMARK + 170, asset: palmLeaning, scale: 2, setBack: 14 },
+	)
 	pieces.push(...outAtSea())
 	return pieces
 }

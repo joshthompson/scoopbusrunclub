@@ -19,21 +19,35 @@ import {
 } from './podiumArt'
 import { COLOURS, type Seat, seatPlayable } from './room'
 
-/** The keys that move between the buttons, and which way. */
-const MOVES: Record<string, number> = {
-	ArrowLeft: -1,
-	ArrowUp: -1,
-	ArrowRight: 1,
-	ArrowDown: 1,
-}
-
 /** The order the steps stand in: 2nd, 1st, 3rd. */
 const STEP_ORDER = [1, 0, 2]
+
+/** Frames, 60 a second, as everything on the Podium's stepped. */
+const TICK_MS = 1000 / 60
+/** How many frames a step takes to rise into place. */
+const RISE_TICKS = 30
+/** The frame each step starts rising on, by place: third, then second, then first. */
+const RISE_FROM = { 3: 0, 2: 12, 1: 24 } as const
+/** The last frame of the rise: after it, every step's in place. */
+const RISE_END = RISE_FROM[1] + RISE_TICKS
+
+/**
+ * How far below its place step `place` still is, `ticks` frames after the
+ * Podium opened: at first sunk to its lit top, level with the podium's
+ * foot, then rising, slowing as it comes, into place.
+ */
+function stepSunk(place: 1 | 2 | 3, ticks: number) {
+	const t = Math.max(0, Math.min(1, (ticks - RISE_FROM[place]) / RISE_TICKS))
+	const eased = 1 - (1 - t) ** 3
+	return Math.round(
+		(1 - eased) * (STEP_ROWS[place - 1] - STEP_STAND) * PODIUM_CELL,
+	)
+}
 
 /** Confetti: where each bit starts across the screen, how it falls, and its colour. */
 const CONFETTI = Array.from({ length: 36 }, (_, i) => ({
 	left: Math.random() * 100,
-	delay: Math.random() * 4,
+	delay: Math.random() * 1.5,
 	fall: 3 + Math.random() * 2.5,
 	drift: (Math.random() - 0.5) * 160,
 	turn: (Math.random() - 0.5) * 900,
@@ -72,6 +86,7 @@ export function Podium(props: {
 
 	onMount(() => play('cheer'))
 
+	/** The button the mouse is over, lit up: the first, till it's moved. */
 	const [picked, setPicked] = createSignal(0)
 	const lobby = props.onLobby && {
 		label: 'Back to the lobby',
@@ -94,27 +109,40 @@ export function Podium(props: {
 	let podium: HTMLDivElement | undefined
 	/** The top three's steps, by seat, for them to stand on. */
 	const steps = new Map<string, HTMLElement>()
-	/**
-	 * Someone running about with the arrows: they don't move between the
-	 * buttons too, or Enter could end the Room by surprise.
-	 */
-	const arrowsRun = () =>
-		!!props.controlsFor && props.seats.some((s) => s.kind === 'arrows')
+	/** And which place each of those is. */
+	const placeOf = new Map<string, 1 | 2 | 3>()
 
+	/**
+	 * The steps rise into place as it opens, counted in frames from then:
+	 * drawn here, and stood on in `PodiumPlay` from the same count, so the
+	 * step and whoever's on it go up together.
+	 */
+	const opened = performance.now()
+	const ticksAt = (now: number) => Math.floor((now - opened) / TICK_MS)
+	const [ticks, setTicks] = createSignal(0)
+	onMount(() => {
+		let raf = 0
+		const rise = (now: number) => {
+			setTicks(ticksAt(now))
+			if (ticksAt(now) <= RISE_END) raf = requestAnimationFrame(rise)
+		}
+		raf = requestAnimationFrame(rise)
+		onCleanup(() => cancelAnimationFrame(raf))
+	})
+	/**
+	 * The keys: the arrows are for running about, never for the buttons, and
+	 * Enter or Escape is back to the lobby. Ending the Room is the mouse's
+	 * alone, so no stray key ends it by surprise. Without a way back to the
+	 * lobby (a joined computer that isn't the Starter's), neither does
+	 * anything: they wait for the Starter.
+	 */
 	const onKey = (event: KeyboardEvent) => {
 		// Space is a jump, not a press of whichever button has the focus.
 		if (props.controlsFor && event.key === ' ') event.preventDefault()
-		const move = arrowsRun() ? undefined : MOVES[event.key]
-		if (move) {
-			const next = Math.max(0, Math.min(buttons.length - 1, picked() + move))
-			if (next !== picked()) {
-				play('move')
-				setPicked(next)
-			}
+		if (event.key === 'Enter' || event.key === 'Escape') {
 			event.preventDefault()
+			lobby?.choose()
 		}
-		if (event.key === 'Enter') buttons[picked()].choose()
-		if (event.key === 'Escape') lobby?.choose()
 	}
 	window.addEventListener('keydown', onKey)
 	onCleanup(() => window.removeEventListener('keydown', onKey))
@@ -134,7 +162,7 @@ export function Podium(props: {
 								background: bit.colour,
 								'--drift': `${bit.drift}px`,
 								'--turn': `${bit.turn}deg`,
-								animation: `confetti-fall ${bit.fall}s linear ${bit.delay}s infinite`,
+								animation: `confetti-fall ${bit.fall}s linear ${bit.delay}s infinite backwards`,
 							}}
 						/>
 					)}
@@ -155,9 +183,12 @@ export function Podium(props: {
 							seat={top()[place]}
 							place={(place + 1) as 1 | 2 | 3}
 							loose={!!props.controlsFor}
-							onStep={(step) =>
-								steps.set(top()[place]?.id ?? `empty:${place + 1}`, step)
-							}
+							sunk={stepSunk((place + 1) as 1 | 2 | 3, ticks())}
+							onStep={(step) => {
+								const id = top()[place]?.id ?? `empty:${place + 1}`
+								steps.set(id, step)
+								placeOf.set(id, (place + 1) as 1 | 2 | 3)
+							}}
 						/>
 					)}
 				</For>
@@ -170,6 +201,10 @@ export function Podium(props: {
 						playableOf={seatPlayable}
 						controlsFor={controlsFor()}
 						steps={() => steps}
+						sunk={(id, now) => {
+							const place = placeOf.get(id)
+							return place ? stepSunk(place, ticksAt(now)) : 0
+						}}
 						ground={() => podium}
 						screen={() => screen}
 					/>
@@ -210,7 +245,7 @@ export function Podium(props: {
 							onClick={button.choose}
 						>
 							{button.label}
-							{i() === picked() ? ' ↵' : ''}
+							{button === lobby ? ' ↵' : ''}
 						</button>
 					)}
 				</For>
@@ -228,13 +263,20 @@ function Step(props: {
 	place: 1 | 2 | 3
 	/** Their runner's loose, run about by them (see `PodiumPlay`): only room left for them here. */
 	loose?: boolean
+	/** How far below its place it still is, rising: whoever's stood on it comes up with it. */
+	sunk: number
 	onStep?: (step: HTMLElement) => void
 }) {
 	const runner = () => props.seat && seatPlayable(props.seat)
 	const winner = () => props.place === 1
 	const scale = () => (winner() ? 3 : 2.5)
 	return (
-		<div style={styles.column}>
+		<div
+			style={{
+				...styles.column,
+				transform: props.sunk ? `translateY(${props.sunk}px)` : undefined,
+			}}
+		>
 			<Show when={runner()}>
 				{(r) => (
 					<div
@@ -286,6 +328,8 @@ function Step(props: {
 					display: 'block',
 					width: `${STEP_COLUMNS * PODIUM_CELL}px`,
 					height: `${STEP_ROWS[props.place - 1] * PODIUM_CELL}px`,
+					// Below the podium's foot, rising: hidden, as if in the ground.
+					'clip-path': props.sunk ? `inset(0 0 ${props.sunk}px 0)` : undefined,
 				}}
 			/>
 		</div>
@@ -362,6 +406,8 @@ const styles = {
 		'box-shadow': '0 0 0 3px var(--ink), 6px 6px 0 3px rgba(15, 31, 41, 0.35)',
 		color: 'white',
 		'z-index': 2,
+		// In once the steps have risen.
+		animation: 'board-in 0.4s ease-out 0.75s both',
 	},
 	boardTitle: {
 		'font-size': '16px',

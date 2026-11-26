@@ -5,9 +5,8 @@ import mummyAsset from '../assets/obstacles/mummy.png'
 import { ROCK } from '../courses/kit/rock'
 import { CollectableArt } from '../draw/art/collectable'
 import type { Collectable } from '../game/collectables'
-import { MEMBERS } from '../runners/playable'
+import { touchScreen } from '../input'
 import { Menu, Panel } from '../ui/Menu'
-import { RunStrip } from '../ui/RunStrip'
 
 const CONTROLS: { keys: string[]; does: string }[] = [
 	{ keys: ['→', 'D'], does: 'Run' },
@@ -15,6 +14,15 @@ const CONTROLS: { keys: string[]; does: string }[] = [
 	{ keys: ['↑', 'W', 'Space'], does: 'Jump (hold to go higher)' },
 	{ keys: ['↓', 'S'], does: 'Duck, slide, drop down' },
 	{ keys: ['Esc', 'P'], does: 'Pause' },
+]
+
+/** The on-screen buttons a touch screen gets in place of the keys. */
+const TOUCH_CONTROLS: { keys: string[]; does: string }[] = [
+	{ keys: ['→'], does: 'Run' },
+	{ keys: ['←'], does: 'Run back' },
+	{ keys: ['↑'], does: 'Jump (hold to go higher)' },
+	{ keys: ['↓'], does: 'Duck, slide, drop down' },
+	{ keys: ['II'], does: 'Pause' },
 ]
 
 /** A few of a kind, side by side, to stand for all of them. */
@@ -41,7 +49,7 @@ function Pictures(props: { ids: Collectable[]; zoom?: number }) {
  * of each to go through.
  */
 export function InstructionsScreen(props: { onBack: () => void }) {
-	const member = MEMBERS[0]
+	const onTouch = touchScreen()
 	const course: { icon: JSX.Element; text: string }[] = [
 		{
 			// Facing right, as it comes after you in the game.
@@ -88,22 +96,12 @@ export function InstructionsScreen(props: { onBack: () => void }) {
 		},
 		{
 			icon: (
-				<Pictures ids={['ride:corgi', 'ride:goose', 'ride:llama']} zoom={0.6} />
+				<Pictures
+					ids={['ride:corgi', 'ride:goose', 'ride:llama']}
+					zoom={0.75}
+				/>
 			),
 			text: 'Rides: run or jump into one to climb on. Duck to get off.',
-		},
-		{
-			icon: member ? (
-				<RunStrip
-					run={member.sprite.run}
-					width={member.sprite.width}
-					height={member.sprite.height}
-					scale={1.4}
-				/>
-			) : (
-				<span />
-			),
-			text: 'Runners: bounce on their heads.',
 		},
 	]
 
@@ -113,7 +111,7 @@ export function InstructionsScreen(props: { onBack: () => void }) {
 				<div style={styles.columns}>
 					<div style={styles.column}>
 						<div style={styles.heading}>Controls</div>
-						<For each={CONTROLS}>
+						<For each={onTouch ? TOUCH_CONTROLS : CONTROLS}>
 							{(control) => (
 								<div style={styles.row}>
 									<div style={styles.keys}>
@@ -126,7 +124,9 @@ export function InstructionsScreen(props: { onBack: () => void }) {
 							)}
 						</For>
 						<div style={styles.note}>
-							Or a gamepad: stick to run, A to jump, B to duck.
+							{onTouch
+								? 'These buttons appear on screen as you run.'
+								: 'Or a gamepad: stick to run, A to jump, B to duck.'}
 						</div>
 					</div>
 					<div style={styles.column}>
@@ -186,7 +186,7 @@ const styles = {
 	keys: {
 		display: 'flex',
 		gap: '5px',
-		width: '150px',
+		width: '136px',
 		'flex-shrink': 0,
 	},
 	key: {
@@ -201,8 +201,8 @@ const styles = {
 	},
 	note: {
 		'font-family': '"Cabin", sans-serif',
-		'font-size': '14px',
-		opacity: 0.75,
+		'font-size': '16px',
+		opacity: 0.85,
 	},
 	icon: {
 		width: '120px',

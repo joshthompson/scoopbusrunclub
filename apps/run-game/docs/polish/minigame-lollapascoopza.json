@@ -117,12 +117,12 @@
 		},
 		{
 			"id": "minigame-lollapascoopza-3",
-			"title": "Put the touch buttons in the same order as the lanes",
+			"title": "Match the touch buttons to the lanes, in order and colour",
 			"priority": "medium",
 			"area": "phone",
 			"effort": "medium",
 			"status": "todo",
-			"simple": "The tracks show the arrows left, down, up, right, but on a phone the four on-screen buttons are laid out left and right on the left thumb, and down and up on the right thumb. So the third arrow along a track is the first button under the right thumb, and the player has to translate in their head on every note. After the change, on this minigame the four buttons run left, down, up, right across the bottom, in the same order as the arrows on the track.",
+			"simple": "The tracks show the arrows left, down, up, right, but on a phone the four on-screen buttons are laid out left and right on the left thumb, and down and up on the right thumb. So the third arrow along a track is the first button under the right thumb, and the player has to translate in their head on every note. After the change, on this minigame the four buttons run left, down, up, right across the bottom, in the same order as the arrows on the track, and each one is tinted its lane's colour (pink, blue, green, orange) so it's obvious at a glance which button is which.",
 			"shots": [
 				{
 					"file": "phone-buttons.png",
@@ -144,19 +144,40 @@
 				},
 				{
 					"file": "src/screens/SoloMinigame.tsx",
-					"line": 136,
+					"line": 146,
 					"match": "<TouchControls />",
 					"note": "where a minigame on your own shows them"
+				},
+				{
+					"file": "src/draw/lollapascoopza.ts",
+					"line": 63,
+					"match": "export const LANE_COLOURS",
+					"note": "LANE_COLOURS: each lane arrow's [base, lit, shade], in order left, down, up, right — tint each button its lane's base"
 				}
 			],
 			"steps": [
-				"Give `TouchControls` an optional prop `inLaneOrder?: boolean`.",
-				"When it is true, place the buttons: `left` (←) at `left: '16px'`, `down` (↓) at `left: '112px'`, `up` (↑) at `right: '112px'`, `right` (→) at `right: '16px'`. When it is false, keep today's four lines.",
-				"In `SoloMinigame.tsx` line 136 pass `inLaneOrder={props.minigame.id === 'lollapascoopza'}` (use whatever the screen already calls its minigame prop).",
-				"This touches the shared component: other minigames and the course screen keep the old layout because the prop is false for them. Leave the phone pad for a Room (a separate screen) for its own review, and say in the pad's plan if it has the same order.",
+				"Give `TouchControls` an optional prop `inLaneOrder?: boolean` (true only for Lollapascoopza): it sets both the button order and their colours.",
+				"When it is true, place the buttons in lane order: `left` (←) at `left: '16px'`, `down` (↓) at `left: '112px'`, `up` (↑) at `right: '112px'`, `right` (→) at `right: '16px'`. When it is false, keep today's four lines (←, →, ↓, ↑).",
+				"When it is true, also tint each button to match its lane's arrow. Import `LANE_COLOURS` from `src/draw/lollapascoopza.ts` (line 63; [base, lit, shade] for left, down, up, right) and give each button `background: LANE_COLOURS[i][0]` — left `#f04fd0` (pink), down `#36c4f8` (blue), up `#5cd858` (green), right `#ffa22c` (orange) — in place of the default `rgba(255, 255, 255, 0.55)` on `styles.touchButton`. Keep the ink border and the ink arrow glyph, which read on all four. When `inLaneOrder` is false, leave the white background.",
+				"In `SoloMinigame.tsx` line 146 pass `inLaneOrder={props.minigame.id === 'lollapascoopza'}` (use whatever the screen already calls its minigame prop).",
+				"This touches the shared component: other minigames and the course screen keep the old layout and the white buttons because the prop is false for them. Leave the phone pad for a Room (a separate screen) for its own review, and say in the pad's plan if it has the same order.",
 				"Double notes pair left with up and down with right, so each pair is then one thumb on each side: nothing else to change."
 			],
-			"check": "Run a one-off steps file with the viewport at `d.size(844, 390, true)` into Lollapascoopza (as in the minigame recipe): the buttons read ← ↓ ↑ → from left to right."
+			"check": "Run a one-off steps file with the viewport at `d.size(844, 390, true)` into Lollapascoopza (as in the minigame recipe): the buttons read ← ↓ ↑ → from left to right, each tinted its lane's colour (pink, blue, green, orange).",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "also for this game only, colour code them to match",
+					"at": "2026-11-25T22:25"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Good idea — I've extended the plan. On Lollapascoopza (only) the four buttons now also take their lane's colour: left pink, down blue, up green, right orange, pulled straight from the track's `LANE_COLOURS` so they always match. Every other minigame and the course keep the plain white buttons. Order and colour both sit behind the one Lollapascoopza-only flag.",
+					"at": "2026-11-25T22:31"
+				}
+			]
 		},
 		{
 			"id": "minigame-lollapascoopza-4",

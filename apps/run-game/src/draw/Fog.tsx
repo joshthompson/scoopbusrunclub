@@ -113,10 +113,12 @@ function deckTile(width: number, depth: number, seed: number) {
 			CLOUD_SHADE,
 		)
 	}
+	// Its body going into shade the lower down, into the strip along its bottom.
+	const fill = `<linearGradient id="d" gradientUnits="userSpaceOnUse" x1="0" y1="${PUFF + 12}" x2="0" y2="${PUFF + depth - 12}"><stop offset="0" stop-color="${CLOUD}"/><stop offset="1" stop-color="${CLOUD_SHADE}"/></linearGradient>`
 	return svgUrl(
 		width,
 		height,
-		`${shade}<rect x="0" y="${PUFF + depth - 12}" width="${width}" height="12" fill="${CLOUD_SHADE}"/>${lit}${body}<rect x="0" y="${PUFF + 12}" width="${width}" height="${depth - 24}" fill="${CLOUD}"/>`,
+		`${fill}${shade}<rect x="0" y="${PUFF + depth - 12}" width="${width}" height="12" fill="${CLOUD_SHADE}"/>${lit}${body}<rect x="0" y="${PUFF + 12}" width="${width}" height="${depth - 24}" fill="url(#d)"/>`,
 	)
 }
 
@@ -191,9 +193,9 @@ export const deckBox = (deck: DeckLook, zoom: number) => ({
 const DEEP_BOTTOM = VIEW_HEIGHT * 2
 /** How far a deep deck takes to thin out at its far end. */
 const DEEP_FADE = 90
-/** How much darker it gets the further down, over how far. */
-const DEEP_SHADE = '#dde5eb'
-const DEEP_SHADING = 700
+/** How much darker it gets the further down, over how far under the deck's bottom. */
+const DEEP_SHADE = '#b4c6d4'
+const DEEP_SHADING = 450
 
 /**
  * Under a deck, over its `deep` stretch: the cloud going on down, `left`
@@ -216,8 +218,14 @@ function paintDeep(
 	if (r <= l) return
 	const top = PUFF + 40
 	const fill = (c: CanvasRenderingContext2D) => {
-		const shade = c.createLinearGradient(0, top, 0, top + DEEP_SHADING)
+		// As the deck's body is, down to its bottom, then darker on down.
+		const bottom = PUFF + deck.depth
+		const shade = c.createLinearGradient(0, top, 0, bottom + DEEP_SHADING)
 		shade.addColorStop(0, CLOUD)
+		shade.addColorStop(
+			(bottom - top) / (bottom + DEEP_SHADING - top),
+			CLOUD_SHADE,
+		)
 		shade.addColorStop(1, DEEP_SHADE)
 		c.fillStyle = shade
 		c.fillRect(l, top, r - l, height - top)
@@ -269,7 +277,7 @@ export function paintFogDeck(
 					x: Math.round(Math.max(0, world.ticks()) * (i ? -0.3 : 0.2)) - left,
 				},
 			)
-		const opacity = i ? 0.9 : 1
+		const opacity = i ? 0.75 : 1
 		// Wisping away at its near end, not cut off.
 		if (left >= DECK_FADE) {
 			ctx.save()

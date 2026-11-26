@@ -164,10 +164,22 @@ function asTable(table: unknown): OnlineTable | undefined {
 const [tables, setTables] = createSignal<Record<string, OnlineTable>>({})
 export const onlineTable = (table: string) => tables()[table]
 
+/**
+ * Made-up tables, from `testHighScores()` in the console (see `debug.ts`):
+ * shown instead of the backend's, and never fetched over, till a reload.
+ * Nothing's sent anywhere.
+ */
+let madeUp = false
+export function showMadeUpTables(made: Record<string, OnlineTable>) {
+	madeUp = true
+	setTables(made)
+}
+
 /** A table, fresh: undefined offline. */
 export async function fetchTable(
 	table: string,
 ): Promise<OnlineTable | undefined> {
+	if (madeUp) return tables()[table]
 	if (!ONLINE) return undefined
 	const params = new URLSearchParams({ table, player: identity().playerId })
 	const fetched = asTable(await ask(`/api/run/scores?${params}`))

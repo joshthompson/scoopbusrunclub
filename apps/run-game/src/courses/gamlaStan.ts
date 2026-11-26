@@ -25,6 +25,7 @@ import {
 import {
 	DROTTNINGGATAN,
 	ROSENBAD_WIDTH,
+	borshuset,
 	oldTownAlley,
 	oldTownHouse,
 	ragAndBone,
@@ -135,6 +136,12 @@ const oldTownStreet = () => {
 	const pieces: Course['scenery'] = []
 	let alleyBefore = true
 	for (let left = STALLBRON_END + 40, n = 0; ; n++) {
+		// Stortorget: the houses open out round the well, into the square.
+		if (left + 40 > WELL - SQUARE_HALF && left < WELL + SQUARE_HALF) {
+			left = WELL + SQUARE_HALF
+			alleyBefore = true
+			continue
+		}
 		const alley: boolean = !alleyBefore && random() < 0.22
 		const { asset, width } = alley
 			? oldTownAlley(1260 + n)
@@ -265,6 +272,8 @@ const GRANITE_BRIDGE = {
 
 /** Where Stortorgsbrunnen stands: in the old town, a third of the way to the bridge. */
 const WELL = Math.round(STALLBRON_END + (BRIDGE - STALLBRON_END) * 0.3)
+/** How wide the open square round the well is; no houses stand in it, only the Stock Exchange behind. */
+const SQUARE_HALF = 380
 
 /**
  * The old town's streets, lived in: Stortorgsbrunnen, café tables out on
@@ -353,6 +362,8 @@ function layOut(): Pick<Course, 'obstacles' | 'boosts' | 'scenery' | 'corgis'> {
 	const scenery: Course['scenery'] = [
 		...drottninggatan(),
 		...oldTownStreet(),
+		// Börshuset, along the back of Stortorget, behind the well.
+		{ x: WELL, asset: borshuset, scale: 2, footing: true },
 		{ x: ROSENBAD, asset: rosenbad, scale: 2 },
 		{ x: RIKSDAG, asset: riksdag, scale: 2 },
 		{ x: FOX, asset: ragAndBone, scale: 2 },
@@ -483,6 +494,8 @@ const ALE = [
 )
 
 const { manhole: MANHOLE_AT } = TAVERN_AT
+/** How far either side of the manhole stays clear of street props, so its hole and ladder stand out. */
+const MANHOLE_CLEAR = 90
 
 export const gamlaStan: CourseDefinition = {
 	id: 'gamla-stan',
@@ -613,6 +626,11 @@ export const gamlaStan: CourseDefinition = {
 	...withHat(
 		{
 			...laidOut,
+			scenery: laidOut.scenery.filter(
+				(piece) =>
+					![cafeTable, flowerTub, leaningBike].includes(piece.asset) ||
+					Math.abs(piece.x - MANHOLE_AT) > MANHOLE_CLEAR,
+			),
 			boosts: [...laidOut.boosts, ...ALE].sort((a, b) => a.x - b.x),
 		},
 		'guardHelmet',

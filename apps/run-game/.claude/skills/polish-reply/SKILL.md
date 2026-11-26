@@ -25,7 +25,15 @@ npx tsx .claude/skills/polish-reply/waiting.mts
 
 This lists every change with an owner comment or reject that has no answer from you yet, with its whole thread. Read each change in full in its plan, and read the code at its `where`, before answering it.
 
+Show the owner you're on them: `/run/dev/polish` shows a spinner on each change you mark, till you mark it done.
+
+```sh
+npx tsx .claude/skills/polish/working.mts start <change id> ... --doing answering
+```
+
 ### 2. Answer each one
+
+Once a change's answer is saved, stop its spinner: `npx tsx .claude/skills/polish/working.mts done <change id>`. Stop every one you started before you report, answered or not.
 
 Append one `answer` entry per change: `{ "by": "claude", "kind": "answer", "text": …, "at": … }`. Get `at` from `date +%Y-%m-%dT%H:%M`. Write it in plain English, in a few sentences, with no code words unless the owner used them. Say what you did, not what you'll do. When the answer changes the change's `status`, set the same status on the entry too (`"status": "skipped"`), so the page shows "closed it".
 

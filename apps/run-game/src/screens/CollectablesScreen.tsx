@@ -272,7 +272,9 @@ function Details(props: { id: Collectable }) {
 /** How much bigger the details' art is drawn, at most, and the room it has. */
 const BIG_ART_SCALE = 2
 const BIG_ART_WIDTH = 220
-const BIG_ART_HEIGHT = 110
+// Room for a card's 40 px of art at twice its size; no more, so the
+// longest details (Red Team Hat's) fit without a scroll bar.
+const BIG_ART_HEIGHT = 92
 
 /**
  * A collectable's art, as big as it'll go in the details' room for it:
@@ -360,6 +362,9 @@ const styles = {
 		gap: '6px',
 		height: '320px',
 		'overflow-y': 'auto',
+		// The pinned group heading's height: a card scrolled to from below
+		// stops under it, not behind it.
+		'scroll-padding-top': '32px',
 	},
 	details: {
 		width: '250px',
@@ -375,7 +380,7 @@ const styles = {
 		border: '2px solid rgba(255, 255, 255, 0.18)',
 	},
 	bigArt: {
-		height: '110px',
+		height: `${BIG_ART_HEIGHT}px`,
 		'flex-shrink': 0,
 		display: 'grid',
 		'place-items': 'center',
@@ -386,9 +391,9 @@ const styles = {
 		'line-height': 1.1,
 	},
 	kind: {
-		'font-size': '12px',
+		'font-size': '13px',
 		'text-align': 'center',
-		opacity: 0.7,
+		opacity: 0.85,
 	},
 	/** What it is: its flavour, in white. */
 	about: {
@@ -403,17 +408,25 @@ const styles = {
 	},
 	from: {
 		'margin-top': 'auto',
-		'font-size': '12px',
-		opacity: 0.7,
+		'font-size': '13px',
+		opacity: 0.85,
 	},
-	/** A group's heading, across the grid, and how many of it have been found. */
+	/**
+	 * A group's heading, across the grid, and how many of it have been found.
+	 * Pinned to the grid's top while its group scrolls under it, in the
+	 * panel's ink so the cards don't show through.
+	 */
 	group: {
 		'grid-column': '1 / -1',
+		position: 'sticky',
+		top: 0,
+		'z-index': 1,
+		background: '#0f1f29',
 		display: 'flex',
 		'justify-content': 'space-between',
 		'align-items': 'baseline',
 		'font-size': '15px',
-		padding: '4px 2px 0',
+		padding: '4px 2px 2px',
 		'border-bottom': '2px solid rgba(255, 255, 255, 0.18)',
 	},
 	groupTally: {
@@ -443,8 +456,8 @@ const styles = {
 	// down over it.
 	count: {
 		position: 'relative',
-		'font-size': '11px',
-		opacity: 0.7,
+		'font-size': '13px',
+		opacity: 0.9,
 		'text-shadow': OUTLINE,
 	},
 } satisfies Record<string, JSX.CSSProperties>

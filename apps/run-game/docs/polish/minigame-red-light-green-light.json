@@ -145,7 +145,17 @@
 				"Change the blurb from `'Run for the line while the doll sings, and freeze the moment she turns round! If she sees you move, you get a ball in the face. First across wins!'` to `'Run for the line while the doll sings, and freeze the moment she turns round: let go, or tap the other way to stop short! If she sees you move, you get a ball in the face. First across wins!'`.",
 				"This is one sentence longer: check it still fits the choose-a-run card on a phone (`How to play` box) without being cut off. If it does not, drop 'First across wins!' there and keep it in the tagline's place."
 			],
-			"check": "Open the start card (`start`) and the choose-a-run card on a phone: the new text is readable in full and the card has not grown past its panel."
+			"check": "Open the start card (`start`) and the choose-a-run card on a phone: the new text is readable in full and the card has not grown past its panel.",
+			"thread": [
+				{
+					"by": "claude",
+					"kind": "proposal",
+					"action": "close",
+					"from": "minigame-fruit-kebab-1",
+					"text": "On Fruit Kebab's \"tell players how to catch the fruit\", the owner said a minigame should be quick to explain and that working out what to do is part of the fun. This change adds how to stop (tap the other way) to the start card — the same spelling-out they turned down there. Suggest closing it and leaving the card as it is.",
+					"at": "2026-11-25T16:36"
+				}
+			]
 		},
 		{
 			"id": "minigame-red-light-green-light-4",

@@ -157,6 +157,32 @@ export function awaitsOwner(change: Change) {
 	)
 }
 
+/**
+ * Something Claude's working on right now: a change it's making or
+ * answering, or a whole part it's reviewing. Shown on /run/dev/polish as a
+ * spinner. Kept out of the plans, one file each in `docs/polish/working/`
+ * (`polish-working.ts`), and set with `.claude/skills/polish/working.mts`.
+ */
+export interface Working {
+	/** A change's id (`course-slopes-1`), or a part's key (`course-slopes`) for a review. */
+	id: string
+	/** What Claude's doing to it. */
+	doing: 'making' | 'answering' | 'reviewing'
+	/** When it started, as an ISO date. */
+	since: string
+	/** The Claude process doing it: once that's gone, so is this. */
+	pid?: number
+	/** The Claude Code session doing it: cleared when that session's reply ends. */
+	session?: string
+}
+
+export const DOINGS = ['making', 'answering', 'reviewing'] as const
+
+/** Whether a working marker's on this part: the part itself, or one of its changes. */
+export const workingOnPart = (partKey: string, id: string) =>
+	id === partKey ||
+	(id.startsWith(`${partKey}-`) && /^\d+$/.test(id.slice(partKey.length + 1)))
+
 export interface CodeRef {
 	/** Relative to apps/run-game. */
 	file: string

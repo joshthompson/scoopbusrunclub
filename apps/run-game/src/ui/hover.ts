@@ -25,16 +25,18 @@ if (typeof window !== 'undefined') {
 }
 
 /**
- * `pick`, as a hover's handler: only if the mouse is what's being used.
- * The mouse moving onto something is told before the move itself is, so
- * it's judged from where the mouse is, too.
+ * `pick`, as a hover's handler: only if the mouse has really moved onto
+ * it. The mouse moving onto something is told before the move itself is,
+ * so it's judged from where the mouse is, too. A screen opening under a
+ * mouse that's still (a runner saved with the mouse, back on the runner
+ * grid), or a list scrolled under it, is told with where the mouse already
+ * was: nobody's pointing at that, and it mustn't take the pick.
  */
 export const onHover =
 	(pick: () => void) =>
 	(event: MouseEvent): void => {
-		if (moved(event)) {
-			usingKeys = false
-			at = { x: event.clientX, y: event.clientY }
-		}
-		if (!usingKeys) pick()
+		if (!moved(event)) return
+		usingKeys = false
+		at = { x: event.clientX, y: event.clientY }
+		pick()
 	}
