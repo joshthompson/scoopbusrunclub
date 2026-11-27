@@ -136,7 +136,9 @@ export function CoursePick(props: {
 								style={{
 									...styles.card,
 									...(i === props.cursor ? styles.cardOn : {}),
-									...(played(i).dim ? styles.cardPlayed : {}),
+									...(played(i).dim && i !== props.cursor
+										? styles.cardPlayed
+										: {}),
 									cursor: props.onPick ? 'pointer' : 'default',
 								}}
 								onMouseEnter={

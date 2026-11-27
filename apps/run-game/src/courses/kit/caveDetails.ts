@@ -556,32 +556,33 @@ const ladder = {
 /** A signpost, its planks pointed to the right: UTGÅNG, the way out, and an arrow. */
 const exitSign = (() => {
 	const words = 'UTGÅNG'
-	// The plank, a cell round its words, and its point, 3 cells more: 40 in all.
+	// The plank, a cell round its words and 3 over them for the Å's ring,
+	// and its point, 3 cells more: 40 by 14 in all.
 	const plank = pixelTextWidth(words, 1) + 2
 	const width = plank + 3
-	const height = 24
+	const height = 27
 	const body = [
-		`<rect x="6" y="9" width="2" height="15" fill="${TIMBER_DARK}"/>`,
-		`<rect x="6" y="9" width="1" height="15" fill="${TIMBER}"/>`,
-		`<rect x="0" y="0" width="${plank}" height="11" fill="${TIMBER}"/>`,
+		`<rect x="6" y="12" width="2" height="15" fill="${TIMBER_DARK}"/>`,
+		`<rect x="6" y="12" width="1" height="15" fill="${TIMBER}"/>`,
+		`<rect x="0" y="0" width="${plank}" height="14" fill="${TIMBER}"/>`,
 		// Its point, narrowing.
-		`<rect x="${plank}" y="1" width="1" height="9" fill="${TIMBER}"/>`,
-		`<rect x="${plank + 1}" y="3" width="1" height="5" fill="${TIMBER}"/>`,
-		`<rect x="${plank + 2}" y="4" width="1" height="3" fill="${TIMBER_DARK}"/>`,
+		`<rect x="${plank}" y="1" width="1" height="12" fill="${TIMBER}"/>`,
+		`<rect x="${plank + 1}" y="3" width="1" height="8" fill="${TIMBER}"/>`,
+		`<rect x="${plank + 2}" y="5" width="1" height="4" fill="${TIMBER_DARK}"/>`,
 		`<rect x="0" y="0" width="${plank}" height="1" fill="${TIMBER_LIT}"/>`,
-		`<rect x="0" y="10" width="${plank}" height="1" fill="${TIMBER_DARK}"/>`,
-		pixelText(words, 1, 2, 1, '#2a1a0e'),
+		`<rect x="0" y="13" width="${plank}" height="1" fill="${TIMBER_DARK}"/>`,
+		pixelText(words, 1, 5, 1, '#2a1a0e'),
 		// A little plank under it, nailed on too: an arrow, the way to go.
-		`<rect x="5" y="12" width="12" height="9" fill="${TIMBER}"/>`,
-		`<rect x="17" y="13" width="1" height="7" fill="${TIMBER}"/>`,
-		`<rect x="18" y="15" width="1" height="3" fill="${TIMBER_DARK}"/>`,
-		`<rect x="5" y="12" width="12" height="1" fill="${TIMBER_LIT}"/>`,
-		`<rect x="5" y="20" width="12" height="1" fill="${TIMBER_DARK}"/>`,
-		pixelText('→', 9, 13, 1, '#2a1a0e'),
+		`<rect x="5" y="15" width="12" height="9" fill="${TIMBER}"/>`,
+		`<rect x="17" y="16" width="1" height="7" fill="${TIMBER}"/>`,
+		`<rect x="18" y="18" width="1" height="3" fill="${TIMBER_DARK}"/>`,
+		`<rect x="5" y="15" width="12" height="1" fill="${TIMBER_LIT}"/>`,
+		`<rect x="5" y="23" width="12" height="1" fill="${TIMBER_DARK}"/>`,
+		pixelText('→', 9, 16, 1, '#2a1a0e'),
 		// Stones heaped round the post's foot.
-		`<rect x="3" y="22" width="8" height="2" fill="${ROCK}"/>`,
-		`<rect x="4" y="21" width="3" height="1" fill="${ROCK_LIT}"/>`,
-		`<rect x="9" y="23" width="2" height="1" fill="${ROCK_DARK}"/>`,
+		`<rect x="3" y="25" width="8" height="2" fill="${ROCK}"/>`,
+		`<rect x="4" y="24" width="3" height="1" fill="${ROCK_LIT}"/>`,
+		`<rect x="9" y="26" width="2" height="1" fill="${ROCK_DARK}"/>`,
 	].join('')
 	return {
 		name: 'exit sign',

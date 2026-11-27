@@ -89,6 +89,136 @@ export const GULL = {
 /** Where a gull's beak is in its picture, in px from its top left: what it carries hangs there. */
 export const GULL_BEAK = { x: 1 * CELL, y: 8 * CELL }
 
+// --- The sneaky seagull --------------------------------------------------------------
+
+/** The sneaky seagull, 32 by 20 cells: big enough to carry someone off. */
+export const SEAGULL_WIDTH = 32 * CELL
+export const SEAGULL_HEIGHT = 20 * CELL
+/** Where its feet are, in px from its top left: whoever it's got hangs there, by the shoulders. */
+export const SEAGULL_FEET = { x: 15 * CELL, y: 19 * CELL }
+
+const SEAGULL_COLOURS = {
+	...GULL_COLOURS,
+	/** Its brow, low and grey over its eye: up to something. */
+	d: '#9aa3ab',
+	/** A herring gull's pale yellow eye. */
+	i: '#f4e08a',
+	/** Its legs, pink. */
+	p: '#e3a08c',
+	q: '#bd7a68',
+}
+
+/**
+ * A big herring gull, the kind that takes the chips out of your hand at
+ * the harbour: like the gulls after the fika, but twice the size, its brow
+ * down low over its pale eye. Wings up and down, its feet tucked up, or
+ * hanging down, gripping, carrying someone; and diving, wings swept back,
+ * its feet out in front, reaching. Facing left.
+ */
+const seagullBody = [
+	'....www.........................',
+	'...wwwww........................',
+	'..wddddww.......................',
+	'..wwieww........................',
+	'yyywwwwwwwwwwwwwwwwwwwwwwwkkkg..',
+	'yyrwwwwwwwwwwwwwwwwwwwwwwwwkkgg.',
+	'.y.swwwwwwwwwwwwwwwwwwwwwssssg..',
+	'.....swwwwwwwwwwwwwwwwwsss......',
+	'.......sssswwwwwwwwsss..........',
+	'...........ssssssss.............',
+]
+const seagullWingUp = [
+	'....................kkk.........',
+	'...................kkgk.........',
+	'..................kggg..........',
+	'.................lgggg..........',
+	'................lggggg..........',
+	'...............lgggggg..........',
+	'..............lggggg............',
+]
+const tucked = [
+	'..............pp..pp............',
+	'................................',
+	'................................',
+]
+const gripping = [
+	'..............pq..pq............',
+	'.............ppq.ppq............',
+	'.............p.p.p.p............',
+]
+/** The body under wings up, its near wing rising off its back. */
+const wingsUp = (feet: string[]) => [
+	...seagullWingUp,
+	'....www......lggggg.............',
+	'...wwwww....lgggg...............',
+	'..wddddww..lgggg................',
+	'..wwiewww.lggggwww..............',
+	...seagullBody.slice(4),
+	...feet,
+]
+/** Wings down, the near wing hanging down over its belly. */
+const wingsDown = (feet: string[]) => {
+	const rows = [
+		'................................',
+		'................................',
+		'................................',
+		'................................',
+		'................................',
+		'................................',
+		'................................',
+		...seagullBody.slice(0, 4),
+		'yyywwwwwwwwwwwwwwwwwwwwwwwkkkg..',
+		'yyrwwwwwwwwwwlllllwwwwwwwwwkkgg.',
+		'.y.swwwwwwwwlgggggswwwwwssssg...',
+		'.....swwwwwlggggggsswsss........',
+		'.......ssslgggggg...............',
+		'..........lggggg................',
+		'.........lgggk..................',
+		'........kkkk....................',
+		'................................',
+	]
+	// Its feet, under the wing's tip.
+	feet.forEach((row, k) => {
+		const at = rows.length - feet.length + k
+		rows[at] = [...rows[at]]
+			.map((c, x) => (row[x] !== '.' && c === '.' ? row[x] : c))
+			.join('')
+	})
+	return rows
+}
+
+export const SEAGULL = {
+	up: letterArt(wingsUp(tucked), SEAGULL_COLOURS),
+	down: letterArt(wingsDown(tucked), SEAGULL_COLOURS),
+	carryUp: letterArt(wingsUp(gripping), SEAGULL_COLOURS),
+	carryDown: letterArt(wingsDown(gripping), SEAGULL_COLOURS),
+	dive: letterArt(
+		[
+			'................................',
+			'................................',
+			'................................',
+			'................................',
+			'................................',
+			'................................',
+			'................................',
+			'....www.........................',
+			'...wwwww........................',
+			'..wddddww.......................',
+			'..wwiewwwllllllgggggggkkkkk.....',
+			'yyywwwwwwwwlllllgggggggggkkkkk..',
+			'yyrwwwwwwwwwwwwwwwwwwwwwwwssg...',
+			'.y.swwwwwwwwwwwwwwwwwssss.......',
+			'.....swwwwwwwwwwwwsss...........',
+			'.......sssssssssss..............',
+			'.........pq..pq.................',
+			'.......ppq.ppq..................',
+			'......p.p.p.p...................',
+			'................................',
+		],
+		SEAGULL_COLOURS,
+	),
+}
+
 // --- The squirrel -----------------------------------------------------------------
 
 /** A squirrel, running, 16 by 12 cells. */

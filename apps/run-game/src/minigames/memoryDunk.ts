@@ -32,7 +32,7 @@ export const PLATFORM_COUNT = 4
 export const PLATFORM_WIDTH = 128
 export const PLATFORM_GAP = 100
 export const FLOOR = 330
-export const WATERLINE = 400
+export const WATERLINE = 424
 /** Where the first platform's left edge is, along the world: they fill the screen between the walls. */
 const FIRST_LEFT =
 	ARENA_LEFT +
@@ -497,6 +497,20 @@ function startMemoryDunk(world: World): MinigameRun {
 		}
 	}
 
+	const noteOf = (racer: Racer) => {
+		const fell = fellOf(racer)
+		if (!fell)
+			return world.order()
+				? solo
+					? `Survived ${shapesIn(momentAt(timelineOf(world, show)).round)} shapes`
+					: 'Last one dry'
+				: 'Still dry'
+		if (solo) return `Reached a sequence of ${shapesIn(fell.round)}`
+		return fell.step < 0
+			? `Fell in round ${fell.round}`
+			: `Fell on shape ${fell.step + 1} of ${shapesIn(fell.round)}`
+	}
+
 	return {
 		id: 'memory-dunk',
 		ticksLeft: () => {
@@ -505,25 +519,17 @@ function startMemoryDunk(world: World): MinigameRun {
 				? Math.max(0, m.length - m.t)
 				: 0
 		},
+		// A swimmer lies along the water, a lot lower than someone stood up: the name comes down with them.
+		tagRise: (racer) => -Math.round((racer.body.lie ?? 0) * 30),
 		chip: (racer) => `${correct(racer)}${inSea(racer) ? ' out' : ''}`,
 		score,
-		note: (racer) => {
-			const fell = fellOf(racer)
-			if (!fell)
-				return world.order()
-					? solo
-						? `Survived ${shapesIn(momentAt(timelineOf(world, show)).round)} shapes`
-						: 'Last one dry'
-					: 'Still dry'
-			if (solo) return `Reached a sequence of ${shapesIn(fell.round)}`
-			return fell.step < 0
-				? `Fell in round ${fell.round}`
-				: `Fell on shape ${fell.step + 1} of ${shapesIn(fell.round)}`
-		},
+		note: noteOf,
 		done,
 		out: inSea,
 		bot,
 		timeNote: (racer) => {
+			// On your own, the length reached; against others, what the board says.
+			if (!solo) return noteOf(racer)
 			const fell = fellOf(racer)
 			if (fell) return `Reached a sequence of ${shapesIn(fell.round)}`
 			return world.order()
@@ -539,7 +545,7 @@ function startMemoryDunk(world: World): MinigameRun {
 				opened = key
 				play('whoosh')
 			}
-			// A cue each: a shape up on the board, GO!, the doors' warning, a shape cleared.
+			// A cue each: a shape up on the board, GO!, the doors' warning, a shape got through, a round cleared.
 			const cue =
 				m.phase === 'watch' && m.shown >= 0
 					? `scan:${m.round}:${m.shown}`
@@ -547,12 +553,14 @@ function startMemoryDunk(world: World): MinigameRun {
 						? `go:${m.round}`
 						: m.phase === 'move' && m.length - m.t <= WARNING
 							? `count:${key}`
-							: m.phase === 'clear' && m.t === 0 && !world.order()
-								? `select:${m.round}`
-								: ''
+							: m.phase === 'open' && m.t === OPEN_TO && dry().length > 0
+								? `select:${key}`
+								: m.phase === 'clear' && m.t === 0 && !world.order()
+									? `cheer:${m.round}`
+									: ''
 			if (cue && cue !== heard) {
 				heard = cue
-				play(cue.split(':')[0] as 'scan' | 'go' | 'count' | 'select')
+				play(cue.split(':')[0] as 'scan' | 'go' | 'count' | 'select' | 'cheer')
 			}
 			for (const racer of racers) {
 				const b = racer.body

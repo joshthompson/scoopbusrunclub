@@ -1,0 +1,264 @@
+{
+	"kind": "course",
+	"id": "huddinge",
+	"name": "Huddinge",
+	"reviewed": "2026-11-26",
+	"commit": "f93e7c1",
+	"summary": "Huddinge is still one of the best-looking courses, and nothing threw an error in the page. Round 1's two fixes landed but are too timid: the plants in front of the path are so small and far apart that the lower half of the hills still looks bare, and the dark strip under the near forest ridge still ends in a step. The one real problem is new to this round: the antlers on the granite ledge, the course's special goal, sit hidden behind a birch tree. The finish arch also has pines and spruces standing right behind it, where the start gate is clean.",
+	"overview": [
+		{
+			"file": "x500-start-gate.png",
+			"caption": "Just past the start: the gate, the Huddinge name rock and the first runners"
+		},
+		{
+			"file": "x7700-harvester.png",
+			"caption": "The forest harvester at work, nearly 2 km in"
+		},
+		{
+			"file": "x11500-ledge-antlers.png",
+			"caption": "The granite ledge and the second deer, about 2.85 km in"
+		},
+		{
+			"file": "x20100-finish.png",
+			"caption": "The finish arch, with trees standing right behind it"
+		}
+	],
+	"changes": [
+		{
+			"id": "course-huddinge-1",
+			"title": "Stop a birch hiding the antlers on the granite ledge",
+			"priority": "medium",
+			"area": "gameplay",
+			"effort": "small",
+			"status": "done",
+			"simple": "Huddinge's special goal is to ride a deer wearing antlers, and the antlers sit in the air at the end of the granite ledge. Right now a golden birch grows in front of that exact spot, so the antlers show only as a faint glow behind its leaves. A player who has not been told where to look will not see what to jump for. After this, the trees near the end of the ledge are left out so the antlers hang in clear sky and can be seen from the run-up, as the deer and the ledge already are.",
+			"shots": [
+				{
+					"file": "x11500-ledge-antlers.png",
+					"caption": "The antlers' glow sits behind a golden birch above the ledge's right end",
+					"box": [
+						430,
+						215,
+						120,
+						100
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/huddinge.ts",
+					"line": 294,
+					"match": "scenery = scenery.filter((s) => !nearHarvester(s.x))",
+					"note": "layOut: where the trees round the harvester are left out; the antlers' clearing goes here too"
+				},
+				{
+					"file": "src/courses/huddinge.ts",
+					"line": 135,
+					"match": "const ANTLERS_BACK = 40",
+					"note": "the constant the antlers' x is worked from, in the withHat callback near line 429"
+				}
+			],
+			"steps": [
+				"In `src/courses/huddinge.ts`, under `const ANTLERS_BACK = 40` (line 135), add `const ANTLERS_X = LEDGE.x + LEDGE.width - ANTLERS_BACK` and `const nearAntlers = (x: number) => Math.abs(x - ANTLERS_X) < 90`.",
+				"In the `withHat` callback (line 429) change `const x = LEDGE.x + LEDGE.width - ANTLERS_BACK` to `const x = ANTLERS_X`, so the two can't drift apart.",
+				"Change line 294 to `scenery = scenery.filter((s) => !nearHarvester(s.x) && !nearAntlers(s.x))`. This is before `fallen(scenery)` runs, so no leaf drift is left standing under a tree that is gone.",
+				"Only trees within 90 px of the antlers go, about one birch and one spruce; every other tree keeps its place because the random numbers are all drawn before the filter."
+			],
+			"check": "Run `npx tsx .claude/skills/course-art-pass/tour.mts huddinge <s> --as after 11500`. The glowing antlers at the ledge's right end should hang against the forest with no tree crown over them."
+		},
+		{
+			"id": "course-huddinge-2",
+			"title": "Make the plants in front of the path bigger and more frequent",
+			"priority": "medium",
+			"area": "art",
+			"effort": "small",
+			"status": "done",
+			"simple": "This follows up round 1's change 1. The ferns and bushes it added are small, a screen width apart, and the fern and blueberry bush are bright summer green in a gold and red autumn forest. On the hills the bottom half of the screen is still plain olive with a few specks, so the lower screen still feels empty. After this, the plants are half as big again, about twice as many, and all in autumn colours: red bracken, wine-red blueberry, drifts of fallen leaves and the odd birch log. The ground at the bottom has something going by.",
+			"shots": [
+				{
+					"file": "x16500-bare-hill.png",
+					"caption": "4 km in: one tiny green fern and a tuft in the whole lower half",
+					"box": [
+						0,
+						300,
+						960,
+						240
+					]
+				},
+				{
+					"file": "x2500-bare-hill.png",
+					"caption": "0.6 km in, a hill: the lower half is bare olive again",
+					"box": [
+						0,
+						320,
+						960,
+						220
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/huddinge.ts",
+					"line": 166,
+					"match": "const FRONT = [",
+					"note": "foreground: the list of plants to choose from"
+				},
+				{
+					"file": "src/courses/huddinge.ts",
+					"line": 176,
+					"match": "at += 260 + random() * 420",
+					"note": "foreground: the gap between plants"
+				},
+				{
+					"file": "src/courses/huddinge.ts",
+					"line": 180,
+					"match": "const down = Math.round(random() * 70)",
+					"note": "foreground: how far below the path's front edge"
+				},
+				{
+					"file": "src/courses/huddinge.ts",
+					"line": 184,
+					"match": "scale: 2,",
+					"note": "foreground: the scale of each plant (the one inside `front: true`)"
+				}
+			],
+			"steps": [
+				"In `foreground()` replace the `FRONT` list with `[{ asset: bracken, height: 36 }, { asset: autumnBlueberry, height: 24 }, { asset: leafDrift, height: 12 }, { asset: birchLog, height: 24 }]`. These are cells times the new scale of 3 (12, 8, 4 and 8 cells). `fern` and `blueberryBush` come out of the list because they are green; remove them from the `./kit/huddingeForest` import if nothing else in the file uses them (`biome` will say), and `leafDrift` and `birchLog` are already imported.",
+				"Line 176: change `at += 260 + random() * 420` to `at += 130 + random() * 230`.",
+				"Line 180: change `Math.round(random() * 70)` to `Math.round(random() * 110)`, so some stand lower on the screen.",
+				"Line 184: change `scale: 2,` to `scale: 3,`.",
+				"The filter line stays: `TURNED.has(f.asset) ? LEAF_SHADE : SHADE` (leafDrift and birchLog get `SHADE`, which suits them).",
+				"This only changes Huddinge's own pass `foreground()`, which has its own random numbers. Nothing else moves, and everything stays below the path's front edge, clear of runners."
+			],
+			"check": "Run `npx tsx .claude/skills/course-art-pass/tour.mts huddinge <s> --as after 2500 12900 16500`. The lower half of each frame should now show a plant or leaf drift every 100 to 200 px, all in reds, golds and browns, none green, and none near the harvester, deer or ledge."
+		},
+		{
+			"id": "course-huddinge-3",
+			"title": "Clear the trees from behind the finish arch",
+			"priority": "medium",
+			"area": "art",
+			"effort": "small",
+			"status": "skipped",
+			"simple": "The start gate stands in an open patch of ground with just the name rock and two small rocks beside it. The finish arch has no such patch: two pines and a spruce stand right behind its left post, so the arch and its dark FINISH banner overlap them and a busy ridge of orange trees. After this, the trees behind and either side of the arch are left out, as they already are round the harvester, so the arch is the one clear thing on the run-in and the banner reads against open forest.",
+			"shots": [
+				{
+					"file": "x20100-finish.png",
+					"caption": "Two pines and a spruce stand behind the arch's left post and under its banner",
+					"box": [
+						220,
+						150,
+						320,
+						220
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/huddinge.ts",
+					"line": 294,
+					"match": "scenery = scenery.filter((s) => !nearHarvester(s.x))",
+					"note": "layOut: where the harvester's clearing is made; the finish's goes with it"
+				}
+			],
+			"steps": [
+				"In `src/courses/huddinge.ts` add under `nearHarvester`: `const nearFinish = (x: number) => Math.abs(x - terrain.finishX) < 170`.",
+				"Change line 294 to `scenery = scenery.filter((s) => !nearHarvester(s.x) && !nearFinish(s.x))` (if change 1 has been made, add `&& !nearAntlers(s.x)` as well). Everything else in that function is placed first, so no other tree moves.",
+				"Do not touch the `for` loop's end `terrain.finishX + 900`: trees past the finish stay as they are.",
+				"`fallen()` and `anthills()` use the filtered list or their own loops; add `|| nearFinish(at)` to the `if (!nearHarvester(at))` in `anthills` (line 152) and in the birch-log loop of `fallen` (line 219), so no drift or log stands in the clearing either."
+			],
+			"check": "Run `npx tsx .claude/skills/course-art-pass/tour.mts huddinge <s> --as after 19900 20100`. The arch should stand with only low plants and the ridge behind it, no pine or spruce overlapping either post.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "reject",
+					"text": "It's clear enough",
+					"at": "2026-11-26T16:07"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"status": "skipped",
+					"text": "Closed it. Noted that Huddinge's finish arch reads clearly enough with the pines and spruce behind its left post, so it keeps them rather than getting its own cleared patch. I've kept this to Huddinge for now. Several other courses still have the same 'clear the finish arch' change open — dino-island, machu-picchu, karolinska, furby-fields, halloween-town and rocket-launch — but on those the clutter sits right on or between the posts (a palm between dino-island's posts, a house against machu-picchu's post, the bike rack and balloons on karolinska's), which hides the arch more than trees standing behind it do. If you mean every finish arch is clear enough as it stands, say so and I'll close those too.",
+					"at": "2026-11-26T16:07"
+				}
+			]
+		},
+		{
+			"id": "course-huddinge-4",
+			"title": "Let the dark strip under the near ridge meet the hill",
+			"priority": "low",
+			"area": "art",
+			"effort": "small",
+			"status": "done",
+			"simple": "This follows up round 1's change 2. The strip under the near ridge of forest was lightened, but it still ends in a clear step against the paler hill below it, so it reads as a stripe across every frame. After this, the strip is nearly the same olive as the hill below it, so the forest meets the ground without a line.",
+			"shots": [
+				{
+					"file": "x13500-ridge-strip.png",
+					"caption": "The darker strip (y 224 to 244) steps up to the lighter hill below",
+					"box": [
+						0,
+						218,
+						960,
+						34
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/kit/huddingeAutumnBands.ts",
+					"line": 265,
+					"match": "ground: '#5a5229',",
+					"note": "autumnRidgeNear: the flat colour under its trees"
+				}
+			],
+			"steps": [
+				"In `src/courses/kit/huddingeAutumnBands.ts` line 265, in `autumnRidgeNear`, change `ground: '#5a5229'` to `ground: '#766a40'`. The hill under it measures `#7d6e44`, and the strip `#5a5229`; this is nine tenths of the way across, so a trace of the ridge's shadow stays.",
+				"Leave `autumnRidgeFar`'s `ground: '#8c8160'` alone. Only Huddinge's ridge changes."
+			],
+			"check": "Run `npx tsx .claude/skills/course-art-pass/tour.mts huddinge <s> --as after 13500`. Under the near ridge's trunks the strip should be the hill's own olive, with no step across the frame."
+		},
+		{
+			"id": "course-huddinge-5",
+			"title": "Thicken the trees in the empty field behind the path",
+			"priority": "low",
+			"area": "art",
+			"effort": "small",
+			"status": "done",
+			"simple": "Between the far forest and the trees along the path there is a wide band of flat olive field. Only a few small spruces and birches stand in it, so a third of the screen is empty ground in most frames. After this, the small trees in that band stand closer together, so it reads as forest floor between two rows of woods rather than a lawn.",
+			"shots": [
+				{
+					"file": "x12900-empty-field.png",
+					"caption": "The band between the two forests is mostly bare, with a few small trees",
+					"box": [
+						0,
+						245,
+						960,
+						125
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/huddinge.ts",
+					"line": 413,
+					"match": "nearGap: [12, 56],",
+					"note": "look: the gap range between the trees on the field behind the path"
+				}
+			],
+			"steps": [
+				"In `src/courses/huddinge.ts` line 413 change `nearGap: [12, 56]` to `nearGap: [6, 34]`. This only changes Huddinge's `look`; `nearGap` is read per course.",
+				"If the frame looks too crowded round the harvester or the ledge, go back up to `[8, 44]`."
+			],
+			"check": "Run `npx tsx .claude/skills/course-art-pass/tour.mts huddinge <s> --as after 12900 3600`. The band behind the path should hold about half as much empty ground, and still show the harvester and ledge clearly."
+		}
+	],
+	"fine": [
+		"Start screen, countdown, running view, pause menu, finish and scooped cards, and the phone's start and running views: match the rest of the game and read clearly",
+		"Autumn colour: palette, hills, sun, clouds and falling leaves all hang together",
+		"The harvester, its log pile and the clearing round it, the granite ledge's own art, the deer, the boars and their piglets, the anthills, fallen logs and leaf drifts at the trees' feet",
+		"The km signs, the mud, branch and rock obstacles: spaced well, with a clear start and run-in",
+		"Sounds: the chainsaw, timber and log cuts, squeals, the roar for ManBearPig are all in code (`game/harvester.ts`, `game/manBearPig.ts`)",
+		"The pines and spruce standing behind the finish arch's left post: on purpose. The owner finds the arch clear enough as it is, so it's left among the forest rather than given its own cleared patch like the start gate. (Narrow to this course: other courses where clutter sits on or between the arch's posts may still want clearing.)",
+		"No errors in the page during the recipe or the tour"
+	]
+}

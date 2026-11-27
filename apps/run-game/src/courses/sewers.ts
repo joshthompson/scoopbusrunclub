@@ -28,7 +28,6 @@ import {
 	drumFire,
 	duckSign,
 	grimeStreak,
-	gutter,
 	houses,
 	lanternPole,
 	manholeShaft,
@@ -37,12 +36,20 @@ import {
 	roadBlock,
 	roadworksSign,
 	scaffolding,
+	sewageSplat,
 	shack,
 	stall,
 	tallShack,
 	ventShaft,
 } from './kit/sewerScenery'
-import { BRICK, BRICK_LIT, MORTAR, SEWER_TILES, WALL } from './kit/sewerTiles'
+import {
+	BRICK,
+	BRICK_LIT,
+	MORTAR,
+	SEWER_TILES,
+	TOWN_TILES,
+	WALL,
+} from './kit/sewerTiles'
 import { sewerLadder } from './kit/sewerUnder'
 import { swing } from './kit/swing'
 import type {
@@ -604,6 +611,16 @@ function layOut(): Pick<Course, 'obstacles' | 'boosts' | 'scenery'> {
 		height: 26,
 		item: nextFika(),
 	})
+	// Down in the proper sewers: a couple of odd bits washed down into the
+	// sludge. A punishment, not a reward trail.
+	for (const at of [1000, 2800])
+		boosts.push({
+			kind: 'fika',
+			x: CAVERN_B.from + at,
+			height: FLOOR - UNDER_FLOOR + 26,
+			item: nextFika(),
+			everyone: true,
+		})
 	boosts.sort((a, b) => a.x - b.x)
 
 	// Scenery's kept clear of every Swamp Man and Sewage Drain, the
@@ -641,13 +658,14 @@ function scenery(random: () => number, hazards: number[]): Course['scenery'] {
 	const below = (x: number, asset: string, scale = 2) =>
 		pieces.push({ x: Math.round(x), asset, scale, setBack: -2, onFloor: true })
 	// The street's houses, shoulder to shoulder, behind the pavement; not
-	// over the manhole, nor the Giant Vent's shaft.
+	// over the manhole, nor the Giant Vent's shaft (a house at the edge may
+	// overhang it).
 	let h = 0
 	for (let x = -700; x < FINISH + 900; ) {
 		const { asset, width: cells } = houses[h++ % houses.length]
 		const width = cells * 2
 		const middle = x + width / 2
-		if (middle + width / 2 < MANHOLE - 10 || middle - width / 2 > EXIT + 10)
+		if (x < MANHOLE || x + width > EXIT)
 			pieces.push({ x: middle, asset, scale: 2, setBack: 0 })
 		x += width
 	}
@@ -712,6 +730,8 @@ function scenery(random: () => number, hazards: number[]): Course['scenery'] {
 		if ([1, 2, 3, 4].some((km) => Math.abs(x - KM(km)) < KM_SIGN_ROOM)) continue
 		// Nor where a Swamp Man or a Sewage Drain stands, drawn over it.
 		if (hazards.some((h) => Math.abs(x - h) < 90)) continue
+		// Nor where a ladder comes up out of the proper sewers.
+		if ((UNDER.ladders ?? []).some((l) => Math.abs(x - l) < 70)) continue
 		below(x, pick[n++ % pick.length])
 	}
 	// Under the long catwalks, legs, so they're not hanging in the air:
@@ -724,7 +744,7 @@ function scenery(random: () => number, hazards: number[]): Course['scenery'] {
 		const span = p.width - LEG_IN * 2
 		const count = Math.ceil(span / LEG_EVERY) + 1
 		for (let i = 0; i < count; i++) {
-			const x = Math.round(p.x + LEG_IN + (span * i) / (count - 1))
+			let x = Math.round(p.x + LEG_IN + (span * i) / (count - 1))
 			// What it stands on: the highest catwalk under it, or the floor.
 			const base = fixed
 				.filter(
@@ -733,7 +753,12 @@ function scenery(random: () => number, hazards: number[]): Course['scenery'] {
 				.reduce((high, q) => Math.max(high, q.height), 0)
 			if (!base) {
 				if (CHANNELS.some((g) => x > g.from - 16 && x < g.to + 16)) continue
-				if (hazards.some((h) => Math.abs(x - h) < 50)) continue
+				// Moved the far side of a Swamp Man or a Sewage Drain, towards the
+				// catwalk's middle, rather than left out.
+				const near = hazards.find((h) => Math.abs(x - h) < 50)
+				if (near !== undefined) x = near + (x > p.x + p.width / 2 ? -50 : 50)
+				// Clear of a ladder up out of the proper sewers.
+				if ((UNDER.ladders ?? []).some((l) => Math.abs(x - l) < 30)) continue
 				const bulky = pieces
 					.slice(under)
 					.some(({ x: at, asset }) =>
@@ -758,20 +783,17 @@ function scenery(random: () => number, hazards: number[]): Course['scenery'] {
 		}
 	}
 	pieces.splice(under, 0, ...legs)
-	// A runnel along the back of the floor, clear of the channels of
-	// sludge, the Tunnels, and the Swamp Men's and drains' own sludge.
-	for (let x = MOUTH + 200; x < SEWER_END - 200; x += 300) {
-		if (CHANNELS.some((g) => x > g.from - 100 && x < g.to + 100)) continue
-		if (sectionAt(x)?.kind === 'slide') continue
-		if (hazards.some((h) => Math.abs(x - h) < 150)) continue
+	// Under each Sewage Drain, a splat of sludge where it pours down: a
+	// little warning it drips there. The Swamp Men rise from it, and drop
+	// nothing.
+	for (const x of DRAINS)
 		pieces.splice(under, 0, {
 			x,
-			asset: gutter,
+			asset: sewageSplat,
 			scale: 2,
 			setBack: -6,
 			onFloor: true,
 		})
-	}
 	return pieces
 }
 
@@ -835,6 +857,13 @@ export const sewers: CourseDefinition = {
 			bricks: true,
 			// Its wall's pipes, vents and damp, and the slab under the street's.
 			tiles: SEWER_TILES,
+			// The town's own wall, from under the tunnel's roof before it, where
+			// only the foot of the wall shows, the same in both; and back to
+			// the pipes under the tunnel's after it.
+			zones: [
+				{ from: CAVERN_B.from - CAVERN_RAMP, tiles: TOWN_TILES },
+				{ from: CAVERN_B.to + CAVERN_RAMP, tiles: SEWER_TILES },
+			],
 			rock: BRICK,
 			seam: MORTAR,
 			edge: BRICK_LIT,

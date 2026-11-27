@@ -10,9 +10,10 @@
  * No reloading by itself: a reload loses the scroll, an open screenshot and
  * a half-read thread. Vite reloads the page when a plan's saved or the
  * game's code changes, and has no way to say no, so its socket's wrapped
- * here, before its client (a module, so run after this) opens it: a reload
- * it asks for shows the header's Reload button instead. Hot updates that
- * need no reload (the stylesheet's) still go through.
+ * here, before its client (a module, so run after this) opens it. A saved
+ * plan needs nothing: the page fetches it again and shows it in place. Any
+ * other reload it asks for shows the header's Reload button instead. Hot
+ * updates that need no reload (the stylesheet's) still go through.
  */
 ;(() => {
 	const Native = WebSocket
@@ -22,7 +23,10 @@
 		button.title = why
 		button.hidden = false
 	}
-	/** Whether Vite would reload this page: its own rule, from its client. */
+	/** A plan saved: the page fetches it again and shows it in place (page.ts). */
+	const planSaved = (payload) =>
+		/\/docs\/polish\/round-\d+\/[\w-]+\.json$/.test(payload.triggeredBy ?? '')
+/** Whether Vite would reload this page: its own rule, from its client. */
 	const reloadsThis = (payload) => {
 		if (!payload.path?.endsWith('.html')) return true
 		const page = decodeURI(location.pathname)
@@ -41,6 +45,7 @@
 					return add(type, (event) => {
 						const payload = JSON.parse(event.data)
 						if (payload.type !== 'full-reload') return listener.call(this, event)
+						if (planSaved(payload)) return
 						if (reloadsThis(payload)) stale(`Changed: ${payload.triggeredBy?.split('/apps/run-game/').pop() ?? payload.path ?? 'the code'}`)
 					}, options)
 				// Lost the dev server: Vite would wait for it to come back, then reload.
@@ -59,10 +64,12 @@
 <body>
 <main>
 	<div class="head" id="head">
+	<div class="archived-bar" id="archived" hidden></div>
 	<header class="top">
 		<div>
-			<h1>Polish</h1>
-			<p class="lede">Every course, minigame and menu, gone over for what would make it feel finished. Each change says what to do in plain words, and exactly where in the code. Plans are written by the <code>polish</code> skill to <code>docs/polish/</code>.</p>
+			<h1>Polish <span class="round" id="round"></span></h1>
+			<p class="lede">Every course, minigame and menu, gone over for what would make it feel finished. Each change says what to do in plain words, and exactly where in the code. Plans are written by the <code>polish</code> skill to <code>docs/polish/round-&lt;n&gt;/</code>, a round at a time.</p>
+			<p class="rounds" id="rounds"></p>
 		</div>
 		<div class="stats" id="stats"></div>
 		<button type="button" id="reload" class="primary reload" onclick="location.reload()" hidden>Reload</button>

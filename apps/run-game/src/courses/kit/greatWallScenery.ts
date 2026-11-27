@@ -686,6 +686,39 @@ export const wallTuft = pixelArt(10, 5, [
 	[2, 4, 7, 1, '#4e6a2c'],
 ])
 
+/** The birds over the wall: far off, in the distant tree line's muted green-grey. */
+const BIRD = '#3a4a40'
+
+/**
+ * The odd bird drifting across the sky, far off: three tiny ones in a loose
+ * V, wings up in the first frame and down in the second (the middle one out
+ * of step with the others), for `look.skyFlyers`. Two 20 by 6 frames, side
+ * by side.
+ */
+export const greatWallBirds = (() => {
+	/** One bird, at `x`, `y`: a V with its wings up, or a flat ^ with them down. */
+	const bird = (x: number, y: number, up: boolean): PixelRect[] =>
+		up
+			? [
+					[x, y, 1, 1, BIRD],
+					[x + 1, y + 1, 1, 1, BIRD],
+					[x + 2, y + 2, 1, 1, BIRD],
+					[x + 3, y + 1, 1, 1, BIRD],
+					[x + 4, y, 1, 1, BIRD],
+				]
+			: [
+					[x + 1, y + 1, 3, 1, BIRD],
+					[x, y + 2, 1, 1, BIRD],
+					[x + 4, y + 2, 1, 1, BIRD],
+				]
+	const frame = (dx: number, up: boolean): PixelRect[] => [
+		...bird(dx + 1, 1, up),
+		...bird(dx + 8, 3, !up),
+		...bird(dx + 14, 0, up),
+	]
+	return pixelArt(40, 6, [...frame(0, true), ...frame(20, false)])
+})()
+
 // --- Mei's bamboo -------------------------------------------------------------
 
 const BAMBOO = '#7fb44a'

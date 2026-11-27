@@ -17,6 +17,7 @@
  */
 import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
+import { roundDir } from '../../../polish-rounds.ts'
 import {
 	readWorking,
 	startWorking,
@@ -25,20 +26,18 @@ import {
 } from '../../../polish-working.ts'
 import { DOINGS, type Working } from '../../../src/dev/polish/types.ts'
 
-const plans = path.resolve(
-	path.dirname(new URL(import.meta.url).pathname),
-	'../../../docs/polish',
-)
-
-/** A warning for an id that matches nothing, which is likely a typo. */
+/** A warning for an id that matches nothing in the current round, which is likely a typo. */
 function unknown(id: string) {
+	const plans = roundDir()
 	if (existsSync(path.join(plans, `${id}.json`))) return
 	const key = id.replace(/-\d+$/, '')
 	if (key === id) return // A part with no plan yet: its first review.
 	const file = path.join(plans, `${key}.json`)
 	const plan = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null
 	if (!plan?.changes.some((c: { id: string }) => c.id === id))
-		console.warn(`Note: no change ${id} in docs/polish/${key}.json`)
+		console.warn(
+			`Note: no change ${id} in ${path.relative(process.cwd(), file)}`,
+		)
 }
 
 const [command, ...rest] = process.argv.slice(2)

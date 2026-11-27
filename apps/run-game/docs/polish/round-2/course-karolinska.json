@@ -1,0 +1,312 @@
+{
+	"kind": "course",
+	"id": "karolinska",
+	"name": "The Hospital",
+	"reviewed": "2026-11-26",
+	"commit": "f93e7c1",
+	"summary": "Round 1's five fixes all landed well: the banner and cafe sign have their accents, the pale stub of floor at the artery's end is gone, the lab bench has laminate under it, and the bun and wheelchair are off the signs. The Hospital still reads as one made place from the plaza to the lobby, with no errors in the page. What's left is small: the finish arch has a bike rack and a balloon pair standing right on its post, the 3 km sign lands on top of the heart's first ridge, the 1 km sign has a cheerer stood in front of it, the new Å and É are drawn squashed, and all five ward doors are numbered 12.",
+	"overview": [
+		{
+			"file": "overview-plaza.png",
+			"caption": "The start: the plaza, car park and runners lined up."
+		},
+		{
+			"file": "overview-shrink-ray.png",
+			"caption": "The lab, with the shrink ray and its scientist."
+		},
+		{
+			"file": "overview-mouth.png",
+			"caption": "Shrunk, up the tongue and into the scientist's mouth."
+		},
+		{
+			"file": "overview-lungs.png",
+			"caption": "The lungs, with airways to jump between."
+		},
+		{
+			"file": "overview-slide.png",
+			"caption": "The slime slide down to the sneeze."
+		}
+	],
+	"changes": [
+		{
+			"id": "course-karolinska-1",
+			"title": "Clear the bike rack and balloons off the finish arch",
+			"priority": "medium",
+			"area": "art",
+			"effort": "small",
+			"status": "skipped",
+			"simple": "Everyone who finishes The Hospital runs under the finish arch, and a bike rack stands right under its right-hand post with a pair of balloons tied to the same post, so the post and the rack tangle into one clump. The start gate stands clear, and the finish should too. After this the rack is moved well along the car park and the balloons stand beside the arch, one each side at the same distance, so the arch reads cleanly. It's the same fix as Haga's, Huddinge's and Halloween Town's: scenery stood behind the finish arch.",
+			"shots": [
+				{
+					"file": "x20000-finish-arch.png",
+					"caption": "A bike rack and balloons sit on the arch's right post.",
+					"box": [
+						430,
+						375,
+						200,
+						100
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/karolinska.ts",
+					"line": 712,
+					"match": "out(20250, bikeRack)",
+					"note": "scenery(): the plaza after the hospital; the bike rack is at FINISH + 50, under the right post"
+				},
+				{
+					"file": "src/courses/karolinska.ts",
+					"line": 840,
+					"match": "for (const x of [FINISH - 90, FINISH + 70]) out(x, balloons, 2)",
+					"note": "scenery(): the balloons either side of the finish; the right pair is at FINISH + 70, on the post"
+				}
+			],
+			"steps": [
+				"Line 712: change `out(20250, bikeRack)` to `out(20520, bikeRack)`. The lamp post at 20400 and the car park's row at 20300 are unaffected.",
+				"Line 840: change `FINISH + 70` to `FINISH + 110`, so the right pair stands the same 33 px outside its post as the left pair (`FINISH - 90`) does outside the left post.",
+				"Only this course's plaza after the hospital changes."
+			],
+			"check": "Tour at x20000 (`tour.mts karolinska <s> --as after 20000`): the arch should stand with the balloons just outside each post and no bike rack under it.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "reject",
+					"text": "It's fine",
+					"at": "2026-11-27T12:12"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Closed — the bike rack and balloons stay by the finish arch. Noted on the course's reviewed list so a later pass won't raise it again. This is just for The Hospital's finish; the same fix on the open-field finishes (Haga, Huddinge, Halloween Town) still stands, since you kept those.",
+					"at": "2026-11-27T12:30",
+					"status": "skipped"
+				}
+			]
+		},
+		{
+			"id": "course-karolinska-2",
+			"title": "Move the 3 km sign off the heart's first ridge",
+			"priority": "low",
+			"area": "layout",
+			"effort": "small",
+			"status": "skipped",
+			"simple": "The 3 km sign lands exactly on the first muscle ridge in the heart, so its post disappears into the ridge's top and the runner jumping the ridge passes straight through it. After this the sign stands a little way before the ridge, on the open floor, so the whole post is seen.",
+			"shots": [
+				{
+					"file": "x12200-3km-sign.png",
+					"caption": "The 3 km sign's post ends in the top of the ridge, where the runner jumps.",
+					"box": [
+						595,
+						220,
+						135,
+						100
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/karolinska.ts",
+					"line": 956,
+					"match": "kmSignsAt: { 2: TONGUE_TIP - 90 },",
+					"note": "The course's km sign overrides: only the 2 km one is moved. 3 km falls at x 12200, which is RIDGES[0] (HEART.from + 300)."
+				}
+			],
+			"steps": [
+				"Line 956: change `kmSignsAt: { 2: TONGUE_TIP - 90 }` to `kmSignsAt: { 2: TONGUE_TIP - 90, 3: RIDGES[0] - 120 }` (12080). The valve is at 12148 and the first Germ at 12040, so it stands between them, clear of both ridges. Update the comment above it to mention the 3 km one.",
+				"RIDGES is declared at line 195, above the `karolinska` export, so no reordering is needed."
+			],
+			"check": "Tour at x12200: the 3 km sign should stand on the floor before the ridge, its whole post seen.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "reject",
+					"text": "I like it there",
+					"at": "2026-11-27T12:12"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Closed — the 3 km sign stays on the heart's first ridge. Noted on the course's reviewed list so a later pass won't move it.",
+					"at": "2026-11-27T12:30",
+					"status": "skipped"
+				}
+			]
+		},
+		{
+			"id": "course-karolinska-3",
+			"title": "Move Eline's cheer off the 1 km sign",
+			"priority": "low",
+			"area": "layout",
+			"effort": "small",
+			"status": "done",
+			"simple": "At the end of the corridor, the cheering club member stands in front of the 1 km sign and covers half of it. After this she stands a few steps earlier, so the sign and the cheerer can each be seen. (Round 1's fix moved the wheelchair; this is the other thing that was in that clump.)",
+			"shots": [
+				{
+					"file": "x4300-corridor-signs.png",
+					"caption": "The cheerer stands in front of the 1 km sign.",
+					"box": [
+						200,
+						150,
+						80,
+						90
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/karolinska.ts",
+					"line": 608,
+					"match": "cheer(4220, 'eline'),",
+					"note": "BOOSTS: the cheer pickup in the corridor; the 1 km sign is at x 4200"
+				}
+			],
+			"steps": [
+				"Line 608: change `cheer(4220, 'eline')` to `cheer(4120, 'eline')`. She then stands clear of the sign (4168 to 4232) and of the ward door at 4060 (its right edge is 4094), and 4 m or so before the wheelchair.",
+				"The bed shuttles over this stretch (3560 to 4520) and the rock is at 4040: neither moves, and a cheer is a pickup you run through, so it plays the same."
+			],
+			"check": "Tour at x4300: the 1 km sign should be seen whole with the cheerer standing to its left."
+		},
+		{
+			"id": "course-karolinska-4",
+			"title": "Draw Å and É at full height, accent above",
+			"priority": "low",
+			"area": "art",
+			"effort": "small",
+			"status": "done",
+			"simple": "Follow-up to round 1's change 1. The accents are there now, but to fit them in, the A in Å and the E in É were squashed to five or four rows, so 'PÅ' and 'KAFÉ' look like they have a smaller letter in them, and the É's mark looks like a dot (KAFĖ). After this the letters are full height with a proper ring over the A and an acute slash over the E.",
+			"shots": [
+				{
+					"file": "x18500-accents.png",
+					"caption": "The É in KAFÉ is short and wears a dot.",
+					"box": [
+						600,
+						376,
+						114,
+						32
+					]
+				},
+				{
+					"file": "x18500-accents.png",
+					"caption": "The Å in PÅ is a small A under a ring.",
+					"box": [
+						682,
+						188,
+						192,
+						26
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/kit/pixelArt.ts",
+					"line": 116,
+					"match": "Å: ['..#..', '.#.#.', '..#..', '.###.'",
+					"note": "GLYPHS: Å is a 3-row ring over a 4-row A, 7 rows in all"
+				},
+				{
+					"file": "src/courses/kit/pixelArt.ts",
+					"line": 119,
+					"match": "É: ['...#.', '.....', '#####'",
+					"note": "GLYPHS: É has a dot, a blank row, then only 5 rows of E"
+				},
+				{
+					"file": "src/courses/kit/pixelArt.ts",
+					"line": 162,
+					"match": "[...text.toUpperCase()].forEach((char, i) => {",
+					"note": "pixelText: draws a glyph's rows from `y`; needs to lift tall glyphs"
+				}
+			],
+			"steps": [
+				"In `GLYPHS` (pixelArt.ts line 116) make `Å` ten rows: the ring first, then the full A: `['..#..', '.#.#.', '..#..', '.###.', '#...#', '#...#', '#####', '#...#', '#...#', '#...#']`.",
+				"Line 119: make `É` nine rows: an acute, then the full E: `['...#.', '..#..', '#####', '#....', '#....', '####.', '#....', '#....', '#####']`.",
+				"In `pixelText`, in the rows loop (line 163 on), lift a glyph with more than 7 rows so its letter stays on the baseline: before the loop add `const lift = Math.max(0, rows.length - 7)` and draw each row at `y + (r - lift) * cell` instead of `y + r * cell`.",
+				"Headroom: Å needs 3 cells above `y` and É 2. Where a full-height accent would touch or poke out of a sign's panel, raise that panel a touch rather than letting the mark clip (owner: make the sign slightly taller if needed). Check each: the cafe sign (`pixelText('KAFÉ'...`, karolinskaScenery.ts line 995) is at y 4, cell 1, so the acute lands at y 2 — fine on its board. The 'KRYA PÅ DIG!' banner (`GET_WELL_BANNER`, karolinskaScenery.ts line 1869 on) has its text at y 33, cell 1, on a white sheet that starts at y 30, so the full-height Å's ring lands at y 30 — right on the sheet's top edge. Lift the sheet's top by 3 px so the ring has clearance: in `GET_WELL_BANNER` change the sheet rects from `[2, 30, w - 4, 14, …]` to `[2, 27, w - 4, 17, …]` (and the matching `[2, 30, w - 4, 1, '#ffffff']` top edge to y 27, and the two `WHITE_SHADE` sides from `[…, 31, 2, 12, …]` to `[…, 28, 2, 13, …]`); the strings (to y 31) and hearts (y 34) can stay. The svg is 46 tall, so it still fits. The ferry's 'TURKU / ÅBO →' (ferryScenery.ts line 1051, cell 2, y `height - 112`) gains 6 px above it: if the ring touches the panel's top there, drop the text a few px or raise that panel the same way.",
+				"Ä and Ö keep their own glyphs; nothing else is touched."
+			],
+			"check": "Tour at x18500: KAFÉ and PÅ should have letters as tall as their neighbours, with the mark floating above and clear of the sign's top edge (the banner's white sheet has a little room over the Å's ring). Also look at the Turku ferry sign.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "yep and make the sign slightly taller if needed",
+					"at": "2026-11-27T12:12"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Added that. The letters go to full height with the mark floating above, and where that would crowd a sign's top edge the plan now raises the panel instead of squashing the letter. The one that needs it is the 'KRYA PÅ DIG!' get-well banner — the full-height Å's ring would land right on the white sheet's top edge, so the plan lifts that sheet by 3 px to give it clearance. The cafe sign has room as it is; the Turku ferry sign gets the same check.",
+					"at": "2026-11-27T12:30"
+				}
+			]
+		},
+		{
+			"id": "course-karolinska-5",
+			"title": "Give the ward doors different numbers",
+			"priority": "low",
+			"area": "text",
+			"effort": "small",
+			"status": "done",
+			"simple": "Every ward door in the corridors reads '12', five doors in all, and two of them are within a few steps of each other. After this the doors are numbered in turn (12, 14, 16 and so on), like a real ward corridor.",
+			"shots": [
+				{
+					"file": "x4300-corridor-signs.png",
+					"caption": "Two ward doors a few steps apart, both numbered 12.",
+					"box": [
+						60,
+						108,
+						72,
+						128
+					]
+				},
+				{
+					"file": "x4300-corridor-signs.png",
+					"caption": "The second.",
+					"box": [
+						420,
+						108,
+						72,
+						128
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/kit/karolinskaScenery.ts",
+					"line": 999,
+					"match": "export const wardDoor = svgUrl(",
+					"note": "wardDoor: a fixed picture with `pixelText('12', 11, 26, 1, WHITE)` on its number plate"
+				},
+				{
+					"file": "src/courses/karolinska.ts",
+					"line": 724,
+					"match": "[3520, wardDoor],",
+					"note": "scenery(): the first corridor, doors at 3520, 4060 and 4420"
+				},
+				{
+					"file": "src/courses/karolinska.ts",
+					"line": 790,
+					"match": "[17620, wardDoor],",
+					"note": "scenery(): the way back, doors at 17620 and 17900"
+				}
+			],
+			"steps": [
+				"In karolinskaScenery.ts change `export const wardDoor = svgUrl(` to `export const wardDoor = (number: string) => svgUrl(` and the number's `pixelText('12', 11, 26, 1, WHITE)` to `pixelText(number, 11, 26, 1, WHITE)`. Close the arrow function after the `svgUrl(...)` call. Two digits fit the plate (18 wide); keep the numbers two digits.",
+				"In karolinska.ts, at the five uses: line 724 `wardDoor('12')`, line 727 (4060) `wardDoor('14')`, line 729 (4420) `wardDoor('16')`, line 790 (17620) `wardDoor('18')`, line 792 (17900) `wardDoor('20')`.",
+				"Each call builds a new picture, which `scenery()` runs once. Nothing else imports `wardDoor`."
+			],
+			"check": "Tour at x4300 and x17750: each door should read a different number."
+		}
+	],
+	"fine": [
+		"Start screen, countdown, HUD, pause menu, scooped card and the finished summary are standard and read well, on desktop and on a phone. (The summary's red backdrop is the recipe jumping to the finish.)",
+		"Round 1's changes landed well: the banner and cafe sign carry their accents, the pale stub of floor at the artery's end is gone, the lab bench has laminate under it, and the bun and wheelchair are clear of their signs.",
+		"The plaza, lobby, escalators and corridor: signs, vending machine, reception desk, notice boards and beds all at one pixel scale and well placed; the wall is cleared at both ends of the building.",
+		"The shrink ray, the shrunk bench with its giant glassware, the face over it, the tongue and the mouth read clearly.",
+		"The windpipe, lungs, heart, artery and slime slide: distinct tints for each, the lungs' airways, the beating heart, the ridges, valves and pads, and the roof closing in over the slide's bottom.",
+		"The way out: the banner, balloons, guard of honour and ambulance crew. The lamp post and the car park's rows behind the finish are the plaza's backdrop.",
+		"No errors were thrown in the page during the recipe or the tour.",
+		"The bike rack and balloons by the finish arch are on purpose (owner, round 2): fine for The Hospital's finish, unlike the open-field finishes that were cleared.",
+		"The 3 km sign sitting on the heart's first ridge is on purpose (owner, round 2): the owner likes it there."
+	]
+}

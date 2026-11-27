@@ -95,31 +95,61 @@ export function keepIn(world: World, b: Body, height: number) {
 	b.x = kept
 }
 
-/** How far inside a manhole's rim someone's middle has to be to go down it. */
-const RIM = 6
-/**
- * How slow someone has to be going to go down a manhole: about half
- * running speed. Any faster and they're over it before they can fall in,
- * so it takes letting go and slowing down for it, with the bus coming.
- */
-const MANHOLE_SLOW = 3.5
+/** How far into the top of a well someone can come down, a tick, and still be coming down onto it. */
+const WELL_GIVE = 6
+
+/** A Secret's well (see `Secret['well']`): along, from and to, and the top of its rim. */
+function wellOf(world: World) {
+	const secret = world.course.secret
+	if (!secret?.well) return undefined
+	const { gap, well } = secret
+	const middle = (gap.from + gap.to) / 2
+	return {
+		from: gap.from - well.lip,
+		to: gap.to + well.lip,
+		top: world.terrain.groundY(middle) - well.rim,
+	}
+}
+
+/** On a Ride, carried, in a cart or on something: over a well, not into it. */
+const ridingOver = (b: Body) =>
+	b.mount > 0 ||
+	b.carried > 0 ||
+	b.cart !== undefined ||
+	b.on !== undefined ||
+	!!b.bed
 
 /**
- * Run onto a Secret's open manhole this tick (see `Secret['manhole']`), on
- * the street, not jumping over it, and slowly: on their way down it. Not
- * on a Ride, nor carried, nor in a cart: they'd only ride on over it.
+ * Coming down onto the top of a Secret's well this tick (see
+ * `Secret['well']`), anywhere on it: on their way down it, feet first. Not
+ * on a Ride, nor carried, nor in a cart: they'd only ride on over it. Before
+ * they've fallen this tick, so falling onto it, not through it.
  */
 export function dropsIn(world: World, b: Body) {
-	const secret = world.course.secret
-	if (!secret?.manhole || b.secret) return false
-	if (b.mount > 0 || b.carried > 0 || b.cart !== undefined) return false
-	if (b.on !== undefined || b.bed) return false
-	if (Math.abs(b.vx) > MANHOLE_SLOW) return false
-	const { gap } = secret
+	const well = wellOf(world)
+	if (!well || b.secret || b.grounded || b.vy <= 0 || ridingOver(b))
+		return false
 	return (
-		b.x > gap.from + RIM &&
-		b.x < gap.to - RIM &&
-		b.feetY >= world.terrain.groundY(b.x) - 2
+		b.x > well.from &&
+		b.x < well.to &&
+		b.feetY <= well.top + WELL_GIVE &&
+		b.feetY + b.vy >= well.top
+	)
+}
+
+/**
+ * Run into the side of a Secret's well this tick, from `from` along, low
+ * enough to hit it rather than clear it: tripped on it, as on a rock. Once,
+ * as they get to it, not all the way over it.
+ */
+export function intoWell(world: World, b: Body, from: number) {
+	const well = wellOf(world)
+	if (!well || b.secret || ridingOver(b) || b.feetY <= well.top) return false
+	const left = (x: number) => x - HITBOX_HALF_WIDTH
+	const right = (x: number) => x + HITBOX_HALF_WIDTH
+	return (
+		(right(from) <= well.from && right(b.x) > well.from) ||
+		(left(from) >= well.to && left(b.x) < well.to)
 	)
 }
 

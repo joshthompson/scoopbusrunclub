@@ -20,6 +20,7 @@ import type { Playable } from '../runners/playable'
 import { lastRunner } from '../saved/settings'
 import { PauseMenu, SOUND_ITEMS } from '../screens/PauseMenu'
 import { play } from '../sfx'
+import { Key } from '../ui/Key'
 import { OUTLINED, OUTLINED_FLAT, Panel } from '../ui/Menu'
 import { MenuBackdrop } from '../ui/MenuBackdrop'
 import { Stage } from '../ui/Stage'
@@ -118,9 +119,12 @@ function CodeEntry(props: {
 	const [typed, setTyped] = createSignal('')
 	/** A short code entered: the box shakes, for why nothing happened. */
 	const [shaking, setShaking] = createSignal(false)
+	/** Why it didn't work, in words: a short code entered, or a key it won't take. */
+	const [note, setNote] = createSignal(false)
 	const join = () => {
 		if (typed().length !== CODE_LENGTH) {
 			play('back')
+			setNote(true)
 			setShaking(true)
 			setTimeout(() => setShaking(false), 300)
 			return
@@ -153,14 +157,29 @@ function CodeEntry(props: {
 						...(shaking() ? { animation: 'shake 0.3s' } : {}),
 					}}
 					value={typed()}
-					maxLength={CODE_LENGTH}
 					autocomplete="off"
 					spellcheck={false}
-					onInput={(event) => setTyped(cleanCode(event.currentTarget.value))}
+					onInput={(event) => {
+						// Written back, so a key it won't take never shows (or fills the box).
+						const raw = event.currentTarget.value
+						const clean = cleanCode(raw)
+						event.currentTarget.value = clean
+						setTyped(clean)
+						if (clean.length === CODE_LENGTH) setNote(false)
+						else if (raw.length > clean.length) setNote(true)
+					}}
 					onKeyDown={(event) => {
 						if (event.key === 'Enter') join()
 					}}
 				/>
+				<div
+					style={{
+						...styles.panelWarn,
+						visibility: note() ? 'visible' : 'hidden',
+					}}
+				>
+					{`Room Codes are ${CODE_LENGTH} letters, never I, L or O`}
+				</div>
 				<button
 					type="button"
 					style={{
@@ -355,7 +374,13 @@ function InRoom(props: {
 			play('move')
 			send({ type: 'roomMode', mode: nextMode(v.roomMode) })
 		}
-		if ((event.key === 'g' || event.key === 'G') && v.isStarter && !starting) {
+		// Not for minigames, which aren't raced.
+		if (
+			(event.key === 'g' || event.key === 'G') &&
+			v.isStarter &&
+			!starting &&
+			v.roundKind !== 'minigames'
+		) {
 			play('move')
 			send({ type: 'gameMode', mode: nextGameMode(v.gameMode) })
 		}
@@ -387,17 +412,19 @@ function InRoom(props: {
 
 	const keysHint = () => (
 		<div style={styles.keysHint}>
-			<b>← →</b> pick a runner
+			<Key size="xs">←</Key> <Key size="xs">→</Key> pick a runner
 			<br />
 			{view()?.isStarter ? (
 				<>
-					<b>↑</b> or <b>space</b>: start
+					<Key size="xs">↑</Key> or <Key size="xs">Space</Key>: start
 					<br />
-					<b>M</b>: how far · <b>G</b>: Scoop or Baby
+					<Key size="xs">M</Key>: how far · <Key size="xs">G</Key>: Scoop or
+					Baby
 				</>
 			) : (
 				<>
-					<b>↑</b> or <b>space</b>: ready · <b>↓</b>: not yet
+					<Key size="xs">↑</Key> or <Key size="xs">Space</Key>: ready ·{' '}
+					<Key size="xs">↓</Key>: not yet
 				</>
 			)}
 		</div>
@@ -824,7 +851,8 @@ const styles = {
 		padding: '18px',
 	},
 	panelText: { 'font-size': '18px' },
-	panelHint: { 'font-size': '14px', opacity: 0.75, 'max-width': '320px' },
+	panelHint: { 'font-size': '16px', opacity: 0.9, 'max-width': '360px' },
+	panelWarn: { 'font-size': '16px', color: '#ffd23f' },
 	codeInput: {
 		width: '220px',
 		padding: '10px 0 6px',
@@ -897,7 +925,7 @@ const styles = {
 		'font-size': '12px',
 		'text-align': 'center',
 		opacity: 0.8,
-		'line-height': 1.5,
+		'line-height': 1.8,
 	},
 	/** Watching, over the race: the reaction buttons, in the bottom right. */
 	reactionsOver: {

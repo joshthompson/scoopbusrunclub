@@ -498,11 +498,11 @@ function paintWall(
 		words(
 			'LOLLAPASCOOPZA',
 			Math.floor(world.ticks() / 20) % 2 ? '#ff4fd8' : '#ffd23c',
-			6,
-			WALL.top + 24,
+			5,
+			WALL.top + 22,
 		)
-		words('NOW PLAYING', '#8a80b0', 2, WALL.top + 74)
-		words(SONGS[show?.song ?? 0]?.name ?? '', '#ffffff', 4, WALL.top + 92)
+		words('NOW PLAYING', '#c4b8f0', 2, WALL.top + 64)
+		words(SONGS[show?.song ?? 0]?.name ?? '', '#ffffff', 4, WALL.top + 82)
 	} else if (m.ended !== undefined) {
 		// It's over: whoever won.
 		const order = world.order()

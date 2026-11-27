@@ -995,27 +995,28 @@ export const cafeCounter = svgUrl(
 	]) + pixelText('KAFÉ', 35 - pixelTextWidth('KAFÉ', 1) / 2, 4, 1, '#f2e6c8'),
 )
 
-/** A ward's door, pale, a round window in it, its number, and a handle: 34 by 62. */
-export const wardDoor = svgUrl(
-	34,
-	62,
-	rectsMarkup([
-		// Its frame.
-		[0, 0, 34, 62, '#9fb0b8'],
-		[2, 2, 30, 60, '#cfd8dc'],
-		[2, 2, 30, 1, '#e4eaec'],
-		[30, 2, 2, 60, '#b7c2c7'],
-		// Its window.
-		[11, 10, 12, 12, '#7f9aa8'],
-		[12, 11, 10, 10, '#a7c6d6'],
-		[13, 12, 3, 2, '#ffffff'],
-		// Its handle, and a kick plate.
-		[25, 32, 4, 2, STEEL_DARK],
-		[4, 52, 26, 8, STEEL],
-		// Its number plate.
-		[8, 26, 18, 6, KS_BLUE],
-	]) + pixelText('12', 11, 26, 1, WHITE),
-)
+/** A ward's door, pale, a round window in it, its `number` (two digits), and a handle: 34 by 62. */
+export const wardDoor = (number: string) =>
+	svgUrl(
+		34,
+		62,
+		rectsMarkup([
+			// Its frame.
+			[0, 0, 34, 62, '#9fb0b8'],
+			[2, 2, 30, 60, '#cfd8dc'],
+			[2, 2, 30, 1, '#e4eaec'],
+			[30, 2, 2, 60, '#b7c2c7'],
+			// Its window.
+			[11, 10, 12, 12, '#7f9aa8'],
+			[12, 11, 10, 10, '#a7c6d6'],
+			[13, 12, 3, 2, '#ffffff'],
+			// Its handle, and a kick plate.
+			[25, 32, 4, 2, STEEL_DARK],
+			[4, 52, 26, 8, STEEL],
+			// Its number plate.
+			[8, 26, 18, 6, KS_BLUE],
+		]) + pixelText(number, 11, 26, 1, WHITE),
+	)
 
 /** A wheelchair, parked, facing left: 26 by 24. */
 export const parkedWheelchair = pixelArt(26, 24, [
@@ -1885,12 +1886,13 @@ export const GET_WELL_BANNER = (() => {
 			// Its strings, up to the ceiling.
 			[10, 0, 1, 31, STEEL_DARK],
 			[w - 11, 0, 1, 31, STEEL_DARK],
-			// The sheet, a little loose, its bottom edge in shade.
-			[2, 30, w - 4, 14, '#fbfbf8'],
-			[2, 30, w - 4, 1, '#ffffff'],
+			// The sheet, a little loose, its bottom edge in shade, room over
+			// the letters for the Å's ring.
+			[2, 27, w - 4, 17, '#fbfbf8'],
+			[2, 27, w - 4, 1, '#ffffff'],
 			[2, 43, w - 4, 1, WHITE_DARK],
-			[0, 31, 2, 12, WHITE_SHADE],
-			[w - 2, 31, 2, 12, WHITE_SHADE],
+			[0, 28, 2, 13, WHITE_SHADE],
+			[w - 2, 28, 2, 13, WHITE_SHADE],
 			...heart(5, 34),
 			...heart(w - 10, 34),
 		]) + pixelText(text, Math.round((w - width) / 2), 33, 1, KS_BLUE),

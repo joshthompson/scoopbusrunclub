@@ -89,4 +89,4 @@ A course should read as one place, made for it, flowing from one section into th
 - **Placement**:
   - Keep scenery, foreground plants above all, clear of obstacles, boosts and set pieces. Dino Island's `FOREGROUND_CLEAR` skips anything near them.
   - `setBack` puts scenery further back.
-  - `onFloor` skews a piece to the slope under it, so leave it off for a piece that straddles a step or an edge.
+  - `onFloor` stands a piece on the lowest floor under it, sunk in at its uphill end. Nothing's ever skewed to a slope: it looks horrible. On a steep stretch, move a wide piece to flatter ground rather than bury half of it.

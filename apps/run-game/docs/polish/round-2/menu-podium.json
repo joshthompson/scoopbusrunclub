@@ -1,0 +1,265 @@
+{
+	"kind": "menu",
+	"id": "podium",
+	"name": "Podium",
+	"reviewed": "2026-11-26",
+	"commit": "f93e7c1",
+	"summary": "The Podium holds up well since round 1: the steps rise in order with their runners, the Standings fade in after, the buttons and Enter/Escape work as the owner decided, and no errors were thrown. What's left is small: a runner jumping high puts their name tag over the subtitle, the lit button no longer matches what Enter does once the mouse has touched the other button (a follow-up to round 1's keyboard change), the steps start as two floating white slivers, a tie in points isn't explained, and the rise has no sound.",
+	"overview": [
+		{
+			"file": "podium-four.png",
+			"caption": "Four Players, about three seconds in"
+		},
+		{
+			"file": "entrance-half-second.png",
+			"caption": "Half a second in: third and second risen, first still rising"
+		},
+		{
+			"file": "podium-eight.png",
+			"caption": "Eight Players: full Standings, crowded path"
+		},
+		{
+			"file": "podium-one.png",
+			"caption": "One Player: two bare steps"
+		}
+	],
+	"changes": [
+		{
+			"id": "menu-podium-1",
+			"title": "Drop the 'End the Room' button, leaving just 'Back to the lobby'",
+			"priority": "medium",
+			"area": "feedback",
+			"effort": "small",
+			"status": "done",
+			"simple": "Round 1 made Enter and Escape always go back to the lobby and put the return arrow on 'Back to the lobby', but the second button, 'End the Room', still lights yellow on hover and never lets go, so the lit button can stop matching what Enter does. The owner's call is simpler: just have 'Back to the lobby' — it's easy to end the room from the lobby afterwards. After the change the podium shows only the lobby button whenever there's a lobby to go back to (the only time 'End the Room' ever showed), so there's one button, always lit and always the one Enter presses. A joined computer that can't reach a lobby still shows its single 'Leave the Room' button, as now.",
+			"shots": [
+				{
+					"file": "podium-four.png",
+					"caption": "The footer today: 'Back to the lobby' and 'End the Room'; the second one is going",
+					"box": [
+						260,
+						480,
+						440,
+						46
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/multiplayer/Podium.tsx",
+					"line": 98,
+					"match": "const buttons = [",
+					"note": "The footer buttons: the lobby one (if any) then the End/Leave one; drop the End one when there's a lobby"
+				},
+				{
+					"file": "src/multiplayer/Podium.tsx",
+					"line": 91,
+					"match": "const lobby = props.onLobby && {",
+					"note": "The lobby button, present when onLobby is given (the host, and the Starter on a joined computer)"
+				},
+				{
+					"file": "src/multiplayer/Podium.tsx",
+					"line": 142,
+					"match": "if (event.key === 'Enter' || event.key === 'Escape') {",
+					"note": "Enter/Escape already call lobby?.choose(); unchanged, still right with one button"
+				}
+			],
+			"steps": [
+				"Replace the `buttons` array (lines 98 to 107) with `const buttons = lobby ? [lobby] : [{ label: props.endLabel ?? 'End the Room', choose: () => { play('back'); props.onEnd() } }]`. When there's a lobby (the host, and the Starter on a joined computer), only 'Back to the lobby ↵' shows; without one (a joined computer that isn't the Starter's), the single 'Leave the Room' button shows as before.",
+				"That's the whole fix: with one button, `picked` stays 0 and that button is lit, so the lit-button-follows-the-mouse problem can't arise. Enter and Escape already call `lobby?.choose()` (line 144), so they still go back to the lobby, and do nothing when there's no lobby — matching the comment at lines 133 to 138. The hover `picked`/`setPicked` can be left as it is (harmless with one button) or removed for tidiness.",
+				"Only Podium.tsx changes; Host, joined computer and the test Podium share it. The host loses the on-podium 'End the Room' (the owner's call: easy to end from the lobby after). The test Podium then shows only 'Back to the title ↵'."
+			],
+			"check": "Run the `podium` recipe in a browser: the footer shows a single 'Back to the lobby ↵' button, lit, with no 'End the Room' beside it, and Enter and Escape go back to the lobby. (A joined computer that isn't the Starter's still shows only 'Leave the Room'.)",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "Let's just have back to lobby. It's easy to get back after that.",
+					"at": "2026-11-27T11:56"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Rewritten to just drop 'End the Room'. Rather than resetting the yellow light on mouse-leave, the change now shows only 'Back to the lobby' whenever there's a lobby to return to — which is exactly when 'End the Room' used to appear — so there's a single button that's always lit and always the one Enter presses, and the lit-button mismatch can't happen. The host ends the room from the lobby afterwards, as you said. A joined computer that isn't the Starter's keeps its lone 'Leave the Room'.",
+					"at": "2026-11-27T12:30"
+				}
+			]
+		},
+		{
+			"id": "menu-podium-2",
+			"title": "Runners' name tags pass over the Finished! subtitle",
+			"priority": "medium",
+			"area": "layout",
+			"effort": "small",
+			"status": "done",
+			"simple": "A runner who jumps high (or is bounced) rises to the top of the screen, and their name tag is drawn on top of 'Test Room · 8 Rounds', hiding half of it. After the change the title and subtitle sit in front of the runners and their tags, so the words always read and the runner just passes behind them.",
+			"shots": [
+				{
+					"file": "tag-over-subtitle.png",
+					"caption": "Mikael's tag hides 'Test Room'",
+					"box": [
+						372,
+						76,
+						80,
+						30
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/multiplayer/Podium.tsx",
+					"line": 357,
+					"match": "title: {",
+					"note": "The 'Finished!' style; position relative with no z-index"
+				},
+				{
+					"file": "src/multiplayer/Podium.tsx",
+					"line": 363,
+					"match": "subtitle: {",
+					"note": "The subtitle style; same"
+				}
+			],
+			"steps": [
+				"In `styles.title` add `'z-index': 2,` after `position: 'relative',`. The play layer in `PodiumPlay` is `z-index: 1`, so it now sits behind the title.",
+				"In `styles.subtitle` add `'z-index': 2,` after `position: 'relative',`.",
+				"The Standings board is already `z-index: 2` and comes later in the page, so it stays on top where they meet. Nothing else changes."
+			],
+			"check": "Run a `--steps` file with `window.testPodium(6)`, hold ArrowLeft and tap ArrowUp near the podium (or wait for a bounce): when a runner is level with the subtitle, the subtitle is complete and the tag is behind it.",
+			"thread": []
+		},
+		{
+			"id": "menu-podium-3",
+			"title": "First frames: steps are two white lines on the path",
+			"priority": "low",
+			"area": "animation",
+			"effort": "small",
+			"status": "done",
+			"simple": "Round 1's rise starts the steps sunk to just their pale top edge, so for the first fifth of a second the 2nd and 1st steps are two bare white lines lying across the path, with runners standing on air above them, before the stone rises. After the change the steps start fully hidden in the ground, so the first thing seen is stone coming up.",
+			"shots": [
+				{
+					"file": "entrance-first-frames.png",
+					"caption": "120 ms in: white slivers where the 2nd and 1st steps will be",
+					"box": [
+						232,
+						408,
+						326,
+						16
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/multiplayer/Podium.tsx",
+					"line": 39,
+					"match": "function stepSunk(place: 1 | 2 | 3, ticks: number) {",
+					"note": "How far below its place a step is: starts at STEP_ROWS - STEP_STAND cells, i.e. showing its lit top"
+				},
+				{
+					"file": "src/multiplayer/Podium.tsx",
+					"line": 41,
+					"match": "const eased = 1 - (1 - t) ** 3",
+					"note": "The ease, then the sunk distance in the return below"
+				}
+			],
+			"steps": [
+				"In `stepSunk`, change the starting depth from `(STEP_ROWS[place - 1] - STEP_STAND) * PODIUM_CELL` to `STEP_ROWS[place - 1] * PODIUM_CELL`, so the step starts fully clipped away.",
+				"Runners standing on a step ride `step.top` from `PodiumPlay` `blocks()`, which adds the same `sunk`. At the start they will stand a lit-top (2 cells, 6 px) lower than the path front line, at `PODIUM_FRONT`'s level or just below it. If that looks wrong in the check, clamp the block's `top` in `blocks()` (PodiumPlay.tsx, line 212) with `Math.min(..., PODIUM_FRONT)`.",
+				"Shared: Podium.tsx and PodiumPlay.tsx only."
+			],
+			"check": "Run a `--steps` file with `window.testPodium(6)` and a shot at 120 ms: no white lines on the path; the steps come up out of it, third first, runners on top.",
+			"thread": []
+		},
+		{
+			"id": "menu-podium-4",
+			"title": "Say so when Players are level on points",
+			"priority": "low",
+			"area": "feedback",
+			"effort": "small",
+			"status": "done",
+			"simple": "When two Players finish on the same points, one gets gold and the other silver, and both rows read '31 PTS' with nothing to say why. (The last Round's finish decides, but nobody is told.) After the change a tied row gets a small note, so a Player who was level knows it was the last Round that put them ahead or behind.",
+			"shots": [
+				{
+					"file": "podium-four.png",
+					"caption": "Sophie and Adam both on 31 PTS, gold and silver",
+					"box": [
+						738,
+						52,
+						190,
+						50
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/multiplayer/Podium.tsx",
+					"line": 221,
+					"match": "<Show when={i() < 3} fallback={ordinal(i() + 1)}>",
+					"note": "The Standings row's rank cell, in the For over standings()"
+				},
+				{
+					"file": "src/multiplayer/Results.tsx",
+					"line": 38,
+					"match": "export function standingsOf(seats: Seat[], placings: Placing[]) {",
+					"note": "The order: points, then the last Round's place"
+				}
+			],
+			"steps": [
+				"In the Standings `<For>` (Podium.tsx, line 218), a row is tied if `standings()[i() - 1]?.points === seat.points`. For a tied row, after `<span style={styles.rowPoints}>` render the points with a trailing `=` marker, e.g. `{pts(seat.points)}` becomes `{pts(seat.points)}` plus a small `<span title=\"Level on points: the last Round decided\">*</span>`, or simpler, append ' *' to both tied rows' points.",
+				"Add a one-line footnote under the last row, shown only if any row is tied: 'Level: the last Round decides' at 11px, colour `#9fb0bd`. This adds about 16 px to the board's height, which at eight rows ends about 252 px, still above the grass.",
+				"Wording uses 'Round' and 'Standings' as in GLOSSARY.md."
+			],
+			"check": "Run the `podium` recipe with a tie (the test Podium makes one about one game in six, repeat `window.testPodium(4)` till two rows match): both rows get the marker, the footnote shows; with no tie, nothing extra.",
+			"thread": []
+		},
+		{
+			"id": "menu-podium-5",
+			"title": "Give the steps rising a sound",
+			"priority": "low",
+			"area": "feel",
+			"effort": "small",
+			"status": "done",
+			"simple": "The steps lift out of the ground in silence apart from the cheer. After the change they get a low stone rumble as they come up, so the moment feels heavy and physical.",
+			"shots": [
+				{
+					"file": "entrance-half-second.png",
+					"caption": "Steps mid-rise, with no sound of their own",
+					"box": [
+						235,
+						320,
+						490,
+						100
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/multiplayer/Podium.tsx",
+					"line": 87,
+					"match": "onMount(() => play('cheer'))",
+					"note": "The only sound on opening"
+				}
+			],
+			"steps": [
+				"After line 87 add `onMount(() => { for (const place of [3, 2, 1] as const) setTimeout(() => play('rubble'), RISE_FROM[place] * TICK_MS) })` so a rumble starts with each step. 'rubble' (src/sfx.ts) is the stone crack used in the Caves; if it's too sharp, try 'grind'.",
+				"Clear the three timeouts in `onCleanup` so leaving the screen early stays quiet.",
+				"Judge it by ear: the browser is muted in checks, so this can't be seen in a shot."
+			],
+			"check": "Open `window.testPodium(4)` in an unmuted browser and listen: three soft rumbles, third, second, first, with the cheer.",
+			"thread": []
+		}
+	],
+	"fine": [
+		"Round 1's steps rising: they arrive third, second, first, carry their runners, and settle by about 0.8 s with the Standings fading in after. It landed as asked.",
+		"Round 1's confetti fix: nothing sits along the top edge at the start, and the sky fills within a second or two.",
+		"Round 1's keyboard change: Enter and Escape go to the lobby, the arrows only run, 'End the Room' is mouse only (only the lit-button leftover is raised, as change 1).",
+		"Subtitle reads 'Test Room · 8 Rounds' with spacing on both sides; the footer carries only its buttons, on purpose (owner, round 1).",
+		"GLOSSARY.md's Podium entry now matches the screen.",
+		"Podium art, plaques, trophy and medals are crisp, on the 3 px grid, and the Haga backdrop is clean.",
+		"Standings: eight rows fit, ranks 4th onward read as text, names ellipsise, and the board sits clear of the buttons.",
+		"Fewer than three Players: empty steps stand bare and can still be jumped on.",
+		"Loose runners and tags standing in front of the steps cover the '#1' plaques and points at times: it is play, the points are repeated in the Standings, and tags already lift off each other, so not raised.",
+		"The test Podium's 'Back to the title' label and its 90-second timeout are the test screen's own; the real Host ('End the Room') and joined computer ('Leave the Room') were read in code, not seen.",
+		"Page errors: none thrown in the recipe or the extra six-Player run.",
+		"Phone: this is a computer screen, letterboxed like the rest, so no phone-specific fault."
+	]
+}

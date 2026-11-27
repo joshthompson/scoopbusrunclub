@@ -1,0 +1,287 @@
+{
+	"kind": "course",
+	"id": "caves",
+	"name": "The Caves",
+	"reviewed": "2026-11-26",
+	"commit": "f93e7c1",
+	"summary": "The Caves is in good shape and nothing threw an error in the page. Round 1's seven fixes all landed and mostly work: the mine's grey slate, the red deep rock, the brighter back wall, the UTGÅNG sign with its ring, the moss line and the framed way in all read well, and the secret mine ride underneath (carts, a loop, humps, the jump, the mine people and the lift) looks great, lit and busy. What is left is small. The way out was not given the frame the way in got, so it is a bare notch in the hill; the big chambers are lit by lamps too far apart, so whole screens are dark brown with nothing in them; the lift hatch still looks like a crate; the mine people crowd the dynamite and the lift's door; and the rock changes along a straight diagonal. There is no scenery standing behind the finish arch here, so the shared 'clear behind the finish' fix is not needed.",
+	"overview": [
+		{
+			"file": "overview-start.png",
+			"caption": "The start: meadow, the gate, and the cave mouth framed in the hill"
+		},
+		{
+			"file": "overview-mine.png",
+			"caption": "The old mine: grey slate rock, timber scaffolds and rails climbing to the secret line"
+		},
+		{
+			"file": "overview-bridge.png",
+			"caption": "The rope bridge over the chasm, with its painting and signpost"
+		},
+		{
+			"file": "overview-secret-ride.png",
+			"caption": "The secret mine under the bridge: the cart ride's loop and humps, lit by lamps"
+		},
+		{
+			"file": "overview-mole.png",
+			"caption": "The mole on its ledge in the deep red rock"
+		},
+		{
+			"file": "overview-finish.png",
+			"caption": "The finish in the meadow, and the way out, a small notch in the hill"
+		}
+	],
+	"changes": [
+		{
+			"id": "course-caves-1",
+			"title": "Frame the way out with timbers and a lamp, as the way in has",
+			"priority": "medium",
+			"area": "art",
+			"effort": "small",
+			"status": "done",
+			"simple": "This follows up round 1's change 7. The way in now has a timber frame and a lamp, but the way out at the end is still a small dark notch cut in the red hillside, about as tall as a doorway, with nothing round it. It is the last thing every player runs toward, and after five kilometres of timbers and lamps it looks like an afterthought. Putting the same timber frame and a lamp just inside it makes the exit a matching doorway, and gives the last cave some light, so the way out looks like the way in seen from the other side.",
+			"shots": [
+				{
+					"file": "x20150-exit-mouth.png",
+					"caption": "The way out: a bare dark notch in the hill beside the finish arch",
+					"box": [
+						270,
+						365,
+						80,
+						115
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/caves.ts",
+					"line": 1148,
+					"match": "scenery.push(onFloor(MOUTH + 30, timberFrame))",
+					"note": "layOut: the way in's frame and lamp; the way out gets the same, after them"
+				},
+				{
+					"file": "src/courses/caves.ts",
+					"line": 1071,
+					"match": "const x = EXIT - 340",
+					"note": "the exit sign, 340 px before the way out, so a lamp near EXIT - 110 will not touch it"
+				}
+			],
+			"steps": [
+				"In `layOut` in `src/courses/caves.ts`, straight after the way in's lamp (`take(MOUTH + 110, 16)`, line 1151), add `scenery.push(onFloor(EXIT - 30, timberFrame)); take(EXIT - 30, 34)` and `scenery.push(onFloor(EXIT - 110, lampPost)); take(EXIT - 110, 16)`. Both are already imported.",
+				"`timberFrame` is 30 by 50 cells at scale 2, so 60 by 100 px. The notch is about 100 px tall, so the frame just fits. If its top pokes into the rock over the notch, or it stands out in the meadow, move it to `EXIT - 60`.",
+				"Keep it outside the `room(x)` test, which excludes the last 200 px, as the way in does. The meadow's trees are placed after this and are not near the notch, so nothing else moves."
+			],
+			"check": "Tour `caves <s> --as after 20150 19500`: a timber frame round the dark notch and a lamp just inside it, standing on the path, with the UTGÅNG sign and lamp not overlapping."
+		},
+		{
+			"id": "course-caves-2",
+			"title": "Light the big chambers: lamps are too far apart to reach into them",
+			"priority": "medium",
+			"area": "art",
+			"effort": "small",
+			"status": "done",
+			"simple": "The caves' big chambers, the tall ones with two or three shelves of rock, run 1,300 to 2,000 px each, and take up about half the course. Their back wall is dark, and the lamps are put along the whole cave every 500 to 1,000 px by chance, so a whole screen of chamber (the second and third big rooms especially) often has no lamp at all. The result is a large dim brown field with two pickups floating in it, and no sense of place. After this, every chamber gets a lamp about every 350 px along its floor, so each screen has one glowing lamp and some warm light on the wall. The tunnels stay as they are.",
+			"shots": [
+				{
+					"file": "x2500-chamber.png",
+					"caption": "The first chamber: a screen-wide field of dark wall, no lamp or light anywhere",
+					"box": [
+						0,
+						185,
+						960,
+						285
+					]
+				},
+				{
+					"file": "x3300-chamber.png",
+					"caption": "The next: the same, with only crystals at the far edge",
+					"box": [
+						0,
+						290,
+						960,
+						225
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/caves.ts",
+					"line": 1140,
+					"match": "for (let at = MOUTH + 300; at < EXIT - 200; at += 500 + random() * 500) {",
+					"note": "layOut: the lamp posts, one every 500 to 1,000 px along the whole cave"
+				}
+			],
+			"steps": [
+				"In `layOut`, after the lamp loop (it ends line 1146), add a second loop for the chambers and stacks only: `for (const section of SECTIONS) { if (section.kind !== 'chamber' && section.kind !== 'stack') continue; for (let at = section.from + 200; at < section.to - 200; at += 330 + random() * 60) { const x = Math.round(at); if (!room(x) || !free(x, 16) || !open(x, 16) || (headroom(x) ?? 0) < 90) continue; scenery.push(onFloor(x, lampPost)); take(x, 16) } }`.",
+				"This draws more `random()` numbers than now, which shifts the toadstools, crystals and details placed after it. Put the loop after the other `random()` loops (after the details loop, before the trees) so nothing already placed moves, and check it places no lamp on top of a detail: `free(x, 16)` should stop that.",
+				"If it looks too regular, widen the step to `400 + random() * 150`. Lamp posts stand on the floor, so they only appear where there is floor, not on a shelf."
+			],
+			"check": "Tour `caves <s> --as after 2500 3300 12900`: a lamp's warm glow in each of the screens, and the pickups no longer in unlit black. The tunnels should look as they do now."
+		},
+		{
+			"id": "course-caves-3",
+			"title": "Make the lift's hatch read as a hole, not a wooden box",
+			"priority": "low",
+			"area": "art",
+			"effort": "small",
+			"status": "done",
+			"simple": "This follows up round 1's change 5. The lift shaft's top in the cave floor is darker now, but it still looks like a wooden crate sunk into the path: a brown box with a flat lid, a single grey cable and no depth. It is the one way back up from the secret mine, and people who find it are puzzled, not pleased. After this, the shaft's boards fade to near black the further down they go, so it reads as a hole going down, with the cable lost in the dark.",
+			"shots": [
+				{
+					"file": "x11290-lift-hatch.png",
+					"caption": "The hatch: a plain brown box in the path, with a cable down its middle",
+					"box": [
+						300,
+						430,
+						90,
+						110
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/draw/secret.tsx",
+					"line": 915,
+					"match": "ctx.fillStyle = duct.steel",
+					"note": "createDuct: fills the shaft in flat colour, from the street down"
+				},
+				{
+					"file": "src/courses/caves.ts",
+					"line": 1305,
+					"match": "steel: LIFT_SHAFT.timberShade,",
+					"note": "look.secret.duct: the shaft's colours for the Caves"
+				}
+			],
+			"steps": [
+				"In `createDuct` (`src/draw/secret.tsx`, around line 915), after the shaft is filled, draw a vertical gradient over it, from transparent at the hatch to `rgba(14,9,6,0.85)` 140 px down, only when `duct.cage` is set, as only the Caves' lift has one. Use `ctx.createLinearGradient` on the shaft's own rectangle.",
+				"If you would rather not touch shared code, set `steel` in `look.secret.duct` (caves.ts line 1305) from `LIFT_SHAFT.timberShade` to `LIFT_SHAFT.seam` and `lit` (line 1306) to `LIFT_SHAFT.timberShade`, which only darkens it flatter.",
+				"Look at the shaft inside the mine too, where the cage rides up it, so the cage still shows against it."
+			],
+			"check": "Tour `caves <s> --as after 11290`: the shaft below the path fades to dark and the cable disappears into it; ride the lift in the real game to check the cage can still be seen going up."
+		},
+		{
+			"id": "course-caves-4",
+			"title": "Spread the mine people out so the lift and the dynamite show",
+			"priority": "low",
+			"area": "art",
+			"effort": "small",
+			"status": "skipped",
+			"simple": "In the mine people's chamber, at the end of the secret ride, the last four people and the dynamite rack are packed into 200 px: two miners stand in front of the dynamite, two more are in front of its crate stack, and The Miner (two in the one cape) stands right up against the lift's cage, hiding its door. The speech bubble ('Two heads!') then covers the rest. It reads as a clump, not as people standing about. After this, they are spread along the chamber with a gap before the lift, so each one, the dynamite and the lift can be seen.",
+			"shots": [
+				{
+					"file": "secret-x10760-miners.png",
+					"caption": "Two miners stand in front of the dynamite rack, two beside the lift",
+					"box": [
+						690,
+						310,
+						150,
+						75
+					]
+				},
+				{
+					"file": "secret-x11250-lift.png",
+					"caption": "The Miner against the lift's cage, with the speech bubble over them",
+					"box": [
+						190,
+						280,
+						250,
+						105
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/caves.ts",
+					"line": 683,
+					"match": "{ x: RIDE_END + 312, prop: minePerson(1) },",
+					"note": "MINE_FURNISHINGS: the round miner, stood 8 px from the dynamite rack at 320"
+				},
+				{
+					"file": "src/courses/caves.ts",
+					"line": 685,
+					"match": "{ x: RIDE_END + 402, prop: minePerson(0) },",
+					"note": "the tall miner, 4 px from the crate stack at 398"
+				},
+				{
+					"file": "src/courses/caves.ts",
+					"line": 687,
+					"match": "{ x: RIDE_END + 484, prop: THE_MINER },",
+					"note": "The Miner, by the lift at RIDE_END + CHAMBER_LENGTH (560), 76 px from it"
+				}
+			],
+			"steps": [
+				"In `MINE_FURNISHINGS` (`src/courses/caves.ts`, lines 681 to 687), move the round miner (`minePerson(1)`) from `RIDE_END + 312` to `RIDE_END + 276`, so it stands between the headlamp miner and the dynamite, not in front of it.",
+				"Move the tall miner (`minePerson(0)`) from `RIDE_END + 402` to `RIDE_END + 430`, clear of the crate stack at 398 and short of the cape rack at 456.",
+				"Move The Miner (`THE_MINER`) from `RIDE_END + 484` to `RIDE_END + 500`, so there's about 60 px of gap to the cage; `GREETER` still points at it as the last entry, so keep it last in the list.",
+				"These are `furnishings`' x values only, and no other course uses them."
+			],
+			"check": "Tour with the same under-the-bridge views at x10760 and x11250 (a one-off script that drops a runner down through the bridge and stands them on the mine's floor): each miner, the dynamite and the lift's door should be distinct.",
+			"thread": [
+				{
+					"by": "claude",
+					"kind": "answer",
+					"status": "skipped",
+					"at": "2026-11-27T11:41",
+					"text": "I tried this and it made the chamber worse, so I put it back as it was and closed it. The steps treated everyone as a single point, but they have widths. The round miner ended up bumping into the miner beside it, the tall miner disappeared behind the rack of capes and hats (only their feet showed), and moving The Miner right pushed them closer to the lift, not further away. It can't be fixed by nudging people about: the props and the five people together need about 590 px, and there's only about 525 px of floor before the lift. A fix needs a bigger choice: make the chamber longer (which moves the lift and where you come out up top), move one miner out to the station by the carts, or accept someone standing in front of the cape rack. Worth raising again in a later round with one of those in mind."
+				}
+			]
+		},
+		{
+			"id": "course-caves-5",
+			"title": "Give the rock changes a wobblier edge, not a straight diagonal",
+			"priority": "low",
+			"area": "art",
+			"effort": "small",
+			"status": "done",
+			"simple": "This follows up round 1's change 1. The mine's grey rock, the brown after it and the red deep in now change along a slanted edge, 240 px across, as round 1 planned. In the pictures the edge is a ruler-straight diagonal from top to bottom of the screen with only a few pixels of wobble, so it reads as a tilted slab laid on top of the rock, not as one kind of rock giving way to another. After this, the edge wanders by 30 or so pixels as it climbs, so it looks like a natural fault.",
+			"shots": [
+				{
+					"file": "x5500-rock-fault.png",
+					"caption": "Brown rock gives way to grey slate along one straight diagonal",
+					"box": [
+						560,
+						0,
+						400,
+						540
+					]
+				},
+				{
+					"file": "x12900-rock-fault.png",
+					"caption": "Brown to red: the same straight line, and the red comes to a sharp point on the roof",
+					"box": [
+						640,
+						0,
+						320,
+						370
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/draw/Backdrop.tsx",
+					"line": 2274,
+					"match": "const rag = Math.round(Math.sin(x * 0.37) * 2 + Math.sin(x * 0.11) * 2) * 2",
+					"note": "the fault's wobble: only 8 px at most, which is why the line looks straight"
+				}
+			],
+			"steps": [
+				"In `src/draw/Backdrop.tsx` line 2274 add a slow wobble to the line, replacing it with `const rag = Math.round(Math.sin(x * 0.37) * 2 + Math.sin(x * 0.11) * 2 + Math.sin(x * 0.021 + zone.from) * 14) * 2`. A 14 amplitude is about 28 px; start there and halve it if it looks messy.",
+				"Keep the column-to-column step small: the `x` is in screen columns, so a frequency of 0.021 changes it by under 1 px a column, with no jagged steps.",
+				"`fault` is only used by the Caves' zones (`ZONE_FAULT`, caves.ts line 136), so no other course changes; check with a search for `fault:` that none has since started."
+			],
+			"check": "Tour `caves <s> --as after 5500 12900 7500`: the edge between grey and brown, and brown and red, should wander, with no sharp spike and no edge going vertical."
+		}
+	],
+	"fine": [
+		"The start screen, countdown, pause menu, finish summary and scooped screens read cleanly, with nothing clipped, on desktop and on a phone",
+		"The meadow before the mouth, and the framed way in with its lamp and the cave painting just inside",
+		"The finish arch in the meadow: nothing stands behind it, and the trees, cottages and hills are as at the start",
+		"The UTGÅNG sign now reads UTGÅNG with its ring, standing level on the path",
+		"Round 1's grey mine rock, red deep rock and the brighter back wall: they land as intended, with clear differences between the three stretches",
+		"The mine above ground: carts, rails, trestles, timbers and the scoop mine sign sit on the floor, and the secret line's gallery reads",
+		"The rope bridge, its signpost and the painting that explains the drop",
+		"The secret mine ride: the station, the hill, the loop, the hump, the jump pit, the mine people's chamber and the lift all read, and the lamps give it warmth",
+		"The mole on its ledge with its SQUEAK bubble, and the rock beside it",
+		"Hazard stripes at each tunnel mouth, and the chasm's stalactites, spider and floor pits"
+	]
+}

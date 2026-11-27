@@ -9,6 +9,7 @@ import {
 import { COURSES } from '../courses'
 import {
 	ONLINE,
+	ONLINE_TABLE_SIZE,
 	type OnlineEntry,
 	fetchTable,
 	onlineTable,
@@ -218,26 +219,32 @@ export function HighScoresScreen(props: { onBack: () => void }) {
 						>
 							<For each={rows()}>
 								{({ rank, entry, mine }) => (
-									<div
-										style={{
-											...styles.row,
-											...(PODIUM[rank] ?? {}),
-											...(mine ? styles.mine : {}),
-										}}
-									>
-										<span style={styles.rank}>{rank + 1}</span>
-										<span style={styles.runner}>
-											<ScoreFace icon={entry.icon} />
-											<span style={styles.runnerName}>{entry.name}</span>
-										</span>
-										<span style={styles.score}>
-											{entry.score.toLocaleString('en')}
-										</span>
-										<Show when={!endless()}>
-											<span style={styles.extra}>{extra(entry)}</span>
+									<>
+										{/* Places missing between the ten and the player's own. */}
+										<Show when={mine && rank > ONLINE_TABLE_SIZE}>
+											<div style={styles.gap}>···</div>
 										</Show>
-										<span style={styles.date}>{day(entry.date)}</span>
-									</div>
+										<div
+											style={{
+												...styles.row,
+												...(PODIUM[rank] ?? {}),
+												...(mine ? styles.mine : {}),
+											}}
+										>
+											<span style={styles.rank}>{rank + 1}</span>
+											<span style={styles.runner}>
+												<ScoreFace icon={entry.icon} />
+												<span style={styles.runnerName}>{entry.name}</span>
+											</span>
+											<span style={styles.score}>
+												{entry.score.toLocaleString('en')}
+											</span>
+											<Show when={!endless()}>
+												<span style={styles.extra}>{extra(entry)}</span>
+											</Show>
+											<span style={styles.date}>{day(entry.date)}</span>
+										</div>
+									</>
 								)}
 							</For>
 						</Show>
@@ -371,6 +378,15 @@ const styles = {
 		overflow: 'hidden',
 		'text-overflow': 'ellipsis',
 		'white-space': 'nowrap',
+	},
+	/** Between the ten and the player's own row, when places are missing. */
+	gap: {
+		height: '22px',
+		'line-height': '22px',
+		'flex-shrink': 0,
+		'text-align': 'center',
+		opacity: 0.6,
+		'scroll-snap-align': 'start',
 	},
 	/** The player's own, online. */
 	mine: {

@@ -1,0 +1,315 @@
+{
+	"kind": "course",
+	"id": "rocket-launch",
+	"name": "Rocket Launch",
+	"reviewed": "2026-11-26",
+	"commit": "f93e7c1",
+	"summary": "Round 1's three changes (the planet glow, the stairs' base and the dome gate) all landed well, nothing threw an error, and the course is still one of the strongest: the launch, the swim through space, the fall onto the planet, the green domes and the boss chamber each read as their own place. What's left is small. The cut from the day sky into space at lift-off is instant, in the one moment everyone sees on every run; the launch site's sun and clouds ghost back through the stars as the planet's sky fades in; the cheering locals stand on the finish arch's legs, as on Haga, Huddinge and Halloween Town; and the planet's dust is a flat purple for nearly half the screen. A last pair is the countdown clock and sign standing behind the start gate.",
+	"overview": [
+		{
+			"file": "start-screen.png",
+			"caption": "The start card over the launch site"
+		},
+		{
+			"file": "lift-off.png",
+			"caption": "Lift-off: smoke on the pad, the rocket rising"
+		},
+		{
+			"file": "space.png",
+			"caption": "Out in space: the swimmer, asteroids and satellites"
+		},
+		{
+			"file": "x7500-planet-edge.png",
+			"caption": "Dropping onto the planet, the glow now running unbroken"
+		},
+		{
+			"file": "x12500-dome-mouth.png",
+			"caption": "The dome's mouth, with the new airlock post"
+		},
+		{
+			"file": "x19500-boss.png",
+			"caption": "The boss's chamber"
+		}
+	],
+	"changes": [
+		{
+			"id": "course-rocket-launch-1",
+			"title": "Lift-off: a glare to cover the cut from day into space",
+			"priority": "high",
+			"area": "animation",
+			"effort": "small",
+			"status": "done",
+			"simple": "Right after lift-off the rocket flies up off the top of the screen, and on the very next frame the whole picture is black space with the rocket coming up from below. It is a hard cut from a blue day to night, in the one moment everyone sees on every run. The rocket's explosion already has a white flash, so the same white glare should build as the rocket leaves, peak just as the view jumps, and fade away into space. Then the cut reads as the rocket punching out of the sky instead of a glitch.",
+			"shots": [
+				{
+					"file": "lift-off-day.png",
+					"caption": "The last frame of day: the flame going off the top",
+					"box": [
+						380,
+						0,
+						200,
+						140
+					]
+				},
+				{
+					"file": "lift-off-space.png",
+					"caption": "The next frame: black space, nothing in between",
+					"box": [
+						0,
+						0,
+						960,
+						200
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/game/portals.ts",
+					"line": 573,
+					"match": "flash:",
+					"note": "portalView(), the launch branch: the white flash over everything"
+				},
+				{
+					"file": "src/game/portals.ts",
+					"line": 87,
+					"match": "const FLASH_UP = 14",
+					"note": "the flash constants, where the new one goes"
+				},
+				{
+					"file": "src/game/portals.ts",
+					"line": 109,
+					"match": "cut: 170,",
+					"note": "LAUNCH.cut: the tick the camera jumps out to space"
+				}
+			],
+			"steps": [
+				"Under `const FLASH_DOWN = 30` (line 88) add `/** The glare over the cut from the launch site to space: how long it takes to come up, and to go again. */ const CUT_FLASH = 12`.",
+				"In `portalView`'s launch branch, replace the `flash:` value (lines 573 to 576) with `flash: Math.max(t < snap ? Math.max(0, 1 - (snap - t) / FLASH_UP) : Math.max(0, 1 - (t - snap) / FLASH_DOWN), Math.max(0, 1 - Math.abs(t - LAUNCH.cut) / CUT_FLASH)),`. The first term is the old bang flash, unchanged; the second is a white that peaks at 1 on tick `LAUNCH.cut` (170), where `launchCamera` jumps, and is gone 12 ticks either side.",
+				"Nothing shared changes: `flash` is drawn by the RaceView's `styles.flash` (white, full screen) for every Portal, and this is only in the `launch` branch. No new art.",
+				"If a full white at the peak reads too harsh on a phone, cap the second term at 0.9: `Math.min(0.9, ...)`."
+			],
+			"check": "Run a real start (`npx tsx .claude/skills/polish/app.mts --steps <file> <s>/out`, holding ArrowRight, a shot every 250 ms from about 8 s in). The frames around the cut should go from day, to mostly white, to space, with the rocket's top just coming up from the bottom. Check the bang's own flash at 'Uh oh...' is unchanged."
+		},
+		{
+			"id": "course-rocket-launch-2",
+			"title": "Stop the launch site's sun and clouds showing through as the planet's sky comes in",
+			"priority": "medium",
+			"area": "bug",
+			"effort": "small",
+			"status": "done",
+			"simple": "As everyone falls out of space towards the planet, the sky is meant to change from stars to the planet's green dusk. For a second or two in the middle of that change, a dim brown sun and a few grey clouds from the launch site's day sky show through the stars, with a ghost disc behind the Earth. There is no sun or cloud on the planet, so it looks like a mistake. They should be gone for good once the rocket has left, so space and the planet only show their own sky.",
+			"shots": [
+				{
+					"file": "planet-sky-fade.png",
+					"caption": "A dull sun top right and clouds over the dusk sky",
+					"box": [
+						525,
+						40,
+						385,
+						65
+					]
+				},
+				{
+					"file": "x7500-planet-edge.png",
+					"caption": "The same stretch a little earlier: only stars, no sun",
+					"box": [
+						0,
+						0,
+						960,
+						200
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/draw/Backdrop.tsx",
+					"line": 444,
+					"match": "const fadeIn = (from: number) => voyageFadeIn(props.world, from)",
+					"note": "Backdrop(): where the voyage fades are worked out"
+				},
+				{
+					"file": "src/draw/Backdrop.tsx",
+					"line": 470,
+					"match": "src={look.sunAsset ?? sunAsset}",
+					"note": "the sun image's style"
+				},
+				{
+					"file": "src/draw/Backdrop.tsx",
+					"line": 488,
+					"match": "<For each={CLOUDS}>",
+					"note": "the clouds' style"
+				},
+				{
+					"file": "src/courses/types.ts",
+					"line": 723,
+					"match": "voyage?: { from: number; horizon: NonNullable<CourseLook['horizon']> }[]",
+					"note": "where the new option goes, under voyage"
+				},
+				{
+					"file": "src/courses/rocketLaunch.ts",
+					"line": 936,
+					"match": "horizonTrees: false,",
+					"note": "Rocket Launch's look: turn it on here"
+				}
+			],
+			"steps": [
+				"Cause: the sun and clouds are drawn under every horizon. In the middle of a voyage cross-fade both horizons are part see-through, so about a quarter of what is under them shows. The first voyage horizon (space) is fully opaque, so the sun is hidden in space and only comes back during the space-to-planet fade.",
+				"`src/courses/types.ts`, under `voyage?` (line 723) add `/** On a voyage, the sun and clouds fade out with the first voyage horizon, and stay gone, rather than showing through every cross-fade after it: space, and what comes after, has none. */ voyageHidesSky?: boolean`.",
+				"`src/draw/Backdrop.tsx`, under line 444 add `const skyShown = () => look.voyageHidesSky && look.voyage?.[0] ? 1 - fadeIn(look.voyage[0].from) : 1`. Add `opacity: skyShown(),` to the sun `<img>`'s style (line 470 on) and to each cloud `<img>`'s style (the one with `filter: look.clouds`).",
+				"`src/courses/rocketLaunch.ts` line 936: add `voyageHidesSky: true,` next to `horizonTrees: false,`. Its first voyage starts at `DOOR + 400` (1820), fading in over 700, and the rocket's camera is left of that, so the sun stays through the whole launch and is gone by the time anyone is in space.",
+				"Shared code: `Backdrop` draws every course's sky, but the option is off by default, so no other course changes."
+			],
+			"check": "Tour `npx tsx .claude/skills/course-art-pass/tour.mts rocket-launch <s> --as polish 1300 2500 7500 7650 7800 8000` and take a real run (a shot each 1.8 s): the launch site keeps its sun and clouds on the pad and during lift-off, and from space on there is no sun or cloud, including through the fade into the planet's sky."
+		},
+		{
+			"id": "course-rocket-launch-3",
+			"title": "Clear the finish arch: the same fix as Haga's, Huddinge's and Halloween Town's",
+			"priority": "medium",
+			"area": "art",
+			"effort": "small",
+			"status": "done",
+			"simple": "Two of the locals who cheer everyone home are standing right on the finish arch's legs. The orange alien on the left is half hidden by the left post, and the alien flag on the right post's far side sits tight against it, so the gate everyone runs through looks crowded and cluttered. This is the same fix as Haga's, Huddinge's and Halloween Town's: keep the scenery off the arch so it reads as a gate. Move the two nearest figures a bit further out, so there is a clear gap either side of the posts.",
+			"shots": [
+				{
+					"file": "x19950-finish.png",
+					"caption": "The orange alien behind the left post, a flag at the right post",
+					"box": [
+						480,
+						330,
+						200,
+						125
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/rocketLaunch.ts",
+					"line": 722,
+					"match": "out(FINISH - 260, alienFlag, 6)",
+					"note": "scenery(): the finish crowd, the block of out() calls at the end"
+				},
+				{
+					"file": "src/courses/rocketLaunch.ts",
+					"line": 724,
+					"match": "out(FINISH - 60, wavingAlien2, 8)",
+					"note": "the alien on the left post"
+				},
+				{
+					"file": "src/courses/rocketLaunch.ts",
+					"line": 725,
+					"match": "out(FINISH + 70, alienFlag, 6)",
+					"note": "the flag at the right post"
+				}
+			],
+			"steps": [
+				"The arch's posts stand about 57 px either side of `FINISH` (about 110 px across; the figures are about 25 px wide), so anything with its middle within 85 px of `FINISH` overlaps.",
+				"Line 724: change `out(FINISH - 60, wavingAlien2, 8)` to `out(FINISH - 110, wavingAlien2, 8)`.",
+				"Line 725: change `out(FINISH + 70, alienFlag, 6)` to `out(FINISH + 95, alienFlag, 6)`, and line 726 `out(FINISH + 120, wavingAlien, 6)` to `out(FINISH + 150, wavingAlien, 6)` so the two don't crowd each other.",
+				"Line 723: `out(FINISH - 140, flags, 4)` to `out(FINISH - 175, flags, 4)`, so it doesn't sit against the moved alien. Nothing else changes: no random numbers here, the rest of the finish crowd (lines 722, 727 to 729) stays."
+			],
+			"check": "Tour `npx tsx .claude/skills/course-art-pass/tour.mts rocket-launch <s> --as polish 19900 19950 20020` (the tour keeps the chamber shut, so use a one-off copy that sets the boss down: `world.space.boss.downAt = world.ticks() - 1000` before the camera settles). Nothing should touch the arch's posts."
+		},
+		{
+			"id": "course-rocket-launch-4",
+			"title": "The planet's ground: let the dust get darker with depth",
+			"priority": "low",
+			"area": "art",
+			"effort": "small",
+			"status": "done",
+			"simple": "Along the whole planet stretch, about 45% of the screen under the runners is the same purple dust, a tile that repeats evenly all the way to the bottom. It is the biggest area in the course and the only part of the planet with nothing in it, next to a busy sky and a busy path. It should fade towards a deeper, darker purple the further down it goes, like earth thickening into rock, so the ground has weight and the bright path pops off it.",
+			"shots": [
+				{
+					"file": "x10500-planet-ground.png",
+					"caption": "Flat, even purple from the path to the bottom of the screen",
+					"box": [
+						0,
+						300,
+						960,
+						240
+					]
+				},
+				{
+					"file": "planet-ground-run.png",
+					"caption": "The same again on a real run",
+					"box": [
+						0,
+						300,
+						960,
+						240
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/rocketLaunch.ts",
+					"line": 976,
+					"match": "[PATH_FRONT + 4, 'url(#rl-dust-under)', false, only(onPlanet)],",
+					"note": "the ground layers: the planet's under-path dust"
+				},
+				{
+					"file": "src/courses/rocketLaunch.ts",
+					"line": 951,
+					"match": "ground: [",
+					"note": "the start of the layer list"
+				}
+			],
+			"steps": [
+				"After line 976 (the `rl-dust-under` layer) add two more, each filled from its offset on down (see `ground`'s doc in `courses/types.ts`), and only on the planet: `[PATH_FRONT + 4 + 70, 'rgba(32, 16, 64, 0.16)', false, only(onPlanet)],` and `[PATH_FRONT + 4 + 150, 'rgba(32, 16, 64, 0.2)', false, only(onPlanet)],`. Offsets are down from the running line, so each band follows the craters' dips.",
+				"The base's floor layers (`rl-base-under`, `only(inDomes)`) and the chamber's come later in the list for their own stretches and are not touched.",
+				"If it reads as stripes, not depth, drop the alpha of each by 0.04, or make the second band start at +160. Nothing shared changes; no new art."
+			],
+			"check": "Tour `npx tsx .claude/skills/course-art-pass/tour.mts rocket-launch <s> --as polish 8500 9500 10500 11500`: the dust should get darker in two steps under the path, following the craters, with no change to the path itself."
+		},
+		{
+			"id": "course-rocket-launch-5",
+			"title": "The start gate stands in front of the T-10 clock and the space centre sign",
+			"priority": "low",
+			"area": "art",
+			"effort": "small",
+			"status": "done",
+			"simple": "At the start, the left leg of the gate crosses the countdown clock and the right leg crosses the 'Scoop Space Centre' sign, and on go the runners' 'Go!' bubble covers the rest of that sign, so it only reads 'Space'. The clock and the sign are lovely, but they should stand beside the gate, not behind it. Move the clock a little to the left and the sign a little to the right so each is clear of its leg.",
+			"shots": [
+				{
+					"file": "start-gate.png",
+					"caption": "The gate's legs cross the clock and the sign",
+					"box": [
+						305,
+						270,
+						310,
+						220
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/rocketLaunch.ts",
+					"line": 583,
+					"match": "out(160, countdownClock, 30)",
+					"note": "scenery(): the launch site, clock"
+				},
+				{
+					"file": "src/courses/rocketLaunch.ts",
+					"line": 584,
+					"match": "out(330, launchSign, 14)",
+					"note": "the 'Scoop Space Centre' sign"
+				}
+			],
+			"steps": [
+				"The start gate is about 110 px across, its middle near x 225, so its legs stand at about x 170 and x 280. The clock is about 110 px wide, middle 160 (spanning 105 to 215), and the sign about 120 px wide, middle 330 (spanning 270 to 390).",
+				"Line 583: change `out(160, countdownClock, 30)` to `out(40, countdownClock, 30)`: it then spans -15 to 95, clear of the left leg and of the radar dish at -120.",
+				"Line 584: change `out(330, launchSign, 14)` to `out(355, launchSign, 14)`: it then spans 295 to 415, clear of the right leg. The spectators at 420 (line 585) are in front of it already, so it stays partly behind their fence as now.",
+				"No other scenery moves; nothing shared changes."
+			],
+			"check": "Run `npx tsx .claude/skills/polish/app.mts course:rocket-launch <s>/app` and open countdown.png: the clock reads 'T-10' to its end and the sign's two lines are clear of the gate's legs."
+		}
+	],
+	"fine": [
+		"Round 1's three fixes landed as meant: the planet's glow now runs unbroken down its curve; under the gantry stairs there is concrete and steel, no tan slab; the dome mouth has its airlock post and no raw join.",
+		"Start card, countdown, pause menu and phone touch layout: nothing clipped. The 'Run / Jump / Duck' card stays as it is (the owner's choice, round 1).",
+		"The launch: boarding, the 3-2-1, 'Lift off!' and 'Uh oh...' words, the shake and the bang's flash, the thrown-out 'Wheee!' and the swim: all read well. The 'All aboard!' popup is the standard one, fading as it goes.",
+		"Space: asteroids, satellites, the Earth, the nebula and fika are clear, with the dark silhouettes far back not mistakable for obstacles.",
+		"The planet: craters, geysers, bones, the crashed rocket, the saucer and the space buggy; the sky colours; the 'Gravity!' fall in.",
+		"The base: ribs, vines, plants, platforms, troopers, the cage; the chamber's door and its girders against the wall lines, the health bar, the bolts, and the chamber's outer edge with its door standing at the join all read well.",
+		"Tool quirks, not course findings: the recipe's toFinish drops the run mid-rocket, so its finish shots show space; the tour keeps the chamber shut past x 19800 until the boss is down."
+	]
+}

@@ -32,7 +32,7 @@ export type MinigameId =
 export interface Minigame {
 	id: MinigameId
 	name: string
-	/** What it's about, a line, where it's picked and on its start screen. */
+	/** How it's played, where it's picked and on its start screen: three lines at most, there. */
 	blurb: string
 	/** It in a few words, under its name in Single Player's list. */
 	tagline: string
@@ -119,6 +119,8 @@ export interface MinigameRun {
 	 * Worked out from what every screen has, the race's ticks, so phones say it too.
 	 */
 	announce?(): string | undefined
+	/** The colour of what `announce` says, if not the usual yellow. */
+	announceColour?(): string | undefined
 	/**
 	 * A bot's controls, playing it as `racer`: not that good, but trying.
 	 * For Single Player, where you play against them. On the Host only.
@@ -201,6 +203,8 @@ export interface MinigameFrame {
 	// Red Light, Green Light's fields, below this line.
 	/** Red Light, Green Light's balls: [who it's after (their place in the racers), when it was fired (the race's ticks)]. */
 	spots?: [number, number][]
+	/** Red Light, Green Light: the furthest each racer's got, by their place in the racers: [metres, when they first got there (the race's ticks)]. */
+	furthest?: [number, number][]
 	// Memory Dunk's fields, below this line.
 	/** Memory Dunk: the sequence's seed; the tick its timeline stopped at once decided (-1 not); and where each racer fell (round * 1000 + shape, -1 not). */
 	dunkSeed?: number
@@ -294,6 +298,14 @@ export interface MinigameFrame {
 	][]
 	/** Fika dropped, or being carried: [id, what (its place in `SPREAD`), x, y, carried by (their place in the racers, -1 not)]. */
 	fikaLoose?: [number, number, number, number, number][]
+	/**
+	 * The sneaky seagull, if it's about: [id, x, y, stage (its place in
+	 * `SEAGULL_STAGES`), since (the world's ticks), facing, who it's after
+	 * or has got (their place in the racers)].
+	 */
+	fikaSeagull?: [number, number, number, number, number, number, number]
+	/** What each racer's done, by their place in the racers: [thieves seen off, fika carried home, of it the other team's, times carried off by the seagull]. */
+	fikaDone?: [number, number, number, number][]
 	// Skate Jam's fields, below this line.
 	/**
 	 * Skate Jam: each racer's [x, y, in the air (1), turned in the air,

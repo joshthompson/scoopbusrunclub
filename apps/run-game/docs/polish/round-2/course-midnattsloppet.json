@@ -1,0 +1,149 @@
+{
+	"kind": "course",
+	"id": "midnattsloppet",
+	"name": "Midnattsloppet",
+	"reviewed": "2026-11-26",
+	"commit": "f93e7c1",
+	"summary": "Midnattsloppet is still one of the most finished courses, and round 1's three fixes all landed well: the street now runs on past the finish, the park has grass texture, and the pavement no longer repeats in a grid. Nothing threw errors. Two things are left. The finish arch stands right in front of a block of flats (the start gate has a gap cleared round it, and this is the same fix as Haga's, Huddinge's and Halloween Town's), and the new grass tufts are so faint that the park's lower half still looks like a flat green slab.",
+	"overview": [
+		{
+			"file": "start-screen.png",
+			"caption": "The start: bus, blue-shirted crowd, the START gate with its clear gap."
+		},
+		{
+			"file": "x6500-band-stage.png",
+			"caption": "The docks: the rock band's stage, speaker wall and disco ball over the water."
+		},
+		{
+			"file": "x11500-church-choir.png",
+			"caption": "Sofiakyrkan lit up, its choir on the steps."
+		},
+		{
+			"file": "x17500-banana-stand.png",
+			"caption": "Banana-suit supporters and the banana peels on the way to Hornsgatan."
+		},
+		{
+			"file": "finished-summary.png",
+			"caption": "The finish summary card."
+		}
+	],
+	"changes": [
+		{
+			"id": "course-midnattsloppet-1",
+			"title": "Clear the buildings from behind the finish arch",
+			"priority": "medium",
+			"area": "art",
+			"effort": "small",
+			"status": "skipped",
+			"simple": "Everyone who finishes Midnattsloppet runs under the FINISH arch, and a whole block of flats stands directly behind it, so the arch's banner is lost against the windows. The start gate has a gap cleared round it so it stands out against the skyline; the finish should too. This follows up round 1's change 1, which carried the street on past the line, and it is the same fix as Haga's, Huddinge's and Halloween Town's: after it, the arch stands in a gap in the street with the night skyline behind it.",
+			"shots": [
+				{
+					"file": "x20100-finish-arch.png",
+					"caption": "A green block of flats fills the space behind the FINISH arch.",
+					"box": [
+						395,
+						205,
+						150,
+						250
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/midnattsloppet.ts",
+					"line": 564,
+					"match": "blocks(PARK_OUT[0] + 120, FINISH + 900, 13, [",
+					"note": "scenery(): the central Södermalm blocks call, its skip list"
+				}
+			],
+			"steps": [
+				"In `scenery()`, in the skip list of `blocks(PARK_OUT[0] + 120, FINISH + 900, 13, [...])`, add `FINISH,` after `...SUPPORTERS.map(([dx]) => BANANAS + dx),`. `blocks` leaves out any block within 60 px of a listed x, as it does for the start (`[START_X]` on line 513).",
+				"The seed and the random picks are unchanged, so every other block stays where it is; only the block (or two) round the arch goes, leaving a gap of about one building's width.",
+				"Only Midnattsloppet changes. The crowd (`crowd` pieces up to `FINISH + 400`) and the barriers are unchanged, so the line still has spectators."
+			],
+			"check": "Tour at x 19900 and 20100: the FINISH arch should stand against the skyline silhouette with no building behind it, crowds still along both sides.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "reject",
+					"text": "No, it's just how this level will be as it matches reality",
+					"at": "2026-11-27T09:58"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Closed it. The real Midnattsloppet finishes among the flats of Södermalm, so you wanted the block kept behind the arch to match the real race. Noted as on purpose for this course, so reviews won't raise it again. This is Midnattsloppet's own reason, so I've left the matching finish-arch changes on the other courses alone.",
+					"at": "2026-11-27T10:00",
+					"status": "skipped"
+				}
+			]
+		},
+		{
+			"id": "course-midnattsloppet-2",
+			"title": "Make the park's grass texture show",
+			"priority": "low",
+			"area": "art",
+			"effort": "small",
+			"status": "skipped",
+			"simple": "Round 1's grass texture went in, but it is so faint that on the way down from the church the lower half of the screen still reads as one flat dark green slab. Making the tufts and shadowy patches a little stronger and more numerous will make the hill read as grass at night. This follows up round 1's change 2.",
+			"shots": [
+				{
+					"file": "x12200-park-grass.png",
+					"caption": "Below the path the grass is almost uniform: the tufts hardly show.",
+					"box": [
+						0,
+						300,
+						960,
+						240
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/kit/midnattsloppetStreet.ts",
+					"line": 553,
+					"match": "for (let i = 0; i < 14; i++)",
+					"note": "GRASS_TURF: the dark patches loop"
+				},
+				{
+					"file": "src/courses/kit/midnattsloppetStreet.ts",
+					"line": 562,
+					"match": "for (let i = 0; i < 40; i++)",
+					"note": "GRASS_TURF: the tufts loop"
+				}
+			],
+			"steps": [
+				"In `GRASS_TURF`'s tufts loop, change `i < 40` to `i < 70` (and the `/ 40` in its x line to `/ 70`), and the tuft colour `'rgba(70, 110, 78, 0.22)'` to `'rgba(90, 140, 96, 0.4)'`.",
+				"In the patches loop, change the patch colour `'rgba(6, 12, 8, 0.28)'` to `'rgba(4, 10, 6, 0.4)'`. Leave the count at 14.",
+				"The pattern is only used in the park (`parkOnly`), so nothing outside it changes."
+			],
+			"check": "Tour at x 10500, 12200 and 12500: the green below the path should show scattered lighter blades and darker patches, still calm enough to sit behind the runner.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "reject",
+					"text": "it's fine",
+					"at": "2026-11-27T09:58"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Closed it. You're happy with how faint the park grass is at night, so I've left it as it is. Noted as on purpose for this course, so reviews won't raise the faint grass again.",
+					"at": "2026-11-27T10:00",
+					"status": "skipped"
+				}
+			]
+		}
+	],
+	"fine": [
+		"The block of flats behind the FINISH arch: on purpose, the real Midnattsloppet finishes among the flats of Södermalm, so the course keeps the buildings there to match reality (unlike the other courses, whose finish arches are cleared).",
+		"The park's grass texture staying faint at night: on purpose, the owner is happy with how subtle it is.",
+		"Start screen, countdown, pause menu, scooped screen and finish summary: readable, nothing clipped. The phone shots look right apart from the known tool quirks.",
+		"Round 1's change 1 (the street past the finish): buildings now run to the screen edge past the line, apart from the arch problem in change 1.",
+		"Round 1's change 3 (pavement marks): the slabs no longer line up in columns.",
+		"The docks, band stage, boats and water; Sofiakyrkan and its choir; the drinks station, showers and korv kiosk; the banana supporters and peels.",
+		"The park's road-to-gravel and pavement-to-grass fades at x 9500 and x 12700.",
+		"Hornsgatan's crowds, barriers and HEJA banners up to the finish.",
+		"No errors were thrown in the page. A Vite error overlay appeared in one tour frame (x4000), from another file being edited under the run, not from this course."
+	]
+}

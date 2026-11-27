@@ -2,9 +2,10 @@ import { type PixelRect, pixelArt, svgUrl } from './pixelArt'
 
 /**
  * The Cliff's scenery, drawn in code: the sea out to the horizon, islands
- * far off on it; a lighthouse and a windsock on the cliff top; and on the
- * island, palms, a beach umbrella, a sandcastle, a deckchair, a beach hut,
- * a rowing boat and sea oats.
+ * far off on it, and boats; a lighthouse and a windsock on the cliff top;
+ * palm islets and rocks out ahead of the island; and on it, palms, a beach
+ * umbrella, a sandcastle, a deckchair, a beach hut, a rowing boat and sea
+ * oats.
  */
 
 /** The sea far off, under the sky, and on down: a colour each. */
@@ -177,8 +178,8 @@ export const deckchair = pixelArt(20, 18, [
 	[4, 14, 12, 2, '#7a5a35'],
 ])
 
-// The island's own palms, to go with the old one (`scenery/palm.png`), in
-// its greens and browns.
+// The island's own palms, in the greens and browns of the old one
+// (`scenery/palm.png`, Dino Island's and the Pyramids').
 const FROND = '#4fa046'
 const FROND_SHADE = '#3f8a3a'
 const TRUNK = '#6e5230'
@@ -286,6 +287,39 @@ export const palmShort = (() => {
 	])
 })()
 
+/**
+ * A tall palm, its trunk straight but for a gentle curve, its crown full,
+ * fronds drooping all round, a bunch of coconuts under it: the tallest of
+ * the island's three. 36 by 64.
+ */
+export const palmTall = (() => {
+	const bottom = 63
+	const top = 15
+	const centre = (y: number) => 16 + 3 * ((bottom - y) / (bottom - top)) ** 2
+	const cx = Math.round(centre(top))
+	return pixelArt(36, 64, [
+		...palmTrunk(top, bottom, centre),
+		// Its crown, drooping either way: long fronds out, short ones up.
+		...frond(cx - 1, 7, -1, 16, 11),
+		...frond(cx - 1, 10, -1, 13, 12),
+		...frond(cx - 2, 5, -1, 9, 4),
+		...frond(cx, 7, 1, 16, 11),
+		...frond(cx, 10, 1, 13, 12),
+		...frond(cx + 1, 5, 1, 9, 4),
+		[cx - 4, 4, 9, 4, FROND],
+		[cx - 2, 2, 5, 2, FROND],
+		[cx - 1, 1, 3, 1, FROND],
+		[cx - 2, 8, 5, 6, TRUNK],
+		// Its coconuts, a bunch of four.
+		[cx - 4, 12, 3, 3, NUT],
+		[cx + 2, 12, 3, 3, NUT],
+		[cx - 2, 13, 3, 3, NUT],
+		[cx + 1, 14, 3, 3, NUT],
+		[cx + 4, 13, 1, 2, NUT_DARK],
+		[cx - 2, 15, 5, 1, NUT_DARK],
+	])
+})()
+
 const HUT_RED = '#d63a31'
 const HUT_RED_DARK = '#a8302a'
 const HUT_WHITE = '#f6f7f8'
@@ -342,37 +376,76 @@ export const beachHut = (() => {
 	return pixelArt(36, 30, r)
 })()
 
+/** Where the boat's stern is, in from its picture's left: its oars' blades lie on the sand behind it. */
+const BOAT_STERN = 8
+
 /**
- * A rowing boat, pulled up on the sand and left tipped over a little: a
- * white clinker hull, a red stripe along its gunwale, a pair of oars in it.
- * By the finish. 40 by 14.
+ * An oar, lying in the boat over its stern, from its handle at `x`, `y`
+ * (in from the stern) down to its blade on the sand behind it: a shaft a
+ * cell thick, a step down every few cells, its blade flat at its foot.
  */
-export const rowingBoat = pixelArt(40, 14, [
-	// Its oars, in it, sticking up over its side.
-	[10, 0, 1, 2, '#9a7a4a'],
-	[11, 1, 1, 2, '#9a7a4a'],
-	[12, 2, 1, 2, '#9a7a4a'],
-	[13, 3, 1, 2, '#9a7a4a'],
-	[8, 0, 3, 1, '#c8a46a'],
-	[26, 1, 1, 3, '#9a7a4a'],
-	[27, 0, 1, 2, '#9a7a4a'],
-	[27, 0, 3, 1, '#c8a46a'],
-	// Its hull, white, its planks a shade under one another, its bow up.
-	[0, 3, 4, 2, HUT_WHITE],
-	[2, 5, 36, 3, HUT_WHITE],
-	[36, 4, 4, 2, HUT_WHITE],
-	[4, 8, 32, 2, HUT_WHITE_DARK],
-	[7, 10, 26, 2, HUT_WHITE],
-	[7, 11, 26, 1, HUT_WHITE_DARK],
-	[2, 7, 36, 1, HUT_WHITE_DARK],
-	// Its red stripe, along its gunwale.
-	[0, 4, 4, 1, HUT_RED],
-	[2, 5, 36, 1, HUT_RED],
-	[36, 4, 4, 1, HUT_RED],
-	// Its keel, half in the sand.
-	[9, 12, 22, 1, '#5a5a5a'],
-	[4, 13, 32, 1, '#c9a96a'],
-])
+function oar(x: number, y: number, run: number, drop: number): PixelRect[] {
+	const rects: PixelRect[] = []
+	for (let i = 0; i <= run; i++)
+		rects.push([
+			BOAT_STERN + x - i,
+			y + Math.round((drop * i) / run),
+			1,
+			1,
+			'#9a7a4a',
+		])
+	const footX = BOAT_STERN + x - run
+	const footY = y + drop
+	rects.push(
+		[footX - 4, footY, 5, 2, '#c8a46a'],
+		[footX - 4, footY + 1, 5, 1, '#9a7a4a'],
+	)
+	return rects
+}
+
+/**
+ * A rowing boat, pulled up on the sand, side on: a square transom at its
+ * stern on the left, its gunwale sweeping up to a pointed bow on the right,
+ * a white clinker hull with a red stripe along its top, two seats, and its
+ * oars laid in it, their blades out over the stern on the sand. By the
+ * finish. 48 by 15, its stern 8 in.
+ */
+export const rowingBoat = (() => {
+	const s = BOAT_STERN
+	const at = ([x, y, w, h, c]: PixelRect): PixelRect => [x + s, y, w, h, c]
+	return pixelArt(48, 15, [
+		// Its oars, in it, under its near side, out over its stern.
+		...oar(30, 3, 34, 5),
+		...oar(24, 4, 26, 3),
+		...[
+			// Its seats, poking up over its gunwale.
+			[10, 5, 3, 1, '#9a7a4a'],
+			[20, 5, 3, 1, '#9a7a4a'],
+			// Its planks, white, following its gunwale up to the bow.
+			[0, 7, 26, 2, HUT_WHITE],
+			[26, 6, 4, 3, HUT_WHITE],
+			[30, 5, 4, 4, HUT_WHITE],
+			[34, 4, 4, 5, HUT_WHITE],
+			[38, 3, 2, 6, HUT_WHITE],
+			// Its transom, flat and square, at the stern.
+			[0, 6, 2, 6, HUT_WHITE],
+			[0, 7, 1, 5, HUT_WHITE_DARK],
+			// Its red stripe along its gunwale, stepping up to the bow.
+			[0, 6, 26, 1, HUT_RED],
+			[26, 5, 4, 1, HUT_RED],
+			[30, 4, 4, 1, HUT_RED],
+			[34, 3, 4, 1, HUT_RED],
+			[38, 2, 2, 1, HUT_RED],
+			// A seam along it, then its bottom, shallow, narrowing to the bow.
+			[0, 9, 38, 1, HUT_WHITE_DARK],
+			[1, 10, 34, 2, HUT_WHITE],
+			[3, 12, 28, 1, HUT_WHITE_DARK],
+			// Its keel, half in the sand.
+			[9, 13, 22, 1, '#5a5a5a'],
+		].map((r) => at(r as PixelRect)),
+		[0, 14, 44, 1, '#c9a96a'],
+	])
+})()
 
 /**
  * Sea oats, in tufts on the dunes, leaning with the wind as the lyme grass
@@ -454,6 +527,58 @@ export const skerry = pixelArt(70, 30, [
 	[0, 28, 70, 2, 'rgba(255, 255, 255, 0.55)'],
 ])
 
+// Far off, hazed a little lighter and bluer than what's on the beach.
+const FAR_FROND = '#74ad7c'
+const FAR_FROND_SHADE = '#5f9a72'
+const FAR_TRUNK = '#8a7660'
+
+/** A little far-off palm, its foot at `x`, `y`, `height` cells tall, leaning `lean` cells by its top. */
+function farPalm(x: number, y: number, height: number, lean: number) {
+	const rects: PixelRect[] = []
+	for (let i = 0; i < height; i++)
+		rects.push([
+			x + Math.round((lean * i * i) / height ** 2),
+			y - i,
+			2,
+			1,
+			FAR_TRUNK,
+		])
+	const cx = x + lean
+	const top = y - height
+	// Its fronds, drooping either way from its top, lit along their tops.
+	for (const dir of [-1, 1]) {
+		for (let i = 0; i < 9; i++) {
+			const fy = top + Math.round(5 * (i / 9) ** 2)
+			const fx = dir < 0 ? cx - i : cx + 1 + i
+			rects.push([fx, fy, 1, 1, FAR_FROND])
+			if (i < 7) rects.push([fx, fy + 1, 1, 1, FAR_FROND_SHADE])
+		}
+	}
+	rects.push(
+		[cx - 2, top - 1, 5, 1, FAR_FROND],
+		[cx - 1, top - 2, 3, 1, FAR_FROND],
+	)
+	return rects
+}
+
+/**
+ * A palm islet, out ahead of the island: a low mound of sand, two little
+ * palms on it, and the sea lapping its foot. A little hazy, far off, so the
+ * island's seen coming. 50 by 26.
+ */
+export const palmIslet = (() => {
+	const r: PixelRect[] = []
+	r.push(...farPalm(16, 17, 12, -3), ...farPalm(30, 18, 15, 3))
+	// Its sand, a low mound, lit along its top.
+	for (let y = 0; y < 9; y++) {
+		const half = Math.round(25 * Math.sqrt(1 - ((8 - y) / 9) ** 2))
+		r.push([25 - half, 15 + y, half * 2, 1, y < 2 ? '#f1d9a0' : '#e2c487'])
+		r.push([25 - half, 15 + y, Math.min(3, half), 1, '#f1d9a0'])
+	}
+	r.push([0, 24, 50, 2, 'rgba(255, 255, 255, 0.55)'])
+	return pixelArt(50, 26, r)
+})()
+
 /** A bare little skerry, two grey seals hauled out on it. 36 by 16. */
 export const sealRock = pixelArt(36, 16, [
 	...hump(0, 36, 8, 14),
@@ -471,6 +596,16 @@ export const sealRock = pixelArt(36, 16, [
 	[0, 14, 36, 2, 'rgba(255, 255, 255, 0.55)'],
 ])
 
+/**
+ * A rock or two in the shallows at the island's corner, granite like the
+ * skerries', darker where the sea's wet it. 16 by 9.
+ */
+export const beachRock = pixelArt(16, 9, [
+	...hump(0, 11, 8, 9),
+	...hump(8, 8, 5, 9),
+	[1, 8, 14, 1, GRANITE_DARK],
+])
+
 /** A channel marker buoy, red, a cone on top. 6 by 18. */
 export const buoy = pixelArt(6, 18, [
 	[2, 0, 2, 2, '#c8302a'],
@@ -479,6 +614,76 @@ export const buoy = pixelArt(6, 18, [
 	[1, 10, 4, 6, '#d8443a'],
 	[1, 10, 1, 6, '#f06a5a'],
 	[0, 16, 6, 2, 'rgba(255, 255, 255, 0.6)'],
+])
+
+// Boats far off, out by the horizon: hazed, as its islands are.
+const FAR_WHITE = '#eef3f6'
+const FAR_WHITE_SHADE = '#d2dde5'
+const FAR_RED = '#d26a62'
+const FAR_HULL = '#4a5d70'
+const FAR_BLUE = '#4f84b4'
+const FAR_GLASS = '#7d9ab2'
+
+/**
+ * A sailing boat, far off, heeling a little: a tall white mainsail, a
+ * smaller red jib in front of its mast, a dark hull. 24 by 28.
+ */
+export const sailboat = (() => {
+	const r: PixelRect[] = []
+	// Its mast.
+	r.push([12, 0, 1, 23, FAR_HULL])
+	// Its mainsail, behind the mast, widening down to its boom.
+	for (let y = 1; y < 21; y++) {
+		const w = Math.round((y / 20) * 10)
+		r.push([12 - w, y, w, 1, FAR_WHITE])
+		if (w > 2) r.push([12 - w, y, 1, 1, FAR_WHITE_SHADE])
+	}
+	r.push([2, 21, 11, 1, FAR_HULL])
+	// Its jib, in front of the mast, smaller.
+	for (let y = 5; y < 21; y++) {
+		const w = Math.round(((y - 5) / 15) * 7)
+		r.push([13, y, w, 1, FAR_RED])
+	}
+	// Its hull, low, its bow up to the right.
+	r.push(
+		[3, 22, 19, 1, FAR_WHITE],
+		[21, 21, 2, 1, FAR_WHITE],
+		[4, 23, 17, 2, FAR_HULL],
+		[6, 25, 13, 1, FAR_HULL],
+		[0, 26, 24, 2, 'rgba(255, 255, 255, 0.55)'],
+	)
+	return pixelArt(24, 28, r)
+})()
+
+/**
+ * A ferry, far off on its way between the islands: a white ship, a blue
+ * stripe along its hull, two decks of windows and a funnel. 56 by 22.
+ */
+export const ferry = pixelArt(56, 22, [
+	// Its funnel, red, black-topped.
+	[30, 0, 6, 1, '#3a3f46'],
+	[30, 1, 6, 5, FAR_RED],
+	[34, 1, 2, 5, '#b85650'],
+	// Its bridge and upper deck.
+	[16, 6, 26, 5, FAR_WHITE],
+	[38, 6, 4, 5, FAR_WHITE_SHADE],
+	...Array.from(
+		{ length: 6 },
+		(_, i): PixelRect => [18 + i * 4, 8, 2, 1, FAR_GLASS],
+	),
+	// Its lower deck, longer, a row of windows.
+	[8, 11, 40, 4, FAR_WHITE],
+	[44, 11, 4, 4, FAR_WHITE_SHADE],
+	...Array.from(
+		{ length: 9 },
+		(_, i): PixelRect => [10 + i * 4, 12, 2, 1, FAR_GLASS],
+	),
+	// Its hull, its bow raked forward to the right, a blue stripe along it.
+	[2, 15, 52, 2, FAR_WHITE],
+	[54, 14, 2, 2, FAR_WHITE],
+	[2, 17, 52, 1, FAR_BLUE],
+	[4, 18, 48, 2, FAR_HULL],
+	[0, 20, 56, 2, 'rgba(255, 255, 255, 0.55)'],
 ])
 
 /** Thrift, sea pinks, a cushion of them on the cliff top. 12 by 8. */

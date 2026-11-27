@@ -10,8 +10,9 @@ import { IDLE } from './types'
  * in their swim pose, turning over into it and back up out of it; holding
  * down, a dive, a meter or so under, swimming about down there till they
  * let go and come back up; and up, a little hop up out of it, a splash as
- * they go and another as they land back in. Out, but not still: something
- * to do while they watch.
+ * they go and another as they land back in; held with a way, a hop after
+ * hop, porpoising along the surface like a dolphin. Out, but not still:
+ * something to do while they watch.
  */
 
 /** Treading water: how far under the surface their feet are, so their chest's at it, and how much they bob. */
@@ -104,7 +105,8 @@ export function treadWater(world: World, racer: Racer, water: Water) {
 		// Up: a hop up out of it, with a splash; not from under, diving.
 		if (
 			held.up &&
-			!t.wasUp &&
+			// A fresh press; or, held with a way, again and again: porpoising.
+			(!t.wasUp || way !== 0) &&
 			!held.down &&
 			!under &&
 			now - t.hopAt >= HOP_EVERY &&

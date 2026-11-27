@@ -98,10 +98,12 @@ function mist(rect: Rect, x: number, y: number, wide: number) {
  * Clumps of treetops, lit on top and dark underneath, tree ferns bursting
  * through them, a bromeliad or two with a dab of red, grey granite
  * outcrops, and a wisp of mist drifting across. About three times the
- * presence of `MACHU_FACE`, and still quieter than a runner. 640 by 480.
+ * presence of `MACHU_FACE`, and still quieter than a runner. The domes are
+ * bigger the further down the tile, as if the forest's falling away from
+ * the path. 1280 by 480, wider than the screen, so it's slow to repeat.
  */
 export const MACHU_CLOUD_FOREST = (() => {
-	const width = 640
+	const width = 1280
 	const height = 480
 	const face = tile(width, height)
 	const random = seeded(311)
@@ -127,20 +129,20 @@ export const MACHU_CLOUD_FOREST = (() => {
 	}
 
 	// Room kept for the mist, which goes down last.
-	placed.push([152, 46, 56], [476, 338, 68])
+	placed.push([152, 46, 56], [476, 338, 68], [940, 156, 60])
 
-	// Granite showing through, 8 of them.
-	for (let i = 0; i < 8; i++) {
+	// Granite showing through, 14 of them.
+	for (let i = 0; i < 14; i++) {
 		const wide = snap(24 + random() * 20, 4)
 		const high = snap(8 + random() * 8, 4)
 		const [x, y] = spot(wide / 2)
 		outcrop(face.rect, x - wide / 2, y, wide, high)
 	}
 	// Clumps of treetops, three or four domes each, overlapping.
-	for (let i = 0; i < 24; i++) {
+	for (let i = 0; i < 44; i++) {
 		const [x, y] = spot(34)
 		for (let d = 0; d < 3 + Math.floor(random() * 2); d++) {
-			const r = snap(8 + random() * 14, 4)
+			const r = snap((8 + random() * 14) * (0.75 + 0.5 * (y / height)), 4)
 			treetops(
 				face.rect,
 				x + snap((random() - 0.5) * 48, 4),
@@ -150,17 +152,18 @@ export const MACHU_CLOUD_FOREST = (() => {
 		}
 	}
 	// Tree ferns, bromeliads.
-	for (let i = 0; i < 14; i++) {
+	for (let i = 0; i < 26; i++) {
 		const [x, y] = spot(18)
 		treeFern(face.rect, x, y)
 	}
-	for (let i = 0; i < 9; i++) {
+	for (let i = 0; i < 16; i++) {
 		const [x, y] = spot(6)
 		bromeliad(face.rect, x, y)
 	}
 	// Mist, over the lot.
 	mist(face.rect, 96, 40, 112)
 	mist(face.rect, 408, 332, 136)
+	mist(face.rect, 880, 150, 120)
 	return face.pattern('machu-cloud-forest')
 })()
 

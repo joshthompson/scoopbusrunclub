@@ -1,3 +1,4 @@
+import type { BandFlow } from '../types'
 import { svgUrl } from './pixelArt'
 import { seeded } from './seeded'
 
@@ -20,6 +21,7 @@ interface Band {
 	asset: string
 	height: number
 	fill: string
+	flow?: BandFlow
 }
 
 type Random = () => number
@@ -159,12 +161,13 @@ class Grid {
 		return run(this.cells) + run(this.see)
 	}
 
+	/** Its picture alone: for what's laid over a band, see-through but for what's on it. */
+	picture() {
+		return svgUrl(W, this.height, this.svg())
+	}
+
 	band(fill: string): Band {
-		return {
-			asset: svgUrl(W, this.height, this.svg()),
-			height: this.height,
-			fill,
-		}
+		return { asset: this.picture(), height: this.height, fill }
 	}
 }
 
@@ -435,8 +438,9 @@ const WATER = '#5f7f7a'
 const WATER_LIGHT = '#7a8f86'
 const WATER_DEEP = '#4a6a68'
 const FOAM = '#e8f1ee'
-const BOULDER = '#3a403d'
-const BOULDER_LIT = '#5a625e'
+const BOULDER = '#59625e'
+const BOULDER_LIT = '#97a29d'
+const BOULDER_SHADE = '#454c49'
 const PEBBLE = '#8e8d86'
 const PEBBLE_LIT = '#adaca4'
 const PEBBLE_DARK = '#6c6b65'
@@ -474,15 +478,83 @@ function bananaClump(
 	}
 }
 
+/** The boulders stood in the Urubamba: where, and how big. */
+const BOULDERS = [
+	[70, 112, 8],
+	[210, 104, 6],
+	[360, 118, 10],
+	[520, 108, 6],
+	[640, 116, 8],
+	[790, 106, 8],
+	[910, 118, 6],
+] as const
+/** How fast the rapids drift downstream, px a second: the further rows, then the nearer. */
+const RAPIDS_DRIFT = [8, 12]
+/** How long the foam on the boulders holds each way it churns, in seconds. */
+const CHURN_SECONDS = 0.45
+
+/**
+ * A boulder, its middle at `x`, `y`: a stone a little wider than it's
+ * tall, rounded off with no lone cells sticking out of it (a plain `disc`
+ * this small reads as a spiky sea mine), its top lit, and darker at the
+ * waterline.
+ */
+function stone(grid: Grid, x: number, y: number, r: number) {
+	const wide = r + 2
+	const high = r - 2
+	const inside = (i: number, j: number, a: number, b: number) =>
+		(i / a) ** 2 + (j / b) ** 2 <= 1
+	for (let j = -high; j <= high; j += 2)
+		for (let i = -wide; i <= wide; i += 2) {
+			if (!inside(i, j, wide + 1, high + 1)) continue
+			const lit = inside(i + 2, j + high / 2 + 1, wide - 2, high / 2 + 1)
+			grid.set(
+				x + i,
+				y + j,
+				j >= high - 2 ? BOULDER_SHADE : lit ? BOULDER_LIT : BOULDER,
+			)
+		}
+}
+
+/**
+ * The Urubamba's boulders, and the foam piling against their upstream
+ * (left) side and spilling off past them, `frame` of the two ways it
+ * churns: each boulder a frame out from the next, so they don't all pulse
+ * together. Laid over the white water going by.
+ */
+function boulders(frame: number) {
+	const grid = new Grid(URUBAMBA_HEIGHT)
+	BOULDERS.forEach(([x, y, r], n) => {
+		const surge = (frame + n) % 2 === 1
+		for (const shift of [-W, 0, W]) {
+			const bx = x + shift
+			if (surge) {
+				grid.rect(bx - r - 4, y - 2, r - 4, 2, FOAM)
+				grid.rect(bx - r - 6, y, r + 2, 2, FOAM)
+			} else {
+				grid.rect(bx - r - 6, y - 2, r - 2, 2, FOAM)
+				grid.rect(bx - r - 4, y, r, 2, FOAM)
+			}
+			grid.rect(bx - r - 2, y + 2, r, 2, FOAM)
+			stone(grid, bx, y, r)
+			grid.rect(bx + r - 2, y + r - 4, r + (surge ? 2 : 6), 2, FOAM)
+			grid.rect(bx + r + 2, y + r - 2, r + (surge ? 4 : 0), 2, WATER_LIGHT)
+		}
+	})
+	return grid.picture()
+}
+
 /**
  * The Urubamba past Aguas Calientes, 240 px tall. The forest on the far
  * bank runs along the top in a wavy canopy line, dark with a lit tuft on
- * each treetop. Below it the river, 36 px of grey-green white water in
- * bands, white rapids streaks across it, dark boulders with foam piling
- * against their upstream side. The near bank is grey stones, with the
- * railway to Aguas Calientes along it: a ballast bed, sleepers and two
- * rails. Then grass down to the path, with banana-leaf clumps and tufts. It
- * ends in plain valley green.
+ * each treetop. Below it the river, 36 px of grey-green water in bands.
+ * The near bank is grey stones, with the railway to Aguas Calientes along
+ * it: a ballast bed, sleepers and two rails. Then grass down to the path,
+ * with banana-leaf clumps and tufts. It ends in plain valley green.
+ *
+ * What moves is laid over it (its `flow`): white rapids streaks drifting
+ * downstream across the water, the nearer rows a touch quicker, and over
+ * them the boulders, foam churning against their upstream side.
  */
 export const URUBAMBA: Band = (() => {
 	const random = seeded(8201)
@@ -523,32 +595,15 @@ export const URUBAMBA: Band = (() => {
 				stripe % 3 === 0 ? WATER_LIGHT : stripe % 3 === 1 ? WATER : WATER_DEEP
 			grid.set(x, y, y < RIVER_TOP + 4 ? WATER_DEEP : bandColour)
 		}
+	// The rapids' streaks, each on its own picture to drift across the
+	// water: the further rows on one, the nearer on the other.
+	const rapids = [new Grid(URUBAMBA_HEIGHT), new Grid(URUBAMBA_HEIGHT)]
 	for (let i = 0; i < 130; i++) {
 		const x = between(random, 0, CELLS) * 2
 		const y = RIVER_TOP + 4 + between(random, 0, 15) * 2
 		const w = between(random, 2, 8) * 2
-		for (const shift of [-W, 0, W]) grid.rect(x + shift, y, w, 2, FOAM)
-	}
-	// Boulders in the water, foam piling up against their upstream (left) side and spilling over.
-	for (const [x, y, r] of [
-		[70, 112, 8],
-		[210, 104, 6],
-		[360, 118, 10],
-		[520, 108, 6],
-		[640, 116, 8],
-		[790, 106, 8],
-		[910, 118, 6],
-	] as const) {
-		for (const shift of [-W, 0, W]) {
-			const bx = x + shift
-			grid.rect(bx - r - 6, y - 2, r - 2, 2, FOAM)
-			grid.rect(bx - r - 4, y, r, 2, FOAM)
-			grid.rect(bx - r - 2, y + 2, r, 2, FOAM)
-			grid.disc(bx, y, r, BOULDER)
-			grid.disc(bx - 2, y - 2, r - 4, BOULDER_LIT)
-			grid.rect(bx + r - 2, y + r - 4, r + 6, 2, FOAM)
-			grid.rect(bx + r + 2, y + r - 2, r, 2, WATER_LIGHT)
-		}
+		const rows = rapids[y < RIVER_TOP + 20 ? 0 : 1]
+		for (const shift of [-W, 0, W]) rows.rect(x + shift, y, w, 2, FOAM)
 	}
 
 	// The near bank: grey stones going down to the railway, scattered over a darker bed.
@@ -624,5 +679,15 @@ export const URUBAMBA: Band = (() => {
 				LEAF,
 			)
 
-	return grid.band(VALLEY_GREEN)
+	return {
+		...grid.band(VALLEY_GREEN),
+		flow: {
+			drifting: rapids.map((rows, i) => ({
+				asset: rows.picture(),
+				drift: RAPIDS_DRIFT[i],
+			})),
+			front: [boulders(0), boulders(1)],
+			seconds: CHURN_SECONDS,
+		},
+	}
 })()

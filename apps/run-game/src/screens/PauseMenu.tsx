@@ -40,6 +40,8 @@ export function PauseMenu(props: {
 	groups: MenuItem[][]
 	/** Over it: Paused, unless it isn't. */
 	title?: string
+	/** Under the title: a line of context. */
+	note?: string
 	/** Under it: how to close it. */
 	hint?: string
 	/** The race behind it darkened, as the start screen and summary do: not if it carries on. */
@@ -86,6 +88,9 @@ export function PauseMenu(props: {
 		>
 			<div style={styles.panel}>
 				<div style={styles.title}>{props.title ?? 'Paused'}</div>
+				<Show when={props.note}>
+					<div style={styles.note}>{props.note}</div>
+				</Show>
 				<For each={props.groups}>
 					{(group, g) => (
 						<>
@@ -100,6 +105,7 @@ export function PauseMenu(props: {
 											type="button"
 											style={{
 												...styles.item,
+												...(touchScreen() ? styles.itemTouch : {}),
 												...(selected() === index() ? styles.itemSelected : {}),
 											}}
 											onMouseEnter={onHover(() => setSelected(index()))}
@@ -153,6 +159,13 @@ const styles = {
 		color: '#ffd23f',
 		'margin-bottom': '6px',
 	},
+	note: {
+		'font-size': '14px',
+		'text-align': 'center',
+		color: 'rgba(255, 255, 255, 0.7)',
+		'margin-bottom': '8px',
+		'text-wrap': 'balance',
+	},
 	item: {
 		display: 'flex',
 		'justify-content': 'space-between',
@@ -170,6 +183,8 @@ const styles = {
 		color: 'var(--ink)',
 		border: '3px solid white',
 	},
+	/** On a touch screen, each row a thumb's height: Restart and Main menu throw the run away. */
+	itemTouch: { 'min-height': '44px', 'align-items': 'center' },
 	value: {
 		opacity: 0.85,
 	},

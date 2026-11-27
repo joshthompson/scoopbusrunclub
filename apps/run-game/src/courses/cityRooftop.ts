@@ -1,3 +1,4 @@
+import moon from '@/assets/background/moon8.png'
 import type { RunnerName } from '@/data/runners'
 import facade1 from '../assets/buildings/facade-1.png'
 import facade2 from '../assets/buildings/facade-2.png'
@@ -28,6 +29,7 @@ import { pigeons } from './kit/pigeons'
 import { neonSign, roofGarden, washingLine } from './kit/rooftopLife'
 import { scaffoldFrame } from './kit/rooftopScaffold'
 import { seeded } from './kit/seeded'
+import { helicopter } from './kit/skyHelicopter'
 import { swing } from './kit/swing'
 import type {
 	Boost,
@@ -38,7 +40,7 @@ import type {
 } from './types'
 
 /**
- * City Rooftop: roof to roof across a city at sunset, and the hardest course
+ * City Rooftop: roof to roof across a city at night, and the hardest course
  * there is. Gaps to jump, with nothing under them but the street; roofs a
  * step up or a long drop down; walls too high to jump, to be got up by a
  * girder on a crane, or scaffolding; and gaps too wide to jump at all, only
@@ -312,6 +314,18 @@ const clear = (x: number) =>
 		(p) => x > p.x - 120 && x < p.x + p.width + (p.move?.x ?? 0) + 120,
 	)
 
+/**
+ * Whether something low to the roof (a scaffold's plank, a lift, a crossing
+ * girder: not the walkway up in the cranes) is within `keep` of `x`, along.
+ */
+const nearLow = (x: number, keep: number) =>
+	platforms.some(
+		(p) =>
+			(p.art || (p.height ?? 0) < 100) &&
+			x > p.x - keep &&
+			x < p.x + p.width + (p.move?.x ?? 0) + keep,
+	)
+
 /** How far short of a higher roof's wall a Steam Vent is, to be fired up onto it from. */
 const STEAM_SHORT = 80
 /**
@@ -400,8 +414,9 @@ function layOut(): Pick<Course, 'obstacles' | 'boosts' | 'scenery'> {
 		)
 		if (on < 0) continue
 		// Each in a space of its own: not behind a washing line or the neon
-		// sign, a pick-up or a hazard, or either banner's poles. Skipped, not
-		// moved, so the random numbers are drawn as they were.
+		// sign, a pick-up or a hazard, the scaffolding or a lift, or either
+		// banner's poles. Skipped, not moved, so the random numbers are drawn
+		// as they were.
 		if (
 			life.some(
 				(l) =>
@@ -409,6 +424,7 @@ function layOut(): Pick<Course, 'obstacles' | 'boosts' | 'scenery'> {
 					CLUTTER_KEEP + (l.asset === neonSign ? NEON_EXTRA : 0),
 			) ||
 			[...obstacles, ...boosts].some((o) => Math.abs(o.x - x) < CLUTTER_KEEP) ||
+			nearLow(x, CLUTTER_KEEP) ||
 			[START_X, terrain.finishX].some((b) => Math.abs(b - x) < BANNER_KEEP)
 		)
 			continue
@@ -451,6 +467,13 @@ function rooftopLife(
 			n++ % 5 === 2 ? neonSign : random() < 0.5 ? washingLine : roofGarden
 		const half = asset === neonSign ? 70 : 42
 		if (!blocks.some((b) => x - half > b.from && x + half < b.to)) continue
+		// Not behind either banner's poles, as the clutter isn't.
+		if (
+			[START_X, terrain.finishX].some(
+				(b) => Math.abs(b - x) < BANNER_KEEP + half,
+			)
+		)
+			continue
 		// A washing line or a garden on the roof itself, clear of what's on
 		// it: the neon sign's up on its frame, over them.
 		if (
@@ -458,13 +481,8 @@ function rooftopLife(
 			onRoofs.some((o) => Math.abs(o.x - x) < half + 30)
 		)
 			continue
-		// Nor in under the scaffolding's frames.
-		if (
-			platforms.some(
-				(p) => p.art && x + half > p.x - 20 && x - half < p.x + p.width + 20,
-			)
-		)
-			continue
+		// Nor in under the scaffolding's frames, or behind a lift or a girder.
+		if (nearLow(x, half + 20)) continue
 		out.push({ x, asset, scale: 2, setBack: -ON_ROOF })
 	}
 	return out
@@ -525,6 +543,9 @@ export const cityRooftop: CourseDefinition = {
 	},
 	runDirectors: ['josh', 'eline'],
 	cheerers: CHEERERS,
+	// The 3 km sign up on top of the second scaffold, on the roof it climbs
+	// to, not down among its planks (which run 12122 to 12458).
+	kmSignsAt: { 3: 12520 },
 	look: {
 		previewFrom: PREVIEW_FROM,
 		palette: {
@@ -536,9 +557,27 @@ export const cityRooftop: CourseDefinition = {
 			'--hud-shadow':
 				'2px 0 #1b1530, -2px 0 #1b1530, 0 2px #1b1530, 0 -2px #1b1530',
 		},
-		sun: 'hue-rotate(-25deg) saturate(1.6)',
-		sunScale: 1.6,
-		clouds: 'sepia(0.5) hue-rotate(-30deg) saturate(1.6)',
+		// Night over the city: a pale moon, not a sun (the same as
+		// Midnattsloppet's), over the city's warm glow low in the sky.
+		sunAsset: moon,
+		sun: 'brightness(1.1) drop-shadow(0 0 8px #cfd8ff)',
+		sunScale: 2,
+		// Dark night clouds, only a little warm underneath from the city's glow.
+		clouds: 'sepia(0.5) hue-rotate(-30deg) saturate(1.3) brightness(0.45)',
+		// Now and then a helicopter going over, its tail light blinking.
+		skyFlyers: [
+			{
+				asset: helicopter,
+				width: 20,
+				height: 9,
+				frames: 2,
+				scale: 2,
+				count: 1,
+				seconds: 45,
+				bob: 4,
+				band: [50, 150],
+			},
+		],
 		horizon: {
 			far: cityFar,
 			near: cityNear,
@@ -553,6 +592,8 @@ export const cityRooftop: CourseDefinition = {
 		buildings: {
 			roof: '#5b5e68',
 			parapet: '#a3a7b1',
+			// The seams between the sheets of roofing felt.
+			seams: 'rgba(0,0,0,0.14)',
 			facades: BUILDINGS.map((b) => `url("${b.facade}")`),
 			walls: BUILDINGS.map((b) => b.wall),
 		},
@@ -566,7 +607,7 @@ export const cityRooftop: CourseDefinition = {
 			cable: '#25252c',
 		},
 		// Up on a tall roof the city stays up behind it, not sunk below its edge.
-		horizonLift: -0.5,
+		horizonLift: -0.4,
 		horizonTrees: false,
 		// Pigeons, not geese.
 		geeseArt: pigeons,

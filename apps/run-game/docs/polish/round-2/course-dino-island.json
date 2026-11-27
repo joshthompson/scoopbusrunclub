@@ -1,0 +1,227 @@
+{
+	"kind": "course",
+	"id": "dino-island",
+	"name": "Dino Island",
+	"reviewed": "2026-11-26",
+	"commit": "f93e7c1",
+	"summary": "Dino Island has held up well since round 1. Its fixes all landed: schools of fish now cross the open water, trees stand behind the diplodocus's tail, and low plants dot the forest floor. Nothing threw an error. What is left is bare ground. The forest floor below the path is still an empty lawn, with no plants at all round the diplodocus and the pond; a palm stands between the finish arch's posts, the same fix as Haga's, Huddinge's and Halloween Town's; and the beach is a flat sand slab at the best moment of the course.",
+	"overview": [
+		{
+			"file": "x500-start-forest.png",
+			"caption": "The start: forest, the course sign and the gantry"
+		},
+		{
+			"file": "x4800-diplodocus-back.png",
+			"caption": "Along the diplodocus's back"
+		},
+		{
+			"file": "x11500-eruption.png",
+			"caption": "The crater bridge as the volcano erupts"
+		},
+		{
+			"file": "x15500-open-water.png",
+			"caption": "Open water, now with schools of fish"
+		},
+		{
+			"file": "x16900-shelf.png",
+			"caption": "Under the rock shelf"
+		},
+		{
+			"file": "x19900-finish-palm.png",
+			"caption": "The beach and the finish"
+		}
+	],
+	"changes": [
+		{
+			"id": "course-dino-island-1",
+			"title": "Fill the forest floor: bigger, denser plants, and some by the pond",
+			"priority": "medium",
+			"area": "art",
+			"effort": "small",
+			"status": "done",
+			"simple": "This follows up round 1's change 4. The low plants it added sit well down in the grass, but they are tiny (a sapling is a green twig) and a screen holds only one or two, so the lower half of the forest, which is more than half of what you see for the first 8,000 px, is still an empty green lawn. Round the diplodocus and the pond (about 2,000 px) there are none at all, so the pond sits above a bare field. After this the low plants are bigger and about twice as many, in clumps of two or three, and they carry on under the diplodocus and the pond, so the grass below the path reads as forest floor all the way to the volcano.",
+			"shots": [
+				{
+					"file": "x3500-bare-grass.png",
+					"caption": "Three small plants in the whole lower half of the screen",
+					"box": [
+						0,
+						255,
+						960,
+						285
+					]
+				},
+				{
+					"file": "x5500-pond-grass.png",
+					"caption": "Nothing at all below the path by the pond and the diplodocus",
+					"box": [
+						0,
+						250,
+						960,
+						290
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/dinoIsland.ts",
+					"line": 538,
+					"match": "for (let x = START_X + 300; x < VOLCANO.from; x += 150 + grass() * 170) {",
+					"note": "scenery(): the low undergrowth loop"
+				},
+				{
+					"file": "src/courses/dinoIsland.ts",
+					"line": 539,
+					"match": "if (x > DIPLO - 300 && x < POND.to + 300) continue",
+					"note": "the same loop: the skip that leaves the diplodocus and pond bare"
+				},
+				{
+					"file": "src/courses/dinoIsland.ts",
+					"line": 543,
+					"match": "scale: 1.5,",
+					"note": "the loop's piece: the scale, and the setBack on the next line"
+				}
+			],
+			"steps": [
+				"In the loop at line 538 change the spacing `150 + grass() * 170` to `90 + grass() * 110`.",
+				"Change `scale: 1.5` (line 543) to `scale: 2`. The plants are `sapling` (16 by 24), `horsetails` (22 by 44) and `coneCycad` (30 by 40), so they are 32 by 48, 44 by 88 and 60 by 80 px. With the setBack at -(PATH_BACK + PATH_FRONT + 70) the tallest crown still ends below the path's front edge. If one reaches the path in the check, make the setBack more negative, not smaller scale.",
+				"Delete the skip at line 539, so the loop runs under the diplodocus and the pond. Nothing stands in front there that they could cover: the diplodocus's feet and the pond's bank are on the path line, above them. Keep `grass`'s seed 6503 and its own `random` so nothing laid out after moves; the loop's own calls change, so the later passes are unaffected.",
+				"After the `pieces.push` add a second one 60 px further down the screen for variety: `if (u % 2) pieces.push({ x: Math.round(x + 60), asset: undergrowth[(u + 1) % undergrowth.length], scale: 2, setBack: -(PATH_BACK + PATH_FRONT + 150), front: true })`. This is the same loop in the same file only, nothing shared changes."
+			],
+			"check": "Run `tour.mts dino-island <s> --as after 3500 5500 1500`: the lower half of each shot has a plant every couple of hundred px, some bigger clumps, none reaching the path, and the pond has plants under it too."
+		},
+		{
+			"id": "course-dino-island-2",
+			"title": "Clear the palm from behind the finish arch",
+			"priority": "medium",
+			"area": "art",
+			"effort": "small",
+			"status": "done",
+			"simple": "This is the same fix as Haga's, Huddinge's and Halloween Town's. Everyone finishes under the FINISH arch, and a palm tree stands right between its two posts, under the banner, so the arch is cluttered and its centre is hidden. After this the arch stands clear against the sea, with the torches and the surfboard beside it and the palms carrying on past it.",
+			"shots": [
+				{
+					"file": "x19900-finish-palm.png",
+					"caption": "A palm stands between the arch's posts",
+					"box": [
+						570,
+						10,
+						135,
+						205
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/dinoIsland.ts",
+					"line": 649,
+					"match": "for (let x = SHORE.to + 100; x < FINISH + 900; x += 160 + random() * 200)",
+					"note": "scenery(): the palms. The first is at SHORE.to + 100, which is exactly FINISH"
+				},
+				{
+					"file": "src/courses/dinoIsland.ts",
+					"line": 650,
+					"match": "if (Math.abs(x - (FINISH + 330)) > 120)",
+					"note": "the check that already keeps palms off the beach hut"
+				}
+			],
+			"steps": [
+				"Change line 650 from `if (Math.abs(x - (FINISH + 330)) > 120)` to `if (Math.abs(x - (FINISH + 330)) > 120 && Math.abs(x - FINISH) > 110)`. The arch is about 115 px wide and the torches stand at FINISH - 70 and FINISH + 70, so 110 clears both and the surfboard (FINISH - 160) is not touched.",
+				"Leave the loop's start and step alone: the `random()` call stays in the step, so every later palm lands where it does now. Only the first palm (and perhaps one more at about FINISH + 170) goes."
+			],
+			"check": "Run `tour.mts dino-island <s> --as after 19900`: nothing but sea and sand behind the arch between its posts; the torches, surfboard, coconuts and hut are where they were."
+		},
+		{
+			"id": "course-dino-island-3",
+			"title": "Bury a treasure chest in the beach sand",
+			"priority": "low",
+			"area": "art",
+			"effort": "medium",
+			"status": "done",
+			"simple": "The last 1,500 px up the shore and along the beach are a huge flat tan slab under the path, taking up about two thirds of the screen, with only faint ripples. After the dive and the long swim, the finish is the best moment of the course and its ground is the emptiest. The sand is seen in cross-section, like a cut through the ground, so it reads as what is under the beach, not its surface. After this an old wooden treasure chest sits half-buried in that sand, with a few half-sunk shells, a starfish and an ammonite around it, so the empty slab becomes the buried underside of the beach with a find in it.",
+			"shots": [
+				{
+					"file": "x19700-beach-slab.png",
+					"caption": "A flat sand slab under the shore",
+					"box": [
+						100,
+						230,
+						860,
+						310
+					]
+				},
+				{
+					"file": "x19900-finish-palm.png",
+					"caption": "The same under the finish",
+					"box": [
+						0,
+						250,
+						960,
+						290
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/dinoIsland.ts",
+					"line": 649,
+					"match": "for (let x = SHORE.to + 100; x < FINISH + 900; x += 160 + random() * 200)",
+					"note": "scenery(): the palms; the new sand pieces go in a loop of their own after this one"
+				},
+				{
+					"file": "src/courses/kit/dinoSea.ts",
+					"line": 439,
+					"match": "export const SEABED_BITS: string[] = [starfish, shell]",
+					"note": "A starfish and a shell already exist, drawn for the seabed, and are reused here as half-buried bits"
+				},
+				{
+					"file": "src/courses/kit/dinoSea.ts",
+					"line": 597,
+					"match": "export const AMMONITE = ammonite",
+					"note": "An ammonite (a ribbed fossil shell) already exists and reads well as a buried find; reused here too"
+				},
+				{
+					"file": "src/courses/kit/dinoSea.ts",
+					"line": 931,
+					"match": "]",
+					"note": "end of the BEACH array; the new TREASURE_CHEST asset is added just after it"
+				}
+			],
+			"steps": [
+				"Add `TREASURE_CHEST` to `src/courses/kit/dinoSea.ts` after `BEACH` (line 931), drawn with the `pixel-art` skill: about 30 cells wide by 22 tall, a chunky wooden chest seen three-quarters from the front — a domed lid with three dark iron bands running over it, planks shaded below each band, two iron corner brackets, and a round brass lock-plate with a keyhole in the middle of the front. Weather the wood (WOOD/WOOD_LIT/WOOD_SHADE already exist for the sunken log) and give the brass a warm gold (reuse ORANGE/ORANGE_LIT or a #d9a53a). Over the chest's bottom two or three rows pile a low heap of sand in SAND_HEAP (#b89a64) that laps up its lower corners, so when it sits in the slab it reads as half-buried, not resting on top. Export it as `TREASURE_CHEST`.",
+				"In `dinoIsland.ts` import `TREASURE_CHEST`, `SEABED_BITS` and `AMMONITE`. After the palm loop (line 651), place the chest first as a single piece, clear of the arch, the hut (FINISH + 330) and the coconuts: `pieces.push({ x: FINISH + 510, asset: TREASURE_CHEST, scale: 2, setBack: -(PATH_BACK + PATH_FRONT + 120), front: true })`. The deeper setBack sinks it well down into the sand rather than near the path's front edge.",
+				"Then scatter a few half-buried finds around it, with their own random so nothing already placed moves: `const sandy = seeded(6504)` and `const buried = [SEABED_BITS[0], SEABED_BITS[1], AMMONITE, SEABED_BITS[1]]` then `for (let x = SHORE.to - 300; x < FINISH + 900; x += 200 + sandy() * 180) { if (Math.abs(x - FINISH) < 110 || Math.abs(x - (FINISH + 510)) < 90) continue; pieces.push({ x: Math.round(x), asset: buried[Math.floor(sandy() * buried.length)], scale: 2, setBack: -(PATH_BACK + PATH_FRONT + 80 + Math.round(sandy() * 110)), front: true }) }`. Six or so bits, sunk at varying depth, none at the very surface.",
+				"Check the first ones do not land over the water: they stand under the sand line, so if any show against the sea near the shore, raise the loop's start toward `FINISH - 200`.",
+				"Only Dino Island changes."
+			],
+			"check": "Run `tour.mts dino-island <s> --as after 19700 19900`: a half-buried treasure chest sits in the sand below the path near the finish, with a scatter of sunk shells, a starfish and an ammonite around it, none covering the path, torches or the arch.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "Perhaps a burried treasure chest since this sand looks like it's underground",
+					"at": "2026-11-27T09:59"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Good call — the sand is drawn in cross-section, so it reads as what's under the beach, and surface shells sitting on top of it would have looked odd. I've rewritten the change: now a half-buried wooden treasure chest sits in the sand near the finish, with a few half-sunk shells, a starfish and an ammonite (a fossil shell already in the game) scattered around it as buried finds. The chest is a new drawing; the rest reuse art that's already there. It's still open for you to make.",
+					"at": "2026-11-27T10:00"
+				}
+			]
+		}
+	],
+	"fine": [
+		"Start screen, countdown, HUD, pause menu, scooped card and phone start screen",
+		"Finish summary card: layout, medal, goal line and buttons",
+		"Round 1's fish schools: they cross the open water and fade at its ends, and sit well behind the swimmer",
+		"Round 1's trees behind the diplodocus's tail: they stand along it, and the body and head are left clear, as asked",
+		"Forest trees, triceratops and raptor herds, km signs, fossil pops and the nest and egg",
+		"Pond banks, reeds and water",
+		"Volcano climb, crater, rope bridge, lava and the eruption",
+		"Black silhouette run with the little raptor, cliff top and diving board",
+		"Cliff face meeting the sea: a straight edge of rock beside water, as a cross-section should be",
+		"Shelf of rock: round ends and a plain way through",
+		"Reef coral and octopuses, the beach hut, torches and surfboard",
+		"No errors thrown in the page"
+	]
+}

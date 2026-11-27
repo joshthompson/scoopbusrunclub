@@ -194,8 +194,8 @@ const DEEP_BOTTOM = VIEW_HEIGHT * 2
 /** How far a deep deck takes to thin out at its far end. */
 const DEEP_FADE = 90
 /** How much darker it gets the further down, over how far under the deck's bottom. */
-const DEEP_SHADE = '#b4c6d4'
-const DEEP_SHADING = 450
+const DEEP_SHADE = '#8aa4b8'
+const DEEP_SHADING = 140
 
 /**
  * Under a deck, over its `deep` stretch: the cloud going on down, `left`

@@ -10,6 +10,7 @@ import {
 	EGG,
 	EGG_HEIGHT,
 	EGG_WIDTH,
+	FARM_GRASS_SHADE,
 	GOLDEN_EGG,
 	GOOSE,
 	GOOSE_HEIGHT,
@@ -59,9 +60,13 @@ const FRONT = 8
 /** How high its board is over a nest, and how big, its lettering and its score. */
 const BOARD_UP = 150
 const BOARD_W = 132
-const BOARD_H = 92
+const BOARD_H = 104
 const NAME_CELL = 4
 const SCORE_CELL = 7
+/** How long a score that's just changed shows it, for: yellow and a size bigger, up; dimmer and a touch smaller, down. */
+const BUMP_FOR = 14
+/** A score that's dropped, dimmed: on Red's board, and Blue's. */
+const DROPPED = ['#ffb0a8', '#a8c0ff']
 
 /** How wide the bar over a thief is, filling as they get the egg out. */
 const STEAL_BAR = 52
@@ -87,6 +92,23 @@ const FLOCK_EVERY = 1100
 const FLOCK_CROSSES = 700
 const FLOCK_SCALE = 4
 const FLOCK_GAP = 60
+
+/** The band of turf under the field, down to the screen's bottom: where its first row is, how many rows, how far apart, how far apart along them, and how far each thing in it is shaken from its place. */
+const TURF_TOP = 560
+const TURF_ROWS = 4
+const TURF_ROW = 40
+const TURF_STEP = 24
+const TURF_SHAKE_X = 12
+const TURF_SHAKE_Y = 8
+/** Its darker patches: how far across the field each starts, as a share of it, which row it's in, and how wide. */
+const TURF_PATCHES: [number, number, number][] = [
+	[0.14, 0, 100],
+	[0.47, 2, 70],
+	[0.78, 1, 90],
+]
+const TURF_PATCH = '#5d9a41'
+/** Its flowers' heads: daisies, buttercups and pink ones. */
+const FLOWER_HEADS = ['#f6f1e6', '#ffd23f', '#e8707a']
 
 /** A number from a place, the same every time. */
 const hash = (x: number, y: number) => {
@@ -212,9 +234,59 @@ export function createHungryGoose(world: World) {
 		}
 	})
 
+	// Under the field, the front of it: tufts of long grass, a few flowers,
+	// and darker patches of turf.
+	const turf = layer('goose-turf', 'scenery', (ctx) => {
+		const cells = cellBatch(ctx)
+		const rect = (x: number, y: number, w: number, h: number, c: string) => {
+			cells.fillStyle = c
+			cells.fillRect(snap(x), snap(y), snap(w), snap(h))
+		}
+		// Each patch stepped in at its ends, top and bottom, so it's no box.
+		for (const [share, row, w] of TURF_PATCHES) {
+			const x = FIELD_LEFT + SEEN_WIDTH * share
+			const y = TURF_TOP + row * TURF_ROW + 14
+			rect(x + 8, y, w - 16, 12, TURF_PATCH)
+			rect(x, y + 4, w, 4, TURF_PATCH)
+		}
+		for (let x0 = FIELD_LEFT; x0 < FIELD_LEFT + SEEN_WIDTH; x0 += TURF_STEP)
+			for (let row = 0; row < TURF_ROWS; row++) {
+				const y0 = TURF_TOP + row * TURF_ROW
+				const what = hash(x0, y0)
+				const x = x0 + (hash(y0, x0) * 2 - 1) * TURF_SHAKE_X
+				const y = y0 + (hash(x0 + 1, y0) * 2 - 1) * TURF_SHAKE_Y
+				if (what < 0.55) {
+					// A tuft: three blades, the middle one tallest.
+					rect(x, y - 8, 2, 8, FARM_GRASS_SHADE)
+					rect(x + 4, y - 12, 2, 12, FARM_GRASS_SHADE)
+					rect(x + 8, y - 8, 2, 8, FARM_GRASS_SHADE)
+				} else if (what < 0.62) {
+					// A flower: a stalk, and a head on it.
+					const head =
+						FLOWER_HEADS[Math.floor(hash(y0 + 1, x0) * FLOWER_HEADS.length)]
+					rect(x + 2, y - 6, 2, 6, FARM_GRASS_SHADE)
+					rect(x, y - 10, 6, 2, head)
+					rect(x + 2, y - 12, 2, 6, head)
+				}
+			}
+		cells.flush()
+	})
+
+	// Each nest's score as last seen (as it is now, so nothing flashes on being
+	// drawn mid-game), when it last changed, and whether it went up.
+	const seen: [number, number] = [show.nests[0], show.nests[1]]
+	const changed: [number, number] = [-BUMP_FOR, -BUMP_FOR]
+	const rose: [boolean, boolean] = [true, true]
+
 	// Behind everyone: the goose, the nests' boards and backs, and every egg
 	// that's not carried; and the nests' fronts, over the eggs in them.
 	const behind = layer('goose-field', 'boost', (ctx, now, image) => {
+		for (const team of [0, 1]) {
+			if (show.nests[team] === seen[team]) continue
+			rose[team] = show.nests[team] > seen[team]
+			changed[team] = now
+			seen[team] = show.nests[team]
+		}
 		// The goose: flapping, laying; honking occasionally; pecking; stood.
 		const laying = now - show.laidAt < LAY_FLAP
 		const honking = (now + 40) % HONK_EVERY < HONK_FOR
@@ -256,7 +328,6 @@ export function createHungryGoose(world: World) {
 			rect(mid - 4, ground - BOARD_UP, 2, BOARD_UP - RIM, POST_LIT)
 			rect(mid - BOARD_W / 2 - 6, top - 6, BOARD_W + 12, BOARD_H + 12, POST)
 			rect(mid - BOARD_W / 2, top, BOARD_W, BOARD_H, NEST_COLOURS[team])
-			rect(mid - BOARD_W / 2, top, BOARD_W, 4, BOARD_EDGE)
 			const name = TEAM_NAMES[team].toUpperCase()
 			for (const [x, y, w] of textRuns(name))
 				rect(
@@ -266,14 +337,27 @@ export function createHungryGoose(world: World) {
 					NAME_CELL,
 					BOARD_EDGE,
 				)
+			// Just changed: yellow and a size bigger, up, if it still fits the
+			// board; dimmed and a touch smaller, down.
 			const score = `${show.nests[team]}`
+			const since = now - changed[team]
+			const bump = since >= 0 && since < BUMP_FOR
+			const grown =
+				bump && rose[team] && textCells(score) * (SCORE_CELL + 2) <= BOARD_W - 8
+			const cell = grown
+				? SCORE_CELL + 2
+				: bump && !rose[team]
+					? SCORE_CELL - 1
+					: SCORE_CELL
+			const colour = !bump ? '#ffffff' : rose[team] ? '#ffd23f' : DROPPED[team]
 			for (const [x, y, w] of textRuns(score))
 				rect(
-					mid - (textCells(score) * SCORE_CELL) / 2 + x * SCORE_CELL,
-					top + 40 + y * SCORE_CELL,
-					w * SCORE_CELL,
-					SCORE_CELL,
-					'#ffffff',
+					mid - (textCells(score) * cell) / 2 + x * cell,
+					// Grown mostly downwards: there's no room over it, under the name.
+					top + 44 - (cell - SCORE_CELL) * 2 + y * cell,
+					w * cell,
+					cell,
+					colour,
 				)
 			// The back of its bowl of straw, woven, in shadow, darkest at the bottom.
 			rect(from + 4, ground - RIM - 6, to - from - 8, RIM + 6, STRAW_SHADE)
@@ -348,5 +432,5 @@ export function createHungryGoose(world: World) {
 		}
 	})
 
-	return [sky, behind, carriedEggs]
+	return [turf, sky, behind, carriedEggs]
 }

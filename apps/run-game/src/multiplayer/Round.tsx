@@ -45,9 +45,13 @@ import { MinigameBoard } from './MinigameBoard'
 import {
 	NameTag,
 	RobotIcon,
+	TagMarker,
 	hatRise,
+	markerSize,
+	stackTags,
 	tagLevels,
 	tagLift,
+	tagPointedHeight,
 	tagWidth,
 } from './NameTag'
 import type { ShownReaction } from './protocol'
@@ -151,7 +155,8 @@ export function Round(props: {
 	// Pausing is the engine's, as in single player (see `Game`), and only the
 	// Host's: Esc or P, or the button. Not till it's under way.
 	const pause = (next: boolean) => {
-		if (start.holding()) return
+		// Not on its start card, nor once it's decided: its result's coming.
+		if (start.holding() || (next && world.order())) return
 		setPaused(next)
 		props.onPause(next)
 		scene.modal.set(next ? document.createElement('span') : undefined)
@@ -183,6 +188,8 @@ export function Round(props: {
 							of={props.of}
 							solo={!!props.solo}
 							onPause={() => pause(true)}
+							canPause={!start.holding() && !world.order()}
+							paused={paused()}
 							corner={props.corner}
 							reactions={props.reactions}
 						/>
@@ -202,7 +209,23 @@ export function Round(props: {
 						>
 							<Show when={props.minigame}>
 								{(minigame) => (
-									<div style={styles.blurb}>{minigame().blurb}</div>
+									<div style={styles.blurb}>
+										{/* A sentence a line, so the goal and the moves stand
+										    out; how it's won in yellow. */}
+										<For each={sentences(minigame().blurb)}>
+											{(sentence) => (
+												<div
+													style={
+														/\bwins\b/i.test(sentence)
+															? { color: '#ffd23f' }
+															: undefined
+													}
+												>
+													{sentence}
+												</div>
+											)}
+										</For>
+									</div>
 								)}
 							</Show>
 						</RaceStartOverlay>
@@ -235,6 +258,12 @@ export function Round(props: {
 	)
 }
 
+/** A minigame's blurb, a sentence each: "Grabbed?" and "Most fika wins!" too. */
+const sentences = (blurb: string) =>
+	(blurb.match(/[^.!?]+(?:[.!?]+|$)/g) ?? [blurb])
+		.map((sentence) => sentence.trim())
+		.filter(Boolean)
+
 /**
  * Everyone's name over their head, in their colour, and what's popping up.
  * On a phone, with no pause button, and its words `textScale` times bigger.
@@ -244,6 +273,8 @@ export function RoundHud(props: {
 	number: number
 	of?: number
 	onPause?: () => void
+	/** Whether its pause button's any use now: not on the start card, nor once it's decided. */
+	canPause?: boolean
 	textScale?: number
 	/** In the top left corner, the words beside it. */
 	corner?: JSX.Element
@@ -251,6 +282,8 @@ export function RoundHud(props: {
 	reactions?: ShownReaction[]
 	/** Played on your own: no Round number, just what it is. */
 	solo?: boolean
+	/** Paused, its menu up: the name tags shaded as the race is behind it. */
+	paused?: boolean
 }) {
 	const { world } = props
 	const size = (px: number) => `${px * (props.textScale ?? 1)}px`
@@ -259,7 +292,7 @@ export function RoundHud(props: {
 	const tag = (racer: Racer) => {
 		// Read the tick, so this keeps up: bodies aren't signals.
 		world.ticks()
-		// Smaller, drawn far off: their tag down over them, as they are.
+		// Drawn smaller (Red Light, Green Light): their tag down over them, as they are.
 		const scale = racer.body.scale ?? 1
 		const height = racer.runner.sprite.height * RUNNER_SCALE * scale
 		// Over their hat, if it stands up over their head.
@@ -279,7 +312,7 @@ export function RoundHud(props: {
 		return onScreen(
 			world,
 			body.x + (shift?.x ?? 0),
-			body.feetY + (shift?.y ?? 0) - height - lift - 4 - rise + sunk,
+			body.feetY + (shift?.y ?? 0) - height - lift - TAG_GAP - rise + sunk,
 		)
 	}
 	const left = () => {
@@ -309,11 +342,38 @@ export function RoundHud(props: {
 	/** How big the tags' letters are. */
 	const tagSize = () => 13 * (props.textScale ?? 1)
 	/**
+	 * Whether names turn into markers here: in every minigame. Names to
+	 * begin with, kept apart, so everyone sees who's who; then, as the
+	 * countdown runs out, each squashed down into an arrow in their colour,
+	 * bots' too (see `TagMarker`), left where they are, over one another if
+	 * need be, not lifted clear: small, pointing right down at them. Not in
+	 * races, yet.
+	 */
+	const usesMarkers = () => !!world.minigame
+	/** Markers over everyone's heads, not names: from "Go!" on, names till then. */
+	const markers = createMemo(() => {
+		world.ticks()
+		return usesMarkers() && world.phase() !== 'countdown'
+	})
+	/**
+	 * How far the names have turned into markers, 0 to 1: none, then with
+	 * the countdown's last moment, tick by tick, all of it on "Go!".
+	 */
+	const morphed = createMemo(() => {
+		const now = world.ticks()
+		if (!usesMarkers()) return 0
+		if (markers()) return 1
+		const left = COUNTDOWN_STEP_TICKS * 3 - now
+		return Math.max(0, Math.min(1, 1 - left / MORPH_TICKS))
+	})
+	/**
 	 * Which level each tag's on, by racer: lifted a level or more where it'd cover
-	 * someone else's, bunched up together (see `tagLevels`).
+	 * someone else's, bunched up together (see `tagLevels`). None lifted once
+	 * they're markers, left to overlap (Red Light, Green Light's lanes).
 	 */
 	const tagLevel = createMemo((was: Map<Racer, number>) => {
 		world.ticks()
+		if (usesMarkers()) return new Map<Racer, number>()
 		return tagLevels(
 			world.racers.filter(tagged).map((racer) => ({
 				key: racer,
@@ -324,6 +384,43 @@ export function RoundHud(props: {
 			tagSize(),
 		)
 	}, new Map<Racer, number>())
+
+	/**
+	 * How far up each name is, in px, before a minigame, everyone stood
+	 * still: laid out left to right, each over any in its way, a stem down
+	 * to whoever it's for (see `stackTags`). None once they're arrows.
+	 */
+	const stacked = createMemo(() => {
+		world.ticks()
+		if (!usesMarkers() || markers()) return new Map<Racer, number>()
+		return stackTags(
+			world.racers.filter(tagged).map((racer) => ({
+				key: racer,
+				...tag(racer),
+				wide: tagWidth(racer.runner.name, tagSize(), !!racer.bot),
+			})),
+			tagSize(),
+		)
+	})
+
+	/**
+	 * The order the tags are drawn in, each over those before: stacked up,
+	 * the highest first, so a stem runs on down behind any it's over.
+	 */
+	const tagOrder = createMemo(
+		() => {
+			const lifts = stacked()
+			if (!lifts.size) return world.racers
+			return [...world.racers].sort(
+				(a, b) => (lifts.get(b) ?? 0) - (lifts.get(a) ?? 0),
+			)
+		},
+		world.racers,
+		{
+			// The same order again: nothing to move.
+			equals: (a, b) => a.length === b.length && a.every((r, i) => r === b[i]),
+		},
+	)
 
 	/**
 	 * How to join, in the corner, faded to `CORNER_SEEN_THROUGH` while
@@ -405,8 +502,13 @@ export function RoundHud(props: {
 						<div style={{ 'font-size': size(28), 'margin-top': '4px' }}>
 							{left()} of {world.racers.length} running
 						</div>
-						{/* How far round: a head each, in their colours, along a bar to the finish. */}
-						<Show when={world.phase() === 'running'}>
+						{/* How far round: a head each along a bar to the finish, from
+						    the course's loading, before they're off. */}
+						<Show
+							when={
+								world.phase() === 'countdown' || world.phase() === 'running'
+							}
+						>
 							<CourseProgress world={world} scale={props.textScale} />
 						</Show>
 					</div>
@@ -436,7 +538,7 @@ export function RoundHud(props: {
 				)}
 			</Show>
 			{/* On a touch screen: with a keyboard, it's Esc or P. */}
-			<Show when={props.onPause && touchScreen()}>
+			<Show when={props.onPause && touchScreen() && props.canPause !== false}>
 				<div style={styles.topRight}>
 					<button
 						type="button"
@@ -463,28 +565,111 @@ export function RoundHud(props: {
 				)}
 			</Show>
 
-			<For each={world.racers}>
-				{(racer) => (
-					<Show when={tagged(racer)}>
-						<NameTag
-							colour={racer.colour ?? 'var(--ink)'}
-							size={tagSize()}
-							style={{
-								left: `${tag(racer).x}px`,
-								top: `${tag(racer).y}px`,
-								// Its arrow's tip on the spot; or up a level, over someone else's.
-								transform: `translate(-50%, calc(-100% - ${
-									(tagLevel().get(racer) ?? 0) * tagLift(tagSize())
-								}px))`,
-							}}
-						>
-							<Show when={racer.bot}>
-								<RobotIcon />
+			<For each={tagOrder()}>
+				{(racer) => {
+					/**
+					 * Where it goes, `level` up over someone else's, squashed to
+					 * `sx` across and `sy` up, about its arrow's tip.
+					 */
+					/**
+					 * Shaded, paused, as the race is behind the menu: the HUD's
+					 * its own layer over the race's shade, so it's done here,
+					 * and as dark as half black over it would be.
+					 */
+					const shaded = (): JSX.CSSProperties =>
+						props.paused ? { filter: 'brightness(0.5)' } : {}
+					/** Where a race's tag goes. */
+					const where = (): JSX.CSSProperties => ({
+						left: `${tag(racer).x}px`,
+						top: `${tag(racer).y}px`,
+						// Its arrow's tip on the spot; or up a level, over someone else's.
+						transform: `translate(-50%, calc(-100% - ${
+							(tagLevel().get(racer) ?? 0) * tagLift(tagSize())
+						}px))`,
+					})
+					/**
+					 * A name becoming its marker, as the countdown runs out: its
+					 * badge squashed down to the arrow's size about its tip,
+					 * dropping to its runner, its letters fading first; then the
+					 * arrow showing through it, there, in the same colour.
+					 */
+					const becoming = (): JSX.CSSProperties => ({
+						left: `${tag(racer).x}px`,
+						// Its stem's foot on their head.
+						top: `${tag(racer).y + TAG_GAP}px`,
+						transform: 'translate(-50%, -100%)',
+						opacity: 1 - arrowShown(),
+						transition: 'none',
+					})
+					/** Eased in and out, quick through the middle. */
+					const eased = () => {
+						const u = morphed()
+						return u * u * (3 - 2 * u)
+					}
+					/**
+					 * Its stem, down from over anyone in its way to their head;
+					 * drawn back up as it becomes the arrow, whose point is on
+					 * their head.
+					 */
+					const stem = () =>
+						((stacked().get(racer) ?? 0) + TAG_GAP) * (1 - eased())
+					const squash = () => {
+						const arrow = markerSize(tagSize())
+						const wide = tagWidth(racer.runner.name, tagSize(), !!racer.bot)
+						const tall = tagPointedHeight(tagSize())
+						return {
+							x: 1 + (arrow.width / wide - 1) * eased(),
+							y: 1 + (arrow.height / tall - 1) * eased(),
+						}
+					}
+					/** How much of the arrow's showing through: over the last of it. */
+					const arrowShown = () =>
+						Math.max(
+							0,
+							Math.min(1, (morphed() - ARROW_FROM) / (1 - ARROW_FROM)),
+						)
+					/** The letters, faded out over the first half of it. */
+					const letters = () => Math.max(0, 1 - morphed() * 2)
+					return (
+						<Show when={tagged(racer)}>
+							<Show when={!usesMarkers() || morphed() < 1}>
+								<NameTag
+									colour={racer.colour ?? 'var(--ink)'}
+									size={tagSize()}
+									style={{
+										...(usesMarkers() ? becoming() : where()),
+										...shaded(),
+									}}
+									stem={usesMarkers() ? stem() : undefined}
+									squash={usesMarkers() ? squash() : undefined}
+								>
+									<span style={{ opacity: letters() }}>
+										<Show when={racer.bot}>
+											<RobotIcon />
+										</Show>
+										{racer.runner.name}
+									</span>
+								</NameTag>
 							</Show>
-							{racer.runner.name}
-						</NameTag>
-					</Show>
-				)}
+							{/* Then only an arrow in their colour, the minigame says, bots
+							    too, its point on their head, never lifted. */}
+							<Show when={usesMarkers() && morphed() > 0}>
+								<TagMarker
+									colour={racer.colour ?? 'var(--ink)'}
+									size={tagSize()}
+									style={{
+										left: `${tag(racer).x}px`,
+										top: `${tag(racer).y + TAG_GAP}px`,
+										transform: 'translate(-50%, -100%)',
+										opacity: arrowShown(),
+										transition: 'none',
+										...shaded(),
+									}}
+								/>
+							</Show>
+						</Show>
+					)
+				}}
 			</For>
 
 			<Show when={props.reactions?.length}>
@@ -506,6 +691,7 @@ export function RoundHud(props: {
 							'font-size': size(
 								Math.min(96, Math.floor(800 / (words().length * 0.65))),
 							),
+							color: world.minigame?.announceColour?.() ?? '#ffd23f',
 							// Wobbling, it's that exciting.
 							transform: `rotate(${Math.sin(world.ticks() / 4) * 4}deg) scale(${1 + 0.06 * Math.sin(world.ticks() / 6)})`,
 						}}
@@ -570,6 +756,16 @@ function announcement(world: World) {
 /** How see-through how to join is, in the corner, with someone under it, and how quickly it fades, a share a tick. */
 const CORNER_SEEN_THROUGH = 0.4
 const CORNER_FADE = 0.15
+
+/**
+ * Markers (see `usesMarkers`): how long before "Go!" the names
+ * start becoming them, by the countdown's ticks, a quarter of a second; and
+ * how far through that the arrow starts showing through the squashed badge.
+ */
+const MORPH_TICKS = Math.round(250 / TICK_MS)
+/** How far over someone's head, or hat, their tag's point is, in px. */
+const TAG_GAP = 4
+const ARROW_FROM = 0.6
 
 /**
  * Where `box` is on the stage, in its own pixels, as `onScreen` gives
@@ -637,6 +833,10 @@ const styles = {
 		margin: '-6px 0 0 -10px',
 		color: 'white',
 		'text-shadow': 'none',
+		// Over the progress bar beside it: the bus hangs off its start, behind
+		// the line, and would otherwise be drawn over the QR code.
+		position: 'relative',
+		'z-index': 1,
 	},
 	topRight: {
 		position: 'absolute',
@@ -695,8 +895,11 @@ const styles = {
 		'z-index': 3,
 	},
 	blurb: {
+		display: 'flex',
+		'flex-direction': 'column',
+		gap: '8px',
 		'font-size': '18px',
-		'max-width': '420px',
+		'max-width': '480px',
 		'text-align': 'center',
 		'line-height': 1.3,
 	},

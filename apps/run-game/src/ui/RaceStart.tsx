@@ -13,6 +13,7 @@ import type { World } from '../game/world'
 import type { Controls } from '../input'
 import { keyDown, touchScreen } from '../input'
 import { play } from '../sfx'
+import { Key } from './Key'
 import { Panel } from './Menu'
 
 /**
@@ -177,18 +178,7 @@ export function ControlKeys() {
 	const control = (keys: string[], action: string, detail: string) => (
 		<div style={styles.control}>
 			<div style={styles.keys}>
-				<For each={keys}>
-					{(key) => (
-						<span
-							style={{
-								...styles.key,
-								...(key.length > 1 ? styles.wideKey : {}),
-							}}
-						>
-							{key}
-						</span>
-					)}
-				</For>
+				<For each={keys}>{(key) => <Key size="md">{key}</Key>}</For>
 			</div>
 			<div style={styles.action}>{action}</div>
 			<div style={styles.detail}>{detail}</div>
@@ -258,18 +248,6 @@ const styles = {
 		gap: '6px',
 	},
 	keys: { display: 'flex', gap: '6px' },
-	key: {
-		'min-width': '34px',
-		height: '34px',
-		padding: '6px 6px 0',
-		'box-sizing': 'border-box',
-		background: 'white',
-		color: 'var(--ink)',
-		'border-bottom': '4px solid #9a9a9a',
-		'font-size': '20px',
-		'text-align': 'center',
-	},
-	wideKey: { 'font-size': '14px', padding: '9px 8px 0' },
 	action: { 'font-size': '22px' },
 	detail: { 'font-size': '16px', opacity: 0.85 },
 } satisfies Record<string, JSX.CSSProperties>

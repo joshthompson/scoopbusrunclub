@@ -1,4 +1,5 @@
 import { For, type JSX, Show, createSignal, onCleanup, onMount } from 'solid-js'
+import { touchScreen } from '../input'
 import { saveProfile } from '../online/runScores'
 import { type CustomRunner, customRunners } from '../runners/customRunners'
 import { MEMBERS, type Playable, customPlayable } from '../runners/playable'
@@ -238,20 +239,25 @@ export function IdentityEditor(props: {
 					</button>
 				</div>
 				<div style={styles.picked}>{runner()?.name ?? 'New runner'}</div>
-				<Show when={problem()}>
-					<div style={styles.problem}>{problem()}</div>
-				</Show>
+				{/* Always there, empty till there's a problem, so the box doesn't jump. */}
+				<div style={styles.problem}>{problem()}</div>
 				<Menu
 					items={[
 						choice() === NEW_RUNNER
 							? { label: 'Make a runner', choose: () => setMaking(true) }
-							: { label: props.saveLabel ?? 'Save', choose: save },
+							: {
+									label: props.saveLabel ?? 'Save',
+									choose: save,
+									// Nothing to save till there's a name.
+									disabled: !name().trim(),
+								},
 						{ label: 'Cancel', choose: props.onCancel },
 					]}
 					onBack={props.onCancel}
 				/>
 				<div style={styles.hint}>
-					Shown by your scores on the online tables · ← → to change runner
+					Shown by your scores on the online tables ·{' '}
+					{touchScreen() ? 'tap ◀ ▶ to change runner' : '← → to change runner'}
 				</div>
 			</Panel>
 		</Show>
@@ -334,11 +340,13 @@ const styles = {
 		'text-align': 'center',
 		color: '#ffd23f',
 		'font-size': '16px',
+		'min-height': '20px',
+		'line-height': '20px',
 	},
 	hint: {
 		'text-align': 'center',
 		'font-family': '"Cabin", sans-serif',
-		'font-size': '13px',
+		'font-size': '15px',
 		opacity: 0.7,
 	},
 } satisfies Record<string, JSX.CSSProperties>

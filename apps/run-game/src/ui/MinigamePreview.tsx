@@ -1,7 +1,7 @@
 import { Show, createSignal } from 'solid-js'
 import { RaceCanvas, createRaceScene } from '../draw/RaceView'
-import { VIEW_HEIGHT, VIEW_WIDTH } from '../game/constants'
-import { roundOver, stepWorld } from '../game/step'
+import { GROUND_Y, VIEW_HEIGHT, VIEW_WIDTH } from '../game/constants'
+import { onScreen, roundOver, stepWorld } from '../game/step'
 import { type World, createWorld } from '../game/world'
 import { type Minigame, botsFor } from '../minigames'
 import { inRandomOrder } from '../minigames/arena'
@@ -25,8 +25,8 @@ const PREVIEW_PLAYERS = 4
  * A minigame, seen through a little window onto it: the whole of its
  * arena, still, as it's played, and played by bots, a game of it as you'd
  * play it, the minigame's own goings-on and all (the iceberg, the
- * potatoes, the rope), silently. Scaled to fill the window, its sky cut
- * off the top to fit. Over, another game, with others.
+ * potatoes, the rope), silently. Scaled to fill the window, cut to fit
+ * round where everyone's stood. Over, another game, with others.
  */
 export function MinigamePreview(props: {
 	minigame: Minigame
@@ -97,17 +97,32 @@ function Played(props: {
 		overFor++
 		if (overFor === WATCHED_AFTER) props.onOver()
 	})
-	// Filling the window: as wide as it, or as tall, whichever's more, its
-	// bottom (where everyone is) at the window's bottom, the sky cut off the
-	// top; and in the middle across.
+	// Where everyone's stood, on the screen, by the middle of them: the floor,
+	// down at the bottom on a plain arena, a bridge high up over Jump Rope's.
+	const stood = world.racers
+		.map((racer) => {
+			const shift = world.minigame?.shift?.(racer)
+			return onScreen(world, racer.body.x, racer.body.floor + (shift?.y ?? 0)).y
+		})
+		.sort((a, b) => a - b)
+	const floor = stood[Math.floor(stood.length / 2)] ?? GROUND_Y
+	// Filling the window: as wide as it, or as tall, whichever's more, and in
+	// the middle across. Cut to fit round where everyone's stood: as far
+	// over the window's bottom as a plain arena's floor is over the
+	// screen's, the sky cut off the top; no further than the screen goes.
 	const scale = () =>
 		Math.max(props.width / VIEW_WIDTH, props.height / VIEW_HEIGHT)
+	const top = () => {
+		const seen = props.height / scale()
+		const from = floor + (VIEW_HEIGHT - GROUND_Y) - seen
+		return -Math.max(0, Math.min(VIEW_HEIGHT - seen, from)) * scale()
+	}
 	return (
 		<div
 			style={{
 				position: 'absolute',
 				left: `${(props.width - VIEW_WIDTH * scale()) / 2}px`,
-				top: `${props.height - VIEW_HEIGHT * scale()}px`,
+				top: `${top()}px`,
 				width: `${VIEW_WIDTH}px`,
 				height: `${VIEW_HEIGHT}px`,
 				overflow: 'hidden',

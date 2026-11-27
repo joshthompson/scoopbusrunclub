@@ -96,28 +96,48 @@ textarea {
 		14px rgba(255, 255, 255, 0.12);
 }
 /*
- * Its ink outline's an inset shadow, the border being the gap: lit top
- * left, shaded bottom right, inside it, as a pixel button is.
+ * Its border is both the gap and its ink outline: a border image, clear
+ * for the gap's 4 px and ink for the 2 px inside that. Then lit top left,
+ * shaded bottom right, inside the outline, as a pixel button is.
+ *
+ * The outline can't be an inset shadow over the bevel ones. At a
+ * fractional pixel ratio (1.25, 1.75, a browser zoom) every inset shadow
+ * reaches the outer edge pixel, anti-aliased, and the light ones leak
+ * through the ink there as a hairline round the block. A border is
+ * snapped to whole device pixels and is the only thing at the edge.
  */
 ::-webkit-scrollbar-thumb {
 	background: #ffd23f;
 	background-clip: padding-box;
-	border: solid transparent;
-	border-width: 0 4px;
+	border-style: solid;
+	border-width: 2px 6px;
+	border-image: linear-gradient(
+			to right,
+			transparent 4px,
+			var(--ink) 4px,
+			var(--ink) calc(100% - 4px),
+			transparent calc(100% - 4px)
+		)
+		2 6;
 	border-radius: 0;
-	box-shadow: inset 0 0 0 2px var(--ink), inset 4px 4px 0 #fff3b0, inset -4px
-		-4px 0 #b33a2a;
+	box-shadow: inset 2px 2px 0 #fff3b0, inset -2px -2px 0 #b33a2a;
 }
 ::-webkit-scrollbar-thumb:horizontal {
-	border-width: 4px 0;
+	border-width: 6px 2px;
+	border-image: linear-gradient(
+			transparent 4px,
+			var(--ink) 4px,
+			var(--ink) calc(100% - 4px),
+			transparent calc(100% - 4px)
+		)
+		6 2;
 }
 ::-webkit-scrollbar-thumb:hover {
 	background-color: #ffe27a;
 }
 ::-webkit-scrollbar-thumb:active {
 	background-color: #f0b92a;
-	box-shadow: inset 0 0 0 2px var(--ink), inset 4px 4px 0 #b33a2a, inset -4px
-		-4px 0 #fff3b0;
+	box-shadow: inset 2px 2px 0 #b33a2a, inset -2px -2px 0 #fff3b0;
 }
 ::-webkit-scrollbar-corner {
 	background: transparent;
@@ -130,9 +150,13 @@ textarea {
 .flush-scrollbar::-webkit-scrollbar {
 	width: 18px;
 }
-.flush-scrollbar::-webkit-scrollbar-track,
-.flush-scrollbar::-webkit-scrollbar-thumb {
+.flush-scrollbar::-webkit-scrollbar-track {
 	border-width: 0 0 0 4px;
+}
+.flush-scrollbar::-webkit-scrollbar-thumb {
+	border-width: 2px 2px 2px 6px;
+	border-image: linear-gradient(to right, transparent 4px, var(--ink) 4px) 2 2
+		2 6;
 }
 
 /*
@@ -142,9 +166,12 @@ textarea {
 .bare-scrollbar::-webkit-scrollbar {
 	width: 14px;
 }
-.bare-scrollbar::-webkit-scrollbar-track,
-.bare-scrollbar::-webkit-scrollbar-thumb {
+.bare-scrollbar::-webkit-scrollbar-track {
 	border-width: 0;
+}
+.bare-scrollbar::-webkit-scrollbar-thumb {
+	border-width: 2px;
+	border-image: linear-gradient(var(--ink), var(--ink)) 2;
 }
 
 /* Firefox has no `::-webkit-scrollbar`: the same colours, at least. */
@@ -184,18 +211,19 @@ textarea {
 }
 /*
  * Gold sparks flying out from behind the new runner (`--dx`, `--dy` each),
- * bright for most of the way so the burst reads, then fading.
+ * bright for most of the way so the burst reads, then fading: over and over,
+ * each starting again from behind them.
  */
 @keyframes unlock-spark {
 	from {
 		transform: translate(0, 0) scale(1);
 		opacity: 1;
 	}
-	60% {
+	70% {
 		opacity: 1;
 	}
 	to {
-		transform: translate(var(--dx), var(--dy)) scale(0.3);
+		transform: translate(var(--dx), var(--dy)) scale(0.5);
 		opacity: 0;
 	}
 }

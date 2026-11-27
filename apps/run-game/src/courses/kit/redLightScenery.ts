@@ -1,5 +1,6 @@
 import { grid } from '../../draw/art/doll'
 import { glyphRows } from './pixelArt'
+import { seeded } from './seeded'
 
 /**
  * Red Light, Green Light's playground (see `minigames/redLightGreenLight`),
@@ -51,9 +52,12 @@ const INK = '#2b2722'
 const CHEEK = '#f58a8a'
 const FLAGS = ['#e8423f', '#f4c92a', '#2fb5b0', '#8a5cc8', '#f58a2a']
 
-/** The wall: 480 cells across the screen, 170 tall, its foot on the path's back edge. */
+/**
+ * The wall: 480 cells across the screen, 150 tall, its foot on the path's
+ * back edge, its top just under the clock once the playground's lifted.
+ */
 export const WALL_CELLS_WIDE = 480
-export const WALL_CELLS_HIGH = 170
+export const WALL_CELLS_HIGH = 150
 export const WALL_WIDTH = WALL_CELLS_WIDE * CELL
 export const WALL_HEIGHT = WALL_CELLS_HIGH * CELL
 
@@ -61,7 +65,9 @@ export const WALL_HEIGHT = WALL_CELLS_HIGH * CELL
 const PANELS = [10, 170, 330] as const
 const PANEL_W = 140
 const PANEL_TOP = 24
-const PANEL_H = 120
+const PANEL_H = WALL_CELLS_HIGH - 50
+/** The panels' foot: their hills and low clouds sit on it. */
+const PANEL_FOOT = PANEL_TOP + PANEL_H
 
 export const PLAYGROUND_WALL = (() => {
 	const p = grid(WALL_CELLS_WIDE, WALL_CELLS_HIGH)
@@ -125,7 +131,7 @@ export const PLAYGROUND_WALL = (() => {
 		const set = inPanel(from)
 		panel(from, PANEL_SKY)
 		const cx = from + PANEL_W / 2
-		const cy = PANEL_TOP + 92
+		const cy = PANEL_FOOT - 28
 		for (let y = PANEL_TOP; y < PANEL_TOP + PANEL_H; y++)
 			for (let x = from; x < from + PANEL_W; x++) {
 				const d = Math.hypot(x + 0.5 - cx, (y + 0.5 - cy) * 1.05)
@@ -135,12 +141,12 @@ export const PLAYGROUND_WALL = (() => {
 			}
 		// Rolling hills across its foot.
 		for (let x = from; x < from + PANEL_W; x++) {
-			const top = PANEL_TOP + 100 + Math.round(5 * Math.sin((x - from) / 14))
-			for (let y = top; y < PANEL_TOP + PANEL_H; y++)
+			const top = PANEL_FOOT - 20 + Math.round(5 * Math.sin((x - from) / 14))
+			for (let y = top; y < PANEL_FOOT; y++)
 				set(x, y, y > top + 8 ? HILL_SHADE : HILL)
 		}
-		cloud(set, from + 20, PANEL_TOP + 90, 1.1)
-		cloud(set, from + PANEL_W - 22, PANEL_TOP + 92, 0.9)
+		cloud(set, from + 20, PANEL_FOOT - 30, 1.1)
+		cloud(set, from + PANEL_W - 22, PANEL_FOOT - 28, 0.9)
 		cloud(set, from + 100, PANEL_TOP + 24, 0.8)
 	}
 
@@ -150,7 +156,7 @@ export const PLAYGROUND_WALL = (() => {
 		const set = inPanel(from)
 		panel(from, PANEL_PINK)
 		const cx = from + PANEL_W / 2
-		const cy = PANEL_TOP + 58
+		const cy = PANEL_TOP + PANEL_H / 2
 		for (let i = 0; i < 16; i++) {
 			const a = (i / 16) * Math.PI * 2
 			for (let r = 34; r < 50; r++) {
@@ -186,8 +192,8 @@ export const PLAYGROUND_WALL = (() => {
 			set(cx + x, cy + y + 1, INK)
 		}
 		// A few small clouds low down.
-		cloud(set, from + 20, PANEL_TOP + 104, 0.8)
-		cloud(set, from + PANEL_W - 20, PANEL_TOP + 106, 0.7)
+		cloud(set, from + 20, PANEL_FOOT - 16, 0.8)
+		cloud(set, from + PANEL_W - 20, PANEL_FOOT - 14, 0.7)
 	}
 
 	// Panel three: a moon among stars, dusk.
@@ -223,8 +229,8 @@ export const PLAYGROUND_WALL = (() => {
 		// A band of hills, deep blue-violet, at its foot.
 		for (let x = from; x < from + PANEL_W; x++) {
 			const top =
-				PANEL_TOP + 104 + Math.round(4 * Math.sin((x - from) / 11 + 2))
-			for (let y = top; y < PANEL_TOP + PANEL_H; y++) set(x, y, '#8d78c8')
+				PANEL_FOOT - 16 + Math.round(4 * Math.sin((x - from) / 11 + 2))
+			for (let y = top; y < PANEL_FOOT; y++) set(x, y, '#8d78c8')
 		}
 	}
 
@@ -353,5 +359,115 @@ export const START_LINE = (() => {
 		p.rect(0, y, START_LINE_WIDTH, 1, '#fffaf0')
 		p.set(START_LINE_WIDTH - 1, y, '#e6dfcc')
 	}
+	return p.url()
+})()
+
+/**
+ * The front of the playground, on the sand below the lanes: a strip right
+ * across the screen's foot, 480 cells by 50, with a few small things lying
+ * on it: pebbles, blossom fallen from the trees, a leaf or two, a stray
+ * ball. Thin toward the right, clear of the doll's feet.
+ */
+export const SAND_PROPS_CELLS_WIDE = 480
+export const SAND_PROPS_CELLS_HIGH = 50
+export const SAND_PROPS_WIDTH = SAND_PROPS_CELLS_WIDE * CELL
+export const SAND_PROPS_HEIGHT = SAND_PROPS_CELLS_HIGH * CELL
+export const SAND_PROPS = (() => {
+	const p = grid(SAND_PROPS_CELLS_WIDE, SAND_PROPS_CELLS_HIGH)
+	const random = seeded(4127)
+	/** A shadow under something, flat on the sand. */
+	const shadow = (cx: number, cy: number, rx: number) =>
+		p.oval(cx, cy, rx, 1.2, PLAY_PATH_SHADE)
+	/** A pebble, lit from the top left, sat in its shadow; `grey` a stone, not sand. */
+	const pebble = (cx: number, cy: number, r: number, grey = false) => {
+		shadow(cx + 1, cy + r * 0.6, r + 0.5)
+		p.oval(cx, cy, r, r * 0.7, (_x, _y, dx, dy) => {
+			const l = -(dx * 0.6 + dy * 0.8)
+			if (grey) return l > 0.4 ? '#d9d4c8' : l < -0.3 ? '#9e978a' : '#bdb6a8'
+			return l > 0.4 ? PLAY_SAND : l < -0.3 ? '#b88e58' : PLAY_SAND_SHADE
+		})
+	}
+	/** A few pebbles together, round `cx`, `cy`. */
+	const pebbles = (cx: number, cy: number, n: number) => {
+		for (let i = 0; i < n; i++)
+			pebble(
+				cx + Math.round((random() - 0.5) * 12),
+				cy + Math.round((random() - 0.5) * 5),
+				1.5 + random() * 1.5,
+				random() < 0.35,
+			)
+	}
+	/** A fallen blossom: five petals round a pale middle. */
+	const blossom = (x: number, y: number) => {
+		for (const [dx, dy] of [
+			[0, -1],
+			[-1, 0],
+			[1, 0],
+			[-1, 1],
+			[1, 1],
+		])
+			p.set(x + dx, y + dy, BLOSSOM)
+		p.set(x, y, '#ffd0e2')
+		p.set(x, y + 1, '#e57fa6')
+	}
+	/** Blossom fallen in a drift, round `cx`, `cy`: a few whole, the rest loose petals. */
+	const drift = (cx: number, cy: number, whole: number, loose: number) => {
+		for (let i = 0; i < whole; i++)
+			blossom(
+				cx + Math.round((random() - 0.5) * 16),
+				cy + Math.round((random() - 0.5) * 6),
+			)
+		for (let i = 0; i < loose; i++)
+			p.set(
+				cx + Math.round((random() - 0.5) * 22),
+				cy + Math.round((random() - 0.5) * 8),
+				random() < 0.5 ? BLOSSOM : '#ffd0e2',
+			)
+	}
+	/** A fallen leaf, lying slantwise, a vein down it; `flip` the other way. */
+	const leaf = (x: number, y: number, flip: boolean) => {
+		const s = flip ? -1 : 1
+		for (let i = 0; i < 5; i++) {
+			const w = i === 0 || i === 4 ? 1 : 2
+			p.rect(x + i * s - (s < 0 ? w - 1 : 0), y - (i >> 1), w, 2, LEAF)
+		}
+		p.set(x + 1 * s, y, LEAF_SHADE)
+		p.set(x + 2 * s, y, LEAF_SHADE)
+		p.set(x + 3 * s, y - 1, LEAF_SHADE)
+		p.set(x + 3 * s, y - 2, LEAF_LIT)
+		p.set(x - 1 * s, y + 1, TRUNK)
+	}
+	/** A stray ball: a little red dodgeball, its white band, in its shadow. */
+	const ball = (cx: number, cy: number) => {
+		shadow(cx + 1, cy + 3.5, 4.5)
+		p.oval(cx, cy, 3.5, 3.5, (_x, _y, dx, dy) => {
+			const l = -(dx * 0.6 + dy * 0.8)
+			return l > 0.5 ? '#ff7a6a' : l < -0.3 ? '#a82430' : '#e8423f'
+		})
+		for (let x = -3; x <= 3; x++) {
+			const y = cy + Math.round(((x * x) / 9) * 1.2) - 1
+			if (p.get(cx + x, y) && p.get(cx + x, y + 1)) {
+				p.set(cx + x, y, '#fffaf0')
+				p.set(cx + x, y + 1, '#d8d2c4')
+			}
+		}
+		p.set(cx - 2, cy - 2, '#fffaf0')
+	}
+
+	// Under the round tree on the left, its blossom, and a pebble or two.
+	drift(26, 14, 3, 7)
+	pebbles(62, 34, 3)
+	leaf(98, 22, false)
+	pebbles(148, 12, 2)
+	// Under the round tree on the right, its blossom fallen in a drift.
+	drift(218, 30, 4, 9)
+	leaf(186, 40, true)
+	pebbles(262, 18, 3)
+	// A ball that got away, rolled to the front.
+	ball(318, 34)
+	leaf(352, 16, false)
+	// Toward the doll, just the odd pebble.
+	pebble(410, 40, 2)
+	pebble(468, 26, 1.5, true)
 	return p.url()
 })()

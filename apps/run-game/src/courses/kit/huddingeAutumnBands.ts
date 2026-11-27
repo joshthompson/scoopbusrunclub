@@ -262,7 +262,7 @@ export const autumnRidgeNear = autumnRidge({
 	line: 76,
 	tall: [34, 62],
 	gap: [7, 13],
-	ground: '#5a5229',
+	ground: '#766a40',
 	spruce: SPRUCE,
 	crownWide: 0.85,
 	clumps: 9,

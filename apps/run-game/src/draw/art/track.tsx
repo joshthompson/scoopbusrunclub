@@ -109,20 +109,19 @@ function hurdleRects(depth: number, tall: boolean) {
 }
 
 /**
- * A hurdle across a lane, `depth` deep. Knocked over, it's tipped flat onto
- * the track, the way it was run into: set `--knocked` to 1 on something round
- * it to knock it over, which a sprite's style can do every tick.
+ * A hurdle across a lane, `depth` deep. Knocked over, it's tipped over onto
+ * the track, the way it was run into, over its bottom right corner, turned,
+ * never skewed: set `--knocked` to 1 on something round it to knock it
+ * over, which a sprite's style can do every tick.
  */
 export function HurdleArt(props: { depth: number; tall?: boolean }) {
 	const size = hurdleSize(props.depth, props.tall)
 	return (
 		<div
 			style={{
-				'transform-origin': '0 100%',
-				// Tipping forward 78°: everything moves along by its height
-				// times sin 78°, and comes down to its height times cos 78°.
-				transform:
-					'skewX(calc(var(--knocked, 0) * -78deg)) scaleY(calc(1 - var(--knocked, 0) * 0.8))',
+				'transform-origin': '100% 100%',
+				// Tipping forward, a quarter turn, onto its front.
+				transform: 'rotate(calc(var(--knocked, 0) * 90deg))',
 				transition: 'transform 120ms ease-in',
 			}}
 		>
@@ -138,21 +137,18 @@ export function HurdleArt(props: { depth: number; tall?: boolean }) {
 /** How long a hurdle takes to tip over, as `HurdleArt`'s `transition` does, and how. */
 const KNOCKS_MS = 120
 const easeIn = cubicBezier(0.42, 0, 1, 1)
-/** Knocked flat, as `--knocked` has it: slanted over this far, in degrees, and squashed this much. */
-const KNOCKED_SLANT = 78
-const KNOCKED_SQUASH = 0.8
+/** Knocked over, as `--knocked` has it: turned this far, in degrees. */
+const KNOCKED_TURN = 90
 
 /**
- * How far a knocked hurdle lies out past the right of its box, flat, for
- * its Draw Hook's `drawReach`: its top, slanted over and squashed.
+ * How far a knocked hurdle lies out past its box, on its front, for its Draw
+ * Hook's `drawReach`: its height on along the track past its right, and
+ * its width up, if that's more than its height.
  */
-export const hurdleReach = (depth: number, tall = false) => ({
-	right: Math.ceil(
-		hurdleSize(depth, tall).height *
-			(1 - KNOCKED_SQUASH) *
-			Math.tan((KNOCKED_SLANT * Math.PI) / 180),
-	),
-})
+export const hurdleReach = (depth: number, tall = false) => {
+	const { width, height } = hurdleSize(depth, tall)
+	return { right: height, top: Math.max(0, width - height) }
+}
 
 /**
  * `HurdleArt`, painted in a Draw Hook: a hurdle `depth` deep, from (0, 0) of
@@ -173,18 +169,10 @@ export function paintHurdle(
 		}
 	})
 	if (knocked > 0) {
-		// From its bottom left, as its `transform-origin` says.
-		ctx.translate(0, height)
-		ctx.transform(
-			1,
-			0,
-			Math.tan((-KNOCKED_SLANT * knocked * Math.PI) / 180),
-			1,
-			0,
-			0,
-		)
-		ctx.scale(1, 1 - knocked * KNOCKED_SQUASH)
-		ctx.translate(0, -height)
+		// Over its bottom right corner, as its `transform-origin` says.
+		ctx.translate(width, height)
+		ctx.rotate((KNOCKED_TURN * knocked * Math.PI) / 180)
+		ctx.translate(-width, -height)
 	}
 	ctx.drawImage(art, 0, 0, width, height)
 }

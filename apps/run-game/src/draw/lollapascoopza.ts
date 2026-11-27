@@ -260,7 +260,6 @@ const LOST_TICKS = 30
 
 /** Words too long for a narrow podium's panel, said shorter. */
 const SHORT_WORDS: Record<string, string> = {
-	Perfect: 'Super',
 	'Let go': 'Drop',
 }
 

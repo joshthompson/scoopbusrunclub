@@ -6,6 +6,7 @@ import {
 	pixelCircle,
 	pixelPolygon,
 	pixelText,
+	pixelTextLift,
 	pixelTextWidth,
 	svgUrl,
 } from './pixelArt'
@@ -308,7 +309,65 @@ function village() {
 		out += `<rect x="${x + 16}" y="116" width="2" height="4" fill="#ffd36b"/>`
 		out += `<rect x="${x + 20}" y="116" width="2" height="4" fill="#ffd36b"/>`
 	}
-	return `${out}<rect x="0" y="136" width="${W}" height="24" fill="#9eacd2"/>`
+	// The valley floor, frozen: lighter and darker streaks across it,
+	// wrapping with the tile.
+	let floor = `<rect x="0" y="136" width="${W}" height="24" fill="#9eacd2"/>`
+	for (let i = 0; i < 40; i++) {
+		const x = Math.round((random() * W) / 2) * 2
+		const y = 138 + Math.round(random() * 9) * 2
+		const w = 10 + Math.round(random() * 8) * 2
+		for (const shift of [-W, 0, W])
+			floor += `<rect x="${x + shift}" y="${y}" width="${w}" height="2" fill="${i % 3 ? '#b4c0e0' : '#8998c2'}"/>`
+	}
+	return `${out}${floor}`
+}
+
+/**
+ * How tall the dusk's nearest band is drawn: tall enough that its frozen
+ * valley floor, not the flat colour under it, is what shows beside the
+ * black run and in the village.
+ */
+const VALLEY_HEIGHT = 240
+
+/**
+ * The frozen valley floor under the dusk's nearest forest: wind streaks,
+ * lighter and darker, longer and further apart the nearer they are, and a
+ * few cracks across the ice. Each wraps, as the tile does.
+ */
+function valleyIce() {
+	const random = seeded(91)
+	let out = `<rect x="0" y="84" width="${W}" height="${VALLEY_HEIGHT - 84}" fill="#a3b1d6"/>`
+	const mark = (x: number, y: number, w: number, fill: string) => {
+		for (const shift of [-W, 0, W])
+			out += `<rect x="${x + shift}" y="${y}" width="${w}" height="2" fill="${fill}"/>`
+	}
+	for (
+		let y = 88;
+		y < VALLEY_HEIGHT - 4;
+		y += 4 + Math.round((y - 84) / 24) * 2
+	) {
+		const near = (y - 84) / (VALLEY_HEIGHT - 84)
+		const count = 2 + Math.round(random() * 2)
+		for (let i = 0; i < count; i++) {
+			const x = Math.round((random() * W) / 2) * 2
+			const w = 12 + Math.round(random() * (8 + near * 30)) * 2
+			mark(x, y, w, random() < 0.7 ? '#b9c5e6' : '#93a2cc')
+		}
+	}
+	// Cracks: stepping down and along, a 2 px line at a time.
+	for (let i = 0; i < 5; i++) {
+		let x = Math.round((random() * W) / 2) * 2
+		let y = 96 + Math.round(random() * 50) * 2
+		const dir = random() < 0.5 ? -1 : 1
+		const steps = 6 + Math.round(random() * 8)
+		for (let j = 0; j < steps && y < VALLEY_HEIGHT - 2; j++) {
+			const run = 4 + Math.round(random() * 4) * 2
+			mark(dir > 0 ? x : x - run, y, run, '#7f8fbe')
+			x += dir * run
+			y += 2
+		}
+	}
+	return out
 }
 
 const DUSK: NonNullable<CourseLook['horizon']> = {
@@ -325,10 +384,11 @@ const DUSK: NonNullable<CourseLook['horizon']> = {
 		{
 			asset: svgUrl(
 				W,
-				100,
-				`${forest(wave(38, 70, 6, [5, 11]), '#1a2440', 90, 39, 84, '#8b9bc8')}<rect x="0" y="84" width="${W}" height="16" fill="#a3b1d6"/>`,
+				VALLEY_HEIGHT,
+				forest(wave(38, 70, 6, [5, 11]), '#1a2440', 90, 39, 84, '#8b9bc8') +
+					valleyIce(),
 			),
-			height: 100,
+			height: VALLEY_HEIGHT,
 			fill: '#a3b1d6',
 		},
 	],
@@ -595,13 +655,15 @@ export function pisteSign(
 		black: INK,
 	}[colour]
 	const width = Math.max(18, pixelTextWidth(name, 1) + 6)
+	// The board deeper, and the name lower, for an accent over it (BLÅ's ring).
+	const lift = pixelTextLift(name)
 	let body = ''
 	const rect = (x: number, y: number, w: number, h: number, c: string) => {
 		body += `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}"/>`
 	}
 	rect(width / 2 - 1, 18, 2, 18, '#6b4a2b')
-	rect(0, 0, width, 19, '#f6f7f8')
-	rect(0, 18, width, 1, '#9aa3ad')
+	rect(0, 0, width, 19 + lift, '#f6f7f8')
+	rect(0, 18 + lift, width, 1, '#9aa3ad')
 	// A circle for green, a square for blue and red, a diamond for black.
 	if (colour === 'green') body += pixelCircle(width / 2, 5, 3.5, fill, 1)
 	else if (colour === 'black')
@@ -616,7 +678,13 @@ export function pisteSign(
 			1,
 		)
 	else rect(width / 2 - 3, 2, 6, 6, fill)
-	body += pixelText(name, (width - pixelTextWidth(name, 1)) / 2, 10, 1, fill)
+	body += pixelText(
+		name,
+		(width - pixelTextWidth(name, 1)) / 2,
+		10 + lift,
+		1,
+		fill,
+	)
 	rect(0, 0, width, 1, SNOW)
 	return svgUrl(width, 36, body)
 }

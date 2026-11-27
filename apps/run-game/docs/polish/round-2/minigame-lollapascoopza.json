@@ -1,0 +1,172 @@
+{
+	"kind": "minigame",
+	"id": "lollapascoopza",
+	"name": "Lollapascoopza",
+	"reviewed": "2026-11-26",
+	"commit": "f93e7c1",
+	"summary": "Round 1's fixes all landed and held up: the clock now counts the whole song down (1:04 to 0:00), the phone buttons run left, down, up, right in their lane colours, hit bursts stay in their own track, the how-to-play is four lines, and no errors were thrown in the page. Bots using the game's own player hit 62 to 86 percent of the notes and every game ends at about 66 seconds with a clear winner. What's rough now is mostly the big stage screen. Before the start, round 1's move of the song name left it jammed under a cramped NOW PLAYING label and still brushing the name tags. At the end, the winner's ROCKS! is hidden behind the performers. And with five or more players the top grade, Perfect, quietly becomes Super.",
+	"overview": [
+		{
+			"file": "start-card.png",
+			"caption": "The start card over the stage: four lines of how to play and the clock at 1:03, counting the whole song."
+		},
+		{
+			"file": "go-wall.png",
+			"caption": "Just before the song: title, a small NOW PLAYING and the song name, with the name tags under them."
+		},
+		{
+			"file": "four-players-busy.png",
+			"caption": "Four players under way: bots hitting well, the wall showing the chorus title."
+		},
+		{
+			"file": "eight-players-grades.png",
+			"caption": "Eight players: narrow tracks, small scores, and the grade panels reading SUPER."
+		},
+		{
+			"file": "winner-wall.png",
+			"caption": "The game just ended: the winner's name on the wall, and ROCKS! low down behind the performers."
+		},
+		{
+			"file": "phone-playing.png",
+			"caption": "On a phone: lane-coloured buttons in lane order at the bottom corners."
+		}
+	],
+	"changes": [
+		{
+			"id": "minigame-lollapascoopza-1",
+			"title": "Give the song name room on the wall before the start",
+			"priority": "medium",
+			"area": "layout",
+			"effort": "small",
+			"status": "done",
+			"simple": "This follows up round 1's change 2, which moved the song's name up so the name tags would not hide it. The name is now squeezed between the big title and the tags: the small NOW PLAYING label above it is dim purple on near-black and sits right against both, and the tags still touch the bottom of the song's name. Everyone sees this for the whole countdown and the first four seconds of the song. After the change the title sits a little higher and smaller, NOW PLAYING is brighter with a gap around it, and the song's name ends clear above the name tags.",
+			"shots": [
+				{
+					"file": "go-wall.png",
+					"caption": "NOW PLAYING is hard to read, and the song's name is cut off along its bottom by the name tags.",
+					"box": [
+						215,
+						306,
+						530,
+						76
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/draw/rockStage.ts",
+					"line": 499,
+					"match": "'LOLLAPASCOOPZA',",
+					"note": "the waiting-and-intro branch of the wall drawing in the stage's paint function: the title (cell 6 at WALL.top + 24, lines 498-503), NOW PLAYING (line 504), the song name (line 505)"
+				}
+			],
+			"steps": [
+				"Change the title's size on line 501 from `6` to `5`, and its y on line 502 from `WALL.top + 24` to `WALL.top + 22`. It is then 35 px tall (y 262 to 297), under the tracks, which end at y 258.",
+				"Line 504: change `words('NOW PLAYING', '#8a80b0', 2, WALL.top + 74)` to `words('NOW PLAYING', '#c4b8f0', 2, WALL.top + 64)` (brighter, y 304 to 318).",
+				"Line 505: change the song name's y from `WALL.top + 92` to `WALL.top + 82`, so it fills y 322 to 350, ending about 4 px above the tags, which start near y 352 at 4 players.",
+				"Only this branch changes: the chorus title (line 527), FASTER! and the ended branch are not touched. The countdown's big numerals still draw over the middle of the title, as they do on every minigame."
+			],
+			"check": "Run `npx tsx .claude/skills/polish/app.mts minigame:lollapascoopza <s>/out` and read `countdown.png` and `go.png`: NOW PLAYING is readable, the song's name is whole and clear of the tags. Also run `play.mts shot lollapascoopza <s> --players 8 --at 30`, where the tags are at their closest."
+		},
+		{
+			"id": "minigame-lollapascoopza-2",
+			"title": "Show the winner's ROCKS! in front of the performers",
+			"priority": "medium",
+			"area": "layout",
+			"effort": "small",
+			"status": "skipped",
+			"simple": "When the song ends, the big screen is meant to announce the winner (\"ADAM ROCKS!\"), but the second word is drawn low on the screen, in the winner's own colour, right where the performers' heads and the pink level bars are. A red or pink winner's word blends into the bars and the disco-ball heads cover part of it, so you only read \"ADAM\" and a smudge. This is seen for two and a half seconds at the end of every game with others playing. After the change the name and ROCKS! sit one above the other in the upper half of the screen, in flashing yellow and white, clear of everyone.",
+			"shots": [
+				{
+					"file": "winner-wall.png",
+					"caption": "ROCKS! is red on pink bars and sits behind the performers' heads.",
+					"box": [
+						370,
+						340,
+						200,
+						60
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/draw/rockStage.ts",
+					"line": 518,
+					"match": "words('ROCKS!', winner?.colour ?? '#ff4fd8', 6, WALL.top + 110)",
+					"note": "the `m.ended !== undefined` branch of the wall drawing: the winner's name (lines 511-516) and ROCKS! (line 518)"
+				}
+			],
+			"steps": [
+				"Line 515: the name keeps its size (`8`, line 514); change its y from `WALL.top + 40` to `WALL.top + 22` (y 262 to 318).",
+				"Line 518: replace `words('ROCKS!', winner?.colour ?? '#ff4fd8', 6, WALL.top + 110)` with `words('ROCKS!', Math.floor(world.ticks() / 6) % 2 ? '#ffffff' : '#ffd23c', 6, WALL.top + 84)` (flashing the opposite way to the name; y 324 to 366, above the performers' heads, which start near y 380).",
+				"The solo 'ROCK ON!' on line 512 uses the same y, so it moves up to y 262 with the name, which is fine.",
+				"This is the same file as change 1 but a different branch; the two don't interact."
+			],
+			"check": "Run `play.mts shot lollapascoopza <s> --players 4 --at 3960` (needs a bot that plays, as `world.minigame.bot(racer)` does): the winner's name and ROCKS! read clearly, in yellow and white, with the bars and heads below them.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "reject",
+					"text": "No, it's on the \"screen\" at the back of the stage",
+					"at": "2026-11-27T12:11"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Closed — understood: the winner announcement is up on the stage's big back screen, with the performers standing in front of it, so their heads crossing it reads as depth, not a bug. The 'ADAM' / 'ROCKS!' staying put is on purpose. Noted on the reviewed list so a later pass won't try to lift it clear of the performers again.",
+					"at": "2026-11-27T12:30",
+					"status": "skipped"
+				}
+			]
+		},
+		{
+			"id": "minigame-lollapascoopza-3",
+			"title": "Say the top grade the same way at every player count",
+			"priority": "low",
+			"area": "consistency",
+			"effort": "small",
+			"status": "done",
+			"simple": "With one to four players the best grade is PERFECT. From five players the panel is too narrow, so it quietly says SUPER instead, a word that appears nowhere else. With eight players on the stage it looks like a different, new grade. After the change the best grade is called Super everywhere, so the word is the same whoever you play with.",
+			"shots": [
+				{
+					"file": "eight-players-grades.png",
+					"caption": "At eight players the best grade reads SUPER; at four (see the other shots) it reads PERFECT.",
+					"box": [
+						146,
+						452,
+						700,
+						34
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/lollapascoopza.ts",
+					"line": 216,
+					"match": "export const GRADE_WORDS = ['Perfect', 'Great', 'Good', 'Miss', 'Oops']",
+					"note": "GRADE_WORDS; the shortening is `SHORT_WORDS` in src/draw/lollapascoopza.ts line 262"
+				}
+			],
+			"steps": [
+				"Line 216: change `'Perfect'` to `'Super'` in `GRADE_WORDS`, so it is `['Super', 'Great', 'Good', 'Miss', 'Oops']`.",
+				"In `src/draw/lollapascoopza.ts` line 263 delete `Perfect: 'Super',` from `SHORT_WORDS`, leaving `'Let go': 'Drop'`.",
+				"Search the repo for `'Perfect'` and `Perfect` in this minigame's text first (none in `lollapascoopza.ts` or its draw file besides these two lines); the grade is looked up by its index, so nothing else changes."
+			],
+			"check": "Run `play.mts shot lollapascoopza <s> --players 4 --as four --at 600` and again with `--players 8`: both say SUPER for a best note."
+		}
+	],
+	"fine": [
+		"Round 1's clock change works: 1:03 or 1:04 before the start, counting down to 0:00 with no jump back up.",
+		"The phone buttons run left, down, up, right, each in its lane's colour, and sit clear of the stage; the lane order matches the track.",
+		"Hit bursts now stay inside their own tracks at 4 and 8 players.",
+		"The how-to-play is four lines on the desktop card and on the phone card, with no stray last word.",
+		"The FASTER! message, the speed-up pyro and the chorus title all read well and don't hide the tracks.",
+		"The multiplier bar and its X1 label are small at eight players, but they do fill, and the loss of a multiplier is shown; left alone.",
+		"Name tags are in each player's own colour on purpose, team or not; human and bot tags are told apart by the robot icon.",
+		"The pause menu, the result card and the 2.5 seconds between the song's end and the card are fine; the card's missing medal and the pause button over the start card are already in the menu-minigame-solo plan.",
+		"Solo: the wall says ROCK ON! and the podium says WINNER, which reads fine for a one-player game.",
+		"The play.mts sim with its default restless bot reports 8 to 15 percent hits; that bot just mashes keys, and with the game's own bot the numbers are 62 to 86 percent, so it is not a game problem.",
+		"No errors were thrown in the page in the recipe, the shots or the sims.",
+		"The winner's name and ROCKS! sitting behind the performers at the song's end is on purpose (owner, round 2): it's up on the stage's big back screen, with the band in front of it, so the heads crossing it read as depth."
+	]
+}

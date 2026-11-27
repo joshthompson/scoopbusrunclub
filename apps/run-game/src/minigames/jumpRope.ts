@@ -118,7 +118,7 @@ const FLOOR_ON_SCREEN = 310
 
 /** What it is, on its start card and for its course: one wording, both. */
 const BLURB =
-	'Press up to jump the rope. It gets faster! Last one jumping wins!'
+	'Press up or tap the up button to jump the rope. It gets faster! Last one jumping wins!'
 
 const place = courseArena(dinoIsland, 'jump-rope', 'Jump Rope', BLURB, {
 	middle: ROPE_MIDDLE,
@@ -295,7 +295,7 @@ function startJumpRope(world: World): MinigameRun {
 	function remark(fell: Racer[]) {
 		if (fell.length >= 2) {
 			cleanTurns = 0
-			say(`${fell.length} of you tripped!`, true)
+			say(`${fell.length} tripped!`, true)
 		} else if (fell.length === 1) {
 			cleanTurns = 0
 			// On your own, the popup says how long you lasted.
@@ -368,7 +368,10 @@ function startJumpRope(world: World): MinigameRun {
 	return {
 		id: 'jump-rope',
 		ticksLeft,
-		chip: (racer) => (tripped(racer) ? 'Out' : `${jumped(racer)}`),
+		// "Out" while it's played; once it's over, everyone's jumps, tripped
+		// or not, for the leaderboard on the end screen.
+		chip: (racer) =>
+			tripped(racer) && !world.order() ? 'Out' : `${jumped(racer)}`,
 		// Still jumping; then most jumps.
 		score: (racer) => (tripped(racer) ? 0 : 1e6) + jumped(racer),
 		timeNote: (racer) => {

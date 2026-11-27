@@ -5,7 +5,7 @@ import { RunStrip } from '../ui/RunStrip'
 import { onHover } from '../ui/hover'
 import { ordinal } from './Medal'
 import { type Board, BoardView, flashClock } from './MinigameBoard'
-import { type Seat, seatPlayable } from './room'
+import { type Seat, seatName, seatPlayable } from './room'
 
 /** One Player's place in a Round, and the points it got them. */
 export interface Placing {
@@ -90,8 +90,19 @@ export function Results(props: {
 }) {
 	const placing = (seat: Seat) =>
 		props.placings.find((p) => p.seatId === seat.id)
+	/** A seat's Player number, by where they are in the Room, not where they placed. */
+	const numberOf = (seat: Seat) =>
+		props.seats.findIndex((s) => s.id === seat.id) + 1
 	const standings = () => standingsOf(props.seats, props.placings)
 	const newcomers = () => joiningOf(props.seats, props.placings)
+	/** The runners' column: as wide as the widest of them, so every name lines up. */
+	const strip = () =>
+		Math.max(
+			STRIP_WIDTH,
+			...[...standings(), ...newcomers()].map(
+				(seat) => seatPlayable(seat)?.sprite.width ?? 0,
+			),
+		)
 
 	/** Which button's picked: going on, to begin with. */
 	const [picked, setPicked] = createSignal(0)
@@ -161,7 +172,12 @@ export function Results(props: {
 					<div style={styles.standings}>
 						<For each={standings()}>
 							{(seat, i) => (
-								<Row seat={seat} lead={`${i() + 1}.`}>
+								<Row
+									seat={seat}
+									number={numberOf(seat)}
+									lead={`${i() + 1}.`}
+									strip={strip()}
+								>
 									<Show when={placing(seat)}>
 										{(p) => (
 											<span style={styles.how}>
@@ -200,7 +216,12 @@ export function Results(props: {
 							<div style={styles.section}>In from the next Round</div>
 							<For each={newcomers()}>
 								{(seat) => (
-									<Row seat={seat} lead="">
+									<Row
+										seat={seat}
+										number={numberOf(seat)}
+										lead=""
+										strip={strip()}
+									>
 										<span style={styles.how}>Just joined</span>
 									</Row>
 								)}
@@ -241,7 +262,18 @@ export function Results(props: {
 	)
 }
 
-function Row(props: { seat: Seat; lead: string; children: JSX.Element }) {
+/** The runners' column, wide enough for anyone on foot. */
+const STRIP_WIDTH = 40
+
+function Row(props: {
+	seat: Seat
+	/** Their Player number, for what they go by if they've not said. */
+	number: number
+	lead: string
+	/** How wide the runners' column is. */
+	strip: number
+	children: JSX.Element
+}) {
 	const runner = () => seatPlayable(props.seat)
 	return (
 		<div style={styles.row}>
@@ -249,16 +281,18 @@ function Row(props: { seat: Seat; lead: string; children: JSX.Element }) {
 			<span style={{ ...styles.chip, background: props.seat.colour }} />
 			<Show when={runner()}>
 				{(r) => (
-					<RunStrip
-						run={r().sprite.run}
-						width={r().sprite.width}
-						height={r().sprite.height}
-						scale={1}
-						stride={0.5}
-					/>
+					<span style={{ ...styles.strip, width: `${props.strip}px` }}>
+						<RunStrip
+							run={r().sprite.run}
+							width={r().sprite.width}
+							height={r().sprite.height}
+							scale={1}
+							stride={0.5}
+						/>
+					</span>
 				)}
 			</Show>
-			<span style={styles.name}>{runner()?.name}</span>
+			<span style={styles.name}>{seatName(props.seat, props.number)}</span>
 			{props.children}
 		</div>
 	)
@@ -299,20 +333,26 @@ const styles = {
 		'max-height': '100%',
 		'box-sizing': 'border-box',
 		gap: '4px',
-		padding: '14px 18px',
+		// 2px less than it looks top and bottom: the Standings have it, for their runners.
+		padding: '12px 18px',
 		overflow: 'hidden',
 	},
 	/** Beside a leaderboard: what's left of the width. */
 	panelBeside: { width: 'auto', flex: 1, 'min-width': 0, 'flex-shrink': 1 },
 	/** A minigame's leaderboard, at the top beside the Standings. */
 	board: { 'align-self': 'flex-start' },
-	/** However many there are, in the panel: scrolled, if there are too many. */
+	/**
+	 * As tall as its rows, in the panel: scrolled only if there are too many.
+	 * Its padding has room for runners a few pixels taller than a row, so
+	 * they're never clipped or scrolled.
+	 */
 	standings: {
 		display: 'flex',
 		'flex-direction': 'column',
 		gap: '4px',
+		padding: '2px 0',
 		'min-height': 0,
-		flex: 1,
+		flex: '0 1 auto',
 		'overflow-y': 'auto',
 	},
 	row: {
@@ -329,6 +369,12 @@ const styles = {
 		height: '12px',
 		border: '2px solid white',
 		'flex-shrink': 0,
+	},
+	/** One width for everyone in the Standings, a runner or a ride, so the names line up. */
+	strip: {
+		'flex-shrink': 0,
+		display: 'flex',
+		'justify-content': 'center',
 	},
 	/** Never squeezed below 96px by what's beside it. */
 	name: {

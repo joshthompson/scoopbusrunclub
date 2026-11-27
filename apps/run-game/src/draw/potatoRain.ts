@@ -158,18 +158,19 @@ export function createPotatoRain(world: World) {
 			const top = Math.round(at.y - POTATO_HEIGHT / 2)
 			// Streaks over it, it's coming down that fast, reaching down behind
 			// it: its picture's top 15 to 22 px are sky, so 24 px in is potato.
-			ctx.fillStyle = 'rgba(255, 255, 255, 0.75)'
+			// Each fades out upwards, a trail behind it rather than a pole.
 			for (const [across, long] of [
 				[-0.3, 70],
 				[0.05, 110],
 				[0.32, 80],
-			])
-				ctx.fillRect(
-					Math.round(x + across * POTATO_WIDTH),
-					top - long,
-					CELL,
-					long + 24,
-				)
+			]) {
+				const streakX = Math.round(x + across * POTATO_WIDTH)
+				const fade = ctx.createLinearGradient(0, top - long, 0, top + 24)
+				fade.addColorStop(0, 'rgba(255, 255, 255, 0)')
+				fade.addColorStop(1, 'rgba(255, 255, 255, 0.75)')
+				ctx.fillStyle = fade
+				ctx.fillRect(streakX, top - long, CELL, long + 24)
+			}
 			paintPicture(
 				ctx,
 				image,

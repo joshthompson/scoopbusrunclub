@@ -55,6 +55,7 @@ import {
 	ROOM_MODES,
 	ROUND_KINDS,
 	playedNote,
+	roomModeAbout,
 	roomModeInfo,
 } from './roomModes'
 import { statusText } from './status'
@@ -420,6 +421,13 @@ function Controller(props: {
 	onCleanup(() => window.removeEventListener('resize', resize))
 	const watching = () =>
 		props.mode === 'remote' && view()?.stage === 'round' && start()
+	/** The room the small race gets, watching on this phone: and how tall it comes out, 16:9 in that. */
+	const mirrorRoom = () => ({
+		width: screen().width,
+		height: Math.max(140, screen().height * 0.5 - 40),
+	})
+	const mirrorHeight = () =>
+		Math.round(Math.min((mirrorRoom().width * 9) / 16, mirrorRoom().height))
 	// Kept awake: a phone that locks drops out of the Room.
 	keepScreenAwake()
 
@@ -453,8 +461,12 @@ function Controller(props: {
 		if (!v?.character) return undefined
 		return characters().find((c) => isPicked(c, v.character))
 	}
-	/** What they're called: their own name, or their runner's. */
-	const shownName = () => name() || mine()?.name || ''
+	/** What they go by: their own name, or "Player 2", as the big screen has it (see `seatName`). */
+	const playerName = () => {
+		const v = view()
+		return v ? `Player ${v.number}` : ''
+	}
+	const shownName = () => name() || playerName()
 	/** Ready in the lobby: nothing about them to change till they're not. */
 	const lockedIn = () => {
 		const v = view()
@@ -698,8 +710,8 @@ function Controller(props: {
 									<Mirror
 										start={round}
 										feed={feed}
-										width={screen().width}
-										height={Math.max(140, screen().height * 0.5 - 40)}
+										width={mirrorRoom().width}
+										height={mirrorRoom().height}
 									/>
 								</div>
 							)}
@@ -742,6 +754,7 @@ function Controller(props: {
 												send({ type: 'start' })
 											}}
 											onLeave={leave}
+											short={screen().height < 500}
 										/>
 									</Match>
 									<Match when={v().stage === 'choosing' && v().choosing}>
@@ -802,12 +815,13 @@ function Controller(props: {
 											<Show
 												when={pickingAhead()}
 												fallback={
-													<>
+													// Side by side if there's room (a phone on its side), stacked if not.
+													<div style={styles.betweenTop}>
 														<div style={styles.heading}>
 															{betweenHeading(v())}
 														</div>
 														<div style={styles.text}>{betweenText(v())}</div>
-													</>
+													</div>
 												}
 											>
 												{(choosing) => (
@@ -849,16 +863,12 @@ function Controller(props: {
 													roomModeInfo(v().roomMode).repeats
 												}
 											>
-												<button
-													type="button"
-													style={styles.bigButton}
-													onClick={() => {
+												<FinishButton
+													onFinish={() => {
 														navigator.vibrate?.(15)
 														send({ type: 'finish' })
 													}}
-												>
-													Finish here
-												</button>
+												/>
 												<div
 													style={{
 														...styles.text,
@@ -866,7 +876,9 @@ function Controller(props: {
 														'text-align': 'center',
 													}}
 												>
-													Or the next Round starts by itself
+													{v().nextIn
+														? `Or in ${v().nextIn} second${v().nextIn === 1 ? '' : 's'}, by itself`
+														: 'Or the next Round starts by itself'}
 												</div>
 											</Show>
 										</div>
@@ -879,7 +891,34 @@ function Controller(props: {
 								fallback={
 									<Show
 										when={spectating()}
-										fallback={<ArrowPad press={press} bottom />}
+										fallback={
+											<>
+												{/* A minigame: which, and what to do, in the sky over the arrows (the small race says, watching). */}
+												<Show
+													when={
+														v().stage === 'round' && !watching() && v().minigame
+													}
+												>
+													{(game) => (
+														<div
+															style={{
+																...styles.minigameHint,
+																// On its side, the arrows get the room: only as much as the words need.
+																flex: screen().height < 500 ? '0 0 auto' : 1,
+															}}
+														>
+															<div style={styles.heading}>{game()}</div>
+															<Show when={v().minigameHint}>
+																{(hint) => (
+																	<div style={styles.text}>{hint()}</div>
+																)}
+															</Show>
+														</div>
+													)}
+												</Show>
+												<ArrowPad press={press} bottom />
+											</>
+										}
 									>
 										<div style={{ ...styles.lobby, ...styles.reactions }}>
 											<ReactionBar title="Cheer them on" onReact={react} />
@@ -910,7 +949,17 @@ function Controller(props: {
 						</Show>
 						<Show when={v().waitingForStarter}>
 							{(number) => (
-								<div style={styles.starting}>
+								<div
+									style={
+										watching()
+											? {
+													...styles.starting,
+													// Under the small race (under the bar, as tall as it came out), not over its words.
+													top: `${mirrorHeight() + 96}px`,
+												}
+											: styles.starting
+									}
+								>
 									{v().isStarter
 										? 'Press any button to start'
 										: `Waiting for P${number()} to start`}
@@ -950,7 +999,7 @@ function Controller(props: {
 						<Show when={naming()}>
 							<NameSheet
 								name={name()}
-								placeholder={mine()?.name ?? ''}
+								placeholder={playerName()}
 								onName={rename}
 								onClose={() => setNaming(false)}
 							/>
@@ -982,6 +1031,8 @@ function LobbyScreen(props: {
 	onRoundKind: (kind: RoundKind) => void
 	onStart: () => void
 	onLeave: () => void
+	/** A short screen (a phone on its side): the footer slimmed, its note left out, for more of the lobby. */
+	short?: boolean
 }) {
 	/** Ready: who they are and where they'll watch kept as they are, till they're not. */
 	const locked = () => props.view.ready && !props.view.starter
@@ -1041,7 +1092,7 @@ function LobbyScreen(props: {
 							>
 								<NameField
 									name={props.name}
-									placeholder={props.runner?.name ?? ''}
+									placeholder={`Player ${props.view.number}`}
 									onName={props.onName}
 									disabled={locked()}
 								/>
@@ -1093,7 +1144,9 @@ function LobbyScreen(props: {
 				</Show>
 			</div>
 
-			<div style={styles.footer}>
+			<div
+				style={{ ...styles.footer, ...(props.short ? styles.footerShort : {}) }}
+			>
 				<Show
 					when={props.view.starter}
 					fallback={
@@ -1101,8 +1154,14 @@ function LobbyScreen(props: {
 							<ReadyToggle
 								ready={props.view.ready}
 								onToggle={() => props.onReady(!props.view.ready)}
+								short={props.short}
 							/>
-							<div style={styles.footerNote}>
+							<div
+								style={{
+									...styles.footerNote,
+									...(props.short ? { display: 'none' } : {}),
+								}}
+							>
 								{props.view.ready
 									? props.view.starterNumber
 										? `P${props.view.starterNumber} starts the race · tap to change anything`
@@ -1118,6 +1177,7 @@ function LobbyScreen(props: {
 								type="button"
 								style={{
 									...styles.footerButton,
+									...(props.short ? styles.footerButtonShort : {}),
 									...(starter().canStart ? styles.readyOn : styles.startOff),
 								}}
 								disabled={!starter().canStart}
@@ -1125,7 +1185,15 @@ function LobbyScreen(props: {
 							>
 								{starter().roundKind === 'races' ? 'Start the race' : 'Start'}
 							</button>
-							<div style={styles.footerNote}>
+							{/* Short, only why it can't start yet: nothing else says so. */}
+							<div
+								style={{
+									...styles.footerNote,
+									...(props.short && starter().canStart
+										? { display: 'none' }
+										: {}),
+								}}
+							>
 								{starter().canStart ? 'Everyone’s ready' : starter().why}
 							</div>
 						</>
@@ -1137,7 +1205,11 @@ function LobbyScreen(props: {
 }
 
 /** Ready or not, as a switch: tapped to say so, and tapped again to take it back. */
-function ReadyToggle(props: { ready: boolean; onToggle: () => void }) {
+function ReadyToggle(props: {
+	ready: boolean
+	onToggle: () => void
+	short?: boolean
+}) {
 	return (
 		<button
 			type="button"
@@ -1145,6 +1217,7 @@ function ReadyToggle(props: { ready: boolean; onToggle: () => void }) {
 			aria-checked={props.ready}
 			style={{
 				...styles.footerButton,
+				...(props.short ? styles.footerButtonShort : {}),
 				...(props.ready ? styles.readyOn : {}),
 			}}
 			onClick={props.onToggle}
@@ -1169,7 +1242,7 @@ function ReadyToggle(props: { ready: boolean; onToggle: () => void }) {
 
 /**
  * Their name, to type in: kept as typed until they're done (Enter, or
- * tapping away), then tidied and sent. Blank, they go by their runner's.
+ * tapping away), then tidied and sent. Blank, they go by "Player 2".
  */
 function NameField(props: {
 	name: string
@@ -1241,9 +1314,6 @@ function NameSheet(props: {
 					autofocus
 					onDone={props.onClose}
 				/>
-				<div style={styles.sheetNote}>
-					Leave it blank to go by your runner’s name
-				</div>
 				<button type="button" style={styles.sheetDone} onClick={props.onClose}>
 					Done
 				</button>
@@ -1341,7 +1411,9 @@ function Starter(props: {
 								</span>
 								<span style={styles.modeWords}>
 									<span style={styles.modeLabel}>{m.label}</span>
-									<span style={styles.modeAbout}>{m.about}</span>
+									<span style={styles.modeAbout}>
+										{roomModeAbout(m, props.starter.roundKind)}
+									</span>
 								</span>
 							</button>
 						)
@@ -1498,14 +1570,36 @@ function betweenHeading(view: PadView) {
 	return statusText(view)
 }
 
-/** Between Rounds: their points, and what's next. */
+/** Between Rounds: their points, and what's next, counting down to it as the big screen does. */
 function betweenText(view: PadView) {
 	if (view.stage !== 'results') return `${pts(view.points)} · next Round soon`
+	if (view.next && view.nextIn)
+		return `${pts(view.points)} · ${view.next} in ${view.nextIn}…`
 	const last = view.rounds && view.round >= view.rounds
 	const done = view.rounds
 		? `Round ${view.round} of ${view.rounds} done`
 		: `Round ${view.round} done`
 	return `${pts(view.points)} · ${last ? 'the Podium’s next' : done}`
+}
+
+/**
+ * The Starter's, between Rounds of a go that repeats: ending it for
+ * everyone. Small, under Next Round now, and a second tap to be sure.
+ */
+function FinishButton(props: { onFinish: () => void }) {
+	const [sure, setSure] = createSignal(false)
+	return (
+		<button
+			type="button"
+			style={{
+				...styles.smallButton,
+				...(sure() ? { background: 'var(--bus-red)' } : {}),
+			}}
+			onClick={() => (sure() ? props.onFinish() : setSure(true))}
+		>
+			{sure() ? 'Tap again to finish' : 'Finish here'}
+		</button>
+	)
 }
 
 /** Runners to pick from, under a heading: and, for their own, making one. */
@@ -1667,7 +1761,10 @@ const styles = {
 		display: 'flex',
 		'flex-direction': 'column',
 		'align-items': 'center',
-		'justify-content': 'center',
+		// In the middle if it fits, and scrolled from the top if not (sideways, or the keyboard up).
+		'justify-content': 'safe center',
+		'overflow-y': 'auto',
+		'min-height': 0,
 		gap: '14px',
 		padding: '20px',
 		'text-align': 'center',
@@ -1873,6 +1970,9 @@ const styles = {
 		'font-family': 'var(--font-pixel)',
 		'font-size': '24px',
 	},
+	/** On a short screen (a phone on its side): thinner, for more of the lobby. */
+	footerShort: { padding: '5px 16px' },
+	footerButtonShort: { 'min-height': '44px', padding: '2px 16px' },
 	footerNote: {
 		'font-size': '14px',
 		opacity: 0.8,
@@ -1922,7 +2022,6 @@ const styles = {
 		color: 'white',
 		border: '3px solid white',
 	},
-	sheetNote: { 'font-size': '13px', opacity: 0.75 },
 	sheetDone: {
 		'min-height': '48px',
 		padding: '6px 16px',
@@ -2057,6 +2156,27 @@ const styles = {
 		'font-size': '20px',
 		'line-height': 1.1,
 		'text-align': 'right',
+	},
+	/** Between Rounds, the heading and their points: side by side if there's room, stacked if not. */
+	betweenTop: {
+		display: 'flex',
+		'flex-wrap': 'wrap',
+		'justify-content': 'center',
+		'align-items': 'baseline',
+		gap: '4px 16px',
+		'padding-inline': '16px',
+		'text-align': 'center',
+	},
+	/** A minigame's name and what to do in it, in the sky over the arrows. */
+	minigameHint: {
+		'min-height': 0,
+		display: 'flex',
+		'flex-direction': 'column',
+		'align-items': 'center',
+		'justify-content': 'center',
+		gap: '8px',
+		padding: '12px 16px 0',
+		'text-align': 'center',
 	},
 	/** Between Rounds: in the middle if it fits, and scrolled from the top if not (a phone on its side). */
 	lobby: {

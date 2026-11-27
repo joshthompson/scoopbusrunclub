@@ -492,15 +492,22 @@ export function catwalkLeg(cells: number) {
 }
 
 /**
- * A runnel along the back of the sewer's floor, 48 by 3: an iron-edged lip,
- * and in the channel under it sludge flowing, green, a glint on it.
+ * A splat of sludge on the sewer's floor, 24 by 4, where a Sewage Drain
+ * pours down: a dark pool, sludge in it, green, a glint or two on it,
+ * and drops just splashed up off its back edge, so it's fresh.
  */
-export const gutter = pixelArt(48, 3, [
-	[0, 0, 48, 1, '#17181b'],
-	[1, 1, 46, 2, '#1f2c0e'],
-	[3, 1, 12, 1, '#6f9a2a'],
-	[19, 2, 9, 1, '#6f9a2a'],
-	[32, 1, 13, 1, '#6f9a2a'],
-	[6, 1, 3, 1, '#7fae34'],
-	[36, 1, 2, 1, '#7fae34'],
+export const sewageSplat = pixelArt(24, 4, [
+	// The drops, splashed up.
+	[6, 0, 1, 1, '#6f9a2a'],
+	[17, 0, 1, 1, '#6f9a2a'],
+	// The pool, wider at the front.
+	[4, 1, 16, 1, '#1f2c0e'],
+	[1, 2, 22, 1, '#1f2c0e'],
+	[0, 3, 24, 1, '#1f2c0e'],
+	// The sludge in it, and its glints.
+	[5, 2, 14, 1, '#6f9a2a'],
+	[3, 3, 8, 1, '#6f9a2a'],
+	[13, 3, 7, 1, '#6f9a2a'],
+	[7, 2, 3, 1, '#7fae34'],
+	[15, 3, 2, 1, '#7fae34'],
 ])

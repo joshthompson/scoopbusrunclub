@@ -6,23 +6,30 @@ import type { RunnerName } from '@/data/runners'
 import copperTents from '../assets/scenery/copper-tents.png'
 import tree1 from '../assets/scenery/tree1.png'
 import tree2 from '../assets/scenery/tree2.png'
-import { PATH_BACK, PATH_FRONT, PX_PER_M, START_X } from '../game/constants'
+import {
+	DEPTH_SLANT,
+	PATH_BACK,
+	PATH_FRONT,
+	PX_PER_M,
+	START_X,
+} from '../game/constants'
 import { FIKA_ITEMS } from '../game/fika'
 import { createTerrain } from '../game/terrain'
 import { HAGA_GRASS, HAGA_TRAIL, texturedGround } from './kit/groundTextures'
 import { STEP_M, heights } from './kit/haga-profile'
 import {
 	HAGA_GATE,
+	HAGA_GATEHOUSE,
 	birchLeft,
 	birchRight,
 	birchTall,
 	brunnsviken,
+	buffaloStatues,
 	echoTemple,
-	gatehouseLeft,
-	gatehouseRight,
 	lilacBush,
 	parkBench,
 	parkLamp,
+	picnicBlanket,
 } from './kit/hagaScenery'
 import { withHat } from './kit/hats'
 import { seeded } from './kit/seeded'
@@ -89,6 +96,10 @@ function layOut(): Pick<Course, 'obstacles' | 'boosts' | 'scenery'> {
 	for (let i = scenery.length - 1; i >= 0; i--)
 		if (Math.abs(scenery[i].x - GATE_MIDDLE) < GATE_ROOM) scenery.splice(i, 1)
 	scenery.push(...hagaGate())
+	// The finish arch, with nothing stood behind it.
+	for (let i = scenery.length - 1; i >= 0; i--)
+		if (Math.abs(scenery[i].x - terrain.finishX) < FINISH_ROOM)
+			scenery.splice(i, 1)
 	// Ekotemplet, the Echo Temple, with nothing stood in front of it.
 	for (let i = scenery.length - 1; i >= 0; i--)
 		if (Math.abs(scenery[i].x - TEMPLE_X) < TEMPLE_ROOM) scenery.splice(i, 1)
@@ -97,8 +108,25 @@ function layOut(): Pick<Course, 'obstacles' | 'boosts' | 'scenery'> {
 	for (let i = scenery.length - 1; i >= 0; i--)
 		if (Math.abs(scenery[i].x - WATER_X) < WATER_ROOM) scenery.splice(i, 1)
 	scenery.push({ x: WATER_X, asset: brunnsviken, scale: 2 })
+	// The buffalo statues, out on the lawn, with nothing stood in front of them.
+	for (let i = scenery.length - 1; i >= 0; i--)
+		if (Math.abs(scenery[i].x - BUFFALO_X) < BUFFALO_ROOM) scenery.splice(i, 1)
+	scenery.push({ x: BUFFALO_X, asset: buffaloStatues, scale: 2 })
 	scenery.push(...parkScenery())
-	scenery.push(...foreground([...obstacles, ...boosts]))
+	const onPath = [...obstacles, ...boosts]
+	// A picnic in the grass in front of the path, just before the buffalo,
+	// along a little from anything on the path, and down clear of its edge.
+	let blanketX = BLANKET_X
+	while (onPath.some((o) => Math.abs(o.x - blanketX) < BLANKET_ROOM))
+		blanketX -= 20
+	scenery.push(...foreground(onPath, blanketX))
+	scenery.push({
+		x: blanketX,
+		asset: picnicBlanket,
+		scale: 2,
+		front: true,
+		setBack: -(PATH_BACK + PATH_FRONT + 14 + BLANKET_DOWN),
+	})
 	// Koppartälten, the Copper Tents, at the top of the hill, levelled on it.
 	scenery.push({
 		x: TENTS_X,
@@ -113,31 +141,53 @@ function layOut(): Pick<Course, 'obstacles' | 'boosts' | 'scenery'> {
 const GATE_X = START_X + 380
 /** The middle of it all, gatehouses and all, and half its width and a little more. */
 const GATE_MIDDLE = GATE_X + 32
-const GATE_ROOM = 134 + 30
+const GATE_ROOM = 130 + 30
+
+/** Half the finish arch's width, about 110 px, and a little more: nothing stands behind it. */
+const FINISH_ROOM = 90
 
 /**
  * Haga's gate, going back across the path, as a gateway does: its far
  * post and gatehouse behind the path, and its near post and the arch over
- * the path in front of whoever's going through, the bus and all. Its near
- * gatehouse stands down in the grass in front of the path, out to the
- * left, and its far one up behind it, inside the park.
+ * the path in front of whoever's going through, the bus and all. Its
+ * gatehouses stand in line with its posts, on the one line back across
+ * the path: the near one down in the grass in front of the path, the far
+ * one up behind it, inside the park.
  */
 function hagaGate(): Course['scenery'] {
 	const gate = HAGA_GATE
+	const house = HAGA_GATEHOUSE
 	const far = GATE_X + gate.across
-	/** A gatehouse's width, and how far back the far one stands, and forward the near one. */
-	const house = 90
-	const back = 10
-	const forward = 18
+	/** How far along a px back across the path leans. */
+	const lean = DEPTH_SLANT / (PATH_BACK + PATH_FRONT)
+	/**
+	 * A gatehouse `setBack` back, its middle on the line the posts stand
+	 * on, going back across the path from `far` (where it crosses the
+	 * path's back edge): where its picture's middle goes.
+	 */
+	const inLine = (setBack: number) =>
+		Math.round(
+			far +
+				setBack * lean -
+				(house.nearLeft + house.nearRight) / 2 +
+				house.width / 2,
+		)
+	/** The near gatehouse all clear of the path's near edge, the far one back from the far post. */
+	const nearSetBack = -(PATH_BACK + PATH_FRONT + 2 + house.depth)
+	const farSetBack = 10
 	return [
-		{ x: far + 20 + house / 2, asset: gatehouseRight, scale: 2, setBack: back },
+		{
+			x: inLine(farSetBack),
+			asset: house.right,
+			scale: 2,
+			setBack: farSetBack,
+		},
 		{
 			x: far - gate.post + gate.backWidth / 2,
 			asset: gate.back,
 			scale: 2,
 			setBack: 0,
 			onFloor: true,
-			upright: true,
 		},
 		{
 			x: GATE_X - gate.post + gate.frontWidth / 2,
@@ -146,13 +196,12 @@ function hagaGate(): Course['scenery'] {
 			setBack: -(PATH_BACK + PATH_FRONT),
 			front: true,
 			onFloor: true,
-			upright: true,
 		},
 		{
-			x: GATE_X - 12 - house / 2,
-			asset: gatehouseLeft,
+			x: inLine(nearSetBack),
+			asset: house.left,
 			scale: 2,
-			setBack: -(PATH_BACK + PATH_FRONT + forward),
+			setBack: nearSetBack,
 			front: true,
 		},
 	]
@@ -167,6 +216,17 @@ const TEMPLE_ROOM = 64 + 40
 const WATER_X = START_X + 4550 * PX_PER_M
 /** Half Brunnsviken's width, and a little more: no trees in front of it. */
 const WATER_ROOM = 300 + 40
+
+/** Where the pair of buffalo statues stand: out on the open lawn mid-course. */
+const BUFFALO_X = START_X + 2400 * PX_PER_M
+/** Half the statues' width, and a little more: no trees in front of them. */
+const BUFFALO_ROOM = 76 + 40
+/** Where the picnic blanket lies: in the grass in front of the path, just before the buffalo. */
+const BLANKET_X = START_X + 2350 * PX_PER_M
+/** Half the blanket's width, and a little more: no foreground plant on it, and nothing on the path over it. */
+const BLANKET_ROOM = 31 + 30
+/** How far down the grass the blanket lies, so its basket's clear of the path's edge. */
+const BLANKET_DOWN = 16
 
 /**
  * Haga's own: birches, lilacs, and the park's benches and lamps, in among
@@ -183,6 +243,8 @@ function parkScenery(): Course['scenery'] {
 		if (Math.abs(x - TEMPLE_X) < TEMPLE_ROOM) continue
 		if (Math.abs(x - WATER_X) < WATER_ROOM) continue
 		if (Math.abs(x - GATE_MIDDLE) < GATE_ROOM) continue
+		if (Math.abs(x - terrain.finishX) < FINISH_ROOM) continue
+		if (Math.abs(x - BUFFALO_X) < BUFFALO_ROOM) continue
 		const roll = random()
 		// Occasionally a bench, with a lamp beside it.
 		if (roll < 0.12) {
@@ -207,25 +269,33 @@ const FOREGROUND_ROOM = 60
  * before a landmark, nor by anything on the path. Its own random numbers, so
  * the rest of the course is laid out the same as ever.
  */
-function foreground(onPath: { x: number }[]): Course['scenery'] {
+function foreground(
+	onPath: { x: number }[],
+	blanketX: number,
+): Course['scenery'] {
 	const random = seeded(4417)
 	const pick = <T>(list: T[]) => list[Math.floor(random() * list.length)]
-	// The PNGs have their cells baked in at 2 by 2; the lilac's drawn a cell a pixel.
+	// The PNGs have their cells baked in at 2 by 2; the lilac's drawn a cell a
+	// pixel. The lilac, the biggest, twice as likely.
 	const kinds = [
 		{ asset: shrub1, scale: 1, height: 14 },
 		{ asset: shrub2, scale: 1, height: 14 },
 		{ asset: flower1, scale: 1, height: 14 },
 		{ asset: flower2, scale: 1, height: 11 },
 		{ asset: lilacBush, scale: 2, height: 18 * 2 },
+		{ asset: lilacBush, scale: 2, height: 18 * 2 },
 	]
 	const scenery: Course['scenery'] = []
-	for (let at = 100; at < terrain.finishX + 600; at += 300 + random() * 500) {
+	for (let at = 100; at < terrain.finishX + 600; at += 140 + random() * 220) {
 		const x = Math.round(at)
 		const { asset, scale, height } = pick(kinds)
 		const down = Math.round(random() * 60)
 		if (Math.abs(x - TENTS_X) < TENTS_ROOM) continue
 		if (Math.abs(x - TEMPLE_X) < TEMPLE_ROOM) continue
 		if (Math.abs(x - GATE_MIDDLE) < GATE_ROOM) continue
+		if (Math.abs(x - terrain.finishX) < FINISH_ROOM) continue
+		if (Math.abs(x - BUFFALO_X) < BUFFALO_ROOM) continue
+		if (Math.abs(x - blanketX) < BLANKET_ROOM) continue
 		if (onPath.some((o) => Math.abs(o.x - x) < FOREGROUND_ROOM)) continue
 		scenery.push({
 			x,

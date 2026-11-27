@@ -86,6 +86,8 @@ const SNEEZE_ARC = 70
 /** The flash at the snap: how long it takes to come up, and to go again. */
 const FLASH_UP = 14
 const FLASH_DOWN = 30
+/** The glare over the cut from the launch site to space: how long it takes to come up, and to go again. */
+const CUT_FLASH = 12
 
 /**
  * The longest anyone's let out after whoever got in just before them, the
@@ -570,10 +572,12 @@ export function portalView(world: World) {
 			zoom,
 			focus: { x: rocket.x, y: rocket.y },
 			shake: t >= LAUNCH.wobble && t < snap ? (t % 4 < 2 ? 3 : -3) : 0,
-			flash:
-				t < snap
-					? Math.max(0, 1 - (snap - t) / FLASH_UP)
-					: Math.max(0, 1 - (t - snap) / FLASH_DOWN),
+			// The bang's flash, and a glare as it punches out of the sky,
+			// at its whitest just as the camera cuts out to space.
+			flash: Math.max(
+				flash,
+				Math.max(0, 1 - Math.abs(t - LAUNCH.cut) / CUT_FLASH),
+			),
 			words: said && {
 				text: said.text,
 				size: said.size,

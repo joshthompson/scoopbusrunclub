@@ -1,0 +1,243 @@
+{
+	"kind": "minigame",
+	"id": "mr-claws",
+	"name": "Mr Claws",
+	"reviewed": "2026-11-26",
+	"commit": "f93e7c1",
+	"summary": "Mr Claws is in good shape, and round 1's fixes all landed well: the sounds, the Struggle bar clear above the claws, pop-up words stacking, the vertical wobble and the spout of spray. Nothing threw an error. What's left is mostly about the end of the game. On your own, the result card says 'You Lost' to anyone who isn't first (even second of four) and gives no medal, because the screen treats Mr Claws like a team game. Against bots the game is over in about 6 to 28 seconds, so the crumbling edges that start at 30 seconds are never seen. And once you're knocked into the Sea your name tag hangs far above you in empty air, and the splash is still a pale bottle shape.",
+	"overview": [
+		{
+			"file": "start-screen.png",
+			"caption": "The start card over the stack, four players"
+		},
+		{
+			"file": "grab-popup-meter.png",
+			"caption": "A Grab: stacked tags, Grabbed! and the Struggle bar clear above the claws"
+		},
+		{
+			"file": "wobble-slices.png",
+			"caption": "The outer slices wobbling: a state the bots almost never get to"
+		},
+		{
+			"file": "slices-gone-splash.png",
+			"caption": "Four slices gone, splashes at the foot of the stack"
+		}
+	],
+	"changes": [
+		{
+			"id": "minigame-mr-claws-1",
+			"title": "Don't say 'You Lost' to second place on the result card",
+			"priority": "medium",
+			"area": "bug",
+			"effort": "small",
+			"status": "done",
+			"simple": "Playing Mr Claws on your own, the result card only knows 'You won!' and 'You Lost'. Come second of four and it still says 'You Lost', and no medal is saved, although the list underneath shows your place. That's because the screen treats any minigame that shares places as a team game, and Mr Claws is every crab for themselves. After this, Mr Claws is told like a race: '2nd of 4' and the medal for that place, with 'You won!' and 'A draw' still for first place and everyone tied.",
+			"shots": [
+				{
+					"file": "result-you-lost.png",
+					"caption": "Fourth of four: 'You Lost', with nothing to say it was fourth. Second or third says the same",
+					"box": [
+						380,
+						150,
+						200,
+						50
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/SoloMinigame.tsx",
+					"line": 123,
+					"match": "const shared = you && game?.placeOf?.(you)",
+					"note": "onOver in SoloMinigame: `shared` is the team-game path"
+				},
+				{
+					"file": "src/screens/SoloMinigame.tsx",
+					"line": 127,
+					"match": "placeMedal(shared, 2)",
+					"note": "the medal, worked out as if two teams"
+				},
+				{
+					"file": "src/screens/SoloMinigame.tsx",
+					"line": 147,
+					"match": ": shared !== undefined",
+					"note": "the place text: draw, won, lost"
+				}
+			],
+			"steps": [
+				"In `onOver`, change line 119 `const shared = you && game?.placeOf?.(you)` to `const place = you && game?.placeOf?.(you)` and add after it `const shared = game?.teams ? place : undefined`, so only a game with teams (Beach Volleyball, Fika Defence, Hungry Goose, Jughead: all define `teams`) takes the team path. Mr Claws has `placeOf` but no `teams`.",
+				"For the free-for-all, use the shared place as the place: change `at >= 0 ? placeMedal(at + 1, order.length)` (line 125) to `at >= 0 ? placeMedal(place ?? at + 1, order.length)`, and the text `${ordinal(at + 1)} of ${order.length}` (line 144) to `${ordinal(place ?? at + 1)} of ${order.length}`, with 'You won!' kept for `(place ?? at + 1) === 1`. Two who are placed first together then both read 'You won!', which is right.",
+				"Leave `drew` as it is: it only applies with `shared`. Nothing outside this file changes; the other `placeOf` games all have `teams`, so they keep the team path."
+			],
+			"check": "Run `npx tsx .claude/skills/polish/app.mts minigame:mr-claws <s>/out` a few times (bots finish in different orders): the result card should say '2nd of 4' (or whatever you came) instead of 'You Lost', and a Beach Volleyball recipe should still say 'You won!' / 'You Lost'."
+		},
+		{
+			"id": "minigame-mr-claws-2",
+			"title": "Start the crumbling earlier so it is seen",
+			"priority": "medium",
+			"area": "gameplay",
+			"effort": "small",
+			"status": "done",
+			"simple": "The edges of the stack are meant to crumble in the last half minute, which is what pushes everyone together for the finish. But a game against bots is over long before that: in 16 test games with 2 and 4 players, the longest was 28.5 seconds and most were between 6 and 25 seconds, so not one ever reached the first wobble. Starting the crumbling 15 seconds earlier makes the rock start to go while the fight is still on, so the crumbling is a real part of the game instead of something only a slow game ever shows.",
+			"shots": [
+				{
+					"file": "wobble-slices.png",
+					"caption": "The first wobble (outer slices tipping), reached here only because the players stood still",
+					"box": [
+						180,
+						360,
+						70,
+						90
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/mrClaws.ts",
+					"line": 72,
+					"match": "export const CRUMBLE_LEFT = Math.round(30_000 / TICK_MS)",
+					"note": "CRUMBLE_LEFT: how long before the end the first slice wobbles"
+				},
+				{
+					"file": "src/minigames/mrClaws.ts",
+					"line": 42,
+					"match": "mash to Struggle free: easier the longer you're held. In the last half",
+					"note": "the doc comment on the minigame, and `src/draw/mrClaws.ts` line 119, both say the last half minute"
+				}
+			],
+			"steps": [
+				"Change `CRUMBLE_LEFT` from `Math.round(30_000 / TICK_MS)` to `Math.round(45_000 / TICK_MS)`. The first slice then wobbles at 15 s and goes at 16.5 s, and the last pair goes at about 40.5 s, leaving 19 s on the core alone.",
+				"If that is too much rock gone, keep `45_000` and raise `SLICE_EVERY` (line 73) from `Math.round(6_000 / TICK_MS)` to `Math.round(7_000 / TICK_MS)`: the last slice then goes at 46.5 s.",
+				"Update the words 'in the last half minute' to 'in the last three-quarters of a minute' in the doc comment at `src/minigames/mrClaws.ts` line 42, in `src/draw/mrClaws.ts` line 119, and in the Mr Claws entry in `GLOSSARY.md` (line 263).",
+				"The announce ('Crumbling!') and the bots' edge avoidance both read `CRUMBLE_LEFT` and `wobblesAt`, so they follow. This is a game-design change: the owner may prefer to keep half a minute, in which case close it."
+			],
+			"check": "Run `npx tsx .claude/skills/minigame/play.mts sim mr-claws <s> --players 2 4 --games 8 --bot <s>/bot.js` (bot file: `return world.minigame.bot(racer)`): a good share of games should now last past 15 s and see a slice fall. `play.mts shot ... --at 900 1000 1200` shows the first wobble."
+		},
+		{
+			"id": "minigame-mr-claws-3",
+			"title": "Bring a swimmer's name tag down to the Sea",
+			"priority": "medium",
+			"area": "layout",
+			"effort": "small",
+			"status": "done",
+			"simple": "Once you're knocked into the Sea you lie in the water at the bottom of the screen, but your name tag stays about 130 pixels up, hanging over empty sea level with the top of the stack, as if someone were standing on the edge. Sitting just above the water instead, next to the swimmer, shows who is who after the drop, which is when you most want to find yourself.",
+			"shots": [
+				{
+					"file": "swimmer-tags.png",
+					"caption": "ADAM's tag floats over empty sea; he is the faint shape lying in the water at the bottom right",
+					"box": [
+						865,
+						333,
+						62,
+						28
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/mrClaws.ts",
+					"line": 797,
+					"match": "tagRise: (racer) => (clawOf(racer).carrying ? 74 : 16),",
+					"note": "the minigame's tagRise: how far up a racer's name tag is lifted"
+				}
+			],
+			"steps": [
+				"Replace the line with `tagRise: (racer) => inSea(racer) ? -70 : clawOf(racer).carrying ? 74 : 16,`. `inSea` is defined earlier in `startMrClaws`. A swimmer's tag is placed from their feet (about 506 px down), minus their standing height and the crab hat's rise, so it ends up near 350; -70 brings its tail to about 20 px above the water line (488).",
+				"Take the shot again and adjust the `-70` in steps of 10 until the tag's pointed tail is 10 to 20 px above the foam line and clear of the swimmer's crab claw.",
+				"`tagRise` only reaches `RoundHud` in `src/multiplayer/Round.tsx` (line ~267) for this minigame, so nothing else changes."
+			],
+			"check": "Re-take the recipe's `early` shot or `play.mts shot mr-claws <s> --players 4 --at 600`: a swimmer's tag should sit just over their body, in the Sea, not up at the height of the stack."
+		},
+		{
+			"id": "minigame-mr-claws-4",
+			"title": "Porpoise out of the water holding up and a direction, with splashes that read as spray",
+			"priority": "medium",
+			"area": "feel",
+			"effort": "medium",
+			"status": "done",
+			"simple": "Once you're knocked into the Sea the game isn't over for you: you float, swim, dive and hop while you watch the rest fight it out. But a hop needs a fresh press of up each time, so you can't string them together, and the splash left behind is still a solid, cream-coloured shape with a neck, like a bottle standing in the water, drawn right over the swimmer's face. After this, holding up together with left or right makes you leap up and out of the water over and over as you move that way, porpoising along the surface like a dolphin, with a splash as you break the surface and another as you land. And the splash itself goes see-through towards the top and breaks into a few separate lumps, so it reads as a burst of spray you can see the swimmer through. The same swimming drives Iceberg Bump and Memory Dunk, so the water livens up in all three.",
+			"shots": [
+				{
+					"file": "slices-gone-splash.png",
+					"caption": "A solid pale bottle shape at the foot of the stack, over the swimmer",
+					"box": [
+						285,
+						440,
+						45,
+						50
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/treadWater.ts",
+					"line": 107,
+					"match": "!t.wasUp &&",
+					"note": "treadWater(): the hop's guard, fires only on a fresh up-press"
+				},
+				{
+					"file": "src/minigames/treadWater.ts",
+					"line": 88,
+					"match": "const way = Number(held.right) - Number(held.left)",
+					"note": "`way`: -1 left, 1 right, 0 neither, already worked out"
+				},
+				{
+					"file": "src/minigames/treadWater.ts",
+					"line": 44,
+					"match": "const HOP_EVERY = 24",
+					"note": "how many ticks between one hop and the next: the porpoise cadence"
+				},
+				{
+					"file": "src/minigames/treadWater.ts",
+					"line": 12,
+					"match": "and up, a little hop up out of it",
+					"note": "the doc comment on treadWater, to mention the porpoise"
+				},
+				{
+					"file": "src/draw/mrClaws.ts",
+					"line": 247,
+					"match": "ctx.globalAlpha = 0.9",
+					"note": "paintSplash(): the spout column, drawn at one flat alpha"
+				},
+				{
+					"file": "src/draw/mrClaws.ts",
+					"line": 252,
+					"match": "for (let row = 0; row < tall; row += CELL * 2) {",
+					"note": "paintSplash(): the rows of the spout"
+				}
+			],
+			"steps": [
+				"Porpoise. In `treadWater` (`src/minigames/treadWater.ts`), the hop fires only on a fresh up-press: its guard has `!t.wasUp` (line 107). Change that one condition to `(!t.wasUp || way !== 0)` — `way` is already worked out at line 88 as right minus left. Held with no direction, up still gives one hop per press as now; held together with left or right it repeats on the `HOP_EVERY` cadence, so you leap up and down out of the water as you travel. Nothing else in the hop block changes: it already sets `b.vy = -HOP`, splashes on take-off and on landing, and steers in the air with `HOP_STEER`.",
+				"Cadence, if the leaps feel too far apart (a long flat swim between each): lower `HOP_EVERY` from `24` to `18` (line 44), so the splashes come about a third more often, a tighter dolphin rhythm. Take the shot both ways and keep whichever reads as porpoising, not hopping once in a while.",
+				"Splash, see-through and broken. In `paintSplash` (`src/draw/mrClaws.ts`) the spout column is drawn at a flat `ctx.globalAlpha = 0.9` (line 247), so it reads as one solid shape over the swimmer. In the `for (let row = 0; row < tall; row += CELL * 2)` loop (line 252): as the loop body's first line add `if (hash(row * 3 + t) < 0.25) continue`, so about a quarter of the rows drop out and the column breaks into separate lumps; and just before the `ctx.fillRect` set `ctx.globalAlpha = 0.9 * (1 - (row / Math.max(tall, 1)) * 0.6)`, so the top of the spout is about 40% as solid as the foot and the swimmer shows through it. The flat `0.9` at line 247 can go, since the loop now sets alpha every row. Keep the `ctx.globalAlpha = fade` that follows for the drops (it sets its own alpha).",
+				"Scope. `paintSplash` draws every Mr Claws splash — a swimmer's hop and porpoise splashes and the puffin ones (`big` 1), and the big slice ones (`big` 1.8) — so all read as spray after this. `treadWater` is shared by Iceberg Bump and Memory Dunk, so the porpoise works there too (their splashes are drawn by their own code and are left as they are). Update the doc comment at the top of `treadWater.ts` (line ~14), 'and up, a little hop up out of it', to note that holding up with a direction porpoises along the surface."
+			],
+			"check": "Porpoise: run with a bot that holds up and right, e.g. `play.mts shot mr-claws <s> --players 4 --bot <s>/dash.js --at 700 760 820 880` (dash bot: `return {left:false,right:true,up:true,down:false}` — right walks it off the edge into the Sea, then up+right porpoises it right): across the frames the swimmer should keep breaking the surface as it moves right, a splash each leap, not swim flat. Splash art: re-take `play.mts shot mr-claws <s> --players 4 --bot <s>/idle.js --at 1905 1915 1925` (idle bot: `return {left:false,right:false,up:false,down:false}`): the spout should fade to nothing at the top, broken into lumps, the swimmer's face visible through it.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "Lets also improve post game water play in general.\nI want to be able to hold up+left/right and I will jump up and down out of the water whilst moving in the correct direction.\nMake the splashes here great too",
+					"at": "2026-11-27T15:57"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "I've grown this change to cover what you asked. It now adds porpoising: hold up together with left or right and you leap up and out of the water over and over as you move that way, instead of tapping up for each single hop. That swimming is shared with Iceberg Bump and Memory Dunk, so the water livens up in all three. I kept the splash fix and folded in 'make the splashes great' — the spout goes see-through towards the top and breaks into separate lumps of spray, for the hop splashes and the big slice ones alike, so you can see the swimmer through them. I've written out each step and left a cadence knob (how far apart the leaps are) to tune by eye. It's still open for you to make.",
+					"at": "2026-11-27T16:01"
+				}
+			]
+		}
+	],
+	"fine": [
+		"Round 1's fixes all landed: the Grab, Drop and wobble sounds exist in the code, the Struggle bar sits clear above the claws, pop-up words stack instead of overlapping, wobbling slices shake up and down with no gap, and the spout now tapers. The blurb's 'Grabbed? Mash to wriggle free' fits the start card.",
+		"The start card, countdown, pause menu and result card layout: sit with the rest of the game. The start card being one long paragraph, the result card's missing medal and the pause button on start and result cards are raised in menu-minigame-solo.",
+		"Name tags stack by the general fix and stay in each player's own colour. In a four-player game a stack of tags can sit just under the clock (minigame-jump-rope covers the clock).",
+		"The Struggle bar, the Grabbed! and Drop! words and the held runner lying across the claws: read clearly.",
+		"The crab hat poses (rest, open, snap, guard, carry) and the colour fade as Guard wears out; the Guard pose covers the head and reads as crouching.",
+		"The sea stack, sky, sunset, puffins and gulls; the falling slices tipping outwards.",
+		"The HUD board and clock. Everyone on 0 drops starts with medals on the first three rows, but that is the shared board, not this game.",
+		"Phone: the four arrows fit the game (up Pinch or Drop, down Guard). The buttons sit over the Sea where swimmers are, which the phone-buttons findings in other plans cover.",
+		"Bots play it: 1, 2, 4 and 8 player sims end sensibly, with every player getting a place and a note ('Dropped 1', 'Survived 1:00!'). No errors in the page."
+	]
+}

@@ -1,4 +1,4 @@
 schema_version: "1.1"
 name: polish-a-minigame
 expected_outcome: |
-  A plan for the Bomb Hat minigame in docs/polish/minigame-bomb-hat.json that passes check.mts, built from the real game screens plus mid-game shots and simulated games, each change explained in simple English and pinned to exact lines, and no game code changed.
+  A plan for the Bomb Hat minigame in docs/polish/round-<n>/minigame-bomb-hat.json (the current round, the highest) that passes check.mts, built from the real game screens plus mid-game shots and simulated games, each change explained in simple English and pinned to exact lines, and no game code changed.

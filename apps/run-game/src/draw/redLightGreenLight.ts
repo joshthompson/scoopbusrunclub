@@ -11,6 +11,9 @@ import {
 	PLAY_TREE,
 	PLAY_TREE_HEIGHT,
 	PLAY_TREE_WIDTH,
+	SAND_PROPS,
+	SAND_PROPS_HEIGHT,
+	SAND_PROPS_WIDTH,
 	START_SIGN,
 	WALL_HEIGHT,
 	WALL_WIDTH,
@@ -25,12 +28,14 @@ import {
 	FIRE_TICKS,
 	LANES_BACK,
 	LANES_FRONT,
+	LIFT,
+	LIGHTS_TICKS,
 	type Light,
 	type LightsShow,
 	START_LINE_X,
+	floorX,
 	floorY,
 	lightsOf,
-	spreadX,
 } from '../minigames/redLightGreenLight'
 import {
 	BALL_SIZE,
@@ -63,11 +68,10 @@ const GREEN_OFF = '#264a2c'
 /** The dizzy stars, over whoever's been knocked flat. */
 const DIZZY = '#ffe36a'
 const INK = '#2b2722'
-/** The lines painted on the floor, and the shadows on it. */
+/** The lines painted on the floor. */
 const PAINT = '#fffaf0'
 const PAINT_SHADE = '#e6dfcc'
 const LANE_LINE = 'rgba(255, 250, 240, 0.55)'
-const SHADOW = 'rgba(80, 50, 20, 0.22)'
 /** The lanes' floor, between the start and finish lines: painted a touch darker. */
 const LANE_FLOOR = 'rgba(190, 130, 70, 0.12)'
 
@@ -100,7 +104,8 @@ export function createRedLightGreenLight(world: World) {
 	const show = lightsOf(world)
 	if (!show) return []
 	const ground = world.terrain.groundY(START_X)
-	const back = ground - PATH_BACK
+	// Lifted, with the floor, clear of a phone's buttons.
+	const back = ground - PATH_BACK - LIFT
 
 	/** A picture that never moves, its top left at `x`, `y` on the screen. */
 	const still = (
@@ -153,8 +158,11 @@ export function createRedLightGreenLight(world: World) {
 			},
 		})
 
-	const dollLeft = Math.round(DOLL_X - ARENA_LEFT - DOLL_WIDTH / 2)
-	const dollFeet = back + 2
+	// At the end of the lanes, stood in the middle of them.
+	const dollLeft =
+		Math.round((floorX(DOLL_X, 0.5) - ARENA_LEFT - DOLL_WIDTH / 2) / CELL) *
+		CELL
+	const dollFeet = Math.round(floorY(0.5) / CELL) * CELL
 	const dollTop = dollFeet - DOLL_HEIGHT
 	// By the finish line, this side of it: the doll's right up to the screen's edge.
 	const lightX = Math.round(FINISH_X - ARENA_LEFT) - 64
@@ -221,15 +229,15 @@ export function createRedLightGreenLight(world: World) {
 	]
 
 	/**
-	 * The floor, behind everyone, in perspective: a lane each, one behind
-	 * another, between the start and finish lines, which slant out toward
-	 * the front; and everyone's shadow, in their lane.
+	 * The floor, behind everyone, isometric: a lane each, one behind
+	 * another, between the start and finish lines, which slant up along it,
+	 * parallel. Behind the doll too, stood on it: drawn before her.
 	 */
-	const floor = layer('lights-floor', 'boost', (ctx) => {
+	const floor = layer('lights-floor', 'platform', (ctx) => {
 		world.ticks()
 		const n = Math.max(1, show.racers.length)
 		/** Across the screen, `x` along the floor at screen row `y`. */
-		const across = (x: number, y: number) => spreadX(x, depthAt(y)) - ARENA_LEFT
+		const across = (x: number, y: number) => floorX(x, depthAt(y)) - ARENA_LEFT
 		// Its far edge, in shade, and the floor in front of it, a touch
 		// lighter toward the front: it comes toward you.
 		rect(ctx, 0, LANES_BACK - 4, VIEW_WIDTH, 4, PLAY_PATH_SHADE)
@@ -262,7 +270,7 @@ export function createRedLightGreenLight(world: World) {
 				k === 0 || k === n ? PAINT_SHADE : LANE_LINE,
 			)
 		}
-		// The start line: a white stripe in dashes, slanting out toward you.
+		// The start line: a white stripe in dashes, slanting up along the floor.
 		for (let y = LANES_BACK; y < LANES_FRONT; y += CELL) {
 			if (Math.floor((y - LANES_BACK) / CELL) % 6 >= 4) continue
 			const x = across(START_LINE_X, y)
@@ -283,20 +291,22 @@ export function createRedLightGreenLight(world: World) {
 					(row + col) % 2 === 0 ? INK : PAINT,
 				)
 		}
-		// Everyone's shadow, on the floor in their lane, under them even in
-		// the air; not once they're lying on it.
-		for (const racer of show.racers) {
-			const b = racer.body
-			if (racer.out === 'scooped' || b.trippedAt !== undefined) continue
-			const depth = show.depths.get(racer.id) ?? 0
-			const scale = b.scale ?? 1
-			const x = spreadX(b.x, depth) - ARENA_LEFT
-			const y = floorY(depth)
-			const w = 26 * scale
-			rect(ctx, x - w / 2, y - 2, w, 4, SHADOW)
-			rect(ctx, x - w / 2 + 4, y - 4, w - 8, 2, SHADOW)
-		}
 	})
+
+	/**
+	 * The front of the playground, on the sand below the lanes: a few
+	 * pebbles, blossom fallen from the trees, a leaf or two and a stray ball,
+	 * thinning out toward the doll's feet. Laid out the same every time.
+	 */
+	const props = still(
+		'lights-props',
+		'platform',
+		SAND_PROPS,
+		0,
+		VIEW_HEIGHT - SAND_PROPS_HEIGHT,
+		SAND_PROPS_WIDTH,
+		SAND_PROPS_HEIGHT,
+	)
 
 	/** The doll, her traffic light and her singing, behind everyone. */
 	const doll = layer('lights-doll', 'platform', (ctx, image, now) => {
@@ -308,19 +318,25 @@ export function createRedLightGreenLight(world: World) {
 			(last, [, at]) => Math.max(last, at),
 			-1000,
 		)
-		const firing = racing && t - lastShot >= 0 && t - lastShot < FIRE_TICKS
-		const view = pose(light, firing)
+		// Out of time: she's turned round for good, to knock down whoever's
+		// still on the floor.
+		const volley =
+			world.phase() === 'running' && !!world.order() && lastShot >= LIGHTS_TICKS
+		const firing =
+			(racing || volley) && t - lastShot >= 0 && t - lastShot < FIRE_TICKS
+		const view = firing ? 'fire' : volley ? 'front' : pose(light, firing)
 		const sway = view === 'back' && racing ? Math.sin(t / 9) : 0
 		const bounce =
 			view === 'back' && racing ? (Math.floor(t / 8) % 2) * -CELL : 0
 		// Trembling, glaring; flung back a little as she fires.
-		const shake = view === 'front' && racing ? (t % 4 < 2 ? CELL : 0) : 0
+		const shake =
+			view === 'front' && (racing || volley) ? (t % 4 < 2 ? CELL : 0) : 0
 		const recoil = firing ? Math.max(0, FIRE_TICKS - (t - lastShot)) / 4 : 0
 		const x =
 			dollLeft + Math.round(sway * 2) * CELL + shake + Math.round(recoil) * CELL
 		const y = dollTop + bounce
 
-		paintTrafficLight(ctx, lightX, back, green)
+		paintTrafficLight(ctx, lightX, back, green && !volley)
 
 		const src =
 			view === 'back'
@@ -440,7 +456,7 @@ export function createRedLightGreenLight(world: World) {
 		}
 	})
 
-	return [...furniture, floor, doll, front]
+	return [...furniture, floor, props, doll, front]
 }
 
 /** How far back the floor is, at screen row `y`: 0 at the nearest lane's front edge, 1 at the farthest's back. */

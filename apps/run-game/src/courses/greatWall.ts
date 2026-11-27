@@ -33,6 +33,7 @@ import {
 	bambooScaffold,
 	breach,
 	dragonBanner,
+	greatWallBirds,
 	mingCannon,
 	wallBushes,
 	wallForest,
@@ -229,6 +230,9 @@ const inTower = (x: number) =>
 /** Room either side of a tower, kept clear of lanterns. */
 const nearTower = (x: number) => TOWERS.some((t) => Math.abs(t - x) < 120)
 
+/** Half the finish arch's width, about 110 px, and a little more: nothing stands behind it. */
+const FINISH_ROOM = 110
+
 function layOut(): Pick<Course, 'obstacles' | 'boosts' | 'scenery'> {
 	const random = seeded(1368)
 	let fika = 0
@@ -274,7 +278,7 @@ function layOut(): Pick<Course, 'obstacles' | 'boosts' | 'scenery'> {
 	const scenery: Course['scenery'] = []
 	let n = 0
 	for (let at = -300; at < terrain.finishX + 900; at += 260 + random() * 200) {
-		if (nearTower(at)) continue
+		if (nearTower(at) || Math.abs(at - terrain.finishX) < FINISH_ROOM) continue
 		const x = Math.round(at)
 		const which = n++ % 6
 		if (which === 1 || which === 4)
@@ -360,6 +364,20 @@ export const greatWall: CourseDefinition = {
 			],
 		},
 		horizonTrees: false,
+		// The odd bird drifting across the sky, far off.
+		skyFlyers: [
+			{
+				asset: greatWallBirds,
+				width: 20,
+				height: 6,
+				frames: 2,
+				scale: 2,
+				count: 2,
+				seconds: 48,
+				bob: 10,
+				band: [40, 150],
+			},
+		],
 		// The parapet behind, the walkway, the parapet in front, and the
 		// wall's face on down, in brick; the bushes round its foot, and the
 		// hill on down.

@@ -202,6 +202,11 @@ export interface Body {
 	stomped: number
 	/** Ticks left sat down on the ground, bounced on: no running, no jumping, till they're up. */
 	knockedDown: number
+	/**
+	 * Knocked down by a boulder: sliding back down the slope on their back
+	 * till they're at this x, at its foot (see `Obstacle`'s `boulder`).
+	 */
+	tumble?: number
 	/** The Platform they're stood on, by its index: on the Ground if none. */
 	on?: number
 	/**
@@ -337,7 +342,7 @@ export interface Body {
 	pogo?: boolean
 	/** Drawn tipped this far, in degrees, clockwise, about their middle: a minigame's say. */
 	tilt?: number
-	/** Drawn at this share of their size: small, far off, in Red Light, Green Light. Full size, if not said. */
+	/** Drawn at this share of their size: half, in Red Light, Green Light. Full size, if not said. */
 	scale?: number
 	/**
 	 * On their feet on ice (see `game/ice`): `stand`, holding nothing, stood

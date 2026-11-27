@@ -1,0 +1,302 @@
+{
+	"kind": "menu",
+	"id": "options",
+	"name": "Options",
+	"reviewed": "2026-11-26",
+	"commit": "f93e7c1",
+	"summary": "Options works as it says: each setting changes, Escape goes back to the right item, the menu music picker and name editor open and return cleanly, and the Bus option added since round 1 swaps the bus art straight away. All three of round 1's fixes landed well (the wider box, the kept space for the note, the bigger warning). What's left is small: the clear-data warning doesn't list everything it wipes (medals, finished courses and more), the name editor box jumps when it shows its \"give yourself a name\" message, and a few hints are silent or too small on a phone.",
+	"overview": [
+		{
+			"file": "options.png",
+			"caption": "Options on a computer"
+		},
+		{
+			"file": "menu-music.png",
+			"caption": "The Menu music picker"
+		},
+		{
+			"file": "name-editor.png",
+			"caption": "The high score name editor"
+		},
+		{
+			"file": "options-phone.png",
+			"caption": "Options on a phone held sideways"
+		}
+	],
+	"changes": [
+		{
+			"id": "menu-options-1",
+			"title": "Say everything \"Clear local data\" forgets",
+			"priority": "medium",
+			"area": "text",
+			"effort": "small",
+			"status": "done",
+			"simple": "The warning before clearing lists runners, options, Endless progress, high scores and the high score name. It leaves out the courses you've finished, your medals, the special goals you've done, the things you've collected and the bonus runners you've unlocked. All of those are wiped too, so someone can press the red button thinking their medals are safe. The warning should name them all, so the choice is an informed one.",
+			"shots": [
+				{
+					"file": "clear-confirm.png",
+					"caption": "The warning leaves out medals, finished courses, goals, collected things and unlocked runners",
+					"box": [
+						240,
+						240,
+						480,
+						60
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/OptionsScreen.tsx",
+					"line": 99,
+					"match": "This forgets every runner you've made, your options, how far",
+					"note": "The warning paragraph in the \"Clear local data?\" `Panel`, in `OptionsScreen`"
+				}
+			],
+			"steps": [
+				"In `OptionsScreen.tsx` lines 98 to 101, replace the paragraph text with: `This forgets every runner you've made, your options, how far you've got in Endless, the courses you've finished, your medals and special goals, what you've collected, the bonus runners you've unlocked, your high scores and your high score name, in this browser. It can't be undone.` These are what `clearLocalData` in `src/saved/settings.ts` clears: `forgetFinished`, `forgetMedals`, `forgetSpecialGoals`, `forgetCollected`, `forgetUnlockedRunners`.",
+				"The text is now about five lines at 20px in the 540px panel, which is fine on a computer. If it ends up cramped on a phone, widen the confirm `Panel` (line 97) from `'540px'` to `'600px'`. Nothing else shares this panel."
+			],
+			"check": "Run `npx tsx .claude/skills/polish/app.mts options <scratchpad>/check`. In `options-clear-confirm.png` and `options-clear-phone.png` the warning should name finished courses, medals, collected things and unlocked runners, and still sit inside the panel with the two answers below it."
+		},
+		{
+			"id": "menu-options-2",
+			"title": "Stop the name editor jumping when \"Give yourself a name first\" appears",
+			"priority": "medium",
+			"area": "animation",
+			"effort": "small",
+			"status": "done",
+			"simple": "On the high score name screen, pressing Save with no name adds a line saying \"Give yourself a name first\", and that makes the whole box grow, so the title and the picture of the runner jump up while you're looking at them. It's the same kind of jump the Options box used to have after clearing, and every new player who sets a name meets it. Keeping a line free for the message from the start keeps the box still, and the message just appears in its place. The Save button is also greyed out until you've typed a name, so there's nothing to press that brings the message up in the usual way; it only ever shows now if you click the runner's head in the middle with the name still empty.",
+			"shots": [
+				{
+					"file": "name-editor.png",
+					"caption": "The editor before: no gap under the runner name",
+					"box": [
+						250,
+						310,
+						460,
+						20
+					]
+				},
+				{
+					"file": "name-missing-jump.png",
+					"caption": "After Save with no name: the message pushes the box taller, so the title has moved up",
+					"box": [
+						360,
+						305,
+						240,
+						30
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/IdentityEditor.tsx",
+					"line": 241,
+					"match": "<Show when={problem()}>",
+					"note": "The problem line, shown only when there's a problem, under the runner's name, in `IdentityEditor`"
+				},
+				{
+					"file": "src/screens/IdentityEditor.tsx",
+					"line": 333,
+					"match": "problem: {",
+					"note": "`styles.problem`, the problem line's style"
+				}
+			],
+			"steps": [
+				"In `IdentityEditor.tsx`, replace the `<Show when={problem()}> <div style={styles.problem}>{problem()}</div> </Show>` (lines 241 to 243) with `<div style={styles.problem}>{problem()}</div>` so the line is always there, empty when there's no problem.",
+				"In `styles.problem` (line 333) add `'min-height': '20px'` and `'line-height': '20px'`, so the empty line holds one 16px line. The editor's box is then 20px taller all the time, and it has the room (it is about 400px tall on a 540px screen).",
+				"Also make Save unpickable until there's a name: in the `Menu` `items` (lines 244 to 252) change the Save branch `{ label: props.saveLabel ?? 'Save', choose: save }` to `{ label: props.saveLabel ?? 'Save', choose: save, disabled: !name().trim() }`. `Menu` already greys out a `disabled` item and refuses to choose it (`styles.itemDisabled` and `choose` in `src/ui/Menu.tsx`), and the item rebuilds as `name()` changes, so Save lights up the moment a name is typed. Leave the \"Make a runner\" branch (when no runner is picked) pickable as it is.",
+				"Keep the `if (!name().trim()) setProblem('Give yourself a name first')` guard in `save` (line 120): the middle head's click still calls `save` (line 216), so that path can still surface the message, and the reserved line above keeps the box from jumping there.",
+				"This is also used by the \"Save and send\" editor shown after an Endless score (it passes `saveLabel`), so that shows the same steadier box and the same disabled-until-named Save."
+			],
+			"check": "Run the `options` recipe and a one-off that clicks High score name then Save with the name empty. The title should be at the same height before and after the message appears.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "Let's also make it disabled until you have a name",
+					"at": "2026-11-27T10:58"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Good call — I've folded that in. The change now also greys out the Save button until you've typed a name, using the menu's own disabled style, so there's nothing to press that brings up \"Give yourself a name first\" the usual way. I kept the reserved blank line too, because clicking the runner's head in the middle also tries to save, and that path can still show the message — the reserved line keeps the box from jumping there. Left it open for you.",
+					"at": "2026-11-27T11:36"
+				}
+			]
+		},
+		{
+			"id": "menu-options-3",
+			"title": "Show the \"Menu music\" picker which tune is saved",
+			"priority": "low",
+			"area": "feedback",
+			"effort": "small",
+			"status": "done",
+			"simple": "In the Menu music list, every tune you move onto starts playing, and the one that was saved is only marked by where the cursor starts. Once you've moved, nothing says which tune you'd get back by backing out, or that Enter is what picks one. A short line under the list saying what Enter does, and which tune Back keeps, makes the screen explain itself.",
+			"shots": [
+				{
+					"file": "menu-music-moved.png",
+					"caption": "Two down: nothing says the Scoop Bus Run Theme is still the saved one",
+					"box": [
+						90,
+						300,
+						780,
+						40
+					]
+				},
+				{
+					"file": "picker-music-off.png",
+					"caption": "Music is off: moving through the tunes is silent and nothing says why",
+					"box": [
+						90,
+						196,
+						780,
+						40
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/OptionsScreen.tsx",
+					"line": 165,
+					"match": "<Menu items={[{ label: 'Back', choose: back }]} active={false} />",
+					"note": "The Back menu under the tune list, in `MenuMusic`"
+				}
+			],
+			"steps": [
+				"In `MenuMusic`, just above line 165, add `<div style={styles.tuneHint}>{musicOn() ? 'Enter picks the tune you are on. Back keeps ' : 'Music is off, so you will not hear the tunes. Back keeps '}{tuneName(menuTune() ?? 'menu')}.</div>`. The hint also covers the silent picker when Music is switched off (see the shot `picker-music-off.png`: moving through the tunes makes no sound and nothing says why).",
+				"In `styles` add `tuneHint: { 'text-align': 'center', 'font-family': '\"Cabin\", sans-serif', 'font-size': '16px', opacity: 0.8, margin: '4px 0' }`, matching `styles.hint` in `IdentityEditor.tsx` (13px there; 16px is better on a phone). The list is capped at 330px, so the panel grows by about 30px and still fits 540px.",
+				"Use `menuTune()` read when the picker opened, not live, so it doesn't change as you move (the choice isn't stored till Enter, so it won't)."
+			],
+			"check": "Run the `options` recipe. In `options-menu-music.png` and `options-menu-music-phone.png` a line under the tunes names the saved tune, and with Music off it says the tunes won't be heard."
+		},
+		{
+			"id": "menu-options-4",
+			"title": "On a phone, the name editor hint should not talk about arrow keys",
+			"priority": "low",
+			"area": "phone",
+			"effort": "small",
+			"status": "done",
+			"simple": "Under the high score name editor a small grey line says \"← → to change runner\". On a phone there are no arrow keys, the ◀ ▶ buttons do the job, and the line is also tiny (about 9 pixels high once the screen is shrunk). Touch players should see something about the buttons, and the line should be big enough to read.",
+			"shots": [
+				{
+					"file": "name-editor-phone.png",
+					"caption": "The hint is tiny and talks about keys that a phone does not have",
+					"box": [
+						285,
+						295,
+						285,
+						20
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/IdentityEditor.tsx",
+					"line": 254,
+					"match": "Shown by your scores on the online tables · ← → to change runner",
+					"note": "The hint under the menu in `IdentityEditor`"
+				},
+				{
+					"file": "src/screens/IdentityEditor.tsx",
+					"line": 338,
+					"match": "hint: {",
+					"note": "`styles.hint`, its style (13px)"
+				}
+			],
+			"steps": [
+				"In `IdentityEditor.tsx` line 254 make the end of the text depend on touch: import `touchScreen` from `'../input'` and write `Shown by your scores on the online tables · {touchScreen() ? 'tap ◀ ▶ to change runner' : '← → to change runner'}`.",
+				"In `styles.hint` (line 338) raise `'font-size'` from `'13px'` to `'15px'`. The editor's panel gets a little wider text, still one line inside 520px: if it wraps, shorten to `Shown on the online score tables`."
+			],
+			"check": "Run the `options` recipe. `options-name-phone.png` should read `tap ◀ ▶ to change runner` and be easy to read. `options-name.png` still says `← → to change runner`."
+		},
+		{
+			"id": "menu-options-5",
+			"title": "Make the \"All cleared.\" note readable on a phone",
+			"priority": "low",
+			"area": "phone",
+			"effort": "small",
+			"status": "done",
+			"simple": "After clearing, the confirmation \"All cleared.\" is a little 16 pixel line at the bottom of the box, and on a phone it shrinks to about 11 pixels. It's the only sign that the clear worked. A bit bigger, it can be read at a glance. This follows up round 1's \"keep a space for the note\" change, which kept the box still but left the note small.",
+			"shots": [
+				{
+					"file": "options-phone.png",
+					"caption": "\"All cleared.\" is very small on a phone",
+					"box": [
+						375,
+						315,
+						100,
+						22
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/OptionsScreen.tsx",
+					"line": 191,
+					"match": "noteSlot: { 'min-height': '20px', 'line-height': '20px' },",
+					"note": "`styles.noteSlot`, the space kept for the note"
+				},
+				{
+					"file": "src/screens/OptionsScreen.tsx",
+					"line": 195,
+					"match": "'font-size': '16px',",
+					"note": "`styles.note`, the note's text size"
+				}
+			],
+			"steps": [
+				"In `OptionsScreen.tsx` change `styles.note` `'font-size'` (line 195) from `'16px'` to `'20px'`, and `styles.noteSlot` (line 191) `'min-height'` and `'line-height'` from `'20px'` to `'26px'`, so the slot still fits the note. The Options box grows 6px, always, so it still doesn't jump."
+			],
+			"check": "Run the `options` recipe. In `options-cleared.png` and `options-phone.png` \"All cleared.\" is larger and the box is the same height as in `options-after-music.png` plus the 6px."
+		},
+		{
+			"id": "menu-options-6",
+			"title": "Name the Bus option for what it changes",
+			"priority": "low",
+			"area": "text",
+			"effort": "small",
+			"status": "done",
+			"simple": "The Options line reads \"Bus  New Bus\" or \"Bus  Classic Bus\": the word Bus is said twice, and it isn't clear that this only changes how the bus looks. \"Bus style\" with \"New\" or \"Classic\" says it once and is clearer. It's the one option added since round 1, so it's the one that doesn't match the plain wording of the rest.",
+			"shots": [
+				{
+					"file": "options.png",
+					"caption": "\"Bus\" then \"New Bus\": the same word twice",
+					"box": [
+						170,
+						270,
+						620,
+						36
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/OptionsScreen.tsx",
+					"line": 68,
+					"match": "label: 'Bus',",
+					"note": "The Bus item in the Options `Menu`"
+				},
+				{
+					"file": "src/screens/OptionsScreen.tsx",
+					"line": 69,
+					"match": "value: busArtwork() === 'classic' ? 'Classic Bus' : 'New Bus',",
+					"note": "Its value text"
+				}
+			],
+			"steps": [
+				"Change `label: 'Bus'` (line 68) to `label: 'Bus style'`, and the value on line 69 from `'Classic Bus' : 'New Bus'` to `'Classic' : 'New'`."
+			],
+			"check": "Run the `options` recipe. `options.png` shows `Bus style` with `New`, in line with the other rows."
+		}
+	],
+	"fine": [
+		"The Options box is wide enough: the longest tune name and a sixteen-W high score name both sit inside the highlight",
+		"The Menu music picker keeps all eight tunes and the picked one in view, and Escape returns to Options on the Menu music item with the earlier tune back on",
+		"\"All cleared.\" no longer makes the box jump",
+		"The clear-data warning is a readable size, and No, keep them is picked first",
+		"Escape from the name editor and the confirm return to the right Options item; Sound effects and Music On/Off values read clearly",
+		"The Bus option switches the bus artwork at once, behind the box",
+		"Options, the picker, the name editor and the confirm all fit on a phone held sideways",
+		"No errors were thrown in the page"
+	]
+}

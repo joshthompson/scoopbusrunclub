@@ -13,6 +13,12 @@ import { FONT_PIXEL, baselineIn, wrapLines } from '../paint/lettering'
 const FOOTING_SHOULDER = 60
 /** How far into the verge a footing's grass goes, so no sky shows between them. */
 const FOOTING_OVERLAP = 4
+/**
+ * How far up under its picture a footing's grass starts, painted before
+ * it: so when the screen's scaled and its foot lands between two pixels,
+ * no hairline of whatever's behind shows between them.
+ */
+const FOOTING_UNDER = 2
 
 /**
  * How far a footing's grass gets out of its scenery's box, for the Draw
@@ -30,7 +36,8 @@ export const FOOTING_REACH = {
 /**
  * A footing's grass, as an SVG path, in columns 2 px wide from
  * `FOOTING_SHOULDER` left of the scenery to as far right of it, from the
- * scenery's foot (`base`, in the world) down: and how far down it goes.
+ * scenery's foot (`base`, in the world), or `FOOTING_UNDER` above it under
+ * the scenery, down: and how far down it goes.
  */
 function footingColumns(
 	groundY: (x: number) => number,
@@ -42,7 +49,8 @@ function footingColumns(
 	const rects: string[] = []
 	let deepest = 0
 	for (let at = -FOOTING_SHOULDER; at < width + FOOTING_SHOULDER; at += 2) {
-		const top = at < 0 ? -at / 2 : at > width ? (at - width) / 2 : 0
+		const top =
+			at < 0 ? -at / 2 : at >= width ? (at - width) / 2 : -FOOTING_UNDER
 		const verge = groundY(x - width / 2 + at + 1) - PATH_BACK - VERGE
 		const bottom = Math.round(verge - foot) + FOOTING_OVERLAP
 		if (bottom <= top) continue
@@ -119,8 +127,9 @@ function breakAnywhere(
  * field made up under something wide on a hill, from its foot down to the
  * verge wherever the ground falls away under it, and sloping off past its
  * ends (the Copper Tents, levelled on the top of Haga's hill), in the
- * verge's green, so it's all one field. From its box, `width` by `height`,
- * its foot at `base` in the world. Its columns are built once its size is
+ * verge's green, so it's all one field. Painted before its picture, which
+ * goes over the top of it. From its box, `width` by `height`, its foot at
+ * `base` in the world. Its columns are built once its size is
  * known, and `green` looked up once.
  */
 export function footingPainter(
@@ -143,9 +152,11 @@ export function footingPainter(
 				path: new Path2D(footingColumns(groundY, x, width, base).path),
 			}
 		fill ??= green()
+		ctx.save()
 		ctx.fillStyle = fill
 		ctx.translate(-FOOTING_SHOULDER, height)
 		ctx.fill(field.path)
+		ctx.restore()
 	}
 }
 

@@ -1,0 +1,210 @@
+{
+	"kind": "course",
+	"id": "slopes",
+	"name": "The Slopes",
+	"reviewed": "2026-11-26",
+	"commit": "f93e7c1",
+	"summary": "The Slopes held up well since round 1, and all of round 1's fixes landed as meant: the snow under the piste is now darker, bluer and busier, the two wide creeks are clean dark drops with an icy far wall, and the waffle hut's chalkboard fits its writing. Nothing threw an error in the page. What is left is small. The warning sign for the hardest jump, 'HUGE JUMP! JUMP AT THE LIP', has a tree planted in front of it that hides the end of its last line. Past the black run's brow the valley is a big, flat, featureless pale-blue field that reads like an unfinished backdrop (it is the slab round 1 first noticed, now above the creeks rather than in them). The 'SVART' sign sits on the start of a log rail. And the hillside above the green run is a blank white wedge.",
+	"overview": [
+		{
+			"file": "start-countdown.png",
+			"caption": "The start, in the countdown: bus, trick sign, name rock, the rack and the start arch"
+		},
+		{
+			"file": "running-green-run.png",
+			"caption": "Down the green run: gates, birches, the lower snow now darker"
+		},
+		{
+			"file": "x7900-waffle-hut.png",
+			"caption": "Inside the waffle hut, the chalkboard now fitting"
+		},
+		{
+			"file": "x13300-ski-jump-landing.png",
+			"caption": "The ski jump's landing hill, distance boards and K150"
+		},
+		{
+			"file": "x18500-village-night.png",
+			"caption": "The village at night, under the northern lights"
+		},
+		{
+			"file": "x20100-finish-goat.png",
+			"caption": "The finish, the crowds, and the burning Gavle goat"
+		}
+	],
+	"changes": [
+		{
+			"id": "course-slopes-1",
+			"title": "Keep trees off the warning signs for the big jumps",
+			"priority": "medium",
+			"area": "gameplay",
+			"effort": "small",
+			"status": "done",
+			"simple": "Before each creek there is a yellow sign telling you how big the jump is. On the last, widest creek the sign says 'HUGE JUMP! JUMP AT THE LIP', which is the one instruction that tells you what to do. A pine tree stands in front of it and hides the end of 'LIP', and another pine peeks out behind its left side. The signs are wide, but the code that places trees only keeps 60 pixels clear of them. After the fix no tree stands in front of or behind a jump sign, so the instruction can always be read.",
+			"shots": [
+				{
+					"file": "x16500-huge-jump-sign.png",
+					"caption": "A pine covers the end of 'JUMP AT THE LIP', with another behind the sign's left edge",
+					"box": [
+						200,
+						80,
+						215,
+						130
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/slopes.ts",
+					"line": 599,
+					"match": "out.push({",
+					"note": "in `scenery()`: the loop over `CREEKS` that pushes each `jumpSign` (x is `at(from - 220)`)"
+				},
+				{
+					"file": "src/courses/slopes.ts",
+					"line": 640,
+					"match": "taken(x, 60) ||",
+					"note": "the 'along the way' loop that scatters pines, birches and so on"
+				},
+				{
+					"file": "src/courses/slopes.ts",
+					"line": 689,
+					"match": "taken(x, 90) ||",
+					"note": "the 'thicker forest' loop (spruce stands and boulders)"
+				}
+			],
+			"steps": [
+				"The 'HUGE JUMP' sign is about 190 px wide on screen (its `JUMP AT THE LIP` line is the widest), so `taken(x, 60)` lets a tree stand 60 px from its middle, inside the board.",
+				"In `scenery()`, before the `for (const [along, width] of CREEKS)` loop (line ~595), add `const jumpSigns: number[] = []`. Inside the loop, next to the `out.push`, add `jumpSigns.push(at(from - 220))`.",
+				"Add `const nearSign = (x: number) => jumpSigns.some((s) => Math.abs(s - x) < 120)` just after the `jumpSigns` array.",
+				"Line 640: change `taken(x, 60) ||` to `taken(x, 60) || nearSign(x) ||`. Line 689: change `taken(x, 90) ||` to `taken(x, 90) || nearSign(x) ||`.",
+				"Removing those pieces shifts nothing else: each piece is decided from the shared `random()` stream whether or not it is placed, so the rest of the scenery stays where it is. Check that the `BIG JUMP!` sign (about 100 px wide) and the `JUMP!` one still look right: the 120 is wide enough for all three."
+			],
+			"check": "Run `npx tsx .claude/skills/course-art-pass/tour.mts slopes <s> --as after 11000 15200 16500`. Every jump sign should have clear snow around it: no tree in front of any of its letters or poking out behind it."
+		},
+		{
+			"id": "course-slopes-2",
+			"title": "Give the valley floor beyond the black run some features",
+			"priority": "medium",
+			"area": "art",
+			"effort": "small",
+			"status": "done",
+			"simple": "Past the brow of the black run (and through the creeks and the village) you look out over a valley whose floor is one flat block of pale blue-lilac, with a hard straight top edge, no ice, no tracks, no trees. It sits in the middle of the screen right beside the creek, and it reads as an empty area where art hasn't been drawn, a leftover of the flat lilac slab round 1 saw above the creek (that one was in the wrong place, this is the same colour as the valley). It should look like a frozen lake or snowy field: a few lighter and darker streaks, ice cracks and some tiny dark pines along its far edge, so that it looks like a place.",
+			"shots": [
+				{
+					"file": "x15500-flat-valley.png",
+					"caption": "The flat pale block to the right of the creek, under the village lights",
+					"box": [
+						600,
+						215,
+						360,
+						120
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/kit/slopesScenery.ts",
+					"line": 311,
+					"match": "return `${out}<rect x=\"0\" y=\"136\" width=\"${W}\" height=\"24\" fill=\"#9eacd2\"/>`",
+					"note": "the end of `village()`: the valley floor under the houses, a single flat rect"
+				},
+				{
+					"file": "src/courses/kit/slopesScenery.ts",
+					"line": 329,
+					"match": "<rect x=\"0\" y=\"84\" width=\"${W}\" height=\"16\" fill=\"#a3b1d6\"/>",
+					"note": "the `nearer` layer of `DUSK`: a nearer flat strip of the same sort"
+				}
+			],
+			"steps": [
+				"In `village()`, replace the last line with a version that draws the floor and then marks on it: `let floor = `<rect x=\"0\" y=\"136\" width=\"${W}\" height=\"24\" fill=\"#9eacd2\"/>``, then `for (let i = 0; i < 40; i++) { const x = Math.round((random() * W) / 2) * 2; const y = 138 + Math.round(random() * 9) * 2; const w = 10 + Math.round(random() * 8) * 2; for (const shift of [-W, 0, W]) floor += `<rect x=\"${x + shift}\" y=\"${y}\" width=\"${w}\" height=\"2\" fill=\"${i % 3 ? '#b4c0e0' : '#8998c2'}\"/>` }` and `return `${out}${floor}``. It uses the `random` already made at the top of `village()`, after the houses, so the houses stay where they are.",
+				"The tile is `W` wide and wraps (the houses and church repeat at `-W`, `0` and `W` the same way), so the marks must too: that is what the `shift` loop does.",
+				"Then give the near strip in `DUSK.nearer` (line 329) the same: after its `<rect x=\"0\" y=\"84\" ... fill=\"#a3b1d6\"/>` add 3 or 4 `<rect>`s, 2 tall and 14 to 30 wide, at y 88, 92 and 96, in `#b9c5e6`, so the foot of the picture is no longer one colour.",
+				"This is the dusk horizon, used from the end of the ski jump to the finish (`voyage` in `slopes.ts`). Check it against the village frames (x17500 to x19500), where the same slab shows."
+			],
+			"check": "Run `npx tsx .claude/skills/course-art-pass/tour.mts slopes <s> --as after 14500 15500 16500 17500 19500`. The pale block beside the black run and in the village should now have streaks in it and not be one flat colour; the houses and church should not have moved."
+		},
+		{
+			"id": "course-slopes-3",
+			"title": "Move the black-run sign off the start of its rail",
+			"priority": "low",
+			"area": "layout",
+			"effort": "small",
+			"status": "done",
+			"simple": "The black SVART sign that marks the top of the black run is planted right where the first log rail starts, so the sign's post and the rail's first post overlap and the board sits on the rail's end. The sign is the one that tells you the run has become hard, and it looks like part of the rail. Moving it a little earlier gives it clear snow around it.",
+			"shots": [
+				{
+					"file": "x14500-black-sign-on-rail.png",
+					"caption": "The SVART board sits on the start of the log rail",
+					"box": [
+						655,
+						165,
+						275,
+						190
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/slopes.ts",
+					"line": 566,
+					"match": "x: at(BLACK + 60),",
+					"note": "the black run's piste sign in `scenery()`, under the comment 'Signs, at the top of each run.'"
+				}
+			],
+			"steps": [
+				"`BLACK` is 14600 and the log rail in `RAILS` starts at 14640 (`[14640, 240, 22, 'log']`), so the sign at `BLACK + 60` (14660) is 20 px into it.",
+				"Change line 566 `x: at(BLACK + 60),` to `x: at(BLACK - 100),`. That is 14500, clear of the outrun's crowd (the last is at 14330) and of the rail.",
+				"The `PARK` sign (`PARK + 80`) and the `BLÅ` one (`HUT_FROM - 30`) are clear of their set pieces, so leave them."
+			],
+			"check": "Run `npx tsx .claude/skills/course-art-pass/tour.mts slopes <s> --as after 14300 14500`. The SVART board should stand alone on clear snow before the rail, not on top of it."
+		},
+		{
+			"id": "course-slopes-4",
+			"title": "Fill the bare hillside above the green run",
+			"priority": "low",
+			"area": "art",
+			"effort": "small",
+			"status": "done",
+			"simple": "On the first green run, the hillside above the piste is a wide wedge of flat white with only a couple of lone pines, while the snow below the piste now has many. The top of the screen feels empty for the first two minutes of the run. A few more pines up the hill make the green run look like the start of a forest on the fell, and lead into the forest below.",
+			"shots": [
+				{
+					"file": "x1500-bare-hillside.png",
+					"caption": "The hillside above the piste: blank white, a few lone pines and gates",
+					"box": [
+						0,
+						50,
+						560,
+						140
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/slopes.ts",
+					"line": 697,
+					"match": "const stand = zone === 'forest' ? 0.7 : zone === 'black' ? 0.6 : 0.1",
+					"note": "in the 'thicker forest' loop of `scenery()`: the chance of a stand of spruce at each step, by zone"
+				}
+			],
+			"steps": [
+				"Line 697: change to `const stand = zone === 'forest' ? 0.7 : zone === 'black' ? 0.6 : zone === 'fell' ? 0.3 : 0.1`. Only the fell (the green run and the top) changes.",
+				"These spruce stands are drawn behind the path with `setBack: 28` to `58`, so they stand up the hillside and not on the piste. They keep clear of the rack, the hut and the signs by the checks above them in the loop.",
+				"The loop's `random` stream is its own (`seeded(4417)`) so the forest and black run don't move, but the fell's boulders (`stand + 0.12`) shift with the line: look at the boulders in the first 3900 px."
+			],
+			"check": "Run `npx tsx .claude/skills/course-art-pass/tour.mts slopes <s> --as after 1500 2500 3500`. There should be several spruce stands up the hillside above the piste, not clumped on the gates or the lift pylon, with the rest of the hill still bright."
+		}
+	],
+	"fine": [
+		"Round 1's fixes: the snow under the piste is now darker and bluer in depth bands with more pines, the waffle hut's chalkboard fits its writing, and the two wide creeks are clean dark drops with an icy far wall and nothing floating above them.",
+		"The tricks sign sitting before the start line, close to the bus and the name rock: on purpose (round 1, closed after talk).",
+		"The start card's Run / Jump / Duck: on purpose, the standard card, and a course's little alternative controls are never explained there.",
+		"The start card, PAUSED menu, and the finished and scooped summaries read clearly and fit.",
+		"The HUD and GATE! +25 popup read well on the snow.",
+		"The finish: the arch, the crowds either side, the lanterns and the burning goat read well, with nothing standing behind the arch that shouldn't.",
+		"The ski jump: inrun, lip, landing hill, distance boards 80 to 200, the red K150 board and the judges' tower.",
+		"The waffle hut outside and in, and the flags and 1KM to 4KM signs.",
+		"The village at dusk and night: lanterns, cabins, the Dala horse, the afterski, the aurora and the lit windows.",
+		"The step lines between the darker snow bands under the piste: they follow the slope and read as terraces on the hillside.",
+		"The phone shots: the buttons sit in the corners clear of the skiers; the huge 'BUS ... M' on the phone is the recipe's known quirk."
+	]
+}

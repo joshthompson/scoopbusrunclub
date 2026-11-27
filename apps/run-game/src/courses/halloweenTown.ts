@@ -15,7 +15,7 @@ import { HALLOWEEN_FIKA } from '../game/fika'
 import { type Gap, createTerrain, withGaps } from '../game/terrain'
 import { SKELETON } from '../runners/bonus'
 import { fullMoon } from './kit/fullMoon'
-import { GRAVE_TURF } from './kit/graveTurf'
+import { GRAVE_TURF, GRAVE_TURF_TILE } from './kit/graveTurf'
 import {
 	celticCross,
 	graveLantern,
@@ -321,6 +321,12 @@ const CRYPT_CANDLES: SecretProp = {
 const GRAVE_ROOM = 240
 const nearGrave = (x: number) =>
 	graves.some((g) => x > g.from - GRAVE_ROOM && x < g.to + GRAVE_ROOM)
+
+/** Nothing stands behind the start gate or the finish arch. */
+const GATE_ROOM = 150
+const nearGate = (x: number) =>
+	Math.abs(x - (START_X + 25)) < GATE_ROOM ||
+	Math.abs(x - terrain.finishX) < 140
 
 /** Room left clear of Zombies either side of a branch. */
 const BRANCH_ROOM = 600
@@ -732,7 +738,9 @@ function layOut(): Pick<Course, 'obstacles' | 'boosts' | 'scenery'> {
 	}
 	return {
 		...laidOut,
-		scenery: [...scenery, ...moreGraveyard(), ...houseScenery()],
+		scenery: [...scenery, ...moreGraveyard(), ...houseScenery()].filter(
+			(s) => !nearGate(s.x),
+		),
 	}
 }
 
@@ -926,7 +934,18 @@ export const halloweenTown: CourseDefinition = {
 		secret: {
 			walls: 'crypt',
 			launcher: VAMPIRE,
-			mouth: { ...CRYPT_MOUTH, x: DROP, cover: '#2c3427' },
+			mouth: {
+				...CRYPT_MOUTH,
+				x: DROP,
+				cover: '#2c3427',
+				// The turf, as the Ground has it either side.
+				coverRects: GRAVE_TURF_TILE.over(
+					CRYPT.from,
+					CRYPT_FLOOR_Y - 260,
+					DROP,
+					CRYPT_FLOOR_Y + 40,
+				),
+			},
 			furnishings: [
 				{ x: SINK + 120, prop: CRYPT_CANDLES },
 				{ x: SINK + 260, prop: UPRIGHT_COFFIN },

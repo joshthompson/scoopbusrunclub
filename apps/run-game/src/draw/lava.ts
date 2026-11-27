@@ -4,7 +4,7 @@ import { cellBatch } from './paint/cellBatch'
 
 /**
  * Lava down a Gap (see `CourseLook['lava']`): its surface churning, a
- * glow over it, dark crust drifting about on it, bubbles swelling up and
+ * glow fading up off it, crust drifting about on it, bubbles swelling up and
  * popping, and every so often a spurt of it squirting up, blobs of it
  * flying and falling back in. Behind any bridge over it, in front of the
  * Gap's drop. All by the race's tick, so the same on every screen.
@@ -17,12 +17,15 @@ const LAVA = '#ff7a1a'
 const HOT = '#ff9a2a'
 const DEEP = '#c8321a'
 const DEEPER = '#7a1a0e'
-const CRUST = '#5a1a0e'
-const CRUST_LIT = '#8a2a12'
-const GLOW = 'rgba(255, 140, 40, 0.18)'
+const CRUST = '#7a2a14'
+const CRUST_LIT = '#a8421c'
 /** How far down it's drawn, under its surface, and how high its glow and spurts go over it. */
 const DOWN = 420
 const UP = 170
+const GLOW_UP = 44
+/** How far in from its walls it's in their shadow, and how far in that's at its darkest. */
+const SHADE = 10
+const SHADE_DARK = 6
 /** Its bubbles: how many, and how long each takes to swell and pop. */
 const BUBBLES = 9
 const BUBBLE_TICKS = 70
@@ -59,19 +62,27 @@ export function createLava(world: World) {
 			draw: ({ ctx }) => {
 				const ticks = Math.max(0, world.ticks())
 				const top = UP
+				// The glow over it, hot air fading up off it. A gradient, so
+				// straight onto the context, under everything else.
+				const glow = ctx.createLinearGradient(0, top - GLOW_UP, 0, top)
+				glow.addColorStop(0, 'rgba(255, 140, 40, 0)')
+				glow.addColorStop(1, 'rgba(255, 150, 60, 0.22)')
+				ctx.fillStyle = glow
+				ctx.fillRect(0, top - GLOW_UP, width, GLOW_UP)
 				// Each colour's cells filled as one: no hairlines between them.
 				const cells = cellBatch(ctx)
-				// The glow over it, hot air shimmering.
-				cells.fillStyle = GLOW
-				cells.fillRect(0, top - 40, width, 40)
-				cells.fillRect(0, top - 16, width, 16)
-				// The lava itself, its surface heaving, in 2 px steps: bright
-				// along the top, darker the deeper.
+				// The lava itself, its surface heaving, in 2 px steps: its crest
+				// catching the light unevenly, darker the deeper, and in shadow
+				// against its walls.
 				for (let x = 0; x < width; x += CELL) {
 					const y = top + heaveAt(x, ticks)
-					cells.fillStyle = BRIGHT
+					const edge = Math.min(x, width - CELL - x)
+					const crest = (x + ticks) % 11 < 4 ? HOT : BRIGHT
+					const body = (x + ticks) % 7 < 3 ? HOT : LAVA
+					cells.fillStyle =
+						edge < SHADE_DARK ? DEEP : edge < SHADE ? HOT : crest
 					cells.fillRect(x, y, CELL, CELL)
-					cells.fillStyle = (x + ticks) % 7 < 3 ? HOT : LAVA
+					cells.fillStyle = edge < SHADE ? DEEP : body
 					cells.fillRect(x, y + CELL, CELL, 10)
 					cells.fillStyle = DEEP
 					cells.fillRect(x, y + CELL + 10, CELL, 40)
@@ -92,10 +103,10 @@ export function createLava(world: World) {
 					const x = snap(Math.min(at, width - long - CELL))
 					const crack = x + snap(long / 2)
 					for (let c = x; c < x + long; c += CELL) {
-						const y = top + heaveAt(c, ticks) + 2
+						const y = top + heaveAt(c, ticks)
 						// Its crack, glowing, down the middle of it.
 						if (c === crack) {
-							cells.fillStyle = BRIGHT
+							cells.fillStyle = HOT
 							cells.fillRect(c, y, CELL, CELL * 2)
 							continue
 						}

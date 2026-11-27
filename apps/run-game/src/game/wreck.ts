@@ -8,6 +8,7 @@ import {
 } from '../courses/kit/cliffWreck'
 import type { Course } from '../courses/types'
 import { bonusRunner } from '../runners/bonus'
+import { collect } from '../saved/collected'
 import { unlockRunner } from '../saved/unlocked'
 import { play } from '../sfx'
 import type { Body, Racer, World } from './world'
@@ -104,7 +105,7 @@ export function heldOnWreck(world: World, racer: Racer) {
 	b.vx = 0
 	b.vy = 0
 	if (b.wreck > 0) return true
-	// Thrown, on his glider: the one they came on's in the sea.
+	// Thrown, on his glider, his pirate one: the one they came on's in the sea.
 	b.gliding = true
 	b.grounded = false
 	b.vy = -THROWN_UP
@@ -115,12 +116,14 @@ export function heldOnWreck(world: World, racer: Racer) {
 	if (glider) {
 		glider.state = 'ridden'
 		glider.rider = racer.id
+		glider.rare = true
 		glider.spin = 0
 		glider.vx = 0
 		glider.vy = 0
 		glider.x = b.x
 		glider.feetY = b.feetY
 	}
+	if (!world.preview) collect('ride:pirateGlider')
 	play('whoosh')
 	world.popup('Yo ho ho!', b.x, b.feetY - 110)
 	const runner = world.course.wreck && bonusRunner(world.course.wreck.runner)

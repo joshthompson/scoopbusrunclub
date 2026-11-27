@@ -580,8 +580,8 @@ function scenery(): Scenery[] {
 	out(-120, radarDish, 40)
 	for (const x of [-250, 300, 1700]) out(x, floodlight, 20)
 	out(-560, waterTower, 70)
-	out(160, countdownClock, 30)
-	out(330, launchSign, 14)
+	out(95, countdownClock, 30)
+	out(355, launchSign, 14)
 	out(420, spectators, 4)
 	out(620, viewingStand, 24)
 	out(1820, fuelTruck, 10)
@@ -720,10 +720,10 @@ function scenery(): Scenery[] {
 
 	// Outside again, to the finish, the locals out to cheer everyone home.
 	out(FINISH - 260, alienFlag, 6)
-	out(FINISH - 140, flags, 4)
-	out(FINISH - 60, wavingAlien2, 8)
-	out(FINISH + 70, alienFlag, 6)
-	out(FINISH + 120, wavingAlien, 6)
+	out(FINISH - 175, flags, 4)
+	out(FINISH - 85, wavingAlien2, 8)
+	out(FINISH + 95, alienFlag, 6)
+	out(FINISH + 150, wavingAlien, 6)
 	out(FINISH + 190, wavingAlien2, 10)
 	out(FINISH + 330, landedSaucer, 12)
 	out(FINISH + 260, alienFlowers, 2)
@@ -934,6 +934,7 @@ export const rocketLaunch: CourseDefinition = {
 			},
 		],
 		horizonTrees: false,
+		voyageHidesSky: true,
 		groundDefs:
 			PAD_PATH +
 			PAD_UNDER +
@@ -974,6 +975,9 @@ export const rocketLaunch: CourseDefinition = {
 			[PATH_FRONT, 'url(#rl-edge)'],
 			[PATH_FRONT + 4, 'url(#rl-under)'],
 			[PATH_FRONT + 4, 'url(#rl-dust-under)', false, only(onPlanet)],
+			// The dust thickening into rock, darker the further down it goes.
+			[PATH_FRONT + 4 + 70, 'rgba(32, 16, 64, 0.16)', false, only(onPlanet)],
+			[PATH_FRONT + 4 + 150, 'rgba(32, 16, 64, 0.2)', false, only(onPlanet)],
 			[PATH_FRONT + 4, 'url(#rl-pad-under)', false, only(onPad)],
 			[PATH_FRONT + 4, 'url(#rl-base-under)', false, only(inDomes)],
 			// The pad, carried on under the gantry's stairs and walkway, at

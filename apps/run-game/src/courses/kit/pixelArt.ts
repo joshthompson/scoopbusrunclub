@@ -85,7 +85,11 @@ export function tile(width: number, height: number) {
 	}
 }
 
-/** Letters, 5 cells by 7, a row of them a line: `#` lit. */
+/**
+ * Letters, 5 cells by 7, a row of them a line: `#` lit. Å and É are
+ * taller, their accent over a full-height letter: `pixelText` lifts them
+ * so the letter sits on the line with the rest.
+ */
 const GLYPHS: Record<string, string[]> = {
 	A: ['.###.', '#...#', '#...#', '#####', '#...#', '#...#', '#...#'],
 	B: ['####.', '#...#', '#...#', '####.', '#...#', '#...#', '####.'],
@@ -113,10 +117,31 @@ const GLYPHS: Record<string, string[]> = {
 	X: ['#...#', '#...#', '.#.#.', '..#..', '.#.#.', '#...#', '#...#'],
 	Y: ['#...#', '#...#', '.#.#.', '..#..', '..#..', '..#..', '..#..'],
 	Z: ['#####', '....#', '...#.', '..#..', '.#...', '#....', '#####'],
-	Å: ['..#..', '.#.#.', '..#..', '.###.', '#...#', '#####', '#...#'],
+	Å: [
+		'..#..',
+		'.#.#.',
+		'..#..',
+		'.###.',
+		'#...#',
+		'#...#',
+		'#####',
+		'#...#',
+		'#...#',
+		'#...#',
+	],
 	Ä: ['#...#', '.###.', '#...#', '#####', '#...#', '#...#', '#...#'],
 	Ö: ['#...#', '.###.', '#...#', '#...#', '#...#', '#...#', '.###.'],
-	É: ['...#.', '.....', '#####', '#....', '####.', '#....', '#####'],
+	É: [
+		'...#.',
+		'..#..',
+		'#####',
+		'#....',
+		'#....',
+		'####.',
+		'#....',
+		'#....',
+		'#####',
+	],
 	'0': ['.###.', '#...#', '#..##', '#.#.#', '##..#', '#...#', '.###.'],
 	'1': ['..#..', '.##..', '..#..', '..#..', '..#..', '..#..', '.###.'],
 	'2': ['.###.', '#...#', '....#', '...#.', '..#..', '.#...', '#####'],
@@ -139,9 +164,29 @@ const GLYPHS: Record<string, string[]> = {
 	' ': ['.....', '.....', '.....', '.....', '.....', '.....', '.....'],
 }
 
+/**
+ * Å and É squashed into 7 rows, for lettering painted a cell at a time,
+ * which lays every letter in the same 7 rows.
+ */
+const SHORT_GLYPHS: Record<string, string[]> = {
+	Å: ['..#..', '.#.#.', '..#..', '.###.', '#...#', '#####', '#...#'],
+	É: ['...#.', '.....', '#####', '#....', '####.', '#....', '#####'],
+}
+
 /** A letter's rows, 5 cells by 7, `#` lit: for lettering painted a cell at a time. */
-export const glyphRows = (char: string) =>
-	GLYPHS[char.toUpperCase()] ?? GLYPHS[' ']
+export const glyphRows = (char: string) => {
+	const c = char.toUpperCase()
+	return SHORT_GLYPHS[c] ?? GLYPHS[c] ?? GLYPHS[' ']
+}
+
+/** How many cells `text`'s tallest accent (Å's ring, É's acute) reaches over its letters' tops. */
+export const pixelTextLift = (text: string) =>
+	Math.max(
+		0,
+		...[...text.toUpperCase()].map(
+			(char) => (GLYPHS[char] ?? GLYPHS[' ']).length - 7,
+		),
+	)
 
 /** How wide `text` is in pixel letters, `cell` px a cell, a cell between letters. */
 export const pixelTextWidth = (text: string, cell: number) =>
@@ -149,7 +194,8 @@ export const pixelTextWidth = (text: string, cell: number) =>
 
 /**
  * `text` in pixel letters, 7 cells tall, `cell` px a cell, its top left at
- * `x`, `y`: an SVG's markup, to go in a picture drawn in code.
+ * `x`, `y`: an SVG's markup, to go in a picture drawn in code. Å's ring and
+ * É's acute go over `y`, `pixelTextLift(text)` cells, so leave room there.
  */
 export function pixelText(
 	text: string,
@@ -161,6 +207,8 @@ export function pixelText(
 	let out = ''
 	;[...text.toUpperCase()].forEach((char, i) => {
 		const rows = GLYPHS[char] ?? GLYPHS[' ']
+		// A tall letter's accent goes over the line, its letter on it.
+		const lift = Math.max(0, rows.length - 7)
 		rows.forEach((row, r) => {
 			// Runs of lit cells in a row, as one rect each.
 			let from = -1
@@ -168,7 +216,7 @@ export function pixelText(
 				const lit = row[c] === '#'
 				if (lit && from < 0) from = c
 				if (!lit && from >= 0) {
-					out += `<rect x="${x + (i * 6 + from) * cell}" y="${y + r * cell}" width="${(c - from) * cell}" height="${cell}" fill="${fill}"/>`
+					out += `<rect x="${x + (i * 6 + from) * cell}" y="${y + (r - lift) * cell}" width="${(c - from) * cell}" height="${cell}" fill="${fill}"/>`
 					from = -1
 				}
 			}

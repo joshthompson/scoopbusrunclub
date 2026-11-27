@@ -1,0 +1,227 @@
+{
+	"kind": "course",
+	"id": "kristineberg",
+	"name": "Kristineberg",
+	"reviewed": "2026-11-26",
+	"commit": "f93e7c1",
+	"summary": "Kristineberg is clean and nothing threw an error: round 1's one change was closed by the owner as on purpose, so nothing has moved since. The track, stand, flats, masts, hurdles, kids, corgis, long jump pit and big screen all read well. What's left is small. The main hazard, the pothole, is a thin dark smudge that looks like a shadow next to the hurdles. The floodlight mast's lamp slides under the points and progress bar at the top left. And the crowd in the stand never moves as the runners go past.",
+	"overview": [
+		{
+			"file": "start-screen.png",
+			"caption": "The start: stand, mast, bus and the start gate"
+		},
+		{
+			"file": "x16500-tall-hurdle.png",
+			"caption": "Late on: a tall hurdle, a km sign, the mast and flats"
+		},
+		{
+			"file": "x19500-long-jump.png",
+			"caption": "The long jump pit and the big screen"
+		},
+		{
+			"file": "finished-summary.png",
+			"caption": "The finish summary card"
+		}
+	],
+	"changes": [
+		{
+			"id": "course-kristineberg-1",
+			"title": "Make potholes read as holes",
+			"priority": "medium",
+			"area": "gameplay",
+			"effort": "small",
+			"status": "done",
+			"simple": "A pothole on the track is a flat, dark brown smudge about as tall as a shoelace. Against the dark red track it reads like a shadow or a stain, not something to jump, while a hurdle beside it is big and obvious. Potholes are about one obstacle in six here, so they're the hazard people will hit by surprise. Giving the hole a pale, crumbled edge and a blacker middle makes it stand out from the track and look like a gap that's been broken out of it.",
+			"shots": [
+				{
+					"file": "x1500-pothole.png",
+					"caption": "A pothole in the track, hard to tell from a shadow",
+					"box": [
+						505,
+						476,
+						80,
+						26
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/kristineberg.ts",
+					"line": 123,
+					"match": "ground: TRACK_GROUND,",
+					"note": "the `look` block of `kristineberg`: add a `pothole` look beside `ground`"
+				},
+				{
+					"file": "src/draw/art/track.tsx",
+					"line": 202,
+					"match": "const TRACK_POTHOLE: Required<Pick<PotholeLook, 'rim' | 'hole' | 'deep'>> = {",
+					"note": "the default colours a pothole gets (`rim` '#8f3a29', `hole` '#3b1f17', `deep` '#22110b'), used when a course gives no `look.pothole`"
+				}
+			],
+			"steps": [
+				"In `src/courses/kristineberg.ts`, in `look`, directly under `ground: TRACK_GROUND,` add `pothole: { rim: '#e8c9b8', hole: '#1c0e0a', deep: '#0a0504' },`. The `PotholeLook` type already allows it (`src/courses/types.ts`, `PotholeLook`), and Midnattsloppet and the Sewers already do the same.",
+				"That changes `rim` from `'#8f3a29'` to `'#e8c9b8'` (the broken edge and crumbs turn pale, so the hole has an outline against the red), `hole` from `'#3b1f17'` to `'#1c0e0a'` and `deep` from `'#22110b'` to `'#0a0504'`.",
+				"Leave `TRACK_POTHOLE` in `src/draw/art/track.tsx` alone: setting it on Kristineberg only keeps every other course that uses the default (any course with no `look.pothole`) as it is.",
+				"The hole's size (`POTHOLE_HEIGHT` 10) is shared by every course's potholes, so don't change it here. If it's still too small after the recolour, say so and it can be a separate change."
+			],
+			"check": "Run `npx tsx .claude/skills/course-art-pass/tour.mts kristineberg <s> --as after 1500 8500`: the pothole should have a pale broken edge and a near-black middle, and stand out from the track at a glance."
+		},
+		{
+			"id": "course-kristineberg-2",
+			"title": "Keep the floodlight lamp out from under the HUD",
+			"priority": "low",
+			"area": "layout",
+			"effort": "small",
+			"status": "skipped",
+			"simple": "The floodlight masts repeat across the sky, and every so often a mast's lamp head slides in directly behind the points counter and the progress bar at the top left. The white lamp panel and the grey mast cut through the small progress bar and the bottom of the points text, so they're harder to read for a few seconds. Lowering the masts a little puts the lamps just under the HUD instead.",
+			"shots": [
+				{
+					"file": "running-mast-hud.png",
+					"caption": "The lamp head sits behind the points and the progress bar",
+					"box": [
+						10,
+						10,
+						190,
+						100
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/draw/Stadium.tsx",
+					"line": 127,
+					"match": "{band(MASTS, 40, MAST_HEIGHT, MAST_PARALLAX)}",
+					"note": "StadiumBackdrop (the CSS version): the masts band, top 40"
+				},
+				{
+					"file": "src/draw/Stadium.tsx",
+					"line": 204,
+					"match": "band(masts, 40, MAST_HEIGHT, MAST_PARALLAX)",
+					"note": "paintStadiumBackdrop (the canvas version): the same band"
+				}
+			],
+			"steps": [
+				"In `src/draw/Stadium.tsx` add `const MASTS_TOP = 100` under `MAST_PARALLAX` (line 65) and use it in place of the `40` on both lines: `band(MASTS, MASTS_TOP, MAST_HEIGHT, MAST_PARALLAX)` and `band(masts, MASTS_TOP, MAST_HEIGHT, MAST_PARALLAX)`. The lamp head moves from about y 40 to about y 100, clear of the HUD (which ends near y 92).",
+				"Keep the two lines in step: the DOM version and the canvas version must use the same top, or the mast jumps when the renderer changes.",
+				"The masts' feet move down 60 px too, but they're hidden by the grass bank (starts about y 406), so nothing else shows. The lamp head still sits above the stand's roof (about y 178).",
+				"Only Kristineberg draws this backdrop (`look.stadium`), so no other course changes."
+			],
+			"check": "Run `npx tsx .claude/skills/polish/app.mts course:kristineberg <s>/after` and look at `running`: the mast should pass behind the points and bar with the lamp head below them. The tour at x500 and x16500 should still show the lamp above the roofline.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "reject",
+					"text": "It's okay, it's not that important if that HUD is harder to read every now and then",
+					"at": "2026-11-26T13:16"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Closed. You're fine with the floodlight lamp sliding behind the points and the progress bar now and then, so the masts stay where they are. I noted it as on purpose for Kristineberg, so the next pass won't raise it again.",
+					"at": "2026-11-26T14:52",
+					"status": "skipped"
+				}
+			]
+		},
+		{
+			"id": "course-kristineberg-3",
+			"title": "Let the grandstand crowd move",
+			"priority": "low",
+			"area": "animation",
+			"effort": "large",
+			"status": "done",
+			"simple": "The crowd in the stand is a still picture, so a few thousand people sit completely frozen as the whole field goes past, which is the one part of the course that never moves. A second picture of the crowd with arms up and flags waving, swapped in and out about twice a second, would make the stand feel alive and give the laps some life, without changing the stand itself.",
+			"shots": [
+				{
+					"file": "x1500-pothole.png",
+					"caption": "The crowd rows: all still",
+					"box": [
+						47,
+						288,
+						850,
+						70
+					]
+				},
+				{
+					"file": "x500-stand.png",
+					"caption": "The same crowd, a lap earlier",
+					"box": [
+						0,
+						288,
+						520,
+						70
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/draw/Stadium.tsx",
+					"line": 156,
+					"match": "'background-image': STAND,",
+					"note": "StadiumBackdrop: each stand's one picture (CSS version)"
+				},
+				{
+					"file": "src/draw/Stadium.tsx",
+					"line": 223,
+					"match": "grandstand,",
+					"note": "paintStadiumBackdrop: the stand painted (canvas version)"
+				},
+				{
+					"file": "src/draw/Backdrop.tsx",
+					"line": 50,
+					"match": "export type View = Pick<World, 'camera' | 'course' | 'terrain'> &",
+					"note": "the `View` the backdrop gets: it has no tick count to animate from"
+				}
+			],
+			"steps": [
+				"Draw `src/assets/stadium/crowd-b.png` with the `pixel-art` skill: only the crowd rows of `grandstand.png` (900 wide, the benches band about y 112 to 168 down from the stand's top; measure it in the PNG), the same people in the same places, but with arms raised, a few flags and scarves, and a couple of seats' colours swapped.",
+				"Add `ticks` to `View` in `src/draw/Backdrop.tsx` (`Pick<World, 'camera' | 'course' | 'terrain' | 'ticks'>`), and check every caller of the backdrop (RaceView, CoursePreview, any minigame) passes it. If that's too wide, pass the tick count only to the stadium backdrop.",
+				"In `StadiumBackdrop`, inside each stand's `<div>`, add a child `<div>` at `top` the crowd band's offset, 900 wide, with `background-image` `crowd-b`, shown when `Math.floor(props.world.ticks() / 30) % 2 === 1` (about twice a second at 60 ticks a second).",
+				"In `paintStadiumBackdrop`, after painting each stand, paint `crowd-b` over the crowd rows on the same condition, so the canvas version matches.",
+				"Keep the owner's choice: the stand itself stays the same on every lap. Only the crowd moves."
+			],
+			"check": "Run `npx tsx .claude/skills/polish/app.mts course:kristineberg <s>/after`: two `running` shots a second apart should show the crowd in two poses, the same in the live game and in the tour.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "The animation happens all at once and feels weird. It was better with no animation. Maybe we can just have a small handful of people occasionally move, not all at once in sync.",
+					"at": "2026-11-27T12:00"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Done that way instead. The whole-crowd swap is gone. 20 people in the stand (12 who put their arms up, 4 with flags, 4 holding up a scarf) each get up for about half a second every 6 to 14 seconds, each on their own time, so it's usually one or two at once, never in sync. Made by `scripts/make-crowd.ts` (`cheers.png`, `src/draw/stadiumCheers.ts`); the timing is `CHEER_EVERY` / `CHEER_FOR` in `src/draw/Stadium.tsx`.",
+					"at": "2026-11-27T12:30",
+					"status": "done"
+				},
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "We run past stands so fast they don't need to be animated at all. Except the final stand we can see half of at the finish. Let's make that more animated and the others not animated.",
+					"at": "2026-11-27T13:00"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Done. Every stand is still now except the last one, whose near end is in view past the finish line while you slow down, dance and talk to the reporter (about 4 seconds before the summary). It has 70 people who get up (44 arms up, 12 flags, 14 scarves), all in the part of the stand you can see, each about every 2 to 5 seconds on their own time, so several are up at once but never in sync. The summary card freezes the scene, so they stop moving once it's up.",
+					"at": "2026-11-27T13:40",
+					"status": "done"
+				}
+			]
+		}
+	],
+	"fine": [
+		"The grandstand being the same every lap: on purpose (round 1, closed by the owner), it reads as the one stand you loop past on a running track.",
+		"The floodlight masts' lamp heads passing behind the points counter and progress bar now and then: on purpose (owner, round 2) — not worth lowering the masts to avoid it.",
+		"The long jump pit, its 3 to 10 marks, the board line, the big screen and the finish gate read well (x19500, set pieces at x19300 to x20100).",
+		"Hurdles, tall hurdles, kids and corgis are clear on the track and not hidden by the stand (x500 to x19500 tour). The tall hurdles still read as ones to slide under.",
+		"Km signs 1 KM to 4 KM, the start gate and the countdown 3, 2, 1 read cleanly over the stand (start-screen, countdown).",
+		"Pause menu, finish summary and scooped card: shared UI, fine here. The long jump goal icon is dim on the dark card, but that's the shared summary (menu-race-screens).",
+		"Phone: the touch buttons sit over the bottom of the track, the same as on every course (shared).",
+		"The recipe's phone shot reads 'Bus 25202 M' because the recipe turns the bus off first: not a bug in the course.",
+		"The stand's wooden roof, pillars and windows, the railing, the flats and the haze behind them: all clean and layered right, with the masts behind the stand and the big screen's legs in front of the trees.",
+		"No errors were thrown in the page during the recipe or tour runs.",
+		"The grandstand crowd: still in every stand you run past; only the last stand, in view at the finish, has people getting up, each on their own time. On purpose (owner, round 2): the stands go by too fast to need it, and the whole crowd moving at once felt weird."
+	]
+}

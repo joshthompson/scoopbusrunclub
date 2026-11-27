@@ -1,0 +1,219 @@
+{
+	"kind": "minigame",
+	"id": "skate-jam",
+	"name": "Skate Jam",
+	"reviewed": "2026-11-26",
+	"commit": "f93e7c1",
+	"summary": "Skate Jam has come on a lot since round 1: the combo scores sit above the tags, popups slide in from the walls and are spaced out, skaters stay on screen, and the new graffiti bus and Fryshuset wall make the park feel lived in. What is left is crowding in busy games: a fallen skater's name tag floats at standing height, 'Head bounce!' and 'Bonk!' print on top of each other, and a combo score can still disappear under a neighbour's tag or the scoreboard. All three are small fixes.",
+	"overview": [
+		{
+			"file": "start-card.png",
+			"caption": "The how-to-play card before a run"
+		},
+		{
+			"file": "countdown.png",
+			"caption": "The countdown, tags over four skaters on the flat"
+		},
+		{
+			"file": "double-points.png",
+			"caption": "Double points banner, with a skater up under the scoreboard"
+		},
+		{
+			"file": "combo-five-top.png",
+			"caption": "A busy ramp: Combo x5 popups clamped to the right wall, skaters at the top"
+		},
+		{
+			"file": "result-card.png",
+			"caption": "The result card over the ramp"
+		}
+	],
+	"changes": [
+		{
+			"id": "minigame-skate-jam-1",
+			"title": "Drop a fallen skater's name tag down to where they lie",
+			"priority": "medium",
+			"area": "bug",
+			"effort": "small",
+			"status": "done",
+			"simple": "When a skater bails or gets bonked they fall flat on the ramp, but their name tag — now a little arrow pointing down at them — stays floating where their head would be if they were standing, a long way above them. In a busy game it looks like the arrow points at nobody. The arrow will drop down to sit just over the fallen skater and pop back up when they stand.",
+			"shots": [
+				{
+					"file": "bonk-pileup-and-fallen-tag.png",
+					"caption": "Keith lies on the ramp; his tag arrow hangs about 80 px above him",
+					"box": [
+						665,
+						390,
+						100,
+						115
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/skateJam.ts",
+					"line": 956,
+					"match": "done,",
+					"note": "the `run: MinigameRun` object: add `tagRise` beside `done`"
+				},
+				{
+					"file": "src/multiplayer/Round.tsx",
+					"line": 292,
+					"match": "const tag = (racer: Racer) => {",
+					"note": "the arrow tag's placing: its tip sits at feetY - height - TAG_GAP - rise, where rise includes tagRise; a negative tagRise lowers the tip"
+				},
+				{
+					"file": "src/minigames/types.ts",
+					"line": 82,
+					"match": "tagRise?(racer: Racer): number",
+					"note": "the `tagRise` hook, still the mechanism for the arrows; positive raises the tip, negative lowers it"
+				}
+			],
+			"steps": [
+				"In the `run` object, after `done,` add `tagRise: (racer) => { const s = skaterOf(racer); return s.wipeout > 0 ? -(racer.runner.sprite.height * RUNNER_SCALE) + 14 : 0 },`.",
+				"Why that value: the arrow's tip is placed at `feetY - height - TAG_GAP - rise` (Round.tsx `tag()`), with `height = sprite.height * RUNNER_SCALE` (times the body scale, which `tagRise` is also scaled by). A wiped-out skater's `feetY` stays on the ramp while they lie flat, so the arrow floats at standing head height. Returning `-(sprite.height * RUNNER_SCALE)` cancels that height, dropping the tip to the ramp; the `+ 14` lifts it back a touch so it sits just over the lying body (tip about 18 px above the ramp). `RUNNER_SCALE` is already in scope in skateJam.ts (`TALL = 29 * RUNNER_SCALE`), and `skaterOf` is defined above in `startSkateJam`. This mirrors the same fix already made for the arrows in minigame-pogo-sticks (its change 2 uses `tagRise: (racer) => (pogoOfRacer(racer).fall?.down ? -(tallOf(racer) - 20) : 0)`).",
+				"Wipeouts last `WIPEOUT_TICKS` (55), so the arrow snaps down and back up. If the snap is abrupt, ease it over the first and last few ticks: scale the drop by `Math.min(1, s.wipeout / 6, (WIPEOUT_TICKS - s.wipeout + 1) / 6)` (use only if it bothers you).",
+				"The hook is read only by the multiplayer Round's tag renderer, so nothing else moves."
+			],
+			"check": "Run the recipe or `app.mts --steps` with 4 players and bail someone: the arrow drops from above their head down to point at the lying skater just over their body, and pops back up to head height as they stand.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "I updated name tags everywhere so they are arrows. Do this but make it work with the arrows instead",
+					"at": "2026-11-27T11:44"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Reworked for the arrows. The `tagRise` hook is still what moves a tag, so it still fits — but now it shifts the arrow's tip, and a negative value lowers it. The change drops the fallen skater's arrow down to sit just over their lying body (cancelling the standing height the renderer places it at, then lifting it back a touch) and lets it snap back up when they stand. I also flagged a knock-on: change 3 (keeping combo scores out from under other skaters' tags) was written against the old rectangular tag, so I've proposed updating its tag geometry to the arrows.",
+					"at": "2026-11-27T12:30"
+				}
+			]
+		},
+		{
+			"id": "minigame-skate-jam-2",
+			"title": "Stop 'Head bounce!' and 'Bonk!' printing over each other",
+			"priority": "medium",
+			"area": "layout",
+			"effort": "small",
+			"status": "done",
+			"simple": "When someone lands on another skater's head, two messages appear almost on the same spot: \"Head bounce! +100\" and \"Bonk! Combo lost\". They overlap into one smudge and neither can be read. The bounce message will go higher so the two sit one above the other.",
+			"shots": [
+				{
+					"file": "bonk-pileup-and-fallen-tag.png",
+					"caption": "'Head bounce' and 'Bonk!' on top of each other by the right wall",
+					"box": [
+						735,
+						195,
+						215,
+						50
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/skateJam.ts",
+					"line": 722,
+					"match": "say(`Head bounce! +${pointsSaid(worth)}`, s.x, head - 30)",
+					"note": "heads(): the head-bounce popup"
+				},
+				{
+					"file": "src/minigames/skateJam.ts",
+					"line": 410,
+					"match": "say(lost ? `${why} Combo lost` : why, s.x, s.y - TALL - 10)",
+					"note": "wipeout(): the bonk/bail popup, left as it is"
+				}
+			],
+			"steps": [
+				"Change `head - 30` to `head - 58` in the head-bounce `say(...)` (line 722). `head` is the victim's standing head height, the bonk popup is at head - 10, so they are now 48 px apart (the popups are 22 px type).",
+				"Round 1's change 3 spaced the trick, points and combo popups 28 apart; this is the same idea for the one pair it missed."
+			],
+			"check": "`play.mts shot skate-jam <s> --players 8 --bot <file> --at 600 900 1200` until a head bounce lands: 'Bonk!' lower, 'Head bounce!' clearly above it."
+		},
+		{
+			"id": "minigame-skate-jam-3",
+			"title": "Keep combo scores from hiding under other skaters' tags and the scoreboard",
+			"priority": "medium",
+			"area": "layout",
+			"effort": "medium",
+			"status": "done",
+			"simple": "A skater's running combo score (like \"300 ×2\") can still be covered by a neighbour's name tag when two skaters are near each other, and when a skater is up high on the right it slides behind the scoreboard. Round 1 moved scores clear of the skater's own tag, but not other people's. A score will now step up out of the way of any tag it would sit under, and stay below the scoreboard.",
+			"shots": [
+				{
+					"file": "combo-under-tags.png",
+					"caption": "Adam's '300 ×2' is cut by Other Josh's tag",
+					"box": [
+						185,
+						350,
+						85,
+						45
+					]
+				},
+				{
+					"file": "bonk-pileup-and-fallen-tag.png",
+					"caption": "A combo score half hidden behind the scoreboard by the sun",
+					"box": [
+						810,
+						55,
+						60,
+						28
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/draw/skateJam.ts",
+					"line": 136,
+					"match": "paintCombo(ctx, image, across(s.x), s, now, lift.get(s) ?? 0)",
+					"note": "the loop in `over`: pass `ordered` through"
+				},
+				{
+					"file": "src/draw/skateJam.ts",
+					"line": 269,
+					"match": "const head = Math.round(s.y - TALL - COMBO_UP) - up * COMBO_STACK",
+					"note": "paintCombo: where the combo's top is worked out"
+				}
+			],
+			"steps": [
+				"Add a final parameter `others: Skater[]` to `paintCombo` and pass `ordered` from the call on line 136.",
+				"Change `const head` on line 269 to `let head`. Straight after it, add: `for (const o of others) { if (o === s || Math.abs(o.x - s.x) > 70) continue; const arrowTop = Math.round(o.y - TALL); if (head + 14 > arrowTop && head < arrowTop + 16) head = arrowTop - 16 }`. Tags are arrow markers now, not badges: the renderer puts a marker's top at the skater's head top — `feetY - sprite.height * RUNNER_SCALE` (Round.tsx `tag()`, where the `- TAG_GAP` in the anchor and the `+ TAG_GAP` on the marker div cancel) — and a skater's head top in this layer is `o.y - TALL` (`TALL = 29 × RUNNER_SCALE`, and a runner's sprite height is 29). The arrow is 16 px tall and points down from there (`markerSize(13)`: 8 cells × 2 px), so its band is `[arrowTop, arrowTop + 16]`. The combo text is 14 px tall and `head` is its top, so if the combo would sit in that band, lift it to `arrowTop - 16`, clear above the arrow.",
+				"Then keep it off the scoreboard: `if (x > VIEW_WIDTH - 140) head = Math.max(head, 96)` (the scoreboard is about 110 px wide and ends at y 88). `VIEW_WIDTH` is already imported; `x` is the canvas x passed in.",
+				"Don't move the timer bar separately: it is drawn from `head`, so it follows.",
+				"Only `paintCombo` changes; the `COMBO_STACK` side-by-side lifting stays."
+			],
+			"check": "Run `app.mts --steps` with 4 players and look for two skaters standing close, and one high on the right wall: every score fully readable, none under a tag or the scoreboard.",
+			"thread": [
+				{
+					"by": "claude",
+					"kind": "proposal",
+					"action": "update",
+					"from": "minigame-skate-jam-1",
+					"text": "Name tags are now arrows, not the rectangular badges this step was written against (owner, round 1). The step estimates a neighbour's tag as a 22 px box with its top at `o.y - TALL - 28` and steps the combo score out of `[tagTop, tagTop + 26]`. With arrows that band is wrong: the arrow's tip sits just above the head (about `o.y - standing height - TAG_GAP`) and its body points down to it, so the shape to dodge is different. If you want this change, I'd update the step to take the arrow's real bounds from Round.tsx's `tag()` and the arrow marker's size, so a combo score still clears a neighbour's arrow. The scoreboard half of the change is unaffected.",
+					"at": "2026-11-27T12:30"
+				},
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "Yes, update it as you suggest.",
+					"at": "2026-11-27T14:34"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Updated as proposed. The neighbour-tag step was written against the old rectangular badge; I've reworked it for the arrow markers. A neighbour's arrow sits with its top at their head top (`o.y - TALL`) and is 16 px tall pointing down, so the combo now steps up out of the band `[arrowTop, arrowTop + 16]` when it would fall under it, rather than the old 22 px badge box. The scoreboard half of the change is unchanged.",
+					"at": "2026-11-27T14:43"
+				}
+			]
+		}
+	],
+	"fine": [
+		"Round 1 fixes landed well: combo scores sit above the tags (change 1), popups slide in from the walls (2) and are spaced apart (3), skaters top out lower on the screen (4), bunched combos stack one above the other (6), and 'Double points!' plays a cheer (7).",
+		"Round 1's blurb change was closed: the how-to-play card stays short on purpose. It is still a dense paragraph, which is raised in menu-minigame-solo.",
+		"The scene art (new graffiti bus, rail, crowd, floodlights, Globen) is on the 2 px grid and reads as one place.",
+		"The 'Double points!' banner is big, clear and gone in about a second and a half.",
+		"Bots play it properly with the real bot: sims at 1, 4 and 8 players all end at about 62 s with scores from a few hundred to about 50 000, differing by skill.",
+		"The result card lists everyone with their points, and the pause menu is normal; the card's missing medal and pause button on start/result cards are raised in menu-minigame-solo.",
+		"Phone: the touch arrows sit over the foot of each transition and cover the SCOOP BUS / SKATE JAM wall art, not the flat or the rail; the general touch-button crowding is raised in other plans.",
+		"Name tags are in each skater's own colour on purpose."
+	]
+}

@@ -409,12 +409,12 @@ function features(): NonNullable<Cave['features']> {
 		)
 	}
 	// Its name by its bow, and its port of registry by its stern.
-	const name = 'SCOOPELLA'
+	const name = 'SCOOPY MCSCOOPBOAT'
 	out.push(
-		placed(shipName(name), BOW - 160, ROOF + 18, name.length * 12 - 2, 14),
+		placed(shipName(name), BOW - 260, ROOF + 29, name.length * 12 - 2, 14),
 	)
 	out.push(
-		placed(shipName('MARIEHAMN'), STERN + 140, ROOF + 22, 9 * 12 - 2, 14),
+		placed(shipName('MARIEHAMN'), STERN + 140, ROOF + 29, 9 * 12 - 2, 14),
 	)
 	// The stern's edge, over its door and under it.
 	const carDeckCeiling = CEILING.carDeck as number
@@ -756,7 +756,7 @@ const PLATFORMS: PlatformDefinition[] = (() => {
 	// The buffet: its counters, and the tables, to hop along.
 	const buffet = room('buffet').from
 	out.push(platform(buffet + 260, 300, BUFFET_HEIGHT, buffetCounter(300)))
-	for (const at of [800, 1040, 1280, 1520])
+	for (const at of [760, 980, 1200, 1420])
 		out.push(platform(buffet + at, TABLE_WIDTH, TABLE_HEIGHT, diningTable))
 	out.push(platform(buffet + 1800, 260, BUFFET_HEIGHT, buffetCounter(260)))
 	// The dance bar's stage.
@@ -975,6 +975,18 @@ function layOut(): Pick<Course, 'obstacles' | 'boosts' | 'scenery'> {
 			member: CHEERERS[cheers % CHEERERS.length],
 		})
 	}
+	// Placed by hand, not rolled, so nothing else moves: something in the
+	// way on the long stretch from the dance bar to the bow, and on Turku's
+	// quay before the finish.
+	obstacles.push(
+		{ kind: 'mud', x: room('bar').from + 1150, width: 70 },
+		{ kind: 'tourists', x: room('bowHall').from + 400, count: 3 },
+		{ kind: 'rock', x: room('bowHall').from + 850 },
+		{ kind: 'steam', x: room('sunDeck').from + 1750 },
+		{ kind: 'rock', x: AURA.to + 680 },
+		{ kind: 'geese', x: AURA.to + 1100, count: 3 },
+	)
+	obstacles.sort((a, b) => a.x - b.x)
 	boosts.push(...extra)
 	// Cheerers stand at the back of the path, as far back as what's on the
 	// floor does: none in front of a shelf, a lorry or a table, stood on

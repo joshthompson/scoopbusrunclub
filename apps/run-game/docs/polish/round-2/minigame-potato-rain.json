@@ -1,0 +1,210 @@
+{
+	"kind": "minigame",
+	"id": "potato-rain",
+	"name": "Potato Rain",
+	"reviewed": "2026-11-26",
+	"commit": "f93e7c1",
+	"summary": "Round 1's three changes all landed well: the shadows are now easy to read on the path, the scoreboard says '7 · OUT', and the speed lines run into the potato. The game plays clearly and ends sensibly in sim (1, 4 and 8 players, no errors in the page). What's left is small. On a phone the four touch buttons sit right on top of the path, hiding the runners and tulips at both ends. When bonus time starts nobody is told that the potatoes have stopped. And round 1's streak fix now makes the lines look like poles or strings holding the potato up, rather than speed.",
+	"overview": [
+		{
+			"file": "start-card.png",
+			"caption": "The start card over the four runners"
+		},
+		{
+			"file": "early-play.png",
+			"caption": "A few seconds in: smashed potatoes on the path, shadows, the scoreboard"
+		},
+		{
+			"file": "bonus-time.png",
+			"caption": "Bonus time for the last runner up"
+		},
+		{
+			"file": "result-card.png",
+			"caption": "The result card, with '7 · OUT' badges"
+		}
+	],
+	"changes": [
+		{
+			"id": "minigame-potato-rain-1",
+			"title": "Raise the level so the path clears the phone buttons",
+			"priority": "medium",
+			"area": "phone",
+			"effort": "small",
+			"status": "done",
+			"simple": "On a phone, the four arrow buttons sit in the bottom corners, exactly where the path is. Runners who start at either end are hidden under them, and so are the tulips growing there, so you cannot see what you are about to pick or what is over you. Instead of moving the buttons, the whole scene is raised a little, so the path sits just above them: the runners, tulips and smashed potatoes all stay in view, with only bare path foreground running down behind the buttons.",
+			"shots": [
+				{
+					"file": "phone-playing.png",
+					"caption": "Left arrows hide a runner and tulips at the left end of the path",
+					"box": [
+						85,
+						318,
+						130,
+						62
+					]
+				},
+				{
+					"file": "phone-playing.png",
+					"caption": "Down and up buttons hide a runner at the right end",
+					"box": [
+						628,
+						318,
+						130,
+						62
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/potatoRain.ts",
+					"line": 18,
+					"match": "import { ARENA_WALLS, arenaCourse, inRandomOrder } from './arena'",
+					"note": "the import from ./arena: add PLAIN_ARENA to it"
+				},
+				{
+					"file": "src/minigames/potatoRain.ts",
+					"line": 140,
+					"match": "export const potatoRain: Minigame = {",
+					"note": "the potatoRain minigame object: add an `arena` to it (with no `arena`, a minigame uses PLAIN_ARENA, cameraY 0)"
+				},
+				{
+					"file": "src/game/world.ts",
+					"line": 1009,
+					"match": "const arena = minigame.arena ?? PLAIN_ARENA",
+					"note": "how a minigame's arena is used: its cameraY is the lever; a plain arena's is 0"
+				}
+			],
+			"steps": [
+				"In `src/minigames/potatoRain.ts` add `PLAIN_ARENA` to the import on line 18: `import { ARENA_WALLS, PLAIN_ARENA, arenaCourse, inRandomOrder } from './arena'`.",
+				"In the `potatoRain` minigame object, next to `start: startPotatoRain,`, add `arena: { ...PLAIN_ARENA, cameraY: 56 },`. The screen draws each thing at its world y minus `cameraY` (`onScreen` in `src/game/step.ts`), so a `cameraY` of 56 lifts the floor from world y 490 (`GROUND_Y`) to about 434 down the 540-tall view. The touch buttons' top edge is at 444 (`bottom: '16px'` plus `height: '80px'` in `styles.touchButton`, `src/screens/Game.tsx`), so the feet, tulips and splats at y 434 and up sit clear of them; only the bare path foreground runs down behind the buttons.",
+				"This raises the level for everyone, phone and desktop alike: the path sits a touch higher in both. That is wanted — the same clean scene, composed a little higher.",
+				"Needs a try-and-look at 960 x 540 and on a phone (844 x 390): the path foreground should still fill down to the bottom of the screen with no gap below it (the Ground fill already runs well past this on hilly courses, where the floor sits far higher). If a runner at the very ends still catches a button, nudge `cameraY` up a few px."
+			],
+			"check": "Run `npx tsx .claude/skills/polish/app.mts minigame:potato-rain <s>/app` and look at `phone-playing.png`: the path, every runner and every tulip should sit above the four buttons, with only bare path foreground behind them. Check the desktop `early-play.png` still reads well with the path a little higher.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "Lets raise the level up a little so it's clear of these buttons.\n\nCan we add a note that there are UI danger zones that nothing important should happen in - like these and the leaderboard/pause buttons/timer. Small things briefly there that are non critical are fine (like a name tag briefly overlapping)",
+					"at": "2026-11-26T14:47"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Reworked this to raise the level instead of lifting the buttons, as you asked: the whole scene moves up a little so the path sits just above the four buttons, keeping the runners, tulips and splats in view with only bare path foreground behind the buttons. It raises the path a touch on desktop too, which reads fine.\n\nAnd I've noted the UI danger zones across the whole game: the touch buttons, the leaderboard, the pause button and the clock/timer are zones where nothing important should sit — but small things passing through them briefly and non-critically (like a name tag during a jump) are fine. That's in the polish skill now, so reviews keep those areas clear and stop raising the brief overlaps. It let me close Jump Rope's name-tag-under-the-clock change too.",
+					"at": "2026-11-26T15:28"
+				}
+			]
+		},
+		{
+			"id": "minigame-potato-rain-2",
+			"title": "Tell everyone the potatoes have stopped in bonus time",
+			"priority": "medium",
+			"area": "feedback",
+			"effort": "small",
+			"status": "skipped",
+			"simple": "When all but one runner are buried, 'Bonus time!' shows in big letters over the barn, but it does not say who gets it or that no more potatoes are coming. The buried players just see a banner; the last runner does not know they can stop dodging. A short line over the last runner, 'No more potatoes!', says it where they are looking.",
+			"shots": [
+				{
+					"file": "bonus-time.png",
+					"caption": "'Bonus time!' fills the sky, but nothing near Claire says she is safe now",
+					"box": [
+						310,
+						395,
+						70,
+						90
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/potatoRain.ts",
+					"line": 272,
+					"match": "bonusEnd = world.raceTicks() + BONUS_TICKS",
+					"note": "decide(): where the bonus starts"
+				}
+			],
+			"steps": [
+				"Line 272: directly after `bonusEnd = world.raceTicks() + BONUS_TICKS`, add `const last = standing()[0]` and `world.popup('No more potatoes!', last.body.x, last.body.feetY - 120)`. `up === 1` is already checked, so `last` exists.",
+				"The 'Bonus time!' banner is unchanged. The popup rises and fades like the 'Bonk!' ones."
+			],
+			"check": "Run `npx tsx .claude/skills/polish/app.mts minigame:potato-rain <s>/app` and look at `bonus-time.png`: 'No more potatoes!' should show just above the runner still up.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "reject",
+					"text": "That's fine",
+					"at": "2026-11-26T14:47"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Closed. The 'Bonus time!' banner over the barn is enough on its own, so I won't add the extra 'No more potatoes!' line over the last runner. Noted as fine for this game, so reviews won't raise it again.",
+					"at": "2026-11-26T15:28",
+					"status": "skipped"
+				}
+			]
+		},
+		{
+			"id": "minigame-potato-rain-3",
+			"title": "Fade the speed lines so they don't look like poles",
+			"priority": "low",
+			"area": "art",
+			"effort": "small",
+			"status": "done",
+			"simple": "Round 1 joined the white speed lines to the falling potato, and they are now long, solid, evenly white lines, 70 to 110 px tall. When the potato is partway down they look like three poles or strings it hangs from, like a goalpost, and at the top of the screen like a potato on strings. Fading each line out towards the top makes it a trail behind a fast thing instead.",
+			"shots": [
+				{
+					"file": "potato-falling.png",
+					"caption": "Three solid white lines stand above the potato like poles",
+					"box": [
+						535,
+						282,
+						85,
+						150
+					]
+				},
+				{
+					"file": "early-play.png",
+					"caption": "At the top of the screen the potato looks hung on two strings",
+					"box": [
+						300,
+						0,
+						90,
+						75
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/draw/potatoRain.ts",
+					"line": 161,
+					"match": "ctx.fillStyle = 'rgba(255, 255, 255, 0.75)'",
+					"note": "createPotatoRain(): the `front` layer's streaks"
+				},
+				{
+					"file": "src/draw/potatoRain.ts",
+					"line": 167,
+					"match": "ctx.fillRect(",
+					"note": "the one fillRect drawing each streak"
+				}
+			],
+			"steps": [
+				"Delete line 161 (the single `ctx.fillStyle = 'rgba(255, 255, 255, 0.75)'`). Keep the list of `[across, long]` pairs.",
+				"Inside the loop, before the `ctx.fillRect(` call at line 167, add `const streakX = Math.round(x + across * POTATO_WIDTH)` and `const fade = ctx.createLinearGradient(0, top - long, 0, top + 24)`, then `fade.addColorStop(0, 'rgba(255, 255, 255, 0)')` and `fade.addColorStop(1, 'rgba(255, 255, 255, 0.75)')`, and set `ctx.fillStyle = fade`. The loop body then needs braces.",
+				"Use `streakX` as the fillRect's x. The size stays `CELL` by `long + 24`, so each streak is invisible at the top and 0.75 white where it runs behind the potato (the potato is painted over its end).",
+				"Nothing else uses these streaks."
+			],
+			"check": "Run `npx tsx .claude/skills/minigame/play.mts shot potato-rain <s> --players 2 --at 138 --as warn`: the lines should be faint at the top and bright where they meet the potato, not three flat poles."
+		}
+	],
+	"fine": [
+		"Bonus time is announced by the 'Bonus time!' banner over the barn alone: that's enough, and it needn't also name who gets it or say the potatoes have stopped (owner, round 2).",
+		"Round 1's shadow fix: the shadows start visible and are dark by the time the potato lands, easy to read on the path.",
+		"Round 1's '7 · OUT' badge fits the scoreboard and result card, and doesn't touch the name.",
+		"Start card, countdown, pause menu and result card are clear and fit; the result's 'Lasted' time matches what happened.",
+		"Smashed potatoes, steam and fade-away, tulips squashed under a landing potato, and the buried runners with the earth mound all look good.",
+		"Tulips grow from a shoot to a flower with a glint, and bonus time plays right: no more potatoes, tulips still come up.",
+		"Sim: 1, 4 and 8 players all end cleanly in 5 to 16 seconds with the right winner. No errors thrown in the page."
+	]
+}

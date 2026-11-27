@@ -213,7 +213,7 @@ export const GREAT = 1
 export const GOOD = 2
 export const MISS = 3
 export const STRAY = 4
-export const GRADE_WORDS = ['Perfect', 'Great', 'Good', 'Miss', 'Oops']
+export const GRADE_WORDS = ['Super', 'Great', 'Good', 'Miss', 'Oops']
 /** Whether a grade's a bad one. */
 export const isBad = (grade: number) => grade === MISS || grade === STRAY
 

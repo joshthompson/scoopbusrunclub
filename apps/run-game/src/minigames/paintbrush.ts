@@ -115,14 +115,15 @@ export interface Panel {
 export const PANELS: Panel[] = [
 	{ x: 200, width: 200, top: -456, bottom: -356, worth: 2 },
 	// Only got to by its lift: worth twice the others. Its plate beside it on
-	// the left, clear of the lift's chain and the stone band under it.
+	// the left, clear of the stone band under it and of the chain of the
+	// hoist swinging in front of it, at its furthest left.
 	{
 		x: 800,
 		width: 304,
 		top: -396,
 		bottom: -324,
 		worth: 4,
-		plate: { x: 770, y: -360 },
+		plate: { x: 756, y: -360 },
 	},
 	{ x: 1440, width: 200, top: -456, bottom: -356, worth: 2 },
 ]
@@ -387,7 +388,7 @@ export const paintbrush: Minigame = {
 	name: 'Paintbrush',
 	tagline: 'Paint the most wall',
 	blurb:
-		'Your hat paints the wall wherever you go. Grab cans for a bigger brush, bounce on heads to splat, and climb to the panels before the planks crumble. Most wall after a minute wins!',
+		'Your hat paints the wall wherever you go. Grab cans for a bigger brush, bounce on heads to splat, and climb before the planks crumble. Most wall after a minute wins!',
 	tune: 'sewers',
 	collectables: ['hat:paintbrush'],
 	course: {
@@ -833,6 +834,8 @@ function startPaintbrush(world: World): MinigameRun {
 	const ducks = new Map<string, number>()
 	/** Where each bot was last heading for, steered for in the air. */
 	const aims = new Map<string, number>()
+	/** When each bot started standing beside the lift's shaft, waiting for it to come back down. */
+	const waits = new Map<string, number>()
 
 	/** Whether ledge `l`'s still to be got to: its plank's not gone. */
 	const reachable = (l: number) => show.planks[l].gone === undefined
@@ -1000,6 +1003,11 @@ function startPaintbrush(world: World): MinigameRun {
 		// The side panels' ledges: worth the climb up a rotten plank, so bots
 		// contest them. The middle's needs no push: x4, a lift ride away.
 		const sideLedge = (i: number) => LEDGE_INDEX.includes(i)
+		// Less worth going where others already are, so bots spread over the
+		// wall: a middle panel spot counts the queue at the lift's foot too.
+		const crowd = (x: number) =>
+			racers.filter((o) => o !== racer && Math.abs(o.body.x - x) < 140).length *
+			35
 		for (const s of all) {
 			if (s.solid || s.right - s.left < 40 || (ways && !ways.has(s.index)))
 				continue
@@ -1009,7 +1017,8 @@ function startPaintbrush(world: World): MinigameRun {
 				const value =
 					worth(who, over, x, s.top) +
 					score(x, s.top) -
-					far +
+					far -
+					crowd(x) +
 					(sideLedge(s.index) ? 60 : 0)
 				if (value > best.score)
 					best = { x, index: s.index, top: s.top, score: value }
@@ -1021,7 +1030,7 @@ function startPaintbrush(world: World): MinigameRun {
 				(s) =>
 					Math.abs(s.top - can.y) < 2 && can.x >= s.left && can.x <= s.right,
 			)
-			const value = 140 + score(can.x, can.y) * 2
+			const value = 220 + score(can.x, can.y) * 2
 			if (on && (!ways || ways.has(on.index)) && value > best.score)
 				best = { x: can.x, index: on.index, top: on.top, score: value }
 		}
@@ -1059,6 +1068,7 @@ function startPaintbrush(world: World): MinigameRun {
 		let aim: number | undefined
 		let down = false
 		const target = all.find((s) => s.index === plan.index)
+		let queued = false
 		if (
 			here?.index === LIFT_INDEX &&
 			target &&
@@ -1079,6 +1089,14 @@ function startPaintbrush(world: World): MinigameRun {
 				const waiting = !!lift && lift.top > GROUND - 60
 				aim = waiting ? hop.x : hop.x + (b.x < hop.x ? -80 : 80)
 				if (waiting && Math.abs(hop.x - b.x) < 30) jump()
+				// Queued while someone else rides it, too long (about 2.5 s):
+				// off somewhere else instead.
+				if (!waiting) {
+					queued = true
+					const since = waits.get(racer.id) ?? now
+					waits.set(racer.id, since)
+					if (now - since > 150) plan.until = now
+				}
 			} else if (hop.how === 'up') {
 				// Stopped under it, then up: running, they'd sail past it.
 				aim = hop.x
@@ -1120,6 +1138,7 @@ function startPaintbrush(world: World): MinigameRun {
 			if (here.index < 0 && Math.random() < 0.01)
 				ducks.set(racer.id, now + 25 + Math.floor(Math.random() * 25))
 		}
+		if (!queued) waits.delete(racer.id)
 		if (now < (ducks.get(racer.id) ?? 0)) down = true
 		// In the air: still steering for where they were going; and
 		// braking for it, near it, going fast.

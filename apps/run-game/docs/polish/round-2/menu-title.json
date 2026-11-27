@@ -1,0 +1,127 @@
+{
+	"kind": "menu",
+	"id": "title",
+	"name": "Title screen",
+	"reviewed": "2026-11-26",
+	"commit": "f93e7c1",
+	"summary": "The title screen has come through round 1 well: the curly apostrophe, the bigger corner tap areas and keyboard access to Credits (now with scoopbus.run too, each with a yellow underline and a bobbing arrow) all landed as asked and sit neatly in the corners, and there are no errors in the page. Two things are left. Held upright, a phone shows the game as a tiny strip in a sea of dark with no word that turning it sideways would fix that, and the menu's words sit to the left of its box, leaving an uneven empty strip on the right.",
+	"overview": [
+		{
+			"file": "title-screen.png",
+			"caption": "The title screen as it first loads, on a computer"
+		},
+		{
+			"file": "credits-picked.png",
+			"caption": "Down off Options: Credits picked, with its arrow"
+		},
+		{
+			"file": "site-picked.png",
+			"caption": "Right from Credits: scoopbus.run picked"
+		},
+		{
+			"file": "title-phone.png",
+			"caption": "On a phone held sideways (844 x 390)"
+		}
+	],
+	"changes": [
+		{
+			"id": "menu-title-1",
+			"title": "Tell phone players to turn the phone sideways",
+			"priority": "medium",
+			"area": "phone",
+			"effort": "small",
+			"status": "skipped",
+			"simple": "Held upright, a phone shows the whole game as a thin strip across the middle, about a quarter of the screen high, with dark empty bars above and below. Nothing says that turning the phone sideways would make the game fill the screen, so a player may just think it is tiny and give up. After this change, whenever a phone is upright, a short line in the top dark bar says 'Turn your phone sideways', in the game's yellow. On a computer, or a phone held sideways, nothing changes. Every menu screen shares this, so it helps on all of them.",
+			"shots": [
+				{
+					"file": "phone-portrait.png",
+					"caption": "The title on an upright phone (390 x 844): a strip with nothing telling you to turn it",
+					"box": [
+						0,
+						0,
+						390,
+						310
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/ui/Stage.tsx",
+					"line": 10,
+					"match": "export function Stage(props: {",
+					"note": "`Stage`, which scales the 960 x 540 screen to its box"
+				},
+				{
+					"file": "src/ui/Stage.tsx",
+					"line": 27,
+					"match": "<div",
+					"note": "The outer box in the returned JSX, which letterboxes the stage"
+				}
+			],
+			"steps": [
+				"In `Stage.tsx`, add `Show` to the `solid-js` import: `import { type JSX, Show, createSignal, onCleanup } from 'solid-js'`.",
+				"Next to `const [scale, setScale] = createSignal(1)`, add `const [upright, setUpright] = createSignal(false)`. In `measure`'s `resize`, after `setScale(...)`, add `setUpright(el.clientHeight > el.clientWidth && window.matchMedia('(pointer: coarse)').matches)`, so it is only a touch device held upright.",
+				"Give the outer `<div` `position: 'relative'` in its `style` (before `...props.style`). Inside it, before the scaled `<div`, add `<Show when={upright()}><div style={styles.turn}>Turn your phone sideways</div></Show>`.",
+				"Add `const styles = { turn: { position: 'absolute', top: '24px', left: 0, right: 0, 'text-align': 'center', 'font-size': '22px', color: '#ffd23f', 'pointer-events': 'none' } } satisfies Record<string, JSX.CSSProperties>` at the bottom of the file. Use `top: '24px'`: on a 390 x 844 phone the stage is centred, so its top edge is about 310 px down and the bar above it is plenty of room at 22px.",
+				"This changes every screen drawn in a `Stage` (all menus, the test podium), not just the title. Courses and minigames do not use it and are untouched. The controller page (`?pad=`) does not use it either."
+			],
+			"check": "Run a `--steps` file with `await d.size(390, 844, true); await d.wait(500); await d.shot('portrait', 'upright')`: the yellow line should sit in the top bar, clear of the strip. Then `await d.size(844, 390, true)`: no line. On a computer-sized window (960 x 540), no line.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "reject",
+					"text": "Up to them, sometimes sideways is worse if they are in a browser with a lot of its own UI",
+					"at": "2026-11-27T10:24"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Closed it. Which way to hold the phone is the player's call, and sideways can actually be worse in a browser with a lot of its own chrome eating the width, so a nudge to turn it could point them the wrong way. I've noted it on this plan as on purpose so the title review won't raise it again.",
+					"at": "2026-11-27T10:46",
+					"status": "skipped"
+				}
+			]
+		},
+		{
+			"id": "menu-title-2",
+			"title": "Centre the menu's words in their box",
+			"priority": "low",
+			"area": "layout",
+			"effort": "small",
+			"status": "done",
+			"simple": "The six menu words are all left-aligned after the pointer arrow, so the dark box has about a hand's width of empty space to the right of the longest word (Instructions) and very little on the left. It makes the box look lopsided under the centred logo and tagline. Making the box narrower, so the space on each side is about even, makes it look balanced. The yellow highlight bar gets narrower with it, and that is fine.",
+			"shots": [
+				{
+					"file": "title-screen.png",
+					"caption": "The empty strip to the right of the words, against the tight left",
+					"box": [
+						298,
+						146,
+						364,
+						282
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/TitleScreen.tsx",
+					"line": 84,
+					"match": "style={{ width: '360px', 'margin-top': '10px', padding: '14px 18px' }}",
+					"note": "The title menu's `Panel` style"
+				}
+			],
+			"steps": [
+				"Change `width: '360px'` to `width: '300px'` in that style, so it reads `style={{ width: '300px', 'margin-top': '10px', padding: '14px 18px' }}`. The longest label, Instructions, is about 170px wide after the 40px pointer slot, and fits in the 264px inside the panel. Only this panel is changed; `styles.panel` in `Menu.tsx` is untouched."
+			],
+			"check": "Run `npx tsx .claude/skills/polish/app.mts title <scratchpad>/check`. In `title-moved.png` the highlight should still wrap High Scores with room to spare, and the gap right of Instructions should be about the same as the gap left of the pointer arrow."
+		}
+	],
+	"fine": [
+		"Round 1's changes all landed well: the apostrophe is curly, the corner links have bigger tap areas (61 x 35 and 99 x 35 on a phone) and sit where they did, and Credits can be reached with the keys.",
+		"Corner picking by keyboard (Credits then scoopbus.run, left and right between them, down back to the top, up back to Options) works cleanly; the yellow underline and bobbing arrow do not move the text.",
+		"The menu's slight see-through and the scene behind it were kept on purpose in round 1.",
+		"The scene behind (bus, runners, a dog, geese, the temple, sun and clouds) loops without seams, and the title logo's drop-in is smooth.",
+		"No errors in the page.",
+		"No prompt telling phone players to turn the phone sideways: on purpose. Which way to hold the phone is up to the player, and landscape can be worse in a browser with a lot of its own UI eating the width, so an orientation nudge could point them the wrong way."
+	]
+}

@@ -1,0 +1,206 @@
+{
+	"kind": "minigame",
+	"id": "memory-dunk",
+	"name": "Memory Dunk",
+	"reviewed": "2026-11-26",
+	"commit": "f93e7c1",
+	"summary": "Memory Dunk still looks and plays well: a bright seaside, four coloured platforms with their shapes, a board that shows the sequence and a draining time bar, doors that rattle and swing open, and a leaderboard that now ranks by shapes got right, with sounds on every cue. Round 1's fixes all landed and nothing is broken, and no errors were thrown in the page. What is left is about the people in the water. A runner who has fallen in treads water right in front of the platform they fell through, so their head covers the shape on its face (a circle with a head on it reads like a heart), and a swimmer lying along the water has their name tag hanging a long way above them, on the deck, as if someone were standing there. The result card also describes the player's own game in different words than the leaderboard beside it (\"Reached a sequence of 3\" next to a 0), and the winner's line counts shapes wrongly. Last, when the doors shut again with you still dry, nothing tells you you got it right.",
+	"overview": [
+		{
+			"file": "start-card.png",
+			"caption": "The start card over the four platforms and the board saying READY."
+		},
+		{
+			"file": "move-board-question.png",
+			"caption": "Time to run: the board shows a question mark, the shape number and the draining bar."
+		},
+		{
+			"file": "doors-open.png",
+			"caption": "Doors open on every platform but the red square; the board shows the safe shape."
+		},
+		{
+			"file": "tags-stacked-swimmer.png",
+			"caption": "Round 2: three name tags stacked on one platform, the leaderboard with counts, and a swimmer under the blue platform."
+		},
+		{
+			"file": "result-card.png",
+			"caption": "The result card, the leaderboard counting shapes right."
+		}
+	],
+	"changes": [
+		{
+			"id": "minigame-memory-dunk-1",
+			"title": "Lower the sea so a fallen runner clears the platform face",
+			"priority": "medium",
+			"area": "layout",
+			"effort": "small",
+			"status": "done",
+			"simple": "When a runner drops through the trapdoors they land in the sea right under the platform, and tread water there with their head and shoulders in front of the platform's face. It looks muddled: the circle on the blue platform with Adam's head on it reads like a heart, and the swimmer is half hidden against the platform. Rather than drifting fallen runners sideways, the sea itself is dropped a little — about 16 pixels — so a runner treading water after a dunk sits below the platform's face, with the shape on it still clear above them. The platforms then stand on slightly taller legs over the water, which reads fine. This follows up round 1's splash and water art, which left them where they fell.",
+			"shots": [
+				{
+					"file": "swimmers-under-platforms.png",
+					"caption": "Adam treads water in front of the blue platform; his head sits on the circle and reads as a heart.",
+					"box": [
+						335,
+						330,
+						70,
+						100
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/memoryDunk.ts",
+					"line": 35,
+					"match": "export const WATERLINE = 400",
+					"note": "`WATERLINE`, the sea's surface; everything in the sea and the swim physics are drawn/clamped from it."
+				},
+				{
+					"file": "src/draw/memoryDunk.ts",
+					"line": 43,
+					"match": "const DECK = 12",
+					"note": "`DECK` and `BODY` (next line, 50): the platform's face — the body the shape is painted on — ends at FLOOR + DECK + BODY = 392."
+				}
+			],
+			"steps": [
+				"Lower the sea: in `src/minigames/memoryDunk.ts` change `export const WATERLINE = 400` (line 35) to `export const WATERLINE = 416`. Everything in the sea is drawn from `WATERLINE` — the rippling surface, foam, splashes, the \"Splash!\"/\"Sequence of N\" popup (`WATERLINE - 70`), the boats — and so is the fall-in test (`b.feetY > WATERLINE + 8`, line 559) and the swim physics (`treadWater` and `poseInWater` are both passed `WATERLINE`). They all drop together, so nothing else needs touching.",
+				"Why 416: the platform's face — the body the shape is painted on — ends at `FLOOR + DECK + BODY` = 330 + 12 + 50 = 392 (`src/draw/memoryDunk.ts`). A runner treading water sits with their feet `TREAD_DEPTH` (26) below the surface and their head about a runner's height (~40 px) above their feet, so the head top is near `WATERLINE + 26 − 40`. At 400 that is ~386, up inside the face (the head lands on the shape); at 416 it is ~402, clear below the 392 face, so the shape stays fully visible above the swimmer.",
+				"The platform legs already run to the bottom of the screen (drawn from `FLOOR + DECK + BODY − 4` down), so lowering the water just shows a few more pixels of leg above it — the platforms read as standing on stilts over the sea, which is fine.",
+				"Check by eye, and if a tall runner's head still grazes the shape, lower a little more (to 424). This replaces the earlier plan to drift fallen runners sideways: no `GAP_MIDDLES` or per-tick drift is needed."
+			],
+			"check": "Run `npx tsx .claude/skills/polish/app.mts minigame:memory-dunk <s>/app` and take the swimmers shot again: a runner who has fallen in treads water below the platform's face, with the shape on it fully clear above them, and the platforms still read as sitting over the sea with no odd gap.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "instead lets just have the water level lower so a fallen player doesn't cover the platform at all",
+					"at": "2026-11-27T11:32"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Reworked it your way. Instead of drifting fallen runners sideways, the change now just drops the sea's surface about 16 pixels (one constant, WATERLINE from 400 to 416). The platform's face, where the shape is painted, ends at 392; a treading swimmer's head top then sits around 402, clear below it, so the shape stays fully visible above them. Everything in the sea and the swim physics is measured from that one line, so it all drops together — the platforms just stand on slightly taller legs, which reads as stilts over the water. Left it open for you, with a note to nudge it down a touch more if a tall runner's head still grazes the shape.",
+					"at": "2026-11-27T11:36"
+				}
+			]
+		},
+		{
+			"id": "minigame-memory-dunk-2",
+			"title": "Bring a swimmer’s name tag down to them",
+			"priority": "medium",
+			"area": "layout",
+			"effort": "small",
+			"status": "done",
+			"simple": "A runner lying along the water swimming has their name tag hanging 60 px or so above them, sitting on the platform's deck. It looks like a name tag for someone standing on the platform, with nobody there, and the swimmer below has none. After the change the tag follows them down and floats just above their back, so you can see who is who in the water.",
+			"shots": [
+				{
+					"file": "swimmers-under-platforms.png",
+					"caption": "MIA's tag sits on the green deck; Mia herself is lying in the water well below it.",
+					"box": [
+						805,
+						318,
+						70,
+						90
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/memoryDunk.ts",
+					"line": 508,
+					"match": "chip: (racer) => `${correct(racer)}${inSea(racer) ? ' out' : ''}`,",
+					"note": "The returned MinigameRun: add `tagRise` above `chip`; `Round.tsx` (RoundHud `tag`, `rise`) subtracts it, so a negative value lowers the tag."
+				}
+			],
+			"steps": [
+				"In the object `startMemoryDunk` returns, directly above `chip:` (line 508), add:\n\n```ts\n// A swimmer lies along the water, a lot lower than someone stood up: the name comes down with them.\ntagRise: (racer) => -Math.round((racer.body.lie ?? 0) * 30),\n```\n`body.lie` is 0 treading water and 1 lying along (see `poseInWater` in src/minigames/treadWater.ts, set on every screen). 30 px is the gap in the shot minus a little; tune by eye so the tag's point sits about 8 px above a swimmer's back.",
+				"Nothing shared changes: `tagRise` is optional per minigame (`MinigameRun.tagRise`, src/minigames/types.ts line 82), as Bomb Hat and Mr Claws use it. Tags still stack with `tagLevels` where several swimmers are close."
+			],
+			"check": "Take the `middle` and `late` shots again with `npx tsx .claude/skills/polish/app.mts minigame:memory-dunk <s>/app`: a swimmer lying along the water has their tag just over their back, not up on the deck."
+		},
+		{
+			"id": "minigame-memory-dunk-3",
+			"title": "Make the result card’s headline count shapes like the leaderboard",
+			"priority": "low",
+			"area": "text",
+			"effort": "small",
+			"status": "done",
+			"simple": "On the result card the line under the place says \"Reached a sequence of 3\" even for someone who fell on the very first shape, while the leaderboard under it says they got 0. And for the winner the line counts the length of the last round (\"Survived 6 shapes\") while their leaderboard number is the total they got right (13). After the change, when you play against others, the line says what happened to you in the same terms as the board: where you fell (\"Fell on shape 2 of 4\"), or how many shapes you got through if you won. On your own it stays \"Reached a sequence of N\", which suits it. This follows up round 1's count on the leaderboard.",
+			"shots": [
+				{
+					"file": "result-card.png",
+					"caption": "The line says \"Reached a sequence of 3\" for Adam, who is on 0.",
+					"box": [
+						345,
+						195,
+						270,
+						30
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/memoryDunk.ts",
+					"line": 510,
+					"match": "note: (racer) => {",
+					"note": "The `note` for the result rows: lift its body into a const above the returned object so `timeNote` can use it."
+				},
+				{
+					"file": "src/minigames/memoryDunk.ts",
+					"line": 526,
+					"match": "timeNote: (racer) => {",
+					"note": "The result card headline for you (SoloMinigame.tsx line 147: `game.timeNote(you) ?? game.note(you)`)."
+				}
+			],
+			"steps": [
+				"Above `return {` of `startMemoryDunk`'s run object, add `const noteOf = (racer: Racer) => { ... }` holding the current body of `note` (lines 510 to 525 unchanged), and set `note: noteOf,`.",
+				"Replace `timeNote` with:\n\n```ts\ntimeNote: (racer) => {\n\t// On your own, the length reached; against others, what the board says.\n\tif (!solo) return noteOf(racer)\n\tconst fell = fellOf(racer)\n\tif (fell) return `Reached a sequence of ${shapesIn(fell.round)}`\n\treturn world.order()\n\t\t? `Survived ${shapesIn(momentAt(timelineOf(world, show)).round)} shapes`\n\t\t: undefined\n},\n```\nAgainst others the headline then reads \"Fell on shape 1 of 3\", \"Fell in round 1\" (fell while watching) or \"Last one dry\", all from the existing `note`."
+			],
+			"check": "Take `result` again with the `minigame:memory-dunk` recipe: Adam's headline says where he fell (\"Fell in round 1\" or \"Fell on shape N of M\"), not \"Reached a sequence of 3\". On a one-player game it still says \"Reached a sequence of N\"."
+		},
+		{
+			"id": "minigame-memory-dunk-4",
+			"title": "Cue each shape you get through",
+			"priority": "low",
+			"area": "feedback",
+			"effort": "small",
+			"status": "done",
+			"simple": "When the doors swing shut again and you are still dry, nothing happens: the only sign you were right is that you are still standing. The only \"well done\" sound is at the end of a whole round. After the change each shape you get through ends with a short blip as the doors close, and the end of the round gets a cheer instead, so the game has a steady beat of small wins and a bigger one for the round.",
+			"shots": [
+				{
+					"file": "doors-open.png",
+					"caption": "The doors are open and the two runners on the red platform are safe; nothing marks that they were right.",
+					"box": [
+						100,
+						265,
+						100,
+						70
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/memoryDunk.ts",
+					"line": 543,
+					"match": "const cue =",
+					"note": "step(): the chain of cues from round 1's sounds change; `OPEN_TO` (line 64) is the tick the doors have shut again."
+				}
+			],
+			"steps": [
+				"In the `cue` chain (line 543), replace the last branch `m.phase === 'clear' && m.t === 0 && !world.order() ? `select:${m.round}` : ''` with two:\n\n```ts\n: m.phase === 'open' && m.t === OPEN_TO && dry().length > 0\n\t? `select:${key}`\n\t: m.phase === 'clear' && m.t === 0 && !world.order()\n\t\t? `cheer:${m.round}`\n\t\t: ''\n```",
+				"On line 555, widen the cast: `play(cue.split(':')[0] as 'scan' | 'go' | 'count' | 'select' | 'cheer')`. `'select'` and `'cheer'` are both in src/sfx.ts.",
+				"Only the Host runs `step()`, like the other cues, so nothing else changes."
+			],
+			"check": "Play with sound on: a blip as each shape's doors close with you dry, and a cheer when a round's last shape is cleared; `app.mts minigame:memory-dunk` still runs with no page errors."
+		}
+	],
+	"fine": [
+		"Round 1's fixes all landed well: the leaderboard counts and ranks by shapes right (dry runners above the out), the shape, GO, rattle and clear cues are in, and the platform legs run to the bottom of the screen, tinted by the sea.",
+		"Stacked name tags for runners bunched on one platform now read cleanly (three stacked in the `middle` shot); round 1's own change was closed for the general fix, and it works here.",
+		"The board: ROUND and shape count, the dots, the draining bar and the shape blinking while the doors are open read clearly; the clock resetting for each shape (and showing 0:00 while the doors are open) fits a game of short windows with the bar beside it.",
+		"The doors: a dark hole, doors swinging down on both hinges and the whole row rattling before they go. The splash and its popup, the sunk runner and the sailboat, lighthouse, pier and gulls are all on the 2 px grid.",
+		"The start card is the long-paragraph card (raised in menu-minigame-solo), the pause menu and the result card's missing medal and pause button likewise; the board peeking out behind each card is the same card-over-scene look as the other minigames.",
+		"Phone: the touch buttons sit over the platform legs and sea only, so nothing in play is covered; the leaderboard's small type on a phone is the shared board, not this game's.",
+		"Tied dry runners get gold, silver and bronze in player order mid-game; it only matters in the shared board, and the game never ends on a tie bar a draw at the round limit."
+	]
+}

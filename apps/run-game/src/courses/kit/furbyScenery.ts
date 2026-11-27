@@ -208,57 +208,176 @@ export const giantEar = pixelArt(20, 44, [
 ])
 
 /**
- * Its tail, a great tuft out of its back: 48 by 40 cells. Locks of fur
- * fanning up and out to the right from a fat root low on the left, where
- * it joins the furby, each tapering to a flick, lit along its top and
- * shaded underneath.
+ * Its fur's texture, as the Cave's rock is drawn (Backdrop's `cave-rock`):
+ * a 48 by 36 px tile, lined up with the world from its top left, dashes of
+ * shade and flecks of light. Which, at world `x`, `y`, if either.
  */
-export const giantTail = (() => {
-	type Lock = { from: Point; bend: Point; to: Point; width: number }
+const FUR_TILE: [x: number, y: number, w: number, h: number, dark: boolean][] =
+	[
+		[2, 6, 16, 2, true],
+		[16, 8, 6, 2, true],
+		[28, 18, 14, 2, true],
+		[24, 20, 4, 4, true],
+		[6, 28, 10, 2, true],
+		[36, 4, 4, 2, false],
+		[10, 18, 2, 2, false],
+		[40, 30, 2, 2, false],
+	]
+const furAt = (x: number, y: number) => {
+	const tx = ((x % 48) + 48) % 48
+	const ty = ((y % 36) + 36) % 36
+	const hit = FUR_TILE.find(
+		([rx, ry, w, h]) => tx >= rx && tx < rx + w && ty >= ry && ty < ry + h,
+	)
+	return hit ? (hit[4] ? GIANT_FUR_DARK : GIANT_FUR_LIGHT) : GIANT_FUR
+}
+
+/** Where its back end's art is in the world, for its fur to line up with its head's: its top left, in px. */
+export type GiantRumpAt = { left: number; top: number }
+
+/** How big its rump is: cells across and up. */
+export const RUMP_WIDTH = 132
+export const RUMP_HEIGHT = 160
+/** How far in from its rump's left its head ends, in cells: the rest's out past it. */
+export const RUMP_BACK = 30
+/**
+ * Its rump's round: about its middle, and how far across and up from it,
+ * in cells, `u` right of its head's end and `v` up from the path's back
+ * edge. Wide, so it carries on down off the back of its head at much the
+ * slope its head comes down at, and curves round to the field 100 cells
+ * past its end.
+ */
+const RUMP_MIDDLE = [-80, -10] as const
+const RUMP_ACROSS = 180
+const RUMP_UP = 160
+
+/**
+ * Its back end, round, drawn behind the path: a big furry rump curving
+ * down off the back of its head to the field, and its tail, a tuft of
+ * curled locks flicking up and out off the top of it. `RUMP_WIDTH` by
+ * `RUMP_HEIGHT` cells, its head ending `RUMP_BACK` in. Left of that, it's
+ * the back of its head, up to `head` cells over its foot (`u` cells right
+ * of its end, negative): drawn again, so the two are one curve. Under
+ * `hole` cells up, left of the end, it's left open: the way out of it, a
+ * hole tucked under the rump, its top corner rounded off. Its fur's lined
+ * up with the head's, from `at`.
+ */
+export function giantRump(options: {
+	hole: number
+	head: (u: number) => number
+	at: GiantRumpAt
+}) {
+	const { hole, head, at } = options
 	type Point = [number, number]
-	/** Back to front: each a curve, `width` cells either side at its root. */
+	type Lock = { from: Point; bend: Point; to: Point; width: number }
+	/** How round the hole's top corner is. */
+	const CORNER = 12
+	const isHole = (u: number, v: number) => {
+		if (u >= 0 || v >= hole) return false
+		if (u < -CORNER || v < hole - CORNER) return true
+		return Math.hypot(u + CORNER, v - (hole - CORNER)) <= CORNER
+	}
+	const isFur = (u: number, v: number) => {
+		if (v < 0 || u < -RUMP_BACK || isHole(u, v)) return false
+		if (u < 0 && v <= head(u)) return true
+		const dx = (u - RUMP_MIDDLE[0]) / RUMP_ACROSS
+		const dy = (v - RUMP_MIDDLE[1]) / RUMP_UP
+		return dx * dx + dy * dy <= 1
+	}
+	/**
+	 * Its tail, back to front: locks fanning out of one root on its rump,
+	 * one flicking up, one out low, the fattest in front; each a curve,
+	 * `width` cells either side at its root, `u` right and `v` up.
+	 */
 	const locks: Lock[] = [
-		{ from: [6, 36], bend: [26, 38], to: [44, 27], width: 6 },
-		{ from: [10, 30], bend: [12, 12], to: [26, 4], width: 6 },
-		{ from: [8, 34], bend: [30, 30], to: [47, 15], width: 8 },
-		{ from: [7, 34], bend: [22, 14], to: [42, 6], width: 9 },
+		{ from: [54, 88], bend: [54, 114], to: [68, 128], width: 6 },
+		{ from: [58, 84], bend: [80, 86], to: [96, 80], width: 6 },
+		{ from: [56, 86], bend: [78, 98], to: [96, 104], width: 7 },
+		{ from: [54, 88], bend: [64, 112], to: [86, 122], width: 9 },
 	]
 	const along = ({ from, bend, to }: Lock, t: number): Point => [
 		(1 - t) ** 2 * from[0] + 2 * (1 - t) * t * bend[0] + t ** 2 * to[0],
 		(1 - t) ** 2 * from[1] + 2 * (1 - t) * t * bend[1] + t ** 2 * to[1],
 	]
-	return paintedArt(48, 40, (x, y) => {
-		// Its root, round and fat, tucked against the furby's back.
-		const root = Math.hypot(x - 6, y - 33)
-		let colour: string | undefined =
-			root < 8 ? (y > 36 ? GIANT_FUR_DARK : GIANT_FUR) : undefined
+	const lockColour = (u: number, v: number) => {
+		let colour: string | undefined
 		for (const lock of locks) {
 			// Its nearest point, and how far across it this cell is.
 			let best = { d: Number.POSITIVE_INFINITY, t: 0 }
 			for (let t = 0; t <= 1; t += 1 / 64) {
-				const [cx, cy] = along(lock, t)
-				const d = Math.hypot(x - cx, y - cy)
+				const [cu, cv] = along(lock, t)
+				const d = Math.hypot(u - cu, v - cv)
 				if (d < best.d) best = { d, t }
 			}
 			const w = lock.width * (1 - best.t) ** 0.6 + 0.6
 			if (best.d > w) continue
-			const [ax, ay] = along(lock, Math.max(0, best.t - 0.01))
-			const [bx, by] = along(lock, Math.min(1, best.t + 0.01))
-			const [cx, cy] = along(lock, best.t)
+			const [au, av] = along(lock, Math.max(0, best.t - 0.01))
+			const [bu, bv] = along(lock, Math.min(1, best.t + 0.01))
+			const [cu, cv] = along(lock, best.t)
 			// Across it, + up: the side nearer the sky.
-			let [nx, ny] = [by - ay, ax - bx]
-			if (ny > 0) [nx, ny] = [-nx, -ny]
-			const across = ((x - cx) * nx + (y - cy) * ny) / Math.hypot(nx, ny) / w
+			let [nu, nv] = [av - bv, bu - au]
+			if (nv < 0) [nu, nv] = [-nu, -nv]
+			const across = ((u - cu) * nu + (v - cv) * nv) / Math.hypot(nu, nv) / w
 			colour =
 				across > 0.35
 					? GIANT_FUR_LIGHT
-					: across < -0.4 || y > 36
+					: across < -0.4
 						? GIANT_FUR_DARK
 						: GIANT_FUR
 		}
 		return colour
+	}
+	return paintedArt(RUMP_WIDTH, RUMP_HEIGHT, (x, y) => {
+		const u = x - RUMP_BACK
+		const v = RUMP_HEIGHT - y
+		// The tail, over the rump, where it flicks off its top.
+		if (u > 40 && v > 70) {
+			const lock = lockColour(u, v)
+			if (lock) return lock
+		}
+		if (!isFur(u, v)) return undefined
+		// Lit along its top, as the head is (its "grass"): 3 cells.
+		if (!isFur(u, v + 3)) return GIANT_FUR_LIGHT
+		// In shadow: round the hole, down its far side, and at its foot.
+		const byHole = [
+			[2, 0],
+			[0, -2],
+			[2, -2],
+		].some(([du, dv]) => isHole(u + du, v + dv) || isHole(u - du, v - dv))
+		if (byHole || !isFur(u + 3, v) || v < 4) return GIANT_FUR_DARK
+		return furAt(at.left + Math.floor(x) * 2, at.top + Math.floor(y) * 2)
 	})
-})()
+}
+
+/** How big its haunch is: cells across and down. */
+export const HAUNCH_WIDTH = RUMP_WIDTH
+export const HAUNCH_HEIGHT = 24
+
+/**
+ * The rest of its rump, in front of the path: its near side coming round
+ * from under its head, `RUMP_BACK` cells in, and curving up to the path's
+ * front edge as its rump curves down to the back edge, so the furby's not
+ * cut off square under the path either. `deep` cells down at its head's
+ * end, lined up with the head's fur from `at`.
+ */
+export function giantHaunch(options: { deep: number; at: GiantRumpAt }) {
+	const { deep, at } = options
+	const ends = Math.sqrt(1 - (RUMP_MIDDLE[0] / RUMP_ACROSS) ** 2)
+	const isFur = (u: number, w: number) => {
+		if (w < 0) return false
+		if (u < 0) return u >= -RUMP_BACK && w <= deep
+		const dx = (u - RUMP_MIDDLE[0]) / RUMP_ACROSS
+		const dy = (w * ends) / deep
+		return dx * dx + dy * dy <= 1
+	}
+	return paintedArt(HAUNCH_WIDTH, HAUNCH_HEIGHT, (x, y) => {
+		const u = x - RUMP_BACK
+		if (!isFur(u, y)) return undefined
+		// Shaded underneath and round its far side.
+		if (!isFur(u, y + 2) || !isFur(u + 3, y)) return GIANT_FUR_DARK
+		return furAt(at.left + Math.floor(x) * 2, at.top + Math.floor(y) * 2)
+	})
+}
 
 /** A gear, its teeth round it, `size` cells across, in `colour`. */
 export const gear = (size: number, colour: string) => {

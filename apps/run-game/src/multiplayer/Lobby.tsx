@@ -1,6 +1,9 @@
-import { For, type JSX, Show, createSignal, onCleanup } from 'solid-js'
+import { For, type JSX, Show, createSignal, onCleanup, onMount } from 'solid-js'
 import { paintedArt } from '../courses/kit/pixelArt'
+import { touchScreen } from '../input'
 import { play } from '../sfx'
+import { ConfirmDialog } from '../ui/ConfirmDialog'
+import { Key } from '../ui/Key'
 import { OUTLINED, OUTLINED_FLAT, Panel } from '../ui/Menu'
 import { RunStrip } from '../ui/RunStrip'
 import { nameSize } from '../ui/RunnerStage'
@@ -18,9 +21,10 @@ import {
 	MAX_PLAYERS,
 	type Seat,
 	seatLabel,
+	seatName,
 	seatPlayable,
 } from './room'
-import { GAME_MODES, ROOM_MODES, ROUND_KINDS } from './roomModes'
+import { GAME_MODES, ROOM_MODES, ROUND_KINDS, roomModeAbout } from './roomModes'
 
 /** A pencil's size, in cells, drawn at 2 px a cell. */
 const PENCIL_CELLS = 9
@@ -43,6 +47,9 @@ const PENCIL = paintedArt(PENCIL_CELLS, PENCIL_CELLS, (x, y) => {
 	if (along < 7) return '#c9d0d8'
 	return '#ef6fb4'
 })
+
+/** What "How to race" says when it's all minigames: nothing's raced, so there's no Baby Mode to pick. */
+const NOT_RACED = { label: 'No racing', note: 'Minigames only' }
 
 /** How a Room can go, for the Starter to choose: M to go through them, or click. */
 const MODES = ROOM_MODES
@@ -95,31 +102,46 @@ export function Lobby(props: {
 		if (!starter) return props.onRoundKind(kind)
 		room.chooseRoundKindAs(starter.id, kind)
 	}
-	const coarse = window.matchMedia('(pointer: coarse)').matches
+	const coarse = touchScreen()
 	const link = padLink(room.code)
+	/** Asking before the Room's closed, with others in it: they'd all be dropped. */
+	const [confirming, setConfirming] = createSignal(false)
+	/** Back to the menu: at once with nobody else here, or once it's asked. */
+	const leave = () => {
+		if (room.seats.length < 2) return props.onLeave()
+		setConfirming(true)
+	}
+	/** How the Room goes is set once it's counting down: see `OptionPicker`'s `locked`. */
+	const choosable = () => choosesHere() && props.startingIn === undefined
 
 	const onKey = (event: KeyboardEvent) => {
 		// Typing a name: its letters aren't the lobby's keys.
 		if (typing()) return
+		// Asking (its own keys, while it has focus): nothing under it changes.
+		if (confirming()) return
 		if (event.key === 'Escape') {
 			play('back')
 			// Counting down to the first Round: stopped, not the Room left.
 			const starter = room.starter()
 			if (props.startingIn !== undefined && starter) room.cancelAs(starter.id)
-			else props.onLeave()
+			else leave()
 		}
 		// M, for mode: the next one along.
-		if ((event.key === 'm' || event.key === 'M') && choosesHere()) {
+		if ((event.key === 'm' || event.key === 'M') && choosable()) {
 			play('move')
 			chooseMode(nextMode(props.mode))
 		}
-		// G, for game: Scoop Mode or Baby Mode.
-		if ((event.key === 'g' || event.key === 'G') && choosesHere()) {
+		// G, for game: Scoop Mode or Baby Mode. Not for minigames, which aren't raced.
+		if (
+			(event.key === 'g' || event.key === 'G') &&
+			choosable() &&
+			props.roundKind !== 'minigames'
+		) {
 			play('move')
 			chooseGameMode(nextGameMode(props.gameMode))
 		}
 		// R, for Rounds: races, minigames, or a mixup.
-		if ((event.key === 'r' || event.key === 'R') && choosesHere()) {
+		if ((event.key === 'r' || event.key === 'R') && choosable()) {
 			play('move')
 			chooseRoundKind(nextRoundKind(props.roundKind))
 		}
@@ -128,77 +150,96 @@ export function Lobby(props: {
 	onCleanup(() => window.removeEventListener('keydown', onKey))
 
 	return (
-		<LobbyView
-			canJoinHere
-			seats={room.seats}
-			starter={room.starter()?.id}
-			mode={props.mode}
-			choosesHere={choosesHere()}
-			onMode={chooseMode}
-			gameMode={props.gameMode}
-			onGameMode={chooseGameMode}
-			roundKind={props.roundKind}
-			onRoundKind={chooseRoundKind}
-			canStart={props.canStart}
-			startingIn={props.startingIn}
-			waitingFor={props.waitingFor}
-			leaveLabel="← Menu"
-			onLeave={props.onLeave}
-			here={(seat) => seat.kind !== 'phone'}
-			onStart={() => {
-				const starter = room.starter()
-				if (starter) play(room.startAs(starter.id) ? 'select' : 'back')
-			}}
-			onCycle={(seat, by) => {
-				play('move')
-				local.cycle(seat, by)
-			}}
-			onReady={(seat) => {
-				play('select')
-				room.setReady(seat.id, !seat.ready)
-			}}
-			onCancel={() => {
-				const starter = room.starter()
-				if (starter) room.cancelAs(starter.id)
-			}}
-			onRename={(seat, name) => {
-				room.update(seat.id, (s) => {
-					s.name = name || undefined
-				})
-				room.tellPhones()
-			}}
-			side={
-				<Panel style={SIDE_PANEL}>
-					<div style={styles.joinLabel}>Room</div>
-					<div style={styles.code}>{room.code}</div>
-					<div style={styles.qr}>
-						<QrCode text={link} size={150} />
-					</div>
-					<div style={styles.joinHint}>Scan to play on your phone</div>
-					<div style={styles.keysHint}>
-						Another computer:
-						<br />
-						Multi Player › Join Game
-					</div>
-					<div style={styles.keysHint}>
-						Join here: <b>W</b> or <b>↑</b>
-						<br />
-						or <b>A</b> on a gamepad
-						<br />
-						<b>S</b> or <b>↓</b> leaves your seat
-					</div>
-					<Show when={coarse && !room.seats.some((s) => s.id === 'touch')}>
-						<button
-							type="button"
-							style={styles.touchJoin}
-							onClick={() => local.joinOnTouch()}
+		<>
+			<LobbyView
+				canJoinHere
+				seats={room.seats}
+				starter={room.starter()?.id}
+				mode={props.mode}
+				choosesHere={choosesHere()}
+				onMode={chooseMode}
+				gameMode={props.gameMode}
+				onGameMode={chooseGameMode}
+				roundKind={props.roundKind}
+				onRoundKind={chooseRoundKind}
+				canStart={props.canStart}
+				startingIn={props.startingIn}
+				waitingFor={props.waitingFor}
+				leaveLabel="← Menu"
+				onLeave={leave}
+				here={(seat) => seat.kind !== 'phone'}
+				onStart={() => {
+					const starter = room.starter()
+					if (starter) play(room.startAs(starter.id) ? 'select' : 'back')
+				}}
+				onCycle={(seat, by) => {
+					play('move')
+					local.cycle(seat, by)
+				}}
+				onReady={(seat) => {
+					play('select')
+					room.setReady(seat.id, !seat.ready)
+				}}
+				onCancel={() => {
+					const starter = room.starter()
+					if (starter) room.cancelAs(starter.id)
+				}}
+				onRename={(seat, name) => {
+					room.update(seat.id, (s) => {
+						s.name = name || undefined
+					})
+					room.tellPhones()
+				}}
+				side={
+					<Panel style={SIDE_PANEL}>
+						<div style={styles.joinLabel}>Room</div>
+						<div style={styles.code}>{room.code}</div>
+						<div style={styles.qr}>
+							<QrCode text={link} size={150} />
+						</div>
+						<div style={styles.joinHint}>Scan to play on your phone</div>
+						<div style={styles.keysHint}>
+							Another computer:
+							<br />
+							Multi Player › Join Game
+						</div>
+						{/* On a touch screen, its button in place of the keys: both don't fit, on the fixed stage. */}
+						<Show
+							when={coarse}
+							fallback={
+								<div style={styles.keysHint}>
+									Join here: <Key size="xs">W</Key> or <Key size="xs">↑</Key>
+									<br />
+									or <Key size="xs">A</Key> on a gamepad
+									<br />
+									<Key size="xs">S</Key> or <Key size="xs">↓</Key> leaves your
+									seat
+								</div>
+							}
 						>
-							Play on this screen
-						</button>
-					</Show>
-				</Panel>
-			}
-		/>
+							<Show when={!room.seats.some((s) => s.id === 'touch')}>
+								<button
+									type="button"
+									style={styles.touchJoin}
+									onClick={() => local.joinOnTouch()}
+								>
+									Play on this screen
+								</button>
+							</Show>
+						</Show>
+					</Panel>
+				}
+			/>
+			<Show when={confirming()}>
+				<ConfirmDialog
+					title="Close the Room?"
+					text="Everyone playing will be dropped."
+					confirm="Close Room"
+					onConfirm={props.onLeave}
+					onCancel={() => setConfirming(false)}
+				/>
+			</Show>
+		</>
 	)
 }
 
@@ -261,11 +302,13 @@ export function LobbyView(props: {
 	onStart: () => void
 	onCycle: (seat: Seat, by: number) => void
 	onReady: (seat: Seat) => void
-	/** What a Player here goes by, changed: blank, their runner's name. */
+	/** What a Player here goes by, changed: blank, "Player 2" (see `seatName`). */
 	onRename: (seat: Seat, name: string) => void
 	/** Stopping the countdown to the first Round: here if its Starter is (see `choosesHere`). */
 	onCancel: () => void
 }) {
+	/** On a touch screen: no keys to name, as it's tapped. */
+	const touch = touchScreen()
 	/** Whose name's being changed, in its dialog, if anyone's. */
 	const [naming, setNaming] = createSignal<string>()
 	const namingSeat = () => props.seats.find((s) => s.id === naming())
@@ -276,16 +319,13 @@ export function LobbyView(props: {
 		if (w && up)
 			return (
 				<>
-					<b>W</b> or <b>↑</b>
+					<Key size="xs">W</Key> or <Key size="xs">↑</Key>
 				</>
 			)
-		if (w) return <b>W</b>
-		if (up) return <b>↑</b>
+		if (w) return <Key size="xs">W</Key>
+		if (up) return <Key size="xs">↑</Key>
 		return undefined
 	}
-	/** Who's in this seat, by their runner's own name: what a blank name is. */
-	const runnerName = (seat: Seat) =>
-		seatPlayable({ ...seat, name: undefined })?.name ?? ''
 	/** Who chooses how it goes, if it's not chosen here: the Starter, wherever they are. */
 	const chosenBy = () => {
 		if (props.choosesHere) return undefined
@@ -322,7 +362,11 @@ export function LobbyView(props: {
 											P{i + 1}
 											{/* The next free box: how to get into it, by whichever keys are still free. */}
 											<Show
-												when={props.canJoinHere && i === props.seats.length}
+												when={
+													props.canJoinHere &&
+													!touch &&
+													i === props.seats.length
+												}
 											>
 												<Show when={joinKeys()}>
 													{(keys) => (
@@ -361,27 +405,34 @@ export function LobbyView(props: {
 					<div style={styles.options}>
 						<OptionPicker
 							caption="What to play"
-							keyName="R"
+							keyName={touch ? undefined : 'R'}
 							options={ROUND_KINDS}
 							value={props.roundKind}
 							onPick={props.onRoundKind}
 							chosenBy={chosenBy()}
+							locked={props.startingIn !== undefined}
 						/>
 						<OptionPicker
 							caption="How far"
-							keyName="M"
-							options={MODES}
+							keyName={touch ? undefined : 'M'}
+							options={MODES.map((m) => ({
+								...m,
+								about: roomModeAbout(m, props.roundKind),
+							}))}
 							value={props.mode}
 							onPick={props.onMode}
 							chosenBy={chosenBy()}
+							locked={props.startingIn !== undefined}
 						/>
 						<OptionPicker
 							caption="How to race"
-							keyName="G"
+							keyName={touch ? undefined : 'G'}
 							options={GAME_MODES}
 							value={props.gameMode}
 							onPick={props.onGameMode}
 							chosenBy={chosenBy()}
+							locked={props.startingIn !== undefined}
+							off={props.roundKind === 'minigames' ? NOT_RACED : undefined}
 						/>
 					</div>
 
@@ -401,7 +452,7 @@ export function LobbyView(props: {
 										props.onCancel()
 									}}
 								>
-									Cancel (Esc)
+									{touch ? 'Cancel' : 'Cancel (Esc)'}
 								</button>
 							</Show>
 						</Show>
@@ -414,7 +465,7 @@ export function LobbyView(props: {
 						who={`P${props.seats.indexOf(seat()) + 1}`}
 						colour={seat().colour}
 						name={seat().name ?? ''}
-						placeholder={runnerName(seat())}
+						placeholder={`Player ${props.seats.indexOf(seat()) + 1}`}
 						onName={(name) => props.onRename(seat(), name)}
 						onClose={() => setNaming(undefined)}
 					/>
@@ -448,21 +499,39 @@ function PixelArrow(props: { facing: 1 | -1 }) {
 	)
 }
 
+/** One of what a setting can be: in a word, a few more under it, and all about it in its dialog. */
+interface PickerOption<M extends string> {
+	mode: M
+	label: string
+	note: string
+	about: string
+}
+
 /**
  * One of how the Room's set, under the cards: what it's on, with arrows
  * either side to go through the rest (or its key), and a pip for each.
- * Only its Starter can change it: anywhere else, it just says who does.
+ * Tapped in the middle, every one of them, big, to pick from: the arrows
+ * are small on a phone. Only its Starter can change it: anywhere else, it
+ * just says who does.
  */
 function OptionPicker<M extends string>(props: {
 	caption: string
-	/** The key that goes to the next one. */
-	keyName: string
-	options: { mode: M; label: string; note: string }[]
+	/** The key that goes to the next one: none on a touch screen. */
+	keyName?: string
+	options: PickerOption<M>[]
 	value: M
 	onPick: (mode: M) => void
 	/** Who chooses it instead, if it can't be chosen here. */
 	chosenBy?: string
+	/** Set, for now: counting down to the first Round. Dimmed, with no arrows, like `chosenBy`. */
+	locked?: boolean
+	/** What it says instead, if it doesn't count for now: greyed out, and nobody can change it. */
+	off?: { label: string; note: string }
 }) {
+	const [open, setOpen] = createSignal(false)
+	/** Not to be changed here: by someone else, or by nobody. */
+	const fixed = () =>
+		props.chosenBy !== undefined || props.off !== undefined || !!props.locked
 	const at = () =>
 		Math.max(
 			0,
@@ -475,7 +544,7 @@ function OptionPicker<M extends string>(props: {
 		props.onPick(props.options[(at() + by + count) % count].mode)
 	}
 	const arrow = (by: 1 | -1) => (
-		<Show when={!props.chosenBy}>
+		<Show when={!fixed()}>
 			<button
 				type="button"
 				class="seat-arrow"
@@ -491,31 +560,170 @@ function OptionPicker<M extends string>(props: {
 		<div
 			style={{
 				...styles.option,
-				...(props.chosenBy ? styles.optionLocked : {}),
+				...(props.chosenBy || props.locked ? styles.optionLocked : {}),
+				...(props.off ? styles.optionOff : {}),
 			}}
 		>
 			<div style={styles.optionCaption}>
 				{props.caption}
-				<span style={styles.optionKey}>{props.chosenBy ?? props.keyName}</span>
+				<Show when={!props.off}>
+					{/* Who picks it, if not here; or its key, in yellow, like the choices' row. */}
+					<Show
+						when={props.chosenBy}
+						fallback={
+							<Show when={props.keyName}>
+								{(key) => (
+									<Key size="xs" tone="accent">
+										{key()}
+									</Key>
+								)}
+							</Show>
+						}
+					>
+						{(by) => <span style={styles.chosenBy}>{by()}</span>}
+					</Show>
+				</Show>
 			</div>
-			<div style={styles.optionPips}>
-				<For each={props.options}>
-					{(o) => (
-						<span
-							style={{
-								...styles.pip,
-								...(o.mode === props.value ? styles.pipOn : {}),
-							}}
-						/>
-					)}
-				</For>
-			</div>
+			<Show when={!props.off}>
+				<div style={styles.optionPips}>
+					<For each={props.options}>
+						{(o) => (
+							<span
+								style={{
+									...styles.pip,
+									...(o.mode === props.value ? styles.pipOn : {}),
+								}}
+							/>
+						)}
+					</For>
+				</div>
+			</Show>
 			{arrow(-1)}
-			<div style={styles.optionValue}>
-				<span style={styles.optionLabel}>{current().label}</span>
-				<span style={styles.optionNote}>{current().note}</span>
-			</div>
+			<Show
+				when={!fixed()}
+				fallback={
+					<div
+						style={{
+							...styles.optionValue,
+							...(props.off ? styles.optionValueOff : {}),
+						}}
+					>
+						<span style={styles.optionLabel}>
+							{(props.off ?? current()).label}
+						</span>
+						<span style={styles.optionNote}>
+							{(props.off ?? current()).note}
+						</span>
+					</div>
+				}
+			>
+				<button
+					type="button"
+					aria-label={`${props.caption}: ${current().label}. Choose`}
+					style={{ ...styles.optionValue, ...styles.optionOpen }}
+					onClick={() => {
+						play('select')
+						setOpen(true)
+					}}
+				>
+					<span style={styles.optionLabel}>{current().label}</span>
+					<span style={styles.optionNote}>{current().note}</span>
+				</button>
+			</Show>
 			{arrow(1)}
+			<Show when={open()}>
+				<OptionDialog
+					caption={props.caption}
+					options={props.options}
+					value={props.value}
+					onPick={(mode) => {
+						play('select')
+						props.onPick(mode)
+						setOpen(false)
+					}}
+					onClose={() => {
+						play('back')
+						setOpen(false)
+					}}
+				/>
+			</Show>
+		</div>
+	)
+}
+
+/**
+ * Every one of a setting's options, big, over the lobby: tap one (or
+ * ↑ ↓ and Enter) to pick it, or off it (or Esc) to leave it as it is.
+ * Its keys are its own: none of them gets to the lobby.
+ */
+function OptionDialog<M extends string>(props: {
+	caption: string
+	options: PickerOption<M>[]
+	value: M
+	onPick: (mode: M) => void
+	onClose: () => void
+}) {
+	let list: HTMLDivElement | undefined
+	const buttons = () => [...(list?.querySelectorAll('button') ?? [])]
+	// The one it's on, focused, for the keys.
+	onMount(() =>
+		buttons()[
+			Math.max(
+				0,
+				props.options.findIndex((o) => o.mode === props.value),
+			)
+		]?.focus(),
+	)
+	const move = (by: number) => {
+		const all = buttons()
+		const at = all.indexOf(document.activeElement as HTMLButtonElement)
+		play('move')
+		all[(at + by + all.length) % all.length]?.focus()
+	}
+	return (
+		// Fixed to the stage, which is scaled (and so holds it): over the whole lobby.
+		<div
+			style={styles.dialogBack}
+			onClick={(event) => {
+				if (event.target === event.currentTarget) props.onClose()
+			}}
+			onKeyDown={(event) => {
+				// Kept from the lobby, whose keys these all are too.
+				event.stopPropagation()
+				if (event.key === 'Escape') props.onClose()
+				if (event.key === 'ArrowUp' || event.key === 'w') move(-1)
+				if (event.key === 'ArrowDown' || event.key === 's') move(1)
+			}}
+		>
+			<Panel style={styles.dialog}>
+				<div style={styles.dialogTitle}>{props.caption}</div>
+				<div ref={list} style={styles.dialogList}>
+					<For each={props.options}>
+						{(o) => (
+							<button
+								type="button"
+								class="seat-arrow"
+								aria-pressed={o.mode === props.value}
+								style={{
+									...styles.dialogOption,
+									...(o.mode === props.value ? styles.dialogOptionOn : {}),
+								}}
+								onClick={() => props.onPick(o.mode)}
+							>
+								<span style={styles.dialogLabel}>{o.label}</span>
+								<span style={styles.dialogAbout}>{o.about}</span>
+							</button>
+						)}
+					</For>
+				</div>
+				<button
+					type="button"
+					style={styles.dialogClose}
+					onClick={() => props.onClose()}
+				>
+					Close
+				</button>
+			</Panel>
 		</div>
 	)
 }
@@ -540,6 +748,8 @@ function SeatCard(props: {
 	onRename: () => void
 }) {
 	const runner = () => seatPlayable(props.seat)
+	/** What they go by: "Player 2", if they've not said. */
+	const name = () => seatName(props.seat, props.number)
 	const local = () => props.here
 	/** Whether they can still change their name here: here, and not ready yet (or, the Starter, not starting). */
 	const canRename = () =>
@@ -607,10 +817,10 @@ function SeatCard(props: {
 			<div
 				style={{
 					...styles.cardName,
-					'font-size': `${nameSize(runner()?.name ?? '', [20, 16, 13])}px`,
+					'font-size': `${nameSize(name(), [20, 16, 13])}px`,
 				}}
 			>
-				<span style={styles.cardNameText}>{runner()?.name ?? ' '}</span>
+				<span style={styles.cardNameText}>{name()}</span>
 				<Show when={canRename() && runner()}>
 					<button
 						type="button"
@@ -658,7 +868,11 @@ function SeatCard(props: {
 								}}
 								onClick={props.onStart}
 							>
-								{props.starting ? 'Starting…' : 'Jump: start'}
+								{props.starting
+									? 'Starting…'
+									: props.seat.kind === 'touch'
+										? 'Tap: start'
+										: 'Jump: start'}
 							</button>
 						}
 					>
@@ -670,7 +884,11 @@ function SeatCard(props: {
 							}}
 							onClick={props.onReady}
 						>
-							{props.seat.ready ? 'Ready!' : 'Jump: ready'}
+							{props.seat.ready
+								? 'Ready!'
+								: props.seat.kind === 'touch'
+									? 'Tap: ready'
+									: 'Jump: ready'}
 						</button>
 					</Show>
 				</Show>
@@ -705,6 +923,10 @@ const styles = {
 		'box-shadow': '0 0 0 3px var(--ink)',
 	},
 	optionLocked: { border: '3px solid rgba(255, 255, 255, 0.5)' },
+	/** Not counting for now: faded right back. */
+	optionOff: { border: '3px solid rgba(255, 255, 255, 0.35)' },
+	/** Its words, faded: the box behind them stays solid, so the scenery doesn't show through. */
+	optionValueOff: { opacity: 0.5 },
 	/** What it is, sat on its top edge, and the key that changes it. */
 	optionCaption: {
 		position: 'absolute',
@@ -721,7 +943,8 @@ const styles = {
 		'line-height': 1,
 		'white-space': 'nowrap',
 	},
-	optionKey: {
+	/** Who picks it, in its caption, when it's not picked here. */
+	chosenBy: {
 		padding: '1px 4px 2px',
 		// The caption's text sits high to look centred; the key's box mustn't.
 		position: 'relative',
@@ -766,6 +989,65 @@ const styles = {
 		gap: '3px',
 		'white-space': 'nowrap',
 		overflow: 'hidden',
+	},
+	/** The middle, as a button: what it's on, tapped for all of them. */
+	optionOpen: {
+		'align-self': 'stretch',
+		'justify-content': 'center',
+		padding: 0,
+		background: 'transparent',
+		color: 'white',
+		border: 'none',
+		'font-family': 'var(--font-pixel)',
+		cursor: 'pointer',
+	},
+	/** A setting's options, big, over the whole lobby. */
+	dialogBack: {
+		position: 'fixed',
+		inset: 0,
+		display: 'grid',
+		'place-items': 'center',
+		background: 'var(--overlay-black-50)',
+		'z-index': 10,
+	},
+	dialog: { width: '520px', gap: '10px', padding: '14px 20px' },
+	dialogTitle: { 'font-size': '24px' },
+	dialogList: {
+		display: 'flex',
+		'flex-direction': 'column',
+		gap: '7px',
+		'align-self': 'stretch',
+	},
+	dialogOption: {
+		display: 'flex',
+		'flex-direction': 'column',
+		'align-items': 'flex-start',
+		gap: '5px',
+		'min-height': '56px',
+		padding: '7px 14px',
+		'box-sizing': 'border-box',
+		background: 'rgba(255, 255, 255, 0.08)',
+		color: 'white',
+		border: '3px solid rgba(255, 255, 255, 0.6)',
+		'box-shadow': '3px 3px 0 var(--ink)',
+		'font-family': 'var(--font-pixel)',
+		'text-align': 'left',
+		cursor: 'pointer',
+	},
+	dialogOptionOn: {
+		background: 'var(--bus-red)',
+		border: '3px solid #ffd23f',
+	},
+	dialogLabel: { color: '#ffd23f', 'font-size': '22px', 'line-height': 1 },
+	dialogAbout: { 'font-size': '15px', 'line-height': 1.2, opacity: 0.9 },
+	dialogClose: {
+		'align-self': 'flex-end',
+		padding: '6px 14px',
+		background: 'transparent',
+		color: 'white',
+		border: '3px solid white',
+		'font-family': 'var(--font-pixel)',
+		'font-size': '18px',
 	},
 	optionLabel: {
 		color: '#ffd23f',
@@ -839,10 +1121,12 @@ const styles = {
 	qr: { padding: '4px', background: 'white', 'margin-top': '4px' },
 	joinHint: { 'font-size': '15px', 'text-align': 'center' },
 	keysHint: {
+		// Into the panel's padding a little: its key caps make each line wider.
+		margin: '0 -6px',
 		'font-size': '13px',
 		'text-align': 'center',
 		opacity: 0.9,
-		'line-height': 1.4,
+		'line-height': 1.7,
 	},
 	touchJoin: {
 		'margin-top': '4px',
@@ -875,7 +1159,7 @@ const styles = {
 		gap: '8px',
 		border: '3px dashed rgba(255, 255, 255, 0.6)',
 		background: 'rgba(15, 31, 41, 0.35)',
-		color: 'rgba(255, 255, 255, 0.7)',
+		color: 'white',
 		'font-size': '22px',
 	},
 	joinSlotHint: {
@@ -883,7 +1167,7 @@ const styles = {
 		'text-align': 'center',
 		color: 'white',
 		padding: '0 8px',
-		'line-height': 1.3,
+		'line-height': 1.6,
 	},
 	card: {
 		position: 'relative',

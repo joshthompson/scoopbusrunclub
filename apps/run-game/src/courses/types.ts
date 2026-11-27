@@ -211,6 +211,29 @@ export type Obstacle =
 	 * and you stumble.
 	 */
 	| { kind: 'alien'; x: number; height: number; kneeling?: boolean }
+	/**
+	 * Boulders, rolling down a slope at whoever's climbing it, the Pyramids'
+	 * last pyramid's: out of a hole at `x`, at its top, one every `every`
+	 * ticks (`phase` ticks in), down to `to`, at its foot, where each smashes
+	 * (see `boulders.ts`). Jump them; into one, and you're knocked down and
+	 * sent sliding back down the slope, to `pit` (an x) at its foot.
+	 */
+	| {
+			kind: 'boulder'
+			x: number
+			to: number
+			every: number
+			phase?: number
+			pit: number
+	  }
+	/**
+	 * Sand pouring down out of a Cave's roof over `x`, the Pyramids' last
+	 * pyramid's: piling up on the path under it from when anyone racing comes
+	 * near, higher and wider the longer it's left (see `sandfalls.ts`). A
+	 * heap's Ground, to wade up and over, bogged down; or jump it. The bus
+	 * clears it.
+	 */
+	| { kind: 'sandfall'; x: number }
 
 /** Something on the course, at `x` along it, that speeds you up. */
 export type Boost =
@@ -694,7 +717,13 @@ export interface CourseLook {
 		 * if it does: a forest stood right behind the path, high enough
 		 * for its trees to be seen over it.
 		 */
-		nearer?: { asset: string; height: number; fill: string; top?: number }[]
+		nearer?: {
+			asset: string
+			height: number
+			fill: string
+			top?: number
+			flow?: BandFlow
+		}[]
 		/**
 		 * Its own sky, top to bottom, in place of the course's: deeper blue
 		 * the higher up a mountain it is. On up over the top of the screen,
@@ -721,6 +750,12 @@ export interface CourseLook {
 	 * from one city out through the islands and over the sea to the next.
 	 */
 	voyage?: { from: number; horizon: NonNullable<CourseLook['horizon']> }[]
+	/**
+	 * On a voyage, the sun and clouds fade out with the first voyage
+	 * horizon, and stay gone, rather than showing through every cross-fade
+	 * after it: space, and what comes after, has none.
+	 */
+	voyageHidesSky?: boolean
 	/**
 	 * Bridges the path goes over, one after another along it, each over its
 	 * own water: see `BridgeLook`. Gamla Stan's, over to Helgeandsholmen,
@@ -786,7 +821,17 @@ export interface CourseLook {
 	 * stepped faces drawn in front of it in courses of blocks, `block` with
 	 * `mortar` between.
 	 */
-	pyramids?: { feet: [number, number][]; block: string; mortar: string }
+	pyramids?: {
+		feet: [number, number][]
+		block: string
+		mortar: string
+		/**
+		 * The sand's top under them, where it would be without them: sand
+		 * drifted against their faces up to it. A straight line between
+		 * their feet, if not given.
+		 */
+		sand?: (x: number) => number
+	}
 	/**
 	 * Stretches of the Ground that are a flight of stairs, drawn as one over
 	 * it (see `draw/stairs.tsx`): treads, a stringer under them, and a rail
@@ -932,7 +977,15 @@ export interface Cave {
 	 * rather than the whole of it opening up at once: a hospital, and
 	 * someone's nose. Without them, it's all one.
 	 */
-	parts?: { from: number; to: number }[]
+	parts?: {
+		from: number
+		to: number
+		/**
+		 * How much of its way in shows from outside, if it's apart from the
+		 * part before it: as the Cave's own `mouth`, for its first.
+		 */
+		mouth?: number
+	}[]
 	/**
 	 * Where it's dug down under the sand, rather than through a hill: the
 	 * sand's top, `x` along. Under it, it's sand, drawn as the ground; over
@@ -946,6 +999,13 @@ export interface Cave {
 	 * solid rock, drawn over its face.
 	 */
 	warnings?: { from: number; to: number; roof?: number }[]
+	/**
+	 * Its rock drawn on down behind the path, to the path's back edge, where
+	 * it has a `surface` but no Ceiling, whoever's there running past in
+	 * front of it: a pyramid's face, either side of its doorways, its steps
+	 * on down to its feet.
+	 */
+	backed?: boolean
 	/**
 	 * A ship's hull: its front drawn on down under the path wherever it has
 	 * a `foot`, Ceiling or not, under its open decks too. Anyone aboard,
@@ -987,6 +1047,8 @@ export interface BuildingLook {
 	facades: string[]
 	/** Each one's own colour, plain: for its side, in shade. */
 	walls: string[]
+	/** The seams across a roof, if it has them, in this colour: one every `SEAM_EVERY` px along the course. */
+	seams?: string
 }
 
 /**
@@ -1196,15 +1258,12 @@ export interface Scenery {
 	 */
 	setBack?: number
 	/**
-	 * Stood on the floor where its middle is, up and down with it, rather
-	 * than on the highest of it under it, clear of a slope: a crystal.
+	 * Stood on the floor, down on the lowest of it under it, rather than on
+	 * the highest of it, clear of a slope: a crystal, coral growing up a
+	 * reef. Upright, as everything is, never leant with a slope: on one, its
+	 * foot's sunk in at its uphill end.
 	 */
 	onFloor?: boolean
-	/**
-	 * With `onFloor`, stood upright rather than leant with the slope, its
-	 * foot sunk in at its uphill end: coral growing up a reef.
-	 */
-	upright?: boolean
 	/** In front of whoever's on the path, rather than behind them: a gateway's near side. */
 	front?: boolean
 	/** Stood over a Gap all the same, as nothing else is: a crumbled wall's breach. */
@@ -1660,10 +1719,11 @@ export interface HauntedHouse {
  * again about `land` along. Thrown out, they've unlocked the bonus runner
  * `unlocks`, by their runner id, if it has one (see `BONUS_RUNNERS`).
  *
- * Or, with `manhole`, its way in's no Gap at all but an open manhole in
- * the street, over `gap`, a ladder poking up out of it: run onto it slowly
- * and down they go, feet first; jump it, or run straight on over it, and
- * they don't (Gamla Stan's tavern). And with `duct`, nobody throws them:
+ * Or, with `well`, its way in's no Gap at all but a well in the street,
+ * open over `gap`, its stone ring standing `rim` proud of the street and
+ * reaching `lip` out past its mouth either side: come down onto the top of
+ * it and down it they go, feet first; jump it and they're on their way;
+ * run into it and they trip on it (Gamla Stan's tavern). And with `duct`, nobody throws them:
  * it's an air duct at `launch` that blows them straight up it, out of a
  * grate in the street, and on over to `land`.
  *
@@ -1718,7 +1778,7 @@ export interface Secret {
 	 * over its floor, not up over the course. The vampire's crypt's.
 	 */
 	outByMouth?: boolean
-	manhole?: boolean
+	well?: { rim: number; lip: number }
 	duct?: boolean
 	bridged?: boolean
 	greets?: {
@@ -1824,9 +1884,14 @@ export interface SecretLook {
 	 * Its way out, a cave mouth, if that's what it is: drawn in front of
 	 * it, its right edge at `x`, its foot on the floor, always shown; and
 	 * over the rest of it, earth, `cover`, hiding it till anyone's down in
-	 * it. The vampire's crypt's.
+	 * it. The vampire's crypt's. `coverRects` are drawn over `cover`,
+	 * clipped to the earth, for a texture.
 	 */
-	mouth?: SecretPicture & { x: number; cover: string }
+	mouth?: SecretPicture & {
+		x: number
+		cover: string
+		coverRects?: [x: number, y: number, w: number, h: number, fill: string][]
+	}
 	launcher?: {
 		kneel: string
 		thrown: string
@@ -1843,15 +1908,16 @@ export interface SecretLook {
 	 */
 	greeter?: number
 	/**
-	 * Its manhole, if that's its way in (see `Secret`): the open `hole`,
-	 * lying flat in the street, and the top of the `ladder` down it, poking
-	 * up out of it, its left rail `ladderAt` in from the hole's left. Its
-	 * shaft's walls, `brick` and `mortar`, the dark down it, and the
-	 * ladder's iron.
+	 * Its well, if that's its way in (see `Secret`): all of it, `back`,
+	 * behind whoever's at it, and its near lip and face, `front`, over them,
+	 * its foot `sunk` that far into the street. Its shaft's walls, `brick`
+	 * and `mortar`, the dark down it, and the iron of the ladder down its
+	 * far side, its left rail `ladderAt` in from the shaft's left.
 	 */
-	manhole?: {
-		hole: SecretPicture
-		ladder: SecretPicture
+	well?: {
+		back: SecretPicture
+		front: SecretPicture
+		sunk: number
 		ladderAt: number
 		shaft: { brick: string; mortar: string; dark: string; rung: string }
 	}
@@ -2162,6 +2228,23 @@ export interface BackdropBand {
 	top: number
 	height: number
 	parallax: number
+}
+
+/**
+ * What moves on a band of the backdrop, over it: a river's white water
+ * going by, and the foam churning on the boulders stood in it. Each
+ * picture is as tall as the band, see-through but for what's on it.
+ */
+export interface BandFlow {
+	/**
+	 * Going by with the band and drifting across it as well, `drift` px a
+	 * second (rightward if it's more than 0), back to front: the rapids,
+	 * the nearer rows a touch quicker.
+	 */
+	drifting: { asset: string; drift: number }[]
+	/** Over them, still with the band, a frame at a time, `seconds` each. */
+	front: string[]
+	seconds: number
 }
 
 /**

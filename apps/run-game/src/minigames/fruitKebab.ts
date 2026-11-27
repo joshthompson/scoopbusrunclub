@@ -18,7 +18,13 @@ import { RUNNER_SCALE, START_X, TICK_MS, VIEW_WIDTH } from '../game/constants'
 import type { Racer, World } from '../game/world'
 import { collect } from '../saved/collected'
 import { play } from '../sfx'
-import { ARENA_LEFT, ARENA_WALLS, arenaCourse, inRandomOrder } from './arena'
+import {
+	ARENA_LEFT,
+	ARENA_WALLS,
+	PLAIN_ARENA,
+	arenaCourse,
+	inRandomOrder,
+} from './arena'
 import { clock } from './clock'
 import {
 	IDLE,
@@ -41,6 +47,13 @@ import {
  * the water's edge, under the sea's near band (see `arenaSets`).
  */
 const BEACH_FROM = -160
+
+/**
+ * How far the camera looks down the world: the scene lifted a little, so on a
+ * phone the cannons and the runners at either end sit clear over the touch
+ * buttons (their tops at 444).
+ */
+export const LIFT = 56
 
 /** How long it goes on: a minute. */
 export const KEBAB_TICKS = Math.round(60_000 / TICK_MS)
@@ -153,6 +166,7 @@ export const fruitKebab: Minigame = {
 			horizonTrees: false,
 		},
 	),
+	arena: { ...PLAIN_ARENA, cameraY: LIFT },
 	start: startFruitKebab,
 }
 
@@ -188,6 +202,8 @@ function startFruitKebab(world: World): MinigameRun {
 		b.floor = b.feetY
 		b.facing = x < (left + right) / 2 ? 1 : -1
 	})
+	/** Where each racer started: a bot with nothing to chase goes back there. */
+	const homes = new Map(racers.map((r) => [r.id, r.body.x]))
 	// Found, by playing it: not by watching its preview.
 	if (!world.preview) collect('hat:swordHat')
 
@@ -319,7 +335,11 @@ function startFruitKebab(world: World): MinigameRun {
 				return best
 			}
 			const best = pick(true) ?? pick(false)
-			if (!best) return IDLE
+			// Nothing to go for: back to their own spot, so they stay spread out.
+			if (!best) {
+				const away = (homes.get(racer.id) ?? b.x) - b.x
+				return { left: away < -20, right: away > 20, up: false, down: false }
+			}
 			const dx = best.x + aim - b.x
 			const above = point.y - best.y
 			return {

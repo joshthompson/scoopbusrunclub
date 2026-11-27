@@ -12,6 +12,7 @@ import { type Gap, type Terrain, withGaps } from '../game/terrain'
 import { YETI } from '../runners/bonus'
 import {
 	EVEREST_BLUE_ICE,
+	EVEREST_GRASS,
 	EVEREST_SNOW,
 	EVEREST_TRACK,
 	EVEREST_TRAIL,
@@ -483,7 +484,8 @@ function scenery(obstacles: Obstacle[]): Scenery[] {
 			out.push({
 				x: Math.round(x),
 				asset: campPiece(camp.name, fly, shade),
-				scale: 2,
+				// Tents up to a runner's chest; Namche's lodges as they were.
+				scale: camp.name === 'Namche' ? 2 : 3,
 			})
 		}
 		out.push({
@@ -501,6 +503,8 @@ function scenery(obstacles: Obstacle[]): Scenery[] {
 		if (
 			taken(x, 70) ||
 			!clearOf(x) ||
+			// Clear ground behind the finish arch's posts.
+			Math.abs(x - FINISH) < 90 ||
 			inCamp(along, 60) ||
 			// Nothing in front of a step up the rock.
 			nearStep(along, 120) ||
@@ -544,9 +548,17 @@ function scenery(obstacles: Obstacle[]): Scenery[] {
 			const icefall = along < ICEFALL_END
 			// Seracs in the Icefall; above it, past where the ice breaks up,
 			// what climbers leave: marker wands, an ice axe, spent oxygen.
-			if (roll < (icefall ? 0.5 : 0.18))
+			if (roll < (icefall ? 0.6 : 0.18))
 				piece = icefall
-					? { x, asset: serac, scale: 2, onFloor: true }
+					? // About a third of them towers, twice a runner's height,
+						// and half of them, big or small, set back up the glacier.
+						{
+							x,
+							asset: serac,
+							scale: variety() < 0.35 ? 5 : 2,
+							setBack: variety() < 0.5 ? 0 : 6,
+							onFloor: true,
+						}
 					: {
 							x,
 							asset: pick(wand, wand, iceAxe, oxygenBottle),
@@ -651,9 +663,22 @@ export const everest: CourseDefinition = {
 			[-PATH_BACK + 5, 'url(#everest-track)', false, only(inSnow)],
 			[PATH_FRONT, 'url(#everest-edge)'],
 			[PATH_FRONT + 2, 'url(#everest-rock)'],
-			// The face: rock showing through the grass and the scree, then
-			// the snow's own, wind-blown; and the Lhotse Face's blue ice.
-			[PATH_FRONT + 14, 'url(#everest-face)', false, only(belowSnow)],
+			// The face: tufts and flowers in the trek's grass, rock showing
+			// through the scree from halfway through the grass's blend into
+			// it (the two overlapping there, so it isn't a line), then the
+			// snow's own, wind-blown; and the Lhotse Face's blue ice.
+			[
+				PATH_FRONT + 14,
+				'url(#everest-grass)',
+				false,
+				only(within([Number.NEGATIVE_INFINITY, MORAINE + 300])),
+			],
+			[
+				PATH_FRONT + 14,
+				'url(#everest-face)',
+				false,
+				only(within([MORAINE, SNOW_LINE])),
+			],
 			[PATH_FRONT + 14, 'url(#everest-snow)', false, only(inSnow)],
 			[
 				PATH_FRONT + 14,
@@ -678,7 +703,8 @@ export const everest: CourseDefinition = {
 			EVEREST_SNOW +
 			EVEREST_BLUE_ICE +
 			EVEREST_TRAIL +
-			EVEREST_TRACK,
+			EVEREST_TRACK +
+			EVEREST_GRASS,
 		// Its steps up, a buttress of granite each, snow on top, and a fixed
 		// rope down it; a ladder up the Hillary Step.
 		ledgeRock: {

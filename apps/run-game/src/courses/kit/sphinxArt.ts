@@ -539,13 +539,89 @@ export const sphinxHaunch = (() => {
 	relief(g, 84, HAUNCH_ROWS, 58, 44)
 	paw(g, 10, HAUNCH_ROWS)
 	tail(g, [
-		[148, 44],
-		[120, 45],
-		[80, 45],
-		[48, 44],
-		[42, 40],
-		[42, 35],
-		[46, 32],
+		[128, 44],
+		[112, 42],
+		[96, 45],
+		[80, 42],
+		[64, 45],
+		[52, 42],
+		[44, 38],
+		[43, 33],
+		[47, 30],
 	])
+	// A lion's tuft at its tip: a tuft of hair, frayed up and back.
+	g.fill(
+		[
+			[45, 31],
+			[43, 27],
+			[44, 24],
+			[47, 22],
+			[50, 24],
+			[51, 28],
+			[49, 31],
+		],
+		'M',
+	)
+	g.line(
+		[
+			[47, 30],
+			[51, 25],
+		],
+		'D',
+	)
+	g.line(
+		[
+			[47, 30],
+			[47, 24],
+		],
+		'D',
+	)
+	g.line(
+		[
+			[47, 30],
+			[43, 26],
+		],
+		'D',
+	)
+	g.line(
+		[
+			[47, 29],
+			[48, 25],
+		],
+		'L',
+	)
+	return g.picture()
+})()
+
+const BIRD_COLUMNS = 12
+const BIRD_ROWS = 12
+export const SPHINX_BIRD_WIDTH = BIRD_COLUMNS * SPHINX_CELL
+export const SPHINX_BIRD_HEIGHT = BIRD_ROWS * SPHINX_CELL
+
+/**
+ * A bird perched on its back, side on, facing the way it does: a dark
+ * silhouette against the sky, its wing tucked, its tail tipped up, its feet
+ * on the bottom row.
+ */
+export const sphinxBird = (() => {
+	const g = grid(BIRD_COLUMNS, BIRD_ROWS)
+	const rows = [
+		'............',
+		'..KK........',
+		'.KKKK.......',
+		'MKSKK.......',
+		'..KKK.......',
+		'..KKKK....KK',
+		'..KKKKKKKKK.',
+		'..KDDDDDDKK.',
+		'...KDDDDKK..',
+		'....KKKKK...',
+		'.....D.D....',
+		'....DD.DD...',
+	]
+	rows.forEach((row, y) => {
+		for (let x = 0; x < row.length; x++)
+			if (row[x] !== '.') g.set(x, y, row[x] as Tone)
+	})
 	return g.picture()
 })()

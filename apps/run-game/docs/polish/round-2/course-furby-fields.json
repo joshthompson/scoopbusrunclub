@@ -1,0 +1,223 @@
+{
+	"kind": "course",
+	"id": "furby-fields",
+	"name": "Furby Fields",
+	"reviewed": "2026-11-26",
+	"commit": "f93e7c1",
+	"summary": "Round 1's four fixes all landed well: the rainbow now thins to nothing at both feet, the branch tree is a light candy pink, and the Giant Furby's tail is finer pixel art sitting on the ground. Nothing was broken by them and nothing threw an error in the page. What is left is small. The strip of field under the path is still mostly bare green with tiny sweets, the finish arch has scenery standing right behind it, a mud puddle lies on the Furby Queen's doorstep, and the Giant Furby's tail sticks out over its exit hole. This course has no Secret.",
+	"overview": [
+		{
+			"file": "start-screen.png",
+			"caption": "The start card over the candy field, the bus and the start line"
+		},
+		{
+			"file": "x7750-giant-mouth.png",
+			"caption": "The Giant Furby's face, with its eye, beak and open mouth"
+		},
+		{
+			"file": "x13750-rainbow-climb.png",
+			"caption": "Climbing the rainbow: its bands now thin out to nothing at the foot"
+		},
+		{
+			"file": "x17250-macaron-towers.png",
+			"caption": "The macaron towers, each a different pastel"
+		},
+		{
+			"file": "x19750-palace-and-finish.png",
+			"caption": "The Furby Queen's palace, and the finish arch just past it"
+		}
+	],
+	"changes": [
+		{
+			"id": "course-furby-fields-1",
+			"title": "Put bigger things in the field under the path",
+			"priority": "medium",
+			"area": "art",
+			"effort": "small",
+			"status": "done",
+			"simple": "The green field under the path fills the bottom third of the screen for the whole course, and even after round 1 added more sweets it is still mostly flat green with a handful of tiny sweets, each smaller than the runner's head. The world above the path is packed with tall ice-cream cones and lollipops, so the bottom feels like a different, unfinished game. After this, a few taller things (candy canes, toadstools, candyfloss trees) stand in the field too, so the front of the screen has some height and depth like the rest.",
+			"shots": [
+				{
+					"file": "x5750-bare-field.png",
+					"caption": "Under the path: six small sweets across a whole screen of flat green",
+					"box": [
+						0,
+						365,
+						960,
+						175
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/furbyFields.ts",
+					"line": 580,
+					"match": "const kinds: (() => { asset: string; height: number })[] = [",
+					"note": "nearField(): the list of things that can lie in the field; every one is 40 px tall or less"
+				},
+				{
+					"file": "src/courses/furbyFields.ts",
+					"line": 595,
+					"match": "for (let x = 200; x < terrain.finishX + 600; x += 45 + random() * 120) {",
+					"note": "nearField(): how far apart they are"
+				}
+			],
+			"steps": [
+				"`candyCane`, `candyflossTree` and `toadstool` are already imported at the top of `furbyFields.ts`; nothing new to import.",
+				"At the end of the `kinds` list in `nearField()` (after the two `height: 40` entries), add four entries: `() => ({ asset: candyCane, height: 44 })`, `() => ({ asset: candyCane, height: 44 })`, `() => ({ asset: toadstool(pick(['#ff5f7e', '#b48bff', '#4fb3ff'])), height: 28 })` and `() => ({ asset: candyflossTree, height: 64 })`. (`candyCane` is 8 by 22 cells, `toadstool` 14 by 14, `candyflossTree` 18 by 32; at `scale: 2` those are 44, 28 and 64 px tall.)",
+				"The existing `setBack` line pushes taller pieces further down (`height / 2 + down`), so the 64 px tree lands at least 82 px under the path's front edge, clear of the lane. Leave it alone.",
+				"Adding entries changes which kind each random pick lands on, and the field has its own seed (7251), so only the field's sweets move. Check none lands on the Giant Furby's foot or under the rainbow (the two `continue` lines still skip them)."
+			],
+			"check": "Tour x5750 and x6250 again (`tour.mts furby-fields <s> --as polish 5750 6250`). The strip under the path should have a couple of taller pieces in each screen, but nothing should reach up over the pink path."
+		},
+		{
+			"id": "course-furby-fields-2",
+			"title": "Clear the scenery round the finish arch",
+			"priority": "low",
+			"area": "art",
+			"effort": "small",
+			"status": "done",
+			"simple": "A candy sign and sweets stand right behind the finish arch, so the arch the whole course runs towards sits among clutter and the sign looks stuck to its right post. This is the same fix as Haga's, Huddinge's and Halloween Town's: after it, the ground just behind the arch is clear, so the arch stands against the open field. The start gate has the same sort of clutter near it, but the finish is the one players aim for.",
+			"shots": [
+				{
+					"file": "x19750-palace-and-finish.png",
+					"caption": "A candy sign and gumdrops crowd the arch's right post",
+					"box": [
+						720,
+						250,
+						200,
+						220
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/furbyFields.ts",
+					"line": 525,
+					"match": "scenery: [...scenery(random), ...nearField()],",
+					"note": "layOut's return: where the scenery is put together, and where finish clearing can be applied"
+				},
+				{
+					"file": "src/courses/furbyFields.ts",
+					"line": 549,
+					"match": "for (let x = -400; x < terrain.finishX + 900; x += 80 + random() * 200) {",
+					"note": "scenery(): runs right through the finish with nothing cleared there"
+				}
+			],
+			"steps": [
+				"Add a constant near `UNICORN_CLEAR` (line 408): `const FINISH_ROOM = 90`, with a doc comment `/** Half the finish arch's width, about 110 px, and a little more: nothing stands behind it. */` (as Haga's has).",
+				"In `scenery()`, next to the two `continue` lines (lines 551 and 552), add `if (Math.abs(x - terrain.finishX) < FINISH_ROOM) continue`. Do the same in `nearField()` beside its `continue` lines (line 598), so no sweet lies under the arch.",
+				"Do not touch the random calls: skipping with `continue` after `random()` has been drawn keeps the rest of the course's scenery where it is, except what's cleared."
+			],
+			"check": "Tour with explicit x at 19750 (`tour.mts furby-fields <s> --as polish 19750`). The finish arch should have open field and backdrop behind it, no sign or gumdrop touching its posts."
+		},
+		{
+			"id": "course-furby-fields-3",
+			"title": "Keep hazards off the Furby Queen's doorstep",
+			"priority": "low",
+			"area": "gameplay",
+			"effort": "small",
+			"status": "done",
+			"simple": "A mud puddle (a chocolate puddle here) lies right on the path in front of the Furby Queen's palace door, and the macaron towers have flamingos and gumdrops standing against their bases. The palace is the course's big reward, but the way past it is a puddle you have to jump just as you reach her. After this, the stretch in front of the palace is clear of hazards, so the grand door and the run-in to the finish are clean.",
+			"shots": [
+				{
+					"file": "x19750-palace-and-finish.png",
+					"caption": "A chocolate puddle on the path at the palace door",
+					"box": [
+						115,
+						455,
+						115,
+						28
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/furbyFields.ts",
+					"line": 487,
+					"match": "const underPalace = (o: Obstacle) =>",
+					"note": "layOut: the filter that removes obstacles near the palace, today only bouncy toadstools"
+				}
+			],
+			"steps": [
+				"Change `underPalace` (lines 487-488) from `o.kind === 'steam' && o.x > PALACE_X - 300 && o.x < PALACE_END + 100` to `(o.kind === 'steam' && o.x > PALACE_X - 300 && o.x < PALACE_END + 100) || (o.x > PALACE_X - 120 && o.x < PALACE_END + 60)`, so any obstacle (mud, rock, geese, branch) is dropped from just before the palace to just past it.",
+				"The filter is applied once, at the `return` (`obstacles.filter((o) => !underPalace(o))`), so nothing else changes. Mud has a `width` of 80 to 140 px and `x` is its left end: the wider margin on the left (120) covers that.",
+				"Leave the macaron towers' bases alone: the hazards there are ordinary path hazards, and the towers stand clear above them."
+			],
+			"check": "Tour x19250 and x19750 (`tour.mts furby-fields <s> --as polish 19250 19750`). The path in front of the palace should be bare."
+		},
+		{
+			"id": "course-furby-fields-4",
+			"title": "Round off the Giant Furby's back so it doesn't end in a hard edge",
+			"priority": "medium",
+			"area": "art",
+			"effort": "medium",
+			"status": "done",
+			"simple": "The furby's back end stops in a hard straight line: its body runs along, then drops in one sheer vertical edge down to the field, and a small tail sits out over the dark hole you run out of. It reads as a cut-off block with a stray tail stuck on, not an animal's behind. After this the back is a round, furry rump that curves down to the ground, with the exit a hole tucked under it and the tail flowing off the top, so the furby ends in a soft curve like the rest of it.",
+			"shots": [
+				{
+					"file": "x9250-giant-tail.png",
+					"caption": "The back stops in one straight vertical edge, with the tail out over the dark exit hole",
+					"box": [
+						250,
+						300,
+						190,
+						170
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/kit/furbyScenery.ts",
+					"line": 216,
+					"match": "export const giantTail = (() => {",
+					"note": "the tail art (48 by 40 cells, curled fur locks): to grow into a rounded rump-and-tail"
+				},
+				{
+					"file": "src/courses/furbyFields.ts",
+					"line": 265,
+					"match": "asset: giantTail,",
+					"note": "the tail feature behind the Giant Furby (x: GIANT_END + 30, width 96, height 80, sink -6, on: 'behind'): to resize and place as the rump"
+				},
+				{
+					"file": "src/courses/furbyFields.ts",
+					"line": 241,
+					"match": "function head(x: number) {",
+					"note": "the furby's outline: its back keeps about 74 px of fur standing over the exit in a sheer cut (head(GIANT_END) is ~284, the room is 210)"
+				}
+			],
+			"steps": [
+				"Grow the `giantTail` art (`furbyScenery.ts`, around line 216) from the 48x40 tuft-tail into a rounded rump-and-tail on a bigger canvas (about 72x64 cells): a fat furry haunch filling the lower-left and curving up and over on the right down to a flat base, with the existing curled fur locks flowing off its top-right as the tail's tip. Keep the three fur shades (`GIANT_FUR`, `GIANT_FUR_DARK` on the underside, `GIANT_FUR_LIGHT` catching the top) so it matches the head and ears.",
+				"Resize the `giantTail` feature (`furbyFields.ts`, the entry around line 264) to the new art's shape — about `width: 128, height: 112` — and move it so the rump's rounded back sits just behind and right of the exit, its base on the field, and its left edge tucks against the furby's back wall so the hard vertical edge is hidden behind the curve. Start near `x: GIANT_END + 10`, `sink: -6`, then tour and nudge.",
+				"Check the layering: with `on: 'behind'` the rump sits behind the back wall. If the wall's hard edge still shows in front of it, switch the feature to `on: 'in front'` so the rump covers the edge — whichever reads as the exit still being an open hole with the rump curving round it.",
+				"If a hard lip of fur still stands over the exit once the rump is in, thin the back of the head: in `head()` (around line 241) split the curve so its back arm reaches the floor at the exit — replace `const round = 1 - ((t - 0.42) / 0.62) ** 2` with `const reach = t <= 0.42 ? 0.62 : 0.58` and `const round = 1 - ((t - 0.42) / reach) ** 2`. That drops the back of the head by about 24 px (to just the roof lip) and leaves the front and crown unchanged."
+			],
+			"check": "Tour x9250 and x9500 (`tour.mts furby-fields <s> --as polish 9250 9500`). The furby's back should read as a round, furry rump curving down to the field, with the dark exit a hole tucked under it and the tail flowing off the top — no sheer vertical edge where the body ends.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "that's a tail?! Lets fix the end of the furby overall so it doesn't end with a hardline and look like this",
+					"at": "2026-11-27T13:51"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "You're right — this was only nudging the tail 20 px, which leaves the real problem alone: the furby's back ends in one hard vertical edge, with a small tail stuck out over the dark exit hole. I've rewritten it to reshape the whole back end into a round, furry rump that curves down to the field — the furby ends in a soft behind, the exit becomes a hole tucked under it, and the tail flows off the top of the rump. It's now an art job (medium): growing the tail art into a rump-and-tail, sizing and placing it over the back wall to hide the hard edge, and an optional thinning of the head's back if a fur lip still shows. If you had a particular shape in mind with 'look like this', point me at it and I'll match it.",
+					"at": "2026-11-27T14:12"
+				}
+			]
+		}
+	],
+	"fine": [
+		"Start card, countdown, pause menu, summary and scooped cards, and the phone start and running shots: layout, copy and key hints are clean",
+		"Round 1's rainbow taper: both feet now come to a point with no vertical cut, and the ground under the path stops with the bands",
+		"Round 1's branch tree: light candy pink, still reads as something to duck",
+		"The backdrop (crystal peaks, candy ridge, ice-cream cones, lollipops) is rich and on palette",
+		"The toadstool garden, its candyfloss clouds and the cloud run along to the rainbow",
+		"The Giant Furby from outside (eye, beak, open mouth) and its insides (gears, wires, circuit board, speaker, batteries)",
+		"The macaron stair and the Furby Queen's palace with her on the throne",
+		"The unicorn with a cheerer and a pram beside it is a spectator, not a glitch",
+		"No errors were thrown in the page during the recipe or the tour; the course has no Secret"
+	]
+}

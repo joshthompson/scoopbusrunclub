@@ -39,6 +39,15 @@ const COMBO_UP = 66
 const COMBO_STACK = 24
 /** How close two skaters can be before their combos stack. */
 const COMBO_NEAR = 80
+/** How tall a combo's line of text is. */
+const COMBO_TEXT = 14
+/**
+ * The minigame leaderboard, top right (`MinigameBoard`): a combo's kept clear
+ * of where it starts across and, under it, where it ends down. With four
+ * skaters, about 112 px wide and ending 88 down.
+ */
+const BOARD_LEFT = VIEW_WIDTH - 140
+const BOARD_BOTTOM = 96
 /** Sparks off the rail: how many at once, and how long each flies. */
 const SPARKS = 7
 const SPARK_TICKS = 12
@@ -133,7 +142,7 @@ export function createSkateJam(world: World) {
 				)
 				lift.set(s, near ? (lift.get(near) ?? 0) + 1 : 0)
 			}
-			paintCombo(ctx, image, across(s.x), s, now, lift.get(s) ?? 0)
+			paintCombo(ctx, image, across(s.x), s, now, lift.get(s) ?? 0, ordered)
 			if (s.manual) paintBalance(ctx, across(s.x), s)
 		}
 	})
@@ -265,13 +274,31 @@ function paintCombo(
 	s: Skater,
 	now: number,
 	up: number,
+	others: Skater[],
 ) {
-	const head = Math.round(s.y - TALL - COMBO_UP) - up * COMBO_STACK
 	if (s.pot <= 0) return
 	const points = pointsSaid(s.pot)
 	const times = s.combo > 1 ? ` ×${s.combo}` : ''
 	const width = textWidth(points + times)
-	const left = Math.round((x - width / 2) / CELL) * CELL
+	let left = Math.round((x - width / 2) / CELL) * CELL
+	let head = Math.round(s.y - TALL - COMBO_UP) - up * COMBO_STACK
+	// Clear of anyone else's arrow: its top on their head, 16 px tall,
+	// pointing down (or down just over them, wiped out: the minigame's
+	// tagRise); the combo's 14 px of text up over it, if it'd be in it.
+	for (const o of others) {
+		if (o === s || Math.abs(o.x - s.x) > 70) continue
+		const arrowTop = Math.round(o.wipeout > 0 ? o.y - 14 - 16 : o.y - TALL)
+		if (head + COMBO_TEXT > arrowTop && head < arrowTop + 16)
+			head = arrowTop - 16
+	}
+	// And out from under the scoreboard, up in the right-hand corner: down
+	// below it, if that's still over their own arrow; if not (up that high,
+	// they've no room), along to the left of it.
+	if (left + width > BOARD_LEFT && head < BOARD_BOTTOM) {
+		if (BOARD_BOTTOM + COMBO_TEXT + CELL <= Math.round(s.y - TALL))
+			head = BOARD_BOTTOM
+		else left = Math.floor((BOARD_LEFT - width) / CELL) * CELL
+	}
 	paintText(ctx, points, left, head, POINTS)
 	if (times)
 		paintText(ctx, times, left + [...points].length * 6 * CELL, head, TIMES)

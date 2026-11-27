@@ -19,11 +19,26 @@ import {
 	tumbledBlocks,
 } from './kit/desertRuins'
 import { duckPost } from './kit/duckSigns'
+import {
+	DOORWAY_COLUMNS,
+	DOORWAY_JAMB,
+	GIANT_PYRAMID_TILES,
+	GOLD_ROOM_TILES,
+	PILLAR_COLUMNS,
+	boulderHole,
+	goldPillar,
+	goldSarcophagus,
+	pyramidDoorway,
+	scarab,
+	treasure,
+} from './kit/giantPyramid'
 import { bush, papyrus, reeds } from './kit/nileScenery'
 import { SAND_FAR_RIPPLES, SAND_RIPPLES, SAND_TRACK } from './kit/sand'
 import { scatter } from './kit/scatter'
 import { seeded } from './kit/seeded'
 import {
+	SPHINX_BIRD_HEIGHT,
+	SPHINX_BIRD_WIDTH,
 	SPHINX_HAUNCH_HEIGHT,
 	SPHINX_HAUNCH_WIDTH,
 	SPHINX_HEAD_HEIGHT,
@@ -32,6 +47,7 @@ import {
 	SPHINX_LEG_WIDTH,
 	SPHINX_SHOULDER_HEIGHT,
 	SPHINX_SHOULDER_WIDTH,
+	sphinxBird,
 	sphinxFarLeg,
 	sphinxHaunch,
 	sphinxHead,
@@ -53,9 +69,12 @@ import type {
 } from './types'
 
 /**
- * The Pyramids, a placeholder: across the sand at Giza, over the dunes, and
- * up and over three pyramids, the Great Pyramid last, with fika on top of
- * each. Stones to jump, and quicksand to bog you down.
+ * The Pyramids: across the Nile on its crocodiles, the sand at Giza, over
+ * the dunes, up and over three pyramids, with fika on top of each, and
+ * down through the Sphinx's tomb; and to finish, through the biggest
+ * pyramid of all, its boulders, its sand pouring down and its Mummies, past
+ * its gold room and out of its far foot to the line. Stones to jump, and
+ * quicksand to bog you down.
  */
 
 const CHEERERS: RunnerName[] = [
@@ -156,6 +175,163 @@ const pyramidAt = (x: number) =>
 	PYRAMIDS.find(({ feet: [left, right] }) => x > left && x < right)
 
 /**
+ * The last pyramid, the biggest by far, run through to the finish: up its
+ * lowest steps to its way in, a short way along, a drop down into a pit,
+ * up a long passage with boulders rolling down it at you, through a room
+ * with sand pouring down into it, a hall of Mummies and the gold room, and
+ * down and out of its far foot. Its peak, and its top step: far up over
+ * the others, off the top of the screen.
+ */
+const GIANT = START_X + 18400
+const GIANT_TOP = -720
+/** Its face, stepped as the others', `x` along. */
+const giantFace = (at: number) =>
+	GIANT_TOP +
+	Math.floor(Math.max(0, Math.abs(at - GIANT) - SUMMIT) / TREAD) * RISER
+/** Its feet, where its faces meet the sand. */
+const GIANT_FEET = (() => {
+	let left = GIANT
+	while (giantFace(left) < dunes.groundY(left)) left -= 2
+	let right = GIANT
+	while (giantFace(right) < dunes.groundY(right)) right += 2
+	return [left, right] as [number, number]
+})()
+/**
+ * Its pit's floor, the lowest it goes inside; its way in, up its face, this
+ * far over that; and its rooms, at the top of the passage, this far over it.
+ */
+const PIT_FLOOR = 470
+const DOOR_FLOOR = PIT_FLOOR - 100
+const ROOMS_FLOOR = PIT_FLOOR - 200
+/** How high its way in is, and its roof along to the passage up. */
+const ENTRY_ROOM = 100
+const ENTRY_ROOF = DOOR_FLOOR - ENTRY_ROOM
+/** How much of its face there is, at least, over its doorways. */
+const OVER_DOOR = 16
+/** Where its lowest steps, run up, reach its way in: a ledge, cut into its face. */
+const LANDING = (() => {
+	let x = GIANT_FEET[0]
+	while (giantFace(x) > DOOR_FLOOR) x += 2
+	return x
+})()
+/** Its way in, along the ledge: where its face is high enough over it for a doorway. */
+const GIANT_DOOR = (() => {
+	let x = LANDING
+	while (giantFace(x) > ENTRY_ROOF - OVER_DOOR) x += 2
+	return x
+})()
+/** Each part of the way through, in turn. */
+const DROP = GIANT_DOOR + 100
+const PASSAGE_FROM = DROP + 200
+const PASSAGE_TO = PASSAGE_FROM + 560
+const SAND_FROM = PASSAGE_TO
+const SAND_TO = SAND_FROM + 560
+const HALL_TO = SAND_TO + 360
+const GOLD_FROM = HALL_TO
+const GOLD_TO = GOLD_FROM + 320
+/** The room over the passage out, down to the sand. */
+const OUT_ROOM = 96
+/**
+ * Its way out, through its far face: as far along as there's rock enough
+ * over the passage's doorway.
+ */
+const GIANT_EXIT = (() => {
+	let x = GIANT_FEET[1]
+	while (giantFace(x) > dunes.groundY(x) - OUT_ROOM - OVER_DOOR) x -= 2
+	return x
+})()
+/** How much of the passage up's steepness holds a runner back, and of the passage out's speeds them on. */
+const PASSAGE_PULL = 0.15
+const OUT_PULL = 0.2
+
+/** The Ground in the last pyramid, `x` along, from its foot: none outside it. */
+function giantFloor(x: number) {
+	if (x <= GIANT_FEET[0] || x >= GIANT_EXIT) return undefined
+	if (x < LANDING) return giantFace(x)
+	if (x < DROP) return DOOR_FLOOR
+	if (x < PASSAGE_FROM) return PIT_FLOOR
+	if (x < PASSAGE_TO)
+		return (
+			PIT_FLOOR -
+			Math.round(
+				((PIT_FLOOR - ROOMS_FLOOR) * (x - PASSAGE_FROM)) /
+					(PASSAGE_TO - PASSAGE_FROM),
+			)
+		)
+	if (x < GOLD_TO) return ROOMS_FLOOR
+	const out = dunes.groundY(GIANT_EXIT)
+	return Math.round(
+		ROOMS_FLOOR +
+			((out - ROOMS_FLOOR) * (x - GOLD_TO)) / (GIANT_EXIT - GOLD_TO),
+	)
+}
+
+/**
+ * Its roof, inside, all the way through: one line, its corners where it
+ * turns, sloping up and down from room to room rather than stepping. Level
+ * from its way in over the pit, then up over the passage, as steep as its
+ * floor, on into the sand room; down a little into the hall, up into the
+ * gold room, and down over the passage out, as steep as its face over it.
+ */
+const ROOF: [x: number, y: number][] = (() => {
+	const passageRoof = (x: number) =>
+		ROOMS_FLOOR -
+		150 +
+		((PIT_FLOOR - ROOMS_FLOOR) * (PASSAGE_TO - x)) / (PASSAGE_TO - PASSAGE_FROM)
+	const sandRoof = 60
+	return [
+		[GIANT_DOOR, ENTRY_ROOF],
+		// Over the pit, till the passage's roof is higher.
+		[PASSAGE_FROM + 140, passageRoof(PASSAGE_FROM + 140)],
+		// On up as the passage's, into the sand room.
+		[
+			PASSAGE_TO +
+				((ROOMS_FLOOR - 150 - sandRoof) * (PASSAGE_TO - PASSAGE_FROM)) /
+					(PIT_FLOOR - ROOMS_FLOOR),
+			sandRoof,
+		],
+		[SAND_TO - 20, sandRoof],
+		[SAND_TO + 30, 80],
+		[GOLD_FROM - 40, 80],
+		[GOLD_FROM + 20, 40],
+		[GOLD_TO, 40],
+		[GIANT_EXIT, dunes.groundY(GIANT_EXIT) - OUT_ROOM],
+	]
+})()
+
+/** Its roof's underside, `x` along, to the 2 px grid. */
+function giantRoof(x: number) {
+	for (let i = 1; i < ROOF.length; i++) {
+		const [x1, y1] = ROOF[i]
+		if (x > x1 && i < ROOF.length - 1) continue
+		const [x0, y0] = ROOF[i - 1]
+		const t = Math.max(0, Math.min(1, (x - x0) / (x1 - x0)))
+		return Math.round((y0 + (y1 - y0) * t) / 2) * 2
+	}
+	return ROOF[0][1]
+}
+
+/**
+ * How far down the last pyramid's blocks go in front of the path: level
+ * with its foot, as the other pyramids' do (see `look.pyramids`), or to
+ * the sand where it's drifted higher.
+ */
+const GIANT_BASE = Math.round(dunes.groundY(GIANT_FEET[0])) + PATH_FRONT + 2
+
+/** Whether `x` is under the last pyramid's rock: its way in to its way out. */
+const underGiant = (x: number) => x >= GIANT_DOOR && x < GIANT_EXIT
+/**
+ * The top of the last pyramid's face, `x` along, wherever it's over the
+ * path's back edge: over its rock inside, and behind the path either side
+ * of its doorways, down to its feet.
+ */
+function giantSurface(x: number) {
+	if (x < LANDING || x >= GIANT_FEET[1]) return undefined
+	const face = giantFace(x)
+	return face < terrain.groundY(x) - PATH_BACK ? face : undefined
+}
+
+/**
  * The Sphinx, between the second pyramid and the third: a slot between its
  * paws to slide into, a Tunnel sliding down into its tomb, the tomb, tall
  * enough to stand in, and a passage up and out of its back, tall enough to
@@ -221,31 +397,42 @@ function sunk(x: number) {
 }
 
 /** The dunes, with the pyramids stood on them, and the way down through the Sphinx. */
-const terrain: Terrain = withGaps({
-	length: dunes.length,
-	finishX: dunes.finishX,
-	groundY: (x) => {
-		const pyramid = pyramidAt(x)
-		if (pyramid) return pyramid.face(x)
-		return nile(x) ?? dunes.groundY(x) - dune(x) + sunk(x)
+const terrain: Terrain = withGaps(
+	{
+		length: dunes.length,
+		finishX: dunes.finishX,
+		groundY: (x) => {
+			const pyramid = pyramidAt(x)
+			if (pyramid) return pyramid.face(x)
+			return giantFloor(x) ?? nile(x) ?? dunes.groundY(x) - dune(x) + sunk(x)
+		},
+		slope: (x) => {
+			if (giantFloor(x) !== undefined) {
+				if (x < LANDING) return -CLIMB_SLOPE
+				if (x >= PASSAGE_FROM && x < PASSAGE_TO) return -PASSAGE_PULL
+				if (x >= GOLD_TO) return OUT_PULL
+				return 0
+			}
+			const pyramid = pyramidAt(x)
+			if (pyramid) {
+				if (Math.abs(x - pyramid.x) <= SUMMIT) return 0
+				return x < pyramid.x ? -CLIMB_SLOPE : FACE_SLOPE
+			}
+			if (nile(x) !== undefined) {
+				const slope = (terrain.groundY(x + 4) - terrain.groundY(x - 4)) / 8
+				return x > NILE_FROM && x < NILE_TO ? slope * NILE_BANK_PULL : slope
+			}
+			if (x > DUNE_FROM && x < DUNE_TO) {
+				const slope = (terrain.groundY(x + 4) - terrain.groundY(x - 4)) / 8
+				return x >= TOMB_TO && x < SPHINX_END ? slope * EXIT_PULL : slope
+			}
+			return dunes.slope(x)
+		},
 	},
-	slope: (x) => {
-		const pyramid = pyramidAt(x)
-		if (pyramid) {
-			if (Math.abs(x - pyramid.x) <= SUMMIT) return 0
-			return x < pyramid.x ? -CLIMB_SLOPE : FACE_SLOPE
-		}
-		if (nile(x) !== undefined) {
-			const slope = (terrain.groundY(x + 4) - terrain.groundY(x - 4)) / 8
-			return x > NILE_FROM && x < NILE_TO ? slope * NILE_BANK_PULL : slope
-		}
-		if (x > DUNE_FROM && x < DUNE_TO) {
-			const slope = (terrain.groundY(x + 4) - terrain.groundY(x - 4)) / 8
-			return x >= TOMB_TO && x < SPHINX_END ? slope * EXIT_PULL : slope
-		}
-		return dunes.slope(x)
-	},
-})
+	[],
+	// The drop down into the last pyramid's pit.
+	[DROP],
+)
 
 /** How high the rock is over the floor in the Sphinx, `x` along. */
 function headroom(x: number) {
@@ -356,6 +543,13 @@ const sphinx: Cave = {
 			height: SPHINX_HEAD_HEIGHT,
 			sink: 42,
 		},
+		// A single bird perched on its back, the rest of it left plain.
+		{
+			asset: sphinxBird,
+			x: SPHINX + 700,
+			width: SPHINX_BIRD_WIDTH,
+			height: SPHINX_BIRD_HEIGHT,
+		},
 		// Its way in: a porch along the path, open, dark inside, over the
 		// path itself, so it reads as a way in, however the perspective goes.
 		{
@@ -387,10 +581,80 @@ const sphinx: Cave = {
 	],
 }
 
+/**
+ * The Sphinx's Cave, and the last pyramid's, apart, the desert between:
+ * each opened up as someone's in it.
+ */
+const caves: Cave = {
+	...sphinx,
+	to: GIANT_FEET[1],
+	parts: [
+		{ from: sphinx.from, to: sphinx.to },
+		{ from: GIANT_DOOR, to: GIANT_EXIT },
+	],
+	// Its face on down behind the path, either side of its doorways.
+	backed: true,
+	ceiling: (x) => (underGiant(x) ? giantRoof(x) : sphinx.ceiling(x)),
+	surface: (x) => giantSurface(x) ?? sphinx.surface(x),
+	foot: (x) =>
+		underGiant(x)
+			? Math.min(dunes.groundY(x) + PATH_FRONT, GIANT_BASE)
+			: sphinx.foot(x),
+	features: [
+		...(sphinx.features ?? []),
+		// Its way in and out: doorways cut into its face, a gable over each.
+		...giantDoorways(),
+		// Pillars either end of the gold room, where its gilding starts.
+		...[GOLD_FROM, GOLD_TO].map((x) => {
+			const top = giantRoof(x) - 2
+			const bottom = terrain.groundY(x) - PATH_BACK
+			const rows = Math.round((bottom - top) / 2)
+			return {
+				asset: goldPillar(rows),
+				x,
+				width: PILLAR_COLUMNS * 2,
+				height: rows * 2,
+				on: 'behind' as const,
+			}
+		}),
+	],
+}
+
+/**
+ * Its doorways, in and out, each set into its face where the passage goes
+ * through it: the way in's jamb on its left, out on the ledge; the way
+ * out's on its right, out on the sand. Each stood on the path's back edge,
+ * its top clipped to the face.
+ */
+function giantDoorways(): NonNullable<Cave['features']> {
+	const width = DOORWAY_COLUMNS * 2
+	return [
+		{ jamb: 'left' as const, left: GIANT_DOOR - DOORWAY_JAMB },
+		{ jamb: 'right' as const, left: GIANT_EXIT + DOORWAY_JAMB - width },
+	].map(({ jamb, left }) => {
+		const x = left + width / 2
+		// Down to the path's back edge at its jamb, on the ledge or the sand.
+		const foot = jamb === 'left' ? left : left + width - 1
+		const bottom = terrain.groundY(foot) - PATH_BACK
+		const top = giantRoof(jamb === 'left' ? GIANT_DOOR : GIANT_EXIT - 1) - 32
+		const rows = Math.round((bottom - top) / 2)
+		const clipped = (cx: number, cy: number) =>
+			bottom - rows * 2 + cy * 2 + 1 < giantFace(left + cx * 2 + 1)
+		return {
+			asset: pyramidDoorway(rows, jamb, clipped),
+			x,
+			width,
+			height: rows * 2,
+			on: 'behind' as const,
+			sink: bottom - (terrain.groundY(x) - PATH_BACK),
+		}
+	})
+}
+
 /** The tomb's Mummies: where each shuffles about, and how far. */
 const MUMMIES = [
 	{ x: TOMB_FROM + 230, pace: 50 },
-	{ x: TOMB_FROM + 470, pace: 60 },
+	{ x: TOMB_FROM + 560, pace: 50 },
 ]
 
 /** The palms to pick from: the old one, a short one, and one with dates. */
@@ -400,13 +664,18 @@ const PALMS: { asset: string; scale?: number }[] = [
 	{ asset: palmDates, scale: 2 },
 ]
 
+/** Whether `x` is on the last pyramid, or by its feet. */
+const nearGiant = (x: number) =>
+	x > GIANT_FEET[0] - 200 && x < GIANT_FEET[1] + 100
+
 /** Nothing on the pyramids, or near their feet: they're climb enough. Nor in or near the Sphinx, nor the Nile. */
 const clear = (x: number) =>
 	!PYRAMIDS.some(
 		({ feet: [left, right] }) => x > left - 200 && x < right + 200,
 	) &&
 	!(x > DUNE_FROM - 200 && x < DUNE_TO + 100) &&
-	!(x > NILE_FROM - 250 && x < NILE_TO + 250)
+	!(x > NILE_FROM - 250 && x < NILE_TO + 250) &&
+	!nearGiant(x)
 
 /** A couple of camels, knelt on the sand waiting to be ridden: one before each of the first two pyramids, to ride up over it. */
 function camels() {
@@ -424,7 +693,8 @@ function camels() {
 const clearSand = (at: number) =>
 	!pyramidAt(at) &&
 	!(at > SPHINX - 300 && at < SPHINX_END + 100) &&
-	!(at > NILE_FROM - 80 && at < NILE_TO + 80)
+	!(at > NILE_FROM - 80 && at < NILE_TO + 80) &&
+	!nearGiant(at)
 
 /**
  * What's left lying about the desert: columns standing and broken,
@@ -510,7 +780,8 @@ function layOut(): Pick<Course, 'obstacles' | 'boosts' | 'scenery' | 'corgis'> {
 		if (
 			!pyramidAt(at) &&
 			!(at > SPHINX - 300 && at < SPHINX_END + 100) &&
-			!(at > NILE_FROM - 80 && at < NILE_TO + 80)
+			!(at > NILE_FROM - 80 && at < NILE_TO + 80) &&
+			!nearGiant(at)
 		) {
 			lastPalm = (lastPalm + 1 + Math.floor(pickPalm() * 2)) % PALMS.length
 			scenery.push({ x: Math.round(at), ...PALMS[lastPalm] })
@@ -538,8 +809,106 @@ function layOut(): Pick<Course, 'obstacles' | 'boosts' | 'scenery' | 'corgis'> {
 		})
 	// A signpost on the sand before its way in, telling you to duck.
 	scenery.push({ x: SPHINX - PORCH - 80, asset: duckPost, setBack: 0 })
+	const last = lastPyramid()
+	obstacles.push(...last.obstacles)
+	obstacles.sort((a, b) => a.x - b.x)
+	scenery.push(...last.scenery)
 	return { obstacles, boosts, scenery, corgis }
 }
+
+/**
+ * What's in the last pyramid: its boulders, its Sandfalls, its Mummies;
+ * and its torches, the boulders' hole, scarabs crawling on its walls, and
+ * the gold room's sarcophagus and treasure.
+ */
+function lastPyramid(): Pick<Course, 'obstacles' | 'scenery'> {
+	const obstacles: Course['obstacles'] = [
+		// Boulders, out of the hole at the top of the passage, down to its
+		// foot, a pair of streams in turn; knocked back down into the pit.
+		...[0, 1].map((k): Course['obstacles'][number] => ({
+			kind: 'boulder',
+			x: PASSAGE_TO + 12,
+			to: PASSAGE_FROM + 8,
+			every: BOULDER_EVERY * 2,
+			phase: k * BOULDER_EVERY,
+			pit: Math.round((DROP + PASSAGE_FROM) / 2),
+		})),
+		// Sand pouring down into the room at the top, heaping up.
+		...SANDFALLS.map((at): Course['obstacles'][number] => ({
+			kind: 'sandfall',
+			x: SAND_FROM + at,
+		})),
+		// Mummies in the hall.
+		{ kind: 'mummy', x: SAND_TO + 110, pace: 45 },
+		{ kind: 'mummy', x: SAND_TO + 260, pace: 45 },
+	]
+	const flame = (x: number, from = 0): Course['scenery'][number] => ({
+		x,
+		asset: torch.asset,
+		strip: { count: torch.count, from },
+		frameTicks: 9,
+		scale: 2,
+		setBack: 0,
+		onFloor: true,
+	})
+	const scenery: Course['scenery'] = [
+		flame(DROP + 40),
+		flame(PASSAGE_TO + 60, 1),
+		flame(SAND_TO + 20),
+		flame(HALL_TO - 20, 1),
+		flame(GOLD_FROM + 30),
+		flame(GOLD_TO - 30, 1),
+		// Where the boulders come out.
+		{
+			x: PASSAGE_TO + 12,
+			asset: boulderHole,
+			scale: 2,
+			setBack: 0,
+			onFloor: true,
+		},
+		// Scarabs crawling about on the walls, here and there.
+		...SCARABS.map(([at, up], i): Course['scenery'][number] => ({
+			x: at,
+			asset: scarab.asset,
+			strip: { count: scarab.count, from: (i * 3) % scarab.count },
+			frameTicks: 10,
+			scale: 2,
+			setBack: up,
+		})),
+		// The gold room: its sarcophagus, and treasure heaped either side.
+		{ x: GOLD_FROM + 80, asset: treasure, scale: 2, setBack: 0, onFloor: true },
+		{
+			x: GOLD_FROM + 160,
+			asset: goldSarcophagus,
+			scale: 2,
+			setBack: 0,
+			onFloor: true,
+		},
+		{
+			x: GOLD_FROM + 240,
+			asset: treasure,
+			scale: 2,
+			setBack: 0,
+			onFloor: true,
+		},
+	]
+	return { obstacles, scenery }
+}
+
+/** How often a boulder comes down, one stream or the other. */
+const BOULDER_EVERY = 115
+/** Where along the room at the top sand pours down into it. */
+const SANDFALLS = [110, 270, 430]
+/** Scarabs on the walls: where along, and how far up. */
+const SCARABS: [x: number, up: number][] = [
+	[DROP + 120, 70],
+	[PASSAGE_FROM + 200, 40],
+	[PASSAGE_FROM + 420, 60],
+	[SAND_FROM + 200, 110],
+	[SAND_TO + 60, 90],
+	[SAND_TO + 300, 50],
+	[GOLD_TO + 60, 30],
+]
 
 /**
  * Along the Nile's banks: papyrus and reeds, a bush or two, behind the path
@@ -600,7 +969,7 @@ export const pyramids: CourseDefinition = {
 	id: 'pyramids',
 	name: 'Pyramids',
 	blurb:
-		'Across the Nile on its crocodiles, then the sand at Giza and up and over the pyramids: stones, and quicksand to bog you down.',
+		'Across the Nile on its crocodiles, over the pyramids at Giza, and through the biggest of them to the finish: boulders, sand pouring down, and quicksand to bog you down.',
 	terrain,
 	runDirectors: ['anna', 'august'],
 	cheerers: CHEERERS,
@@ -639,7 +1008,9 @@ export const pyramids: CourseDefinition = {
 		groundDefs: SAND_RIPPLES + SAND_TRACK,
 		horizonTrees: false,
 		pyramids: {
-			feet: PYRAMIDS.map((p) => p.feet),
+			// And the last one's lowest steps, up to its way in.
+			feet: [...PYRAMIDS.map((p) => p.feet), [GIANT_FEET[0], GIANT_DOOR]],
+			sand: (x) => dunes.groundY(x),
 			block: '#d9b779',
 			mortar: '#a8834a',
 		},
@@ -653,6 +1024,7 @@ export const pyramids: CourseDefinition = {
 		},
 		// Quicksand, not mud.
 		mud: 'sepia(1) saturate(1.3) brightness(1.55) hue-rotate(-8deg)',
+		mudWord: 'Quicksand!',
 		// Sandstone, not grey granite.
 		rock: 'sepia(0.8) saturate(1.5) hue-rotate(-10deg) brightness(1.08)',
 		// The Sphinx: sandstone, its tomb dark inside.
@@ -664,9 +1036,15 @@ export const pyramids: CourseDefinition = {
 			grass: '#e8c983',
 			// Its tomb's walls painted and carved; its rock the same sandstone.
 			tiles: SPHINX_TOMB_TILES,
+			// The last pyramid's blocks, and its passages; its gold room gilded.
+			zones: [
+				{ from: LANDING, tiles: GIANT_PYRAMID_TILES },
+				{ from: GOLD_FROM, tiles: GOLD_ROOM_TILES },
+				{ from: GOLD_TO, tiles: GIANT_PYRAMID_TILES },
+			],
 		},
 	},
-	cave: sphinx,
+	cave: caves,
 	platforms: [PORCH_ROOF],
 	river: {
 		from: NILE_FROM,

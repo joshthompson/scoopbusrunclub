@@ -1,0 +1,426 @@
+{
+	"kind": "course",
+	"id": "pyramids",
+	"name": "Pyramids",
+	"reviewed": "2026-11-26",
+	"commit": "f93e7c1",
+	"summary": "Round 1's work has landed well and the course runs with no errors in the page: the Nile's crocodiles, three level-based stepped pyramids with fika on top, the Sphinx with its painted tomb, torches and a stone doorway out. What's left is mostly follow-up. Round 1's level pyramid base now hangs 40 to 50 px below the track on the higher side, so the track seems to run into the middle of each pyramid's wall. The Sphinx's body is a 1,500 px straight brick wall with nothing on it, and the tomb is still two thirds bare dark brown. Smaller things: a mummy stands over the sarcophagus, the Sphinx's tail is a straight pipe, quicksand says 'Squelch!', and the last km after the biggest pyramid has no landmark.",
+	"overview": [
+		{
+			"file": "start-screen.png",
+			"caption": "The start card over the desert, the bus behind"
+		},
+		{
+			"file": "x1500-nile.png",
+			"caption": "In the Nile, on the crocodiles"
+		},
+		{
+			"file": "x3400-first-pyramid.png",
+			"caption": "Climbing the first pyramid, fika on top"
+		},
+		{
+			"file": "x11600-sphinx-porch.png",
+			"caption": "The Sphinx from the front: its porch, the DUCK! sign, the long body behind"
+		},
+		{
+			"file": "x12400-tomb.png",
+			"caption": "Inside the tomb: glyph frieze, torches, mummies, sarcophagus"
+		}
+	],
+	"changes": [
+		{
+			"id": "course-pyramids-1",
+			"title": "Bury the pyramids' hanging bricks in a sand drift",
+			"priority": "medium",
+			"area": "bug",
+			"effort": "medium",
+			"status": "done",
+			"simple": "This follows up round 1's change 2 (the pyramid's slanted base). The base is level now, but the desert under each pyramid slopes, so the level line sits at the lower of the two feet. On the higher side the bricks carry on 40 to 50 px below the track, so the track seems to run into the middle of a wall rather than meet the pyramid's foot. All three pyramids do it and every player runs past each. Rather than flatten the desert (which would change the climb and the scores), pile sand against each foot: a drift in the ground's own sand colour, following the dune line, filling the gap where the bricks drop below the track. The bottom courses then read as buried in the sand, like a real half-dug pyramid, and no brick shows below the track's front edge.",
+			"shots": [
+				{
+					"file": "x3000-pyramid-base-left.png",
+					"caption": "The first pyramid: the track meets its face at the left, with bricks still going down 50 px below it",
+					"box": [
+						525,
+						425,
+						435,
+						70
+					]
+				},
+				{
+					"file": "x9300-pyramid-base.png",
+					"caption": "The second pyramid: at the right the track runs into the wall with four brick rows under it",
+					"box": [
+						440,
+						415,
+						520,
+						65
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/draw/Backdrop.tsx",
+					"line": 1143,
+					"match": "const pyramidFace = (left: number, right: number) => {",
+					"note": "pyramidFace: builds the brick path from each foot down to the level base; the sand drift is a sibling path built the same way"
+				},
+				{
+					"file": "src/draw/Backdrop.tsx",
+					"line": 1577,
+					"match": "<For each={pyramids().feet}>",
+					"note": "where each pyramid's brick `<path>` is drawn; the sand `<path>` goes straight after the brick one, per foot"
+				},
+				{
+					"file": "src/courses/pyramids.ts",
+					"line": 611,
+					"match": "'--grass-green': '#e3b965',",
+					"note": "look.palette: the ground's sand base colour the drift should match (`--grass-green`), with `--grass-dark-green` for its lip"
+				}
+			],
+			"steps": [
+				"In `Backdrop.tsx`, right after `pyramidFace` (ends line 1156), add a twin `pyramidSand(left, right)` that fills the gap between the real sand line and the level base. Use the same locals as `pyramidFace`: `const below = PATH_FRONT + 2`, `const from = Math.floor((left - DRAWN_FROM) / STEP)`, `const to = Math.ceil((right - DRAWN_FROM) / STEP)`, `const foot = (x: number) => Math.round(terrain.groundY(x)) + below`, `const base = Math.max(foot(left), foot(right))`. Then build the path with the sand line as its stepped top and the base as its flat bottom: `let d = \\`M${from * STEP},${base}\\``; `for (let i = from; i < to; i++) d += \\` V${foot(DRAWN_FROM + i * STEP + STEP / 2)} H${(i + 1) * STEP}\\``; `return \\`${d} V${base} Z\\``. On the lower-foot side `foot(x)` equals `base`, so the band is nothing there; on the higher side it fills exactly where the bricks drop below the track.",
+				"In the `<For each={pyramids().feet}>` block (line 1577), after the existing `<path d={pyramidFace(left, right)} fill=\"url(#pyramid-blocks)\" />`, add a sibling `<path d={pyramidSand(left, right)} fill=\"var(--grass-green)\" />` so the drift is painted over the bricks it buries. `--grass-green` is the course's sand base (`#e3b965` on Pyramids), so it matches the ground; a flat fill is used rather than the `sand-ripples` pattern because that pattern lives in the Ground's SVG, not the Backdrop's.",
+				"Optional lip, if it reads too flat: add a second thin `<path>` of 2 px along the drift's stepped top in `var(--grass-dark-green)` (build the same stepped top but stop 2 px short of `base`), so the sand has a shaded edge where it meets the stone, like the ground's ripple shade.",
+				"Only courses with `look.pyramids` reach this code, so nothing else changes. The terrain, the climb, `terrain.length` and the finish are all untouched, so the 5 km distance and every score stay exactly as they are — this is a drawing change only."
+			],
+			"check": "Re-run `tour.mts pyramids <s> --as sets 3000 9300 15000`: each pyramid's foot should meet the sand with no brick courses showing below the track; the lower bricks read as buried in a sand drift that follows the dune and sits level with the track's front edge on both sides. The gold-medal time can't have moved since the terrain is unchanged, but a quick `app.mts course:pyramids <s>/app` confirms the summary still reads Gold.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "can we add a sand to the bottom to make it look like the bottom of the pyramids are burried",
+					"at": "2026-11-27T09:28"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Good call — I've rewritten it to do exactly that instead of flattening the desert. A drift of sand, in the ground's own sand colour, is piled against each pyramid's foot, following the dune line and filling the gap where the bricks drop below the track. The lower courses then read as buried, like a half-dug pyramid, and nothing hangs below the track's front edge. It's a drawing change only: the terrain, the climb and the scores are left untouched, so the gold time can't shift. The new steps and where are in the plan.",
+					"at": "2026-11-27T09:39"
+				}
+			]
+		},
+		{
+			"id": "course-pyramids-2",
+			"title": "Perch a single bird on the Sphinx's back",
+			"priority": "low",
+			"area": "art",
+			"effort": "small",
+			"status": "done",
+			"simple": "The Sphinx's long body is a plain wall of brick, and that's as it should be — it's meant to stay quiet so the tomb inside it is the set piece. It wants no more than one small touch: a single bird perched on its back. A dark little silhouette standing on the ridge gives the old stone a bit of life without busying the flank or pulling the eye off the way in.",
+			"shots": [
+				{
+					"file": "x11900-sphinx-body.png",
+					"caption": "The Sphinx's back behind the slide: the plain ridge a bird would stand on",
+					"box": [
+						170,
+						190,
+						790,
+						100
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/kit/sphinxArt.ts",
+					"line": 515,
+					"match": "const SHOULDER_COLUMNS = 64",
+					"note": "the shoulder's size constants and export, to follow for the tiny bird picture"
+				},
+				{
+					"file": "src/courses/pyramids.ts",
+					"line": 353,
+					"match": "asset: sphinxHead,",
+					"note": "sphinx.features: the head, placed over the body with `sink: 42`; the bird's feature is added after it, placed on the back"
+				},
+				{
+					"file": "src/courses/pyramids.ts",
+					"line": 313,
+					"match": "return dunes.groundY(x) - dune(x) - sphinxHeight(x)",
+					"note": "sphinx.surface: the top of the Sphinx's back at `x` — where the bird's feet should rest"
+				}
+			],
+			"steps": [
+				"In `kit/sphinxArt.ts` add a tiny `sphinxBird` picture next to the shoulder: a small `grid` (about 12 by 12 cells, 24 by 24 px), drawn with the `pixel-art` skill as a bird in side profile, perched — a rounded body, a tucked wing, a short up-tilted tail, a small head and beak, and two short legs down to its feet — in the stone's shade tones (the `D`/`M` darks the carvings use), reading as a dark silhouette against the sky. Export `SPHINX_BIRD_WIDTH` and `SPHINX_BIRD_HEIGHT`.",
+				"Import `sphinxBird`, `SPHINX_BIRD_WIDTH`, `SPHINX_BIRD_HEIGHT` in `pyramids.ts` and add one entry to `sphinx.features`, after the head, placed on the back between the shoulder and the haunch — around `x: SPHINX + 700`. It stands on top of the body, not carved into the side, so it isn't a `sink: onItsSide(...)` piece: set its bottom on the back ridge at the `surface(x)` line (`dunes.groundY(x) - dune(x) - sphinxHeight(x)`) and draw it `on: 'in front'` so it sits over the stone. Work the exact `sink`/offset out against the head's placement (`sink: 42`) when making it, so the bird's feet meet the ridge and it isn't floating or half-sunk.",
+				"One small feature on the Sphinx, nothing else touched. Keep it one bird — the point is a single accent, not a flock."
+			],
+			"check": "Re-run `tour.mts pyramids <s> --as sets 11900 12600`: a single small dark bird should stand on the Sphinx's back, its feet on the ridge, with the rest of the body left plain and the head, shoulder, haunch and tomb unchanged.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "no, focus should be on the inside, maybe a single bird on top is fine",
+					"at": "2026-11-27T09:28"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Understood — dropped the carved panels and cracks, and slimmed the change right down to the one thing you said is fine: a single bird perched on the Sphinx's back. The flank stays plain. I've noted in the plan that the long body being bare is on purpose — the set piece is the tomb inside, not the outside — so reviews won't keep asking to decorate it. If you'd rather not even have the bird, you can close this on the page.",
+					"at": "2026-11-27T09:39"
+				}
+			]
+		},
+		{
+			"id": "course-pyramids-3",
+			"title": "Break up the tomb's bare walls",
+			"priority": "medium",
+			"area": "art",
+			"effort": "small",
+			"status": "done",
+			"simple": "This follows up round 1's change 1 (the tomb's painted walls). The glyph band now runs along the top, but under it the whole wall, two thirds of the room, is still a flat dark brown with only faint joint lines. In the one big set piece of the course it's the biggest area on screen and there's nothing to look at. Pillars set into the wall at a steady spacing would give the room a shape, like a real burial chamber, and still leave the mummies and the sarcophagus standing out.",
+			"shots": [
+				{
+					"file": "x12400-tomb.png",
+					"caption": "The tomb: a glyph frieze at the top and, under it, a flat dark wall",
+					"box": [
+						160,
+						330,
+						640,
+						140
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/kit/sphinxTomb.ts",
+					"line": 55,
+					"match": "cell(0, -BAND_AT, 64, 96, WALL)",
+					"note": "wallTile: the wall's base colour, drawn first; the band and glyphs go over it"
+				},
+				{
+					"file": "src/courses/kit/sphinxTomb.ts",
+					"line": 11,
+					"match": "const WALL = '#3f2c1a'",
+					"note": "the tomb's colour constants, where new ones go"
+				}
+			],
+			"steps": [
+				"Add constants next to `WALL`: `const PILLAR = '#4d3a22'` (a pillar's face), `const PILLAR_LIT = '#6b4c24'` (its lit left edge) and `const PILLAR_SHADE = '#2e2013'` (its right edge).",
+				"In `wallTile`, straight after `cell(0, -BAND_AT, 64, 96, WALL)` (so the band and the glyph row are drawn over the top), add `cell(28, -BAND_AT, 8, 96, PILLAR)`, `cell(28, -BAND_AT, 1, 96, PILLAR_LIT)` and `cell(35, -BAND_AT, 1, 96, PILLAR_SHADE)`: one pillar 8 cells (16 px) wide down the middle of each 128 px tile, wrapping through the tile's seam like the wall does.",
+				"Add a capital: after the band is drawn, `cell(26, 10, 12, 3, PILLAR_LIT)` and `cell(26, 13, 12, 1, PILLAR_SHADE)` just under the glyph row (rows 10 to 14), so each pillar ends in a flat cap, not running into the glyphs. Check the exact rows against the glyph row's height in the function.",
+				"Only the Pyramids use these tiles. The tile is still 128 by 192, so `BAND_AT` and the world alignment don't change."
+			],
+			"check": "Re-run `tour.mts pyramids <s> --as sets 12400 12800`: a column every 128 px across the tomb wall under the glyph frieze, the runner, mummies, torches and sarcophagus still easy to see against it, and no break in the frieze."
+		},
+		{
+			"id": "course-pyramids-4",
+			"title": "Keep the second mummy off the sarcophagus",
+			"priority": "low",
+			"area": "gameplay",
+			"effort": "small",
+			"status": "done",
+			"simple": "The tomb has a sarcophagus stood against the wall and two mummies shuffling about. The second mummy's path takes it across the sarcophagus, so it stands right in front of it, hiding it, and in one mess of pale shapes with the runner. The mummy should shuffle somewhere else, so the sarcophagus can be seen.",
+			"shots": [
+				{
+					"file": "x12400-tomb.png",
+					"caption": "The second mummy stands over the sarcophagus",
+					"box": [
+						470,
+						370,
+						90,
+						120
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/pyramids.ts",
+					"line": 393,
+					"match": "{ x: TOMB_FROM + 470, pace: 60 },",
+					"note": "MUMMIES[1]: pacing from 410 to 530 along the tomb"
+				},
+				{
+					"file": "src/courses/pyramids.ts",
+					"line": 522,
+					"match": "x: TOMB_FROM + TOMB / 2 + 40,",
+					"note": "the sarcophagus, at TOMB_FROM + 420"
+				}
+			],
+			"steps": [
+				"Line 393: change `{ x: TOMB_FROM + 470, pace: 60 }` to `{ x: TOMB_FROM + 560, pace: 50 }`. It now paces 510 to 610, clear of the sarcophagus (about 400 to 440) and of the torch at `TOMB_TO - 120` (+640).",
+				"The two mummies are then 330 apart, not 240, with the headdress (+350) and the sarcophagus (+420) between them. Run the course once to check a runner can still get the headdress without being hit: the first mummy's range ends at +280."
+			],
+			"check": "Re-run `tour.mts pyramids <s> --as sets 12400 12800`: the sarcophagus should be clear, and the second mummy a little further along, short of the right torch."
+		},
+		{
+			"id": "course-pyramids-5",
+			"title": "Curve the Sphinx's tail",
+			"priority": "low",
+			"area": "art",
+			"effort": "small",
+			"status": "done",
+			"simple": "Looking back at the Sphinx's rump from the passage out, its tail is a long, dead-straight bar running from the haunch to the passage, with a little hook at the paw end. It reads as a pipe lying on the sand — the owner couldn't tell it was a tail at all. It should be shorter, wave along its length, curl up clearly at the end, and finish in a lion's tuft, so anyone looking back can see at once it's a tail.",
+			"shots": [
+				{
+					"file": "x13200-haunch-and-exit.png",
+					"caption": "The Sphinx's tail: a straight rod from the hind paw to the exit passage",
+					"box": [
+						120,
+						195,
+						310,
+						115
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/kit/sphinxArt.ts",
+					"line": 541,
+					"match": "tail(g, [",
+					"note": "sphinxHaunch: the tail, a list of points in cells"
+				},
+				{
+					"file": "src/courses/kit/sphinxArt.ts",
+					"line": 465,
+					"match": "function tail(g: ReturnType<typeof grid>, points: Point[]) {",
+					"note": "the line it draws through the points"
+				}
+			],
+			"steps": [
+				"In `sphinxHaunch`, change the tail's points `[148, 44], [120, 45], [80, 45], [48, 44], [42, 40], [42, 35], [46, 32]` to `[128, 44], [112, 42], [96, 45], [80, 42], [64, 45], [52, 42], [44, 38], [43, 33], [47, 30]`: 20 cells (40 px) shorter at the rump end, with a clear wave of 3 rows along it, and a firmer up-curl at the paw end so it lifts off the sand rather than hooking flat.",
+				"Add a lion's tuft at the curl's tip so it reads as a tail: straight after the `tail(g, [...])` call add three short dark strokes fanning up and back from the tip, e.g. `g.line([[47, 30], [51, 25]], 'D')`, `g.line([[47, 30], [47, 24]], 'D')` and `g.line([[47, 30], [43, 26]], 'D')`, with one lit blade over them (`g.line([[47, 29], [48, 25]], 'L')`). That gives a frayed tuft about 6 cells tall at the end of the curl.",
+				"The haunch picture is 150 cells wide. The rump end (`[128, 44]`) sits at the base of the rump and the tuft (around `[47, 30]`) ends just clear of the hind paw (`paw(g, 10, ...)` fills to about x 42), so the two don't touch. Only this one picture changes."
+			],
+			"check": "Re-run `tour.mts pyramids <s> --as sets 13200`: the tail should be noticeably shorter, wave along the sand from the rump, curl up at the end and finish in a small tuft — plainly a lion's tail, not a bar running to the passage.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "i had no idea this even was the tail... it looks kinda bad",
+					"at": "2026-11-27T09:28"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "That's the heart of it — it doesn't read as a tail. I've strengthened the change so it does: it's now cut shorter, waves clearly along its length, curls up at the end instead of hooking flat, and finishes in a little frayed lion's tuft. With the curl and the tuft it should be obvious what it is when you look back from the passage. The new points and the tuft strokes are in the plan.",
+					"at": "2026-11-27T09:39"
+				}
+			]
+		},
+		{
+			"id": "course-pyramids-6",
+			"title": "Say 'Quicksand!', not 'Squelch!'",
+			"priority": "low",
+			"area": "text",
+			"effort": "small",
+			"status": "done",
+			"simple": "The course's own words call the patches in the sand quicksand, and its look is a pale sandy bog, but stepping in one pops up 'Squelch!', the word for plain mud used by every course. Karolinska and Scoop Line each have their own word for theirs. This course should too, so it says what it is.",
+			"shots": [
+				{
+					"file": "x4000-quicksand.png",
+					"caption": "The quicksand: a flat grey-brown patch on the track",
+					"box": [
+						755,
+						448,
+						142,
+						34
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/pyramids.ts",
+					"line": 654,
+					"match": "// Quicksand, not mud.",
+					"note": "look: the line before `mud`, where mudWord goes"
+				},
+				{
+					"file": "src/courses/types.ts",
+					"line": 306,
+					"match": "mudWord?: string",
+					"note": "CourseLook.mudWord: what's said in place of 'Squelch!'"
+				}
+			],
+			"steps": [
+				"In `pyramids.ts` `look`, straight after the `mud: 'sepia(1) ...'` line (655) add `mudWord: 'Quicksand!',`. Five words or fewer is the pattern: `'Slime!'` and `'Spilt drink!'` are the other two."
+			],
+			"check": "Run the course, step in the quicksand at x 3,900 to 4,100, and the popup should say Quicksand! with the same -points amount."
+		},
+		{
+			"id": "course-pyramids-7",
+			"title": "End on a giant pyramid you run inside, full of traps",
+			"priority": "medium",
+			"area": "gameplay",
+			"effort": "large",
+			"status": "done",
+			"simple": "After the biggest pyramid at about 3.7 km, the last 1.2 km is open desert — a few palms, columns and rocks, nothing to run towards, and the finish gate only shows at the very end. Rather than dress it with scenery, give the run home a real climax: one last pyramid, bigger than all the rest, that the path runs straight into. Inside is a dark passage with classic tomb traps to dodge — a falling block, a snare that grabs from the floor, a pit to jump — before you burst out the far side to the finish. It turns the flattest stretch of the course into its biggest moment.",
+			"shots": [
+				{
+					"file": "x19000-last-stretch.png",
+					"caption": "The last stretch today: sand, a palm, a column and a rock — where the final pyramid would stand",
+					"box": [
+						0,
+						230,
+						960,
+						200
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/pyramids.ts",
+					"line": 303,
+					"match": "const sphinx: Cave = {",
+					"note": "the Sphinx, already built as a `Cave` (a slide in, a tall interior, a way out): the template for an interior pyramid you run through"
+				},
+				{
+					"file": "src/courses/pyramids.ts",
+					"line": 137,
+					"match": "const PYRAMIDS = [",
+					"note": "PYRAMIDS: the three existing peaks; the final one is bigger and sits after the third's far foot (`PYRAMIDS[2].feet[1]`)"
+				},
+				{
+					"file": "src/courses/pyramids.ts",
+					"line": 510,
+					"match": "for (const x of CROCODILES) obstacles.push({ kind: 'crocodile', x })",
+					"note": "layOut(): where obstacles are pushed; the corridor's traps go here"
+				},
+				{
+					"file": "src/courses/types.ts",
+					"line": 166,
+					"match": "kind: 'stalactite'",
+					"note": "obstacle kinds that can stand in for classic traps: `stalactite` (a falling block), `hands`/`swampman` (a grab from the floor), a wide `pothole` (a pit to jump)"
+				}
+			],
+			"steps": [
+				"This is a new course section, not a drop-in — it is an afternoon's build, so treat it as its own task (the `course-wiring` and `pixel-art` skills), and settle the shape with the owner first (how long the corridor, which traps, where the finish lands). The notes below are the direction, not a finished recipe.",
+				"Build the interior like the Sphinx, which is already a `Cave` (`const sphinx: Cave` at line 300): a slide or doorway in, a run-through interior tall enough to jump in, and a way out. Add a second `Cave` for the final pyramid after the third pyramid's far foot (`PYRAMIDS[2].feet[1]`), with room before the finish, its path running straight into a dark doorway at the base.",
+				"Draw the giant pyramid in `Backdrop.tsx` bigger than the three in `PYRAMIDS` (height above 340), stepped like them, with a dark doorway over the path like the Sphinx's porch. Its interior walls can reuse the tomb's stone and glyph art (`kit/sphinxTomb.ts`) or a plainer sandstone.",
+				"Lay the traps along the corridor as obstacles in `layOut()`, spaced for a tense but fair run. Classic tomb traps can reuse hazards the game already has: a `stalactite` as a falling block from the ceiling, `hands` or a `swampman` as a snare that grabs from the floor, a wide `pothole` as a spike pit to jump, and a few `rock`s as fallen rubble. A swinging blade or a dart-wall beyond these would be a new obstacle kind (art plus step logic in `game/step.ts`) — flag that as its own piece of work.",
+				"Land the finish just past the pyramid's far wall so the runner bursts out of the dark into the finish gate; keep the course near 5 km and re-check the medal times, since a trapped interior changes the run. This replaces the avenue-of-obelisks idea the change started as."
+			],
+			"check": "Tour the last stretch and the interior (`tour.mts pyramids <s> --as sets 17000 18500 20000`): a giant pyramid at the end the path runs straight into, a trapped corridor inside, and the finish just beyond its far wall. Run the recipe (`app.mts course:pyramids <s>/app`) to confirm a bot can still finish and the medal times are sane.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "okay, one final pyramid that is even bigger but you run inside of and has classic pyramid traps",
+					"at": "2026-11-27T09:28"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Love it — that's a much better ending than an avenue of obelisks, so I've rewritten the change to that: one last, bigger pyramid the path runs straight into, a dark trapped corridor inside, and the finish just beyond its far wall. I've marked it large and laid out a direction — build the interior like the Sphinx (which is already a run-through `Cave`), and lean on hazards we already have for the traps (a falling block, a floor snare, a pit to jump), with a swinging blade or dart-wall flagged as new work if you want them. It's really its own build rather than a quick polish edit, so before anyone starts it's worth you saying how long the corridor should be, which traps, and whether the finish moves. Happy to spec it out properly once you've steered those.",
+					"at": "2026-11-27T09:39"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Built it from your answer in chat: about 0.6 km inside, a drop into a pit, then a passage up with boulders rolling down it; jump them, or get knocked down and slide back into the pit. Next comes a room with sand pouring from the ceiling into heaps you have to wade over or jump, and the bus flattens the heaps as it comes through. After that, a hall with two mummies, scarab beetles crawling on the walls throughout (harmless), and a gold room with a gold sarcophagus and treasure. You come out of the pyramid's far foot about 50 m before the finish. I lowered the gold medal from 9,250 to 9,000, since the inside is slower than the open desert was.",
+					"at": "2026-11-27T14:45",
+					"status": "done"
+				}
+			]
+		}
+	],
+	"fine": [
+		"The start card, countdown, HUD, pause menu, Finished and Scooped screens, and the phone start and running shots: all fine and match the other courses.",
+		"The Nile: its water, crocodiles, reeds and banks, and the Nile's vertical bank edges.",
+		"Round 1's work on the way in and out of the Sphinx: its porch, the DUCK! sign, the slide, and the new stone doorway at the way out.",
+		"The tomb's painted frieze, torches, pharaoh headdress pickup, and the glyph band lining up with the ceiling.",
+		"The palms' variety, the camels before the first two pyramids, the ruins, obelisks and km signs.",
+		"The pyramids' stepped climb and fika on top.",
+		"The Sphinx's long body being a plain wall of brick: on purpose. The set piece is the tomb inside it, not the flank, so the outside is left quiet — at most a single bird on its back. Don't raise carvings, weathered panels or cracks along it."
+	]
+}

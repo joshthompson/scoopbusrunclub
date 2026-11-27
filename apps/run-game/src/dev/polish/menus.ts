@@ -140,7 +140,8 @@ async function makeRoom(d: Driver) {
 async function startFromLobby(d: Driver) {
 	await d.key('w')
 	await d.wait(600)
-	if (/Waiting for everyone/.test(await d.text())) {
+	// "Waiting for everyone to be ready…", or for a few by number: "Waiting for P2 to be ready…".
+	if (/Waiting for .+ to be ready/.test(await d.text())) {
 		await d.key('ArrowUp')
 		await d.wait(400)
 		await d.key('w')
@@ -158,6 +159,8 @@ async function joinPhone(
 	const phone = await d.tab(`?pad=${code}`, PHONE)
 	await phone.wait(1500)
 	if (shots) await phone.shot('pad-name', 'The phone, just joined: its name')
+	// A busy computer can be slow to load the tab.
+	await phone.waitFor('Your name', 40000)
 	await phone.click('Your name')
 	await phone.type(name)
 	await phone.click('Next')
@@ -540,8 +543,8 @@ export const MENUS: Menu[] = [
 			await d.touch('Beach Volleyball')
 			await d.wait(500)
 			// The run it was last on is already picked, and a touch starts it.
-			if ((await d.buttons()).some((b) => /^Run ▶/i.test(b)))
-				await d.touch(/^Run ▶/i, 150)
+			if ((await d.buttons()).some((b) => /^(Run|Play) ▶/i.test(b)))
+				await d.touch(/^(Run|Play) ▶/i, 150)
 			await d.wait(1500)
 			await d.shot('phone-start', 'A minigame’s start, on a phone')
 			await d.key('Enter')
@@ -571,7 +574,8 @@ export const MENUS: Menu[] = [
 			// Enter on a code that's too short.
 			await d.type('AB')
 			await d.key('Enter')
-			await d.wait(400)
+			// Inside the shake (300 ms), so it shows.
+			await d.wait(100)
 			await d.shot('join-short-code', 'Enter on a short code')
 			await d.type('CD')
 			await d.wait(500)
@@ -677,7 +681,7 @@ export const MENUS: Menu[] = [
 			await phone.wait(500)
 			await phone.shot(
 				'pad-lobby-minigames',
-				'Minigames picked: How to race still there',
+				'Minigames picked: How to race hidden',
 			)
 			await phone.run(scrollAll.replace('SCROLL', '0'))
 			await phone.click('Races')
@@ -813,6 +817,17 @@ export const MENUS: Menu[] = [
 				await d.wait(300)
 			}
 			await startFromLobby(d)
+			// Pick and Choose asks for the first course before its start
+			// screen: whoever's choosing jumps to take the one under the cursor.
+			await d.waitFor(/pick the next|press any key/i, 30000)
+			if (/pick the next/i.test(await d.text())) {
+				await d.shot(
+					'round-first-pick',
+					'Pick and Choose: the first Round picked',
+				)
+				await d.key('w')
+				await d.key('ArrowUp')
+			}
 			await d.waitFor('press any key', 30000)
 			await d.key('d', 200)
 			await d.hold('d')
@@ -938,6 +953,7 @@ export const MENUS: Menu[] = [
 			await d.size(844, 390, true)
 			// Touch is read when the screen opens: open it again to get the touch controls.
 			await d.click('Back')
+			await d.wait(800)
 			await d.click('Instructions')
 			await d.wait(800)
 			await d.shot('instructions-phone', 'On a phone held sideways')
@@ -1151,7 +1167,8 @@ const MINIGAME_MOMENTS: Record<
 	jughead: async (d, name) => {
 		await d.run('window.__random = Math.random; Math.random = () => 0.6')
 		try {
-			await d.waitFor(/squirt/i, 30000)
+			// `MISHAPS` in src/minigames/jughead.ts.
+			await d.waitFor(/erupts|burst|blows|snaps|gone!/i, 30000)
 			await d.shot('mishap-banner', `${name}: a mishap announced`)
 		} catch {
 			console.log('  no mishap banner seen')
@@ -1224,8 +1241,8 @@ const minigameSteps = (id: string) => async (d: Driver) => {
 	await d.wait(800)
 	await d.touch(name)
 	await d.wait(500)
-	if ((await d.buttons()).some((b) => /^Run ▶/i.test(b)))
-		await d.touch(/^Run ▶/i, 150)
+	if ((await d.buttons()).some((b) => /^(Run|Play) ▶/i.test(b)))
+		await d.touch(/^(Run|Play) ▶/i, 150)
 	await d.wait(1500)
 	await d.shot('phone-start', `${name}: its start, on a phone`)
 	await d.key('Enter')

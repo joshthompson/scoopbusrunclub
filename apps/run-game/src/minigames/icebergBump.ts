@@ -215,9 +215,9 @@ function startIcebergBump(world: World): MinigameRun {
 	shows.set(world, show)
 	let nextPenguin = ICEBERG_TICKS - PENGUINS_LEFT
 	let penguinId = 0
-	const splash = (x: number) => {
+	const splash = (x: number, sound: 'splash' | 'splashOther' = 'splash') => {
 		show.splashes.push({ x, at: world.ticks() })
-		play('splash')
+		play(sound)
 	}
 
 	// Everyone on it, spread out across its top, facing in.
@@ -272,7 +272,7 @@ function startIcebergBump(world: World): MinigameRun {
 			world.popup(
 				solo ? `Lasted ${clock(world.raceTicks(), 'down')}` : 'Splash!',
 				b.x,
-				WATERLINE - 70,
+				WATERLINE - 130,
 			)
 			splash(b.x)
 		}
@@ -343,7 +343,7 @@ function startIcebergBump(world: World): MinigameRun {
 					scale: scale === 1 ? undefined : scale,
 					tripped: new Set(),
 				})
-				splash(x)
+				splash(x, 'splashOther')
 				// A honk, to make you look round.
 				play('honk')
 			}
@@ -418,7 +418,7 @@ function startIcebergBump(world: World): MinigameRun {
 		for (let i = show.penguins.length - 1; i >= 0; i--) {
 			const p = show.penguins[i]
 			if (p.stage !== 'slide' && p.vy > 0 && p.y > WATERLINE + 10) {
-				splash(p.x)
+				splash(p.x, 'splashOther')
 				show.penguins.splice(i, 1)
 			}
 		}

@@ -1,0 +1,192 @@
+{
+	"kind": "minigame",
+	"id": "bomb-hat",
+	"name": "Bomb Hat",
+	"reviewed": "2026-11-26",
+	"commit": "f93e7c1",
+	"summary": "Bomb Hat is in good shape since round 1: the clock is readable, the announcement banner fits on one line, the screen shakes and a proper boom plays when a bomb goes off, and bots finish whole games with 1, 4 and 8 players. What is left is small. A blown-up player gets only a tiny grey \"BOOM!\" with no name, so with four or more players it is not clear at a glance who just went out. Lighting a new bomb is silent, and the first banner appears while the \"Go!\" is still fading behind it. Nothing in the page threw an error.",
+	"overview": [
+		{
+			"file": "early-play.png",
+			"caption": "Four players a few seconds in: the cream fuse clock in the middle, a bomb on Adam, three name tags crowding at the left.",
+			"box": [
+				0,
+				0,
+				960,
+				540
+			]
+		},
+		{
+			"file": "bomb-announced.png",
+			"caption": "A new bomb lit: the banner fits between the trunks.",
+			"box": [
+				0,
+				0,
+				960,
+				540
+			]
+		},
+		{
+			"file": "after-blast.png",
+			"caption": "Just after a blast: the screen is steady again and only a small grey \"BOOM!\" is left.",
+			"box": [
+				0,
+				0,
+				960,
+				540
+			]
+		},
+		{
+			"file": "result-card.png",
+			"caption": "The result card on your own: \"4th of 4\" and \"Lasted 0:15\".",
+			"box": [
+				0,
+				0,
+				960,
+				540
+			]
+		},
+		{
+			"file": "phone-playing.png",
+			"caption": "On a phone: the four touch buttons sit on the ground strip; the arena is still readable.",
+			"box": [
+				0,
+				0,
+				844,
+				390
+			]
+		}
+	],
+	"changes": [
+		{
+			"id": "minigame-bomb-hat-1",
+			"title": "Say who has just been blown up, big",
+			"priority": "medium",
+			"area": "feedback",
+			"effort": "small",
+			"status": "done",
+			"simple": "When a bomb goes off, the only words are a small grey \"BOOM!\" that rises and fades over the spot, and it is easy to miss against the trees. With four or more players, and the name tags crowding together, it is not clear who just went out. After this, the same big yellow banner that announces each new bomb also says \"Adam is out!\" for about a second after the blast, so everyone knows.",
+			"shots": [
+				{
+					"file": "after-blast.png",
+					"caption": "Just after a blast: only a small grey \"BOOM!\" above the left branch, nothing says whose it was.",
+					"box": [
+						180,
+						326,
+						80,
+						30
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/bombHat.ts",
+					"line": 725,
+					"match": "announce: () => {",
+					"note": "startBombHat's returned MinigameRun: the announce function, which returns nothing between bombs"
+				},
+				{
+					"file": "src/minigames/bombHat.ts",
+					"line": 160,
+					"match": "const ANNOUNCED_FOR = 70",
+					"note": "how long the banner shows; add a shorter constant beside it"
+				}
+			],
+			"steps": [
+				"Beside `ANNOUNCED_FOR` (line 160) add `/** How long \"Adam is out!\" is up, big, after a bomb goes off. */` and `const OUT_ANNOUNCED_FOR = 60`.",
+				"In `announce` (line 725), keep the first line `if (world.order() || bomb.holder < 0) return undefined` but split it. Replace it with: `if (world.order()) return undefined`, then `const last = blasts[blasts.length - 1]`, then `if (bomb.holder < 0 && last && world.raceTicks() - last.at < OUT_ANNOUNCED_FOR) { const out = racers.find((r) => blownAt.get(r.id) === last.at); return out ? `${out.runner.name} is out!` : undefined }`, then `if (bomb.holder < 0) return undefined`. The rest of the function is unchanged.",
+				"Nothing else is needed: `blasts` and `blownAt` are already in scope in `startBombHat` and are already sent to phones in `frame()` / `apply()`, so the Host's screen and Remote Players agree. The banner is the shared one in `src/multiplayer/Round.tsx` (about line 499) and shrinks to fit long names (`Extremelylongrunnername is out!` is 31 letters, so it drops to about 40 px: fine).",
+				"The new bomb is lit 120 ticks (BETWEEN_TICKS) after the blast and its own banner then takes over, so the two never overlap. The last blast of a game sets the winner at once (`world.order()`), so no \"is out!\" shows there: \"X wins!\" does instead.",
+				"On your own (`solo`) the game ends with the blast, so it is unchanged."
+			],
+			"check": "Run `npx tsx .claude/skills/polish/app.mts minigame:bomb-hat <s>/app` with a one-off steps file that polls the page text for `/is out!/` (as `boom.js` did for `/BOOM/`): the banner should read e.g. \"Adam is out!\", one line, between the trunks, for about a second."
+		},
+		{
+			"id": "minigame-bomb-hat-2",
+			"title": "Give a newly lit bomb a sound",
+			"priority": "low",
+			"area": "feel",
+			"effort": "small",
+			"status": "done",
+			"simple": "When a new bomb is lit, the big banner pops up and a fuse starts burning, but nothing is heard until the ticking in the last three seconds. After this, a short hiss of a match being struck plays as each bomb is lit, so the start of every round of passing has something to hear.",
+			"shots": [
+				{
+					"file": "bomb-announced.png",
+					"caption": "\"Pig bomb!\" has just been lit; nothing plays with it.",
+					"box": [
+						245,
+						115,
+						470,
+						105
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/bombHat.ts",
+					"line": 812,
+					"match": "// Burnt down: it goes off.",
+					"note": "step(): the explosion check; put the lit sound just before it"
+				},
+				{
+					"file": "src/sfx.ts",
+					"line": 457,
+					"match": "bombBlast: {",
+					"note": "SOUNDS: add the new sound after bombBlast; also add `| 'fuseLit'` after `| 'bombBlast'` in the `Sound` type (line 66)"
+				}
+			],
+			"steps": [
+				"In `src/sfx.ts` add `| 'fuseLit'` to the `Sound` type after `| 'bombBlast'` (line 66), and in `SOUNDS` after the `bombBlast` entry add `fuseLit: { notes: [[5200, 0.3, 'noise', 0.8, 0.1], [1200, 0.12, 'square', 0.4, 0.25]], volume: 0.1, chord: true }`: a short fizz of noise and a little rising chirp. Tune by ear; keep it quieter than `bombBlast` (0.2).",
+				"In `bombHat.ts` `step()`, just before the `// Burnt down: it goes off.` comment (line 812), add `if (holderOf() && now === bomb.litAt) play('fuseLit')`. The first bomb is lit at tick 30 and later ones at `light(now)`, and `step` runs once a tick, so it plays exactly once per bomb. `step` is only run by the Host, like the other sounds in this file.",
+				"Only Bomb Hat uses the new sound."
+			],
+			"check": "Sound is not audible in the muted browser: read the code, and take a one-off steps file that logs `play` calls, or listen with sound on in `pnpm dev`: a hiss as each \"X bomb!\" banner appears."
+		},
+		{
+			"id": "minigame-bomb-hat-3",
+			"title": "First bomb is lit while \"Go!\" is still fading",
+			"priority": "low",
+			"area": "animation",
+			"effort": "small",
+			"status": "done",
+			"simple": "At the start, the first bomb is lit 30 ticks after \"Go!\", but \"Go!\" takes 50 ticks to fade, so for a moment the big \"Pig bomb!\" banner is drawn over a ghost of \"Go!\" in the middle of the screen. After this, the first bomb is lit when \"Go!\" has gone, so the banner stands on its own.",
+			"shots": [
+				{
+					"file": "bomb-announced.png",
+					"caption": "Faint rings of the fading \"Go!\" behind the banner, under \"Pig bomb!\".",
+					"box": [
+						430,
+						235,
+						140,
+						70
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/bombHat.ts",
+					"line": 57,
+					"match": "const FIRST_LIT = 30",
+					"note": "how long after \"Go!\" the first bomb is lit"
+				}
+			],
+			"steps": [
+				"Change `FIRST_LIT` from `30` to `50` (line 57), so it matches `COUNTDOWN_STEP_TICKS` (50, `src/game/constants.ts` line 398), the time \"Go!\" takes to fade. Update its comment only if it says 30.",
+				"Nothing else reads the number as a length: line 796 (`now >= bomb.litAt - FIRST_LIT`) works out to tick 0 for the first bomb either way, and later bombs are lit with `light(now)`, so passing is unchanged. The first bomb is just two-thirds of a second later: everyone still sees who has it, and the fuse still gets its full 15 seconds."
+			],
+			"check": "Retake the minigame shots with a steps file that shoots as soon as `/bomb!/` is on screen: no rings of \"Go!\" behind the banner."
+		}
+	],
+	"fine": [
+		"The fuse clock has no label: on purpose (owner, round 1). It now reads big, cream with a dark outline, in the middle of the screen.",
+		"A pass shows only a small \"Tag!\": on purpose, no \"Safe!\" popup (owner, round 1).",
+		"The fuse keeps its full 15 seconds however few are left, and players who are out keep reacting from their phones: on purpose (owner, round 1).",
+		"The start card does not mention the ladders: on purpose, a minigame should be quick to explain (owner, round 1).",
+		"Round 1's fixes all landed well: the cream clock, the banner fitting one line (\"Pig bomb!\" at full size between the trunks), the screen shake (frame 931 is visibly shifted) and the new boom sound.",
+		"Start card, countdown, pause menu and result card (\"4th of 4\", \"Lasted 0:15\", medals, three buttons) are clean and match the other minigames.",
+		"The autumn clearing, the bomb creatures, the blast, the smoke and scraps and the blown-up players sat in the leaves all still read as one made-for-it place.",
+		"Sims: 1, 4 and 8 players all finish (18 s, 52 s, 120 s) with a winner and no errors; bots climb and pass.",
+		"No errors were thrown in the page in the recipe, the one-off runs or on a phone.",
+		"Phone: the four touch buttons sit on the ground strip and cover little of the action except on the far right; once you are blown up your body can sit under the down button (shared buttons, raised in other plans). The leaderboard and name tags are small on a phone, and tags stack over bunched runners: shared HUD."
+	]
+}

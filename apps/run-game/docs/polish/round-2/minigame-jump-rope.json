@@ -1,0 +1,250 @@
+{
+	"kind": "minigame",
+	"id": "jump-rope",
+	"name": "Jump Rope",
+	"reviewed": "2026-11-26",
+	"commit": "f93e7c1",
+	"summary": "Round 1's fixes all landed well: the rope is thick and easy to see, the bridge fills the screen with the lava still in view, the rope holders call out in speech bubbles, and the start card says what to press. The one new problem is that when someone jumps high, their name tag slides up under the big clock and disappears. The rest is small: the start card tells phone players to \"press up\" when they have a button to tap, the lava's floating crust still looks like dark slots edged in yellow, and the lava ends in hard straight sides.",
+	"overview": [
+		{
+			"file": "start-screen.png",
+			"caption": "The start card"
+		},
+		{
+			"file": "middle-bubble.png",
+			"caption": "Twenty seconds in: a holder calls out"
+		},
+		{
+			"file": "late-game.png",
+			"caption": "Late on: most are out, sat on the bridge"
+		},
+		{
+			"file": "result-card.png",
+			"caption": "The result card"
+		}
+	],
+	"changes": [
+		{
+			"id": "minigame-jump-rope-1",
+			"title": "Keep name tags from sliding under the clock",
+			"priority": "medium",
+			"area": "bug",
+			"effort": "small",
+			"status": "skipped",
+			"simple": "When someone jumps high, their name tag rises with them, and where that is under the big clock at the top the tag is hidden behind the numbers (\"OTHER JOSH\" is cut off behind \"0:53\", and the same happens on a phone). After the change a tag that would go up behind the clock stops just below it instead, so every name stays readable while people are in the air. This follows up round 1's name tag change, which kept tags from covering each other but not from going under the clock.",
+			"shots": [
+				{
+					"file": "early-tag-under-clock.png",
+					"caption": "OTHER JOSH is half hidden behind the clock",
+					"box": [
+						440,
+						10,
+						150,
+						80
+					]
+				},
+				{
+					"file": "phone-playing.png",
+					"caption": "On a phone, the green tag goes behind the clock",
+					"box": [
+						340,
+						5,
+						150,
+						50
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/multiplayer/Round.tsx",
+					"line": 476,
+					"match": "top: `${tag(racer).y}px`,",
+					"note": "the name tag's top in RoundHud: add the drop here"
+				},
+				{
+					"file": "src/multiplayer/Round.tsx",
+					"line": 421,
+					"match": "<div style={{ ...styles.clock, 'font-size': size(48) }}>",
+					"note": "the minigame clock: 14 px down, 48 px text, z-index 2 (over the tags)"
+				},
+				{
+					"file": "src/multiplayer/Round.tsx",
+					"line": 312,
+					"match": "const tagLevel = createMemo(",
+					"note": "where tag levels are worked out: the drop is worked out after this, per tag"
+				}
+			],
+			"steps": [
+				"In `RoundHud` (Round.tsx), after `tagSize` (line 310) add `const CLOCK_CLEAR = 76` (the clock's bottom edge: its `top: '14px'` plus 48 px text at about 1.2 line height, rounded up) and a helper: `const clockDrop = (racer: Racer) => { if (!world.minigame) return 0; const p = tag(racer); const scale = props.textScale ?? 1; if (Math.abs(p.x - VIEW_WIDTH / 2) > 90 * scale) return 0; const topEdge = p.y - ((tagLevel().get(racer) ?? 0) + 1) * tagLift(tagSize()); return Math.max(0, CLOCK_CLEAR * scale - topEdge) }`. `VIEW_WIDTH` is in `../game/constants` (import it if the file doesn't already); `tagLift` is already imported.",
+				"In the `NameTag` `style` (line 474) change `top: `${tag(racer).y}px`` to ``top: `${tag(racer).y + clockDrop(racer)}px` ``. Leave the `transform` alone: the level lift still applies on top of the new `top`, so a lifted tag ends on the clock's edge at worst, never under it.",
+				"`CLOCK_CLEAR * scale` and the `90 * scale` width scale with `textScale`, so the phone (bigger text) is covered too. Only minigames have this clock, so races are unaffected. Any minigame where people jump high at the top middle (Pogo Sticks, Fruit Kebab) gets the same fix, which is wanted.",
+				"A tag pushed down may sit over the runner's head for the second or so they're up high. That is fine: it's readable, and it eases back as they land because tags follow the runner every tick."
+			],
+			"check": "Run the `minigame:jump-rope` recipe and open `early.png` and `phone-playing.png`: when a jumper's tag would reach the clock it should stop just under the digits, every name fully visible. Also check `play.mts shot jump-rope <s> --players 8 --at 300` with the HUD on has no tag over the clock.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "reject",
+					"text": "It's brief and fine",
+					"at": "2026-11-26T14:45"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Closed. You're right: a tag only rides up under the clock for the second or so a runner is at the top of a jump, and it eases back down as they land, so it's a brief, non-critical overlap and the name stays readable through it. I've noted this across the whole game — the clock, the leaderboard, the pause button and the touch buttons are UI 'danger zones' where nothing important should sit, but small things passing through them briefly, like a name tag during a jump, are fine. Reviews won't raise these brief overlaps again.",
+					"at": "2026-11-26T15:28",
+					"status": "skipped"
+				}
+			]
+		},
+		{
+			"id": "minigame-jump-rope-2",
+			"title": "Tell phone players to tap, not press up",
+			"priority": "low",
+			"area": "text",
+			"effort": "small",
+			"status": "done",
+			"simple": "The start card says \"Press up to jump the rope\", which is right with a keyboard but wrong on a phone, where there's an up button to tap. After the change it says \"Press up or tap the up button\", so phone players know what to hit. This follows up round 1's \"say what to press\" change, which only thought of keyboards.",
+			"shots": [
+				{
+					"file": "phone-start.png",
+					"caption": "On a phone the card says \"Press up\"; the button is bottom right",
+					"box": [
+						270,
+						195,
+						330,
+						40
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/jumpRope.ts",
+					"line": 120,
+					"match": "const BLURB =",
+					"note": "BLURB, shown on the start card and used for the course's blurb"
+				}
+			],
+			"steps": [
+				"Change the string on line 121 from `'Press up to jump the rope. It gets faster! Last one jumping wins!'` to `'Press up or tap the up button to jump the rope. It gets faster! Last one jumping wins!'`.",
+				"The card is about 330 px wide, so this wraps to three lines instead of two; the card has room for that (the tagline and \"press any key\" line sit under it with space to spare). If it crowds, shorten to `'Press up (or tap ↑) to jump the rope. It gets faster! Last one jumping wins!'` only if the pixel font has the arrow: it does elsewhere on the touch buttons, but check."
+			],
+			"check": "Run the `minigame:jump-rope` recipe and read `start.png` and `phone-start.png`: the new wording should fit without touching the card's edges or the \"press any key\" line."
+		},
+		{
+			"id": "minigame-jump-rope-3",
+			"title": "Make the lava look better: crust, crest and glow",
+			"priority": "low",
+			"area": "art",
+			"effort": "medium",
+			"status": "done",
+			"simple": "The lava reads as a flat band: one solid yellow line along the top, an even orange body below it, a plain glow box over it, and floating crust that looks like dark slots edged in yellow. It looks pasted in rather than molten. This is a pass on the whole lava, not just the crust. The crust becomes a warmer, lighter brown with no yellow outline, sitting on the surface; the bright top line shimmers along its length instead of being one solid yellow stripe; and the glow above the lava fades softly upward rather than sitting in two flat bands. It follows up round 1's lava change, and goes together with the change next to it that shades the lava where it meets the crater walls.",
+			"shots": [
+				{
+					"file": "rope-low-lava.png",
+					"caption": "The crust patches: dark slots with yellow edges",
+					"box": [
+						245,
+						468,
+						480,
+						30
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/draw/lava.ts",
+					"line": 20,
+					"match": "const CRUST = '#5a1a0e'",
+					"note": "CRUST and CRUST_LIT colours"
+				},
+				{
+					"file": "src/draw/lava.ts",
+					"line": 65,
+					"match": "cells.fillStyle = GLOW",
+					"note": "the glow over the lava: two flat GLOW rects, drawn through cellBatch"
+				},
+				{
+					"file": "src/draw/lava.ts",
+					"line": 70,
+					"match": "for (let x = 0; x < width; x += CELL) {",
+					"note": "the surface loop: the top cell of each column is always BRIGHT (line 73), which makes the solid yellow crest line"
+				},
+				{
+					"file": "src/draw/lava.ts",
+					"line": 94,
+					"match": "for (let c = x; c < x + long; c += CELL) {",
+					"note": "the crust loop, drawn a column at a time at the surface's heave + 2"
+				}
+			],
+			"steps": [
+				"Crust colour: change `CRUST` (line 20) from `'#5a1a0e'` to `'#7a2a14'` and `CRUST_LIT` (line 21) from `'#8a2a12'` to `'#a8421c'`, so the crust is lighter than the deep red below it and doesn't read as a black hole.",
+				"Crust crack: in the crust loop (line 94) the crack column fills `BRIGHT` (`#ffd23a`) two cells tall (line 98) — change it to `HOT` (`#ff9a2a`) so it glows without a bright yellow tick.",
+				"Crust seat: draw the crust at `top + heaveAt(c, ticks)` — drop the `+ 2` on the `const y =` line (line 95) — so its top edge is the surface and it doesn't sit below the bright crest line, which is what makes the yellow 'outline'.",
+				"Crest shimmer: in the surface loop, the top cell is always `BRIGHT` (line 73, `cells.fillStyle = BRIGHT`). Break up the solid yellow stripe by setting it to `(x + ticks) % 11 < 4 ? HOT : BRIGHT`, so the crest flickers between bright yellow and hot orange along its length and with the ticks, the way a molten surface catches the light unevenly. Leave the body cells (lines 74 to 79) as they are.",
+				"Glow: replace the two flat `GLOW` rects (lines 65 and 66) with one soft vertical fade. Before the cell batch starts drawing the lava, on the raw `ctx` (a gradient can't go through `cellBatch`, which only batches solid fills), add `const glow = ctx.createLinearGradient(0, top - 44, 0, top)`, `glow.addColorStop(0, 'rgba(255, 140, 40, 0)')`, `glow.addColorStop(1, 'rgba(255, 150, 60, 0.22)')`, then `ctx.fillStyle = glow` and `ctx.fillRect(0, top - 44, width, 44)`. The `GLOW` constant (line 22) is then unused — delete it.",
+				"This is the shared lava drawing, so Dino Island's race lava changes the same way. That's wanted. Needs a try-it-and-look at 960 × 540: if the crust vanishes into the surface, raise `CRUST_LIT` a step more; if the crest shimmer looks too busy, widen the `% 11` modulus (fewer hot flecks)."
+			],
+			"check": "Run `play.mts shot jump-rope <s> --players 4 --at 1800` and look at the lava band: the crust reads as lighter brown patches with no yellow outline, the crest shimmers rather than being one flat yellow stripe, and the glow fades softly up off the surface instead of sitting in two bands. Look at a Dino Island race shot over the crater too.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "make the lava look better in general",
+					"at": "2026-11-26T14:45"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Broadened this from just the crust to a pass on the whole lava, as you asked. It still fixes the crust (warmer, lighter brown, no yellow outline, sitting on the surface), and now also breaks the solid yellow crest line into a shimmer and turns the flat glow box into a soft upward fade. The change next to it — shading the lava where it meets the crater walls — is the other half of making it read as molten rock sitting in a pit, so the two together lift the whole thing. It still wants a try-and-look to tune, so I've bumped the effort to medium.",
+					"at": "2026-11-26T15:28"
+				}
+			]
+		},
+		{
+			"id": "minigame-jump-rope-4",
+			"title": "Shade the lava where it meets the crater walls",
+			"priority": "low",
+			"area": "art",
+			"effort": "small",
+			"status": "done",
+			"simple": "The lava fills the crater in one flat box, bright all the way to its straight left and right edges, so it looks cut out and pasted in rather than sitting in a pit. After the change the last few pixels at each edge darken, as if the lava is in shadow against the rock, so it looks like it fills the crater.",
+			"shots": [
+				{
+					"file": "rope-low-lava.png",
+					"caption": "The lava stops dead at straight sides",
+					"box": [
+						240,
+						465,
+						490,
+						75
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/draw/lava.ts",
+					"line": 70,
+					"match": "for (let x = 0; x < width; x += CELL) {",
+					"note": "the surface loop: colours picked per column, with no change near the ends"
+				}
+			],
+			"steps": [
+				"Inside that loop, after `const y = ...`, add `const edge = Math.min(x, width - CELL - x)` and `const shaded = edge < 10`.",
+				"When `shaded`, fill the column's top cell with `DEEP` instead of `BRIGHT`, and its next 10 px with `DEEP` instead of `HOT`/`LAVA` (the `DEEP` and `DEEPER` fills below stay as they are). Fade over 10 px so there's a soft edge, not a stripe: use `HOT` for `edge` 6 to 10 and `DEEP` for under 6 if one step looks harsh.",
+				"This is the shared lava drawing, so any course lava pit gets shaded edges. That's wanted, since every pit has the same hard-cut look."
+			],
+			"check": "Run `play.mts shot jump-rope <s> --players 4 --at 1800`: the lava's left and right edges should be darker than its middle, not bright to the very edge. Look at Dino Island's race lava as well."
+		}
+	],
+	"fine": [
+		"Round 1's rope change landed: the thicker rope with a lit top reads clearly against the rock, and doesn't sink into the deck at the bottom of a turn.",
+		"Round 1's name tag de-overlap works: four tags in the countdown and during play sit on two staggered levels and glide.",
+		"The holders' speech bubbles sit over the right holder, point at them, never stack, and read well at 960 × 540 and on a phone.",
+		"The zoom keeps both holders, the whole bridge and the crater lava in frame.",
+		"Start card, countdown, go, pause and result card are laid out cleanly; the result card's list matches the game.",
+		"In `sim`, one player lasts about 17 s with 10 jumps, and four and eight players end in 10 to 17 s with one winner.",
+		"Tripped runners sit down where they fell, and the prams and bodies pile up but stay readable with their tags.",
+		"No errors thrown in the page."
+	]
+}

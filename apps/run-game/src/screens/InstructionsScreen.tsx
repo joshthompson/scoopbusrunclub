@@ -6,6 +6,7 @@ import { ROCK } from '../courses/kit/rock'
 import { CollectableArt } from '../draw/art/collectable'
 import type { Collectable } from '../game/collectables'
 import { touchScreen } from '../input'
+import { Key } from '../ui/Key'
 import { Menu, Panel } from '../ui/Menu'
 
 const CONTROLS: { keys: string[]; does: string }[] = [
@@ -91,7 +92,7 @@ export function InstructionsScreen(props: { onBack: () => void }) {
 			text: 'Obstacles: jump over them or duck under them. Hit one and you stumble.',
 		},
 		{
-			icon: <Pictures ids={['fika:kanelbulle']} />,
+			icon: <Pictures ids={['fika:kanelbulle']} zoom={1.5} />,
 			text: 'Boosts, like fika, give you a burst of speed.',
 		},
 		{
@@ -108,16 +109,23 @@ export function InstructionsScreen(props: { onBack: () => void }) {
 	return (
 		<div style={styles.screen}>
 			<Panel title="How to play" style={{ width: '880px' }}>
+				<div style={styles.goal}>
+					<span style={styles.goalTag}>Goal</span>
+					Make it to the end of the course without the Scoop Bus catching you!
+				</div>
 				<div style={styles.columns}>
 					<div style={styles.column}>
 						<div style={styles.heading}>Controls</div>
 						<For each={onTouch ? TOUCH_CONTROLS : CONTROLS}>
 							{(control) => (
 								<div style={styles.row}>
-									<div style={styles.keys}>
-										<For each={control.keys}>
-											{(key) => <span style={styles.key}>{key}</span>}
-										</For>
+									<div
+										style={{
+											...styles.keys,
+											...(onTouch ? { width: '44px' } : {}),
+										}}
+									>
+										<For each={control.keys}>{(key) => <Key>{key}</Key>}</For>
 									</div>
 									<span>{control.does}</span>
 								</div>
@@ -141,7 +149,13 @@ export function InstructionsScreen(props: { onBack: () => void }) {
 						</For>
 					</div>
 				</div>
-				<div style={{ width: '200px', 'align-self': 'center' }}>
+				<div
+					style={{
+						width: '200px',
+						'align-self': 'center',
+						'margin-top': '8px',
+					}}
+				>
 					<Menu
 						items={[{ label: 'Back', choose: props.onBack }]}
 						onBack={props.onBack}
@@ -158,6 +172,26 @@ const styles = {
 		inset: 0,
 		display: 'grid',
 		'place-items': 'center',
+	},
+	goal: {
+		'align-self': 'center',
+		display: 'flex',
+		'align-items': 'baseline',
+		gap: '8px',
+		'max-width': '680px',
+		'text-align': 'center',
+		padding: '4px 16px',
+		background: 'rgba(255, 210, 63, 0.12)',
+		border: '2px solid rgba(255, 210, 63, 0.5)',
+		'font-family': '"Cabin", sans-serif',
+		'font-size': '16px',
+		color: 'white',
+	},
+	goalTag: {
+		'font-family': 'var(--font-pixel)',
+		'font-size': '14px',
+		color: '#ffd23f',
+		'flex-shrink': 0,
 	},
 	columns: {
 		display: 'grid',
@@ -189,20 +223,11 @@ const styles = {
 		width: '136px',
 		'flex-shrink': 0,
 	},
-	key: {
-		'min-width': '30px',
-		padding: '4px 7px 5px',
-		background: 'white',
-		color: 'var(--ink)',
-		'border-bottom': '4px solid #9aa3a8',
-		'font-family': 'var(--font-pixel)',
-		'font-size': '15px',
-		'text-align': 'center',
-	},
 	note: {
 		'font-family': '"Cabin", sans-serif',
 		'font-size': '16px',
 		opacity: 0.85,
+		'margin-top': '6px',
 	},
 	icon: {
 		width: '120px',

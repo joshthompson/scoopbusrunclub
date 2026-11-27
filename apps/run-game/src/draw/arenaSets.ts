@@ -44,6 +44,8 @@ import {
 } from '../courses/kit/autumnForestScenery'
 import {
 	BEACH_FOAM,
+	BEACH_SAND,
+	BEACH_SAND_TILE,
 	BEACH_SEA,
 	BEACH_SHALLOWS,
 	BEACH_WET_SAND,
@@ -125,6 +127,7 @@ import {
 	TULIP_FIELD,
 	TULIP_FIELD_HEIGHT,
 	TULIP_FIELD_WIDTH,
+	TULIP_GRASS,
 	WINDMILL,
 	WINDMILL_HEIGHT,
 	WINDMILL_WIDTH,
@@ -137,9 +140,11 @@ import {
 	VIEW_HEIGHT,
 	VIEW_WIDTH,
 } from '../game/constants'
+import { DRAWN_FROM } from '../game/groundColumns'
 import type { World } from '../game/world'
 import { ARENA_LEFT } from '../minigames/arena'
 import { BRANCH_SPOTS, LADDERS } from '../minigames/bombHat'
+import { LIFT as FRUIT_KEBAB_LIFT } from '../minigames/fruitKebab'
 import {
 	FIELD_LEFT,
 	FIELD_TOP,
@@ -147,6 +152,7 @@ import {
 	SEEN_WIDTH,
 	groundY as fieldGround,
 } from '../minigames/hungryGoose'
+import { LIFT as POTATO_RAIN_LIFT } from '../minigames/potatoRain'
 import { mixHex } from './art/hats'
 import { cachedArt } from './canvasArt'
 import { cellBatch, seeThrough } from './paint/cellBatch'
@@ -301,6 +307,44 @@ function createBeach(world: World) {
 			cells.flush()
 		},
 	})
+	// The sand on down under the path, past where the Ground's drawn, to the
+	// screen's bottom, the camera lifted (`FRUIT_KEBAB_LIFT`): its texture
+	// carried on from the Ground's, lined up with it, the Ground's own sand
+	// over its top.
+	const underFrom = ground + PATH_FRONT + 4
+	const underTo = VIEW_HEIGHT + FRUIT_KEBAB_LIFT + 40
+	/** Its grains and ripples, one path a colour, in its own coordinates. */
+	const grains = new Map<string, Path2D>()
+	const left = ARENA_LEFT - DRAWN_FROM
+	for (const [x, y, w, h, fill] of BEACH_SAND_TILE.over(
+		left,
+		underFrom,
+		left + VIEW_WIDTH,
+		underTo,
+	)) {
+		const path = grains.get(fill) ?? new Path2D()
+		grains.set(fill, path)
+		path.rect(x - left, y - underFrom, w, h)
+	}
+	const under = createController({
+		init: () => ({
+			id: 'beach-under',
+			type: 'scenery',
+			...createObjectSignal(ARENA_LEFT, 'x'),
+			...createObjectSignal(underFrom, 'y'),
+			...createObjectSignal({} as JSX.CSSProperties, 'style'),
+			width: () => VIEW_WIDTH,
+			height: () => underTo - underFrom,
+		}),
+		draw({ ctx }) {
+			ctx.fillStyle = BEACH_SAND
+			ctx.fillRect(0, 0, VIEW_WIDTH, underTo - underFrom)
+			for (const [fill, path] of grains) {
+				ctx.fillStyle = fill
+				ctx.fill(path)
+			}
+		},
+	})
 	/**
 	 * A crab occasionally, scuttling across in front of the path, one way
 	 * then the other: when, by the tick, so every screen sees the same one.
@@ -354,6 +398,7 @@ function createBeach(world: World) {
 			height,
 		)
 	return [
+		under,
 		surf,
 		// Palms along the back of the beach, clear of the cannons.
 		palm(
@@ -426,7 +471,28 @@ function createTulipField(world: World) {
 	const ground = world.terrain.groundY(START_X)
 	const back = ground - PATH_BACK
 	const fieldTop = back - TULIP_FIELD_HEIGHT
+	// The grass on down under the path, past where the Ground's drawn, to the
+	// screen's bottom, the camera lifted (`POTATO_RAIN_LIFT`): the Ground's own
+	// grass over its top.
+	const underFrom = ground + PATH_FRONT + 4
+	const underTo = VIEW_HEIGHT + POTATO_RAIN_LIFT + 40
+	const under = createController({
+		init: () => ({
+			id: 'tulip-under',
+			type: 'scenery',
+			...createObjectSignal(ARENA_LEFT, 'x'),
+			...createObjectSignal(underFrom, 'y'),
+			...createObjectSignal({} as JSX.CSSProperties, 'style'),
+			width: () => VIEW_WIDTH,
+			height: () => underTo - underFrom,
+		}),
+		draw({ ctx }) {
+			ctx.fillStyle = TULIP_GRASS
+			ctx.fillRect(0, 0, VIEW_WIDTH, underTo - underFrom)
+		},
+	})
 	return [
+		under,
 		// Off behind the field: a windmill far off, and the barn and its silo.
 		still(
 			'windmill',
@@ -922,7 +988,7 @@ function createFrozenBeach(world: World) {
 			BEACH_SNOWMAN,
 			BEACH_SNOWMAN_WIDTH,
 			BEACH_SNOWMAN_HEIGHT,
-			610,
+			415,
 			back - 8,
 		),
 		stood(

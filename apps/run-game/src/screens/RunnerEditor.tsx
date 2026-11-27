@@ -130,8 +130,10 @@ export function RunnerEditor(props: {
 	})
 	// The name's typed into while it's selected, and let go of when it's not, so
 	// W, A, S and D move about again. Not straight away, or the key that opened
-	// the editor (E) would be typed into it.
+	// the editor (E) would be typed into it. Let go of while a question's up,
+	// too, so nothing pressed under it changes the name, and taken back after.
 	createEffect(() => {
+		if (confirming()) return nameInput?.blur()
 		if (selection() === ROWS[0]) setTimeout(() => nameInput?.focus())
 		else nameInput?.blur()
 	})
@@ -144,6 +146,7 @@ export function RunnerEditor(props: {
 	const select = (at: Row | 'actions') => {
 		if (selection() === at) return
 		setSelection(at)
+		if (at !== ROWS[0]) setProblem(undefined)
 		play('move')
 	}
 	const moveRow = (by: number) => {
@@ -299,88 +302,91 @@ export function RunnerEditor(props: {
 			</Panel>
 
 			<Panel style={styles.form}>
-				<div style={styles.rows}>
-					<For each={rows()}>
-						{(row) => {
-							const isSelected = () => selection() === row
-							return (
-								<div
-									ref={(el) => rowElements.set(row, el)}
-									style={{
-										...styles.row,
-										...(big ? styles.rowBig : {}),
-										...(big && row.kind === 'colour'
-											? styles.rowColourBig
-											: {}),
-										...(isSelected() ? styles.rowSelected : {}),
-									}}
-									onMouseEnter={onHover(() => select(row))}
-								>
-									<span
+				{/* The "name first" line lies over the bottom of the list, so the
+				    list doesn't jump shorter when it shows. */}
+				<div style={styles.rowsWrap}>
+					<div style={styles.rows}>
+						<For each={rows()}>
+							{(row) => {
+								const isSelected = () => selection() === row
+								return (
+									<div
+										ref={(el) => rowElements.set(row, el)}
 										style={{
-											...styles.cursor,
-											visibility: isSelected() ? 'visible' : 'hidden',
+											...styles.row,
+											...(big ? styles.rowBig : {}),
+											...(big && row.kind === 'colour'
+												? styles.rowColourBig
+												: {}),
+											...(isSelected() ? styles.rowSelected : {}),
 										}}
+										onMouseEnter={onHover(() => select(row))}
 									>
-										→
-									</span>
-									<Switch>
-										<Match when={row.kind === 'name'}>
-											<label style={styles.nameLabel}>
-												<span style={styles.label}>Name</span>
-												<span style={styles.value}>
-													<input
-														ref={nameInput}
-														type="text"
-														style={{
-															...styles.input,
-															...(isSelected() ? styles.inputSelected : {}),
-														}}
-														value={name()}
-														maxLength={MAX_RUNNER_NAME_LENGTH}
-														placeholder="Who's running?"
-														autocomplete="off"
-														spellcheck={false}
-														onInput={(event) => {
-															setName(event.currentTarget.value)
-															setProblem(undefined)
-														}}
-														onFocus={() => setSelection(row)}
-													/>
-													<span style={styles.counter}>
-														{name().length}/{MAX_RUNNER_NAME_LENGTH}
+										<span
+											style={{
+												...styles.cursor,
+												visibility: isSelected() ? 'visible' : 'hidden',
+											}}
+										>
+											→
+										</span>
+										<Switch>
+											<Match when={row.kind === 'name'}>
+												<label style={styles.nameLabel}>
+													<span style={styles.label}>Name</span>
+													<span style={styles.value}>
+														<input
+															ref={nameInput}
+															type="text"
+															style={{
+																...styles.input,
+																...(isSelected() ? styles.inputSelected : {}),
+															}}
+															value={name()}
+															maxLength={MAX_RUNNER_NAME_LENGTH}
+															placeholder="Who's running?"
+															autocomplete="off"
+															spellcheck={false}
+															onInput={(event) => {
+																setName(event.currentTarget.value)
+																setProblem(undefined)
+															}}
+															onFocus={() => setSelection(row)}
+														/>
+														<span style={styles.counter}>
+															{name().length}/{MAX_RUNNER_NAME_LENGTH}
+														</span>
 													</span>
-												</span>
-											</label>
-										</Match>
-										<Match when={row.kind === 'choice' && row}>
-											{(choice) => (
-												<ChoiceRow
-													row={choice()}
-													avatar={avatar()}
-													onCycle={(by) => cycle(choice(), by)}
-												/>
-											)}
-										</Match>
-										<Match when={row.kind === 'colour' && row}>
-											{(colour) => (
-												<ColourRow
-													row={colour()}
-													avatar={avatar()}
-													onPick={(value) => change(colour(), value)}
-												/>
-											)}
-										</Match>
-									</Switch>
-								</div>
-							)
-						}}
-					</For>
+												</label>
+											</Match>
+											<Match when={row.kind === 'choice' && row}>
+												{(choice) => (
+													<ChoiceRow
+														row={choice()}
+														avatar={avatar()}
+														onCycle={(by) => cycle(choice(), by)}
+													/>
+												)}
+											</Match>
+											<Match when={row.kind === 'colour' && row}>
+												{(colour) => (
+													<ColourRow
+														row={colour()}
+														avatar={avatar()}
+														onPick={(value) => change(colour(), value)}
+													/>
+												)}
+											</Match>
+										</Switch>
+									</div>
+								)
+							}}
+						</For>
+					</div>
+					<Show when={problem()}>
+						<div style={styles.problem}>{problem()}</div>
+					</Show>
 				</div>
-
-				<Show when={problem()}>
-					<div style={styles.problem}>{problem()}</div>
-				</Show>
 
 				<div style={styles.actions}>
 					<For each={actions()}>
@@ -421,11 +427,11 @@ export function RunnerEditor(props: {
 					<Switch>
 						<Match when={confirming() === 'delete' && props.runner}>
 							{(runner) => (
-								<Panel title="Delete them?" style={{ width: '440px' }}>
-									<p style={styles.warning}>
-										<span style={styles.warningName}>{runner().name}</span> will
-										be gone for good.
-									</p>
+								<Panel
+									title={`Delete ${runner().name}?`}
+									style={{ width: '440px' }}
+								>
+									<p style={styles.warning}>They will be gone for good.</p>
 									<Menu
 										items={[
 											{
@@ -645,6 +651,13 @@ const styles = {
 		gap: '10px',
 		animation: 'panel-in 0.35s 0.05s cubic-bezier(0.2, 1.4, 0.4, 1) both',
 	},
+	rowsWrap: {
+		position: 'relative',
+		flex: 1,
+		'min-height': 0,
+		display: 'flex',
+		'flex-direction': 'column',
+	},
 	rows: {
 		flex: 1,
 		'min-height': 0,
@@ -823,6 +836,13 @@ const styles = {
 		'box-shadow': '2px 2px 0 #b33a2a',
 	},
 	problem: {
+		position: 'absolute',
+		left: 0,
+		right: '6px',
+		bottom: 0,
+		padding: '4px 0',
+		// The panel's own colour, but nearly solid so rows don't show through.
+		background: 'rgba(15, 31, 41, 0.97)',
 		'text-align': 'center',
 		color: '#ffd23f',
 		'font-size': '16px',
@@ -851,10 +871,5 @@ const styles = {
 		'font-size': '17px',
 		'line-height': 1.35,
 		'text-align': 'center',
-	},
-	/** A name's always in the pixel font, as everywhere else it's shown. */
-	warningName: {
-		'font-family': 'var(--font-pixel)',
-		'font-size': '19px',
 	},
 } satisfies Record<string, JSX.CSSProperties>

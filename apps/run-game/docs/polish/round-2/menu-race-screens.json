@@ -1,0 +1,249 @@
+{
+	"kind": "menu",
+	"id": "race-screens",
+	"name": "Race screens (start, HUD, pause, summary)",
+	"reviewed": "2026-11-26",
+	"commit": "f93e7c1",
+	"summary": "Round 1's fixes all landed well: the progress bar, the thumb-sized summary buttons and bigger pause button, the dimmed pause, the touch wording and the 'never left the start' line all look right and nothing nearby is crowded or broken. What's left is mostly the phone, where the pause menu's rows and the summary's small print are still tiny, and one art problem on every summary: the empty medal and goal 'shadows' are dark on a dark panel and can barely be seen. One small extra idea would show the bus on the progress bar. No errors were thrown in the page.",
+	"overview": [
+		{
+			"file": "start-screen.png",
+			"caption": "The start screen"
+		},
+		{
+			"file": "hud.png",
+			"caption": "Running, with the progress bar"
+		},
+		{
+			"file": "summary-finished.png",
+			"caption": "Finished: the summary"
+		},
+		{
+			"file": "summary-scooped.png",
+			"caption": "Scooped: the summary"
+		},
+		{
+			"file": "pause-phone.png",
+			"caption": "Paused on a phone"
+		}
+	],
+	"changes": [
+		{
+			"id": "menu-race-screens-1",
+			"title": "Make the empty medal and goal shadows visible on the summary",
+			"priority": "medium",
+			"area": "art",
+			"effort": "small",
+			"status": "skipped",
+			"simple": "When you get no medal, or haven't done the course's special goal, the summary shows a 'shadow' of the medal and the goal picture. The shadow is black at about a third strength, drawn on a near-black panel, so it's almost invisible: the Scooped summary shows 'No medal' next to a faint smudge, and 'Score a goal' next to a black dot. Drawing the shadow as a pale ghost instead makes it read as 'not got yet' and shows what the goal is.",
+			"shots": [
+				{
+					"file": "summary-scooped.png",
+					"caption": "The medal shadow and the football shadow are dark on dark",
+					"box": [
+						328,
+						170,
+						270,
+						80
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/draw/art/medal.tsx",
+					"line": 61,
+					"match": "filter: props.medal ? undefined : 'brightness(0) opacity(0.35)',",
+					"note": "`MedalArt`, the shadow filter"
+				},
+				{
+					"file": "src/draw/art/goals.tsx",
+					"line": 635,
+					"match": "filter: props.done ? undefined : 'brightness(0) opacity(0.35)',",
+					"note": "`GoalIconArt`, the shadow filter"
+				},
+				{
+					"file": "src/draw/art/trophy.tsx",
+					"line": 43,
+					"match": "filter: props.done ? undefined : 'brightness(0) opacity(0.35)',",
+					"note": "`TrophyArt`, the same shadow filter (the fallback for a goal with no picture)"
+				}
+			],
+			"steps": [
+				"In `medal.tsx` line 61, change `'brightness(0) opacity(0.35)'` to `'brightness(0) invert(1) opacity(0.28)'` (a pale ghost instead of a black one).",
+				"Make the identical change in `goals.tsx` line 635 and `trophy.tsx` line 43, so all three shadows match.",
+				"These are shared: `MedalArt` and the goal pictures are also drawn on `CourseSelect.tsx` (lines 297, 331, 469, 496, 520, 1021), and every one of those sits on the same dark ink panel, so the ghost reads better there too. Open the course select and confirm no un-got medal looks too bright next to a real one; if it does, drop the opacity to `0.22`."
+			],
+			"check": "Run `app.mts race-screens`. In `scooped.png` the medal and the football beside 'Score a goal' should show as a faint pale outline, clearly visible but plainly not a real medal. Look at a course select shot too.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "reject",
+					"text": "It's fine",
+					"at": "2026-11-27T11:24"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Closed it. I've noted the faint medal and goal 'shadows' as on purpose for this plan, so reviews won't raise them again: they're meant to be dim placeholders that read as 'not got yet' without competing with a real medal.",
+					"at": "2026-11-27T11:36",
+					"status": "skipped"
+				}
+			]
+		},
+		{
+			"id": "menu-race-screens-2",
+			"title": "Make the pause menu's rows taller to tap on a phone",
+			"priority": "medium",
+			"area": "phone",
+			"effort": "small",
+			"status": "done",
+			"simple": "On a phone, the pause menu's rows (Resume, Restart, Sound effects, Music, Change course, Change runner, Main menu) are only about 24 pixels tall once the game is shrunk to fit, with nothing between them. Changing Restart, Change course or Main menu by mistake throws the run away. The summary's buttons were made thumb-sized last round, but the pause menu wasn't. On a touch screen the rows get taller so each is an easy tap.",
+			"shots": [
+				{
+					"file": "pause-phone.png",
+					"caption": "Rows are about 24 px tall on a phone, packed together",
+					"box": [
+						333,
+						105,
+						180,
+						185
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/PauseMenu.tsx",
+					"line": 156,
+					"match": "item: {",
+					"note": "`styles.item`, one row of the menu"
+				},
+				{
+					"file": "src/screens/PauseMenu.tsx",
+					"line": 102,
+					"match": "...styles.item,",
+					"note": "Where each row's style is built, in `PauseMenu`"
+				}
+			],
+			"steps": [
+				"In `styles` add `itemTouch: { 'min-height': '44px', 'align-items': 'center' }` after `itemSelected`.",
+				"At line 102, change `...styles.item,` to `...styles.item,\\n...(touchScreen() ? styles.itemTouch : {}),` (`touchScreen` is already imported). At the phone's 0.72 scale this is about 32 screen pixels a row.",
+				"Seven rows at 44 px plus dividers is about 390 px, and the panel (about 440 px with its title) must still fit the 540 px game height. If it doesn't, use `'min-height': '38px'`. Nothing may scroll.",
+				"`PauseMenu` is shared with Multi Player (`multiplayer/Round.tsx`, `Joined.tsx`): those get the same taller rows on a touch screen, which is right for them. Computers are unchanged."
+			],
+			"check": "Run `app.mts race-screens`. In `pause-phone.png` the rows should be clearly taller, the whole panel still inside the screen and inside the playfield, and `pause.png` on a computer unchanged."
+		},
+		{
+			"id": "menu-race-screens-3",
+			"title": "Make the summary's small print bigger on a phone",
+			"priority": "medium",
+			"area": "phone",
+			"effort": "small",
+			"status": "done",
+			"simple": "On a phone the summary's small print (medal targets 'Bronze 5,000 · Silver 7,250 · Gold 9,500', the goal line, 'Distance' and the other point rows, 'Best', 'New best') comes out at about 8 to 10 pixels, which is hard to read. The summary buttons were made bigger last round, but the words around them weren't. On a touch screen these get a size or two bigger, keeping the panel inside the screen (the owner's rule: nothing here ever scrolls).",
+			"shots": [
+				{
+					"file": "summary-phone.png",
+					"caption": "The medal targets, goal and point rows are tiny on a phone",
+					"box": [
+						255,
+						85,
+						345,
+						125
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/Summary.tsx",
+					"line": 582,
+					"match": "medalTargets: { 'font-size': '12px', opacity: 0.75 },",
+					"note": "`styles.medalTargets`"
+				},
+				{
+					"file": "src/screens/Summary.tsx",
+					"line": 584,
+					"match": "points: {",
+					"note": "`styles.points`, the point rows' 14px"
+				},
+				{
+					"file": "src/screens/Summary.tsx",
+					"line": 319,
+					"match": "'font-size': '14px',",
+					"note": "The special goal's own size, in `Summary`"
+				}
+			],
+			"steps": [
+				"In `styles` add `touchSmall: { 'font-size': '15px' }` and `touchTargets: { 'font-size': '14px', opacity: 0.85 }` beside `touchTarget` (line 774).",
+				"Spread `touchScreen() ? styles.touchTargets : {}` into the `style` of the three `medalTargets` spans (lines 281, 300, 316-322) after `styles.medalTargets`, and `touchScreen() ? styles.touchSmall : {}` into the `points` grid's style.",
+				"Check the budget: the phone summary now uses about 310 of the 350 px the panel may have (`max-height: calc(100% - 40px)`). These bumps add about 12 px. If a Scooped or special-goal summary then scrolls, take the 15 back to 14 and keep only the medal targets bigger.",
+				"Computers unchanged. Endless's summary uses the same styles, so check it (`app.mts endless`) still fits."
+			],
+			"check": "Run `app.mts race-screens`. In `finished-phone.png` the small print should read about 10 to 11 screen pixels, with no scrollbar. Also check the Gamla Stan summary (a special goal) and the Endless summary on a phone."
+		},
+		{
+			"id": "menu-race-screens-4",
+			"title": "Show the bus on the progress bar",
+			"priority": "low",
+			"area": "feedback",
+			"effort": "small",
+			"status": "done",
+			"simple": "The bar under the points shows how far the runner is from the finish, but the thing that ends your run, the bus, only shows as a number ('Bus 192 m') on the left. A small red marker on the bar, creeping up behind your head, lets you see at a glance how close the bus is to catching you compared with how far there is to go. It moves slowly, so it won't add much to the screen.",
+			"shots": [
+				{
+					"file": "hud.png",
+					"caption": "The bar shows the runner but not the bus behind them",
+					"box": [
+						14,
+						66,
+						180,
+						26
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/ui/CourseProgress.tsx",
+					"line": 47,
+					"match": "<div style={{ ...styles.finish, height: px(14) }} />",
+					"note": "In `CourseProgress`, where the bus marker goes right after the finish tick"
+				},
+				{
+					"file": "src/ui/CourseProgress.tsx",
+					"line": 159,
+					"match": "const styles = {",
+					"note": "Where a `bus` style is added"
+				}
+			],
+			"steps": [
+				"After line 38 add `<div style={{ ...styles.bus, height: px(14), left: (world.ticks(), `${along(world.busX()) * 100}%`) }} />` (`world.busX()` is the bus's x, the same value `Hud` uses for its gap; `along` clamps it to 0 to 1, so it waits at the left end until it reaches the start).",
+				"In `styles` add `bus: { position: 'absolute', top: '50%', width: '4px', transform: 'translate(-50%, -50%)', background: 'var(--bus-red)' }`.",
+				"Hide it when it's off the bar: only render it inside `<Show when={world.phase() === 'running'}>`, which the HUD already wraps the whole bar in. The Multi Player round HUD uses this same component, so it gets the marker too, which is right there as well: the bus chases a Round."
+			],
+			"check": "Run `app.mts race-screens`. In `hud.png` a short red tick should sit at the left end of the bar, with the runner's head ahead of it, and it should creep along in a longer run.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "already did",
+					"at": "2026-11-27T11:24"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Confirmed and closed as done. The progress bar now draws the Scoop Bus itself — a tiny bus sprite creeping up behind the runners' heads, hidden in Baby Mode, in minigames and while it's parked out of the way — which does the job even better than the red marker this suggested.",
+					"at": "2026-11-27T11:36",
+					"status": "done"
+				}
+			]
+		}
+	],
+	"fine": [
+		"Round 1's progress bar (change 1): lands as asked, the head slides along, hidden on the summary, a finish tick at its end",
+		"Touch targets on the summary and the bigger pause button (changes 2 and 3): fit with no scrollbar on the phone",
+		"'Tap Resume to carry on', no return arrow on a phone, arrow pad gone after the run, the dimmed pause, 'never left the start' (changes 4 to 8): all as meant",
+		"Start screen, countdown bubble, pause menu and summary on a computer; the Gamla Stan start and summary with its special goal",
+		"The Scooped summary's spare height under the totals: on purpose so buttons don't jump",
+		"The faint 'shadow' of an un-won medal and an undone goal on the summary (a dim ghost on the dark panel): on purpose, a placeholder that reads as 'not got yet' without competing with a real medal (round 2). The same shadows on course select are fine for the same reason.",
+		"No errors were thrown in the page"
+	]
+}

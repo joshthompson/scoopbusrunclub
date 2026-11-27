@@ -15,6 +15,7 @@ import {
 	START_X,
 	TICK_MS,
 } from '../game/constants'
+import { roundOver } from '../game/step'
 import { TEAM_COLOURS, teamHat } from '../game/teams'
 import { type Racer, type World, startingBody } from '../game/world'
 import type { Controls } from '../input'
@@ -110,6 +111,8 @@ const ANNOUNCED_FOR = 80
 
 /** The teams: their names, and their colours (as their hats: see `game/teams`). */
 export const TEAM_NAMES = ['Red', 'Blue'] as const
+/** The big point words' colours, lighter than `TEAM_COLOURS` to read on the sky. */
+const POINT_COLOURS = ['#ff6b6b', '#6b95ff'] as const
 export { TEAM_COLOURS }
 /** The bot added to a team that's a Player short: its id, so every screen finds it. */
 const TEAM_BOT = 'volley-bot'
@@ -129,7 +132,7 @@ export const beachVolleyball: Minigame = {
 	name: 'Beach Volleyball',
 	tagline: 'Two teams, one floaty ball',
 	blurb:
-		'Two teams, a net and a big floaty ball: run or jump into it to send it over. It comes down on your side, they score. It gets smaller and quicker the longer a point goes on. First team to 3 wins!',
+		'Two teams, a net and a big floaty ball: run or jump into it to send it over. If it lands on your side, they score. It shrinks and speeds up as a point goes on. First to 3 wins!',
 	tune: 'slopes',
 	collectables: ['hat:redTeamHat', 'hat:blueTeamHat'],
 	course: arenaCourse(
@@ -428,7 +431,7 @@ function startBeachVolleyball(world: World): MinigameRun {
 		puff(ball.x, ground, true)
 		play('cheer')
 		// Announced, big ("Red point!"), for as long as the umpire's arm is up:
-		// see `announce`. The winning one has the result card instead.
+		// see `announce`. The winning one says who's won, till the result card.
 		const winning = points[team] >= POINTS_TO_WIN || ticksLeft() <= 0
 		if (winning) decide(team)
 	}
@@ -497,7 +500,11 @@ function startBeachVolleyball(world: World): MinigameRun {
 			return won(racer) ? 1 : winners + 1
 		},
 		announce: () => {
-			if (world.order()) return undefined
+			// Over: who's won, as they dance, till the result card's up.
+			if (world.order())
+				return roundOver(world)
+					? undefined
+					: `${TEAM_NAMES[points[0] > points[1] ? 0 : 1]} wins!`
 			const since = world.ticks() - show.pointAt
 			if (show.scored) return `${TEAM_NAMES[show.scored.team]} point!`
 			if (since >= ANNOUNCED_FOR) return undefined
@@ -505,6 +512,11 @@ function startBeachVolleyball(world: World): MinigameRun {
 			return points.some((p) => p === POINTS_TO_WIN - 1)
 				? 'Match point!'
 				: undefined
+		},
+		// The point and win words in the team's colour; the rest the usual yellow.
+		announceColour: () => {
+			const t = show.scored?.team ?? (points[0] > points[1] ? 0 : 1)
+			return world.order() || show.scored ? POINT_COLOURS[t] : undefined
 		},
 		// A bot: making for where the ball'll come down, if it's on its side
 		// and it's the nearest of its team to it, a little off, the worse it

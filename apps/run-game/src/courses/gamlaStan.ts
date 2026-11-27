@@ -36,16 +36,15 @@ import {
 	cafeTable,
 	flowerTub,
 	leaningBike,
-	stortorgetWell,
+	marketStall,
+	oldTownWell,
 } from './kit/gamlaStanStreet'
 import {
 	DUCT,
 	DUCT_COLOURS,
 	GRATE,
 	KEG,
-	LADDER,
 	LADDER_AT,
-	MANHOLE,
 	SHAFT,
 	TAVERN,
 } from './kit/gamlaStanTavern'
@@ -71,9 +70,9 @@ import type {
  * over Guldbron at the end, cyclists coming the other way.
  *
  * And under it all, in an old cellar's brick vaults, a tavern: down an
- * open manhole in the street, a ladder poking up out of it. Slow down onto
- * it and down you go; jump it, or run at it flat out, and you're on over
- * the top. Ale in it, and an old Viking at its bar, to be found (the
+ * old well in the street, a low ring of stone. Jump it and you're on your
+ * way; come down on top of it and down you go; run into it and you trip
+ * on it. Ale in it, and an old Viking at its bar, to be found (the
  * special goal), and at its far end an air duct to blow you back up into
  * the street.
  */
@@ -270,22 +269,24 @@ const GRANITE_BRIDGE = {
 	quay: quayWall,
 } satisfies Partial<BridgeLook>
 
-/** Where Stortorgsbrunnen stands: in the old town, a third of the way to the bridge. */
+/** Where Stortorget's middle is: in the old town, a third of the way to the bridge. */
 const WELL = Math.round(STALLBRON_END + (BRIDGE - STALLBRON_END) * 0.3)
-/** How wide the open square round the well is; no houses stand in it, only the Stock Exchange behind. */
+/** How wide the open square is; no houses stand in it, only the Stock Exchange behind, and market stalls. */
 const SQUARE_HALF = 380
+/** Where the market stalls stand in the square, from the centre: along the back, right of the Stock Exchange. */
+const STALLS = [170, 260, 340].map((along) => WELL + along)
 
 /**
- * The old town's streets, lived in: Stortorgsbrunnen, café tables out on
- * the cobbles, tubs of flowers and a bike or two, from Stallbron to the
- * bridge. Their own random numbers, so the rest of the course is laid out
- * the same as ever.
+ * The old town's streets, lived in: market stalls on Stortorget, café
+ * tables out on the cobbles, tubs of flowers and a bike or two, from
+ * Stallbron to the bridge. Their own random numbers, so the rest of the
+ * course is laid out the same as ever.
  */
 function streetLife(): Course['scenery'] {
 	const random = seeded(1523)
 	const props = [cafeTable, flowerTub, flowerTub, leaningBike, cafeTable]
 	const scenery: Course['scenery'] = [
-		{ x: WELL, asset: stortorgetWell, scale: 2 },
+		...STALLS.map((x) => ({ x, asset: marketStall, scale: 2 })),
 	]
 	for (
 		let at = STALLBRON_END + 160;
@@ -293,6 +294,7 @@ function streetLife(): Course['scenery'] {
 		at += 180 + random() * 260
 	) {
 		if (Math.abs(at - WELL) < 80) continue
+		if (STALLS.some((x) => Math.abs(at - x) < 60)) continue
 		scenery.push({
 			x: Math.round(at),
 			asset: props[Math.floor(random() * props.length)],
@@ -362,19 +364,21 @@ function layOut(): Pick<Course, 'obstacles' | 'boosts' | 'scenery' | 'corgis'> {
 	const scenery: Course['scenery'] = [
 		...drottninggatan(),
 		...oldTownStreet(),
-		// Börshuset, along the back of Stortorget, behind the well.
+		// Börshuset, along the back of Stortorget, in the middle of it.
 		{ x: WELL, asset: borshuset, scale: 2, footing: true },
 		{ x: ROSENBAD, asset: rosenbad, scale: 2 },
 		{ x: RIKSDAG, asset: riksdag, scale: 2 },
 		{ x: FOX, asset: ragAndBone, scale: 2 },
 	]
 	// Street lamps along the way, as far as the bridge, and on again at
-	// Slussen, past it, by Katarinahissen: none by the fox.
+	// Slussen, past it, by Katarinahissen: none by the fox, nor up out of a
+	// market stall.
 	for (let at = -300; at < terrain.finishX + 1600; at += 300 + random() * 120)
 		if (
 			(at < BRIDGE - 60 || at > BRIDGE_END + 40) &&
 			Math.abs(at - KATARINAHISSEN) > 100 &&
-			Math.abs(at - FOX) > 60
+			Math.abs(at - FOX) > 60 &&
+			!STALLS.some((x) => Math.abs(at - x) < 40)
 		)
 			scenery.push({ x: Math.round(at), asset: lamp })
 	scenery.push({ x: KATARINAHISSEN, asset: katarinahissen })
@@ -403,7 +407,7 @@ function layOut(): Pick<Course, 'obstacles' | 'boosts' | 'scenery' | 'corgis'> {
 /**
  * The tavern under the street, and the way down to it and up out of it.
  * Laid out round what's on the street over it, so the course's own layout
- * stays as it was: the open manhole somewhere clear on Stortorget, the
+ * stays as it was: the well somewhere clear by Stortorget, the
  * duct's grate somewhere clear further on, with room to come down past it.
  */
 const laidOut = layOut()
@@ -420,9 +424,9 @@ const clearFrom = (x: number, room: number, also = (_: number) => true) => {
 	return at
 }
 
-/** How wide the manhole is, and so its shaft. */
-const MANHOLE_WIDE = MANHOLE.width
-/** How far along from the manhole the duct is, at the least. */
+/** How wide the well's open, and so its shaft. */
+const MOUTH = oldTownWell.mouth
+/** How far along from the well the duct is, at the least. */
 const TAVERN_LONG = 1300
 /** How far past the duct's grate you come down, blown up out of it. */
 const BLOWN_ON = 260
@@ -438,16 +442,13 @@ const ROOF = VIEW_HEIGHT + 160
 const ROOM = 220
 
 const TAVERN_AT = (() => {
-	const manhole = clearFrom(START_X + 6500, 120)
-	const launch = clearFrom(manhole + TAVERN_LONG, 100, (x) =>
+	const well = clearFrom(START_X + 6500, 120)
+	const launch = clearFrom(well + TAVERN_LONG, 100, (x) =>
 		clearAt(x + BLOWN_ON, 100),
 	)
-	const gap = {
-		from: manhole - MANHOLE_WIDE / 2,
-		to: manhole + MANHOLE_WIDE / 2,
-	}
+	const gap = { from: well - MOUTH / 2, to: well + MOUTH / 2 }
 	return {
-		manhole,
+		well,
 		secret: {
 			gap,
 			from: gap.from - 140,
@@ -457,7 +458,10 @@ const TAVERN_AT = (() => {
 			launch,
 			peak: 200,
 			land: launch + BLOWN_ON,
-			manhole: true,
+			well: {
+				rim: oldTownWell.rim,
+				lip: (oldTownWell.back.width - MOUTH) / 2,
+			},
 			duct: true,
 		} satisfies Secret,
 	}
@@ -479,8 +483,8 @@ const VIKING_NEAR = 240
  * by the Viking.
  */
 const ALE = [
-	[TAVERN_AT.manhole + 380, 26],
-	[TAVERN_AT.manhole + 760, 100],
+	[TAVERN_AT.well + 380, 26],
+	[TAVERN_AT.well + 760, 100],
 	[BAR - 120, 26],
 ].map(
 	([x, over]): Boost => ({
@@ -493,15 +497,15 @@ const ALE = [
 	}),
 )
 
-const { manhole: MANHOLE_AT } = TAVERN_AT
-/** How far either side of the manhole stays clear of street props, so its hole and ladder stand out. */
-const MANHOLE_CLEAR = 90
+const { well: WELL_AT } = TAVERN_AT
+/** How far either side of the well stays clear of street props, so it stands out. */
+const WELL_CLEAR = 90
 
 export const gamlaStan: CourseDefinition = {
 	id: 'gamla-stan',
 	name: 'Gamla Stan',
 	blurb:
-		'Through Stockholm’s old town and over Guldbron: tourists, pigeons, steam vents, the Royal Guard’s horses to ride, and cyclists on the bridge. And a manhole, open, a ladder down it…',
+		'Through Stockholm’s old town and over Guldbron: tourists, pigeons, steam vents, the Royal Guard’s horses to ride, and cyclists on the bridge. And an old well in the street: what’s down it…?',
 	terrain,
 	runDirectors: ['keith', 'josh'],
 	cheerers: CHEERERS,
@@ -580,21 +584,22 @@ export const gamlaStan: CourseDefinition = {
 			walls: 'vaults',
 			launcher: DUCT,
 			furnishings: [
-				{ x: MANHOLE_AT + 150, prop: TAVERN.barrels },
-				{ x: MANHOLE_AT + 260, prop: TAVERN.lantern },
-				{ x: MANHOLE_AT + 400, prop: TAVERN.table },
-				{ x: MANHOLE_AT + 600, prop: TAVERN.hearth },
-				{ x: MANHOLE_AT + 600, prop: TAVERN.shield },
-				{ x: MANHOLE_AT + 780, prop: TAVERN.table },
-				{ x: MANHOLE_AT + 900, prop: TAVERN.lantern },
-				{ x: MANHOLE_AT + 980, prop: TAVERN.barrel },
+				{ x: WELL_AT + 150, prop: TAVERN.barrels },
+				{ x: WELL_AT + 260, prop: TAVERN.lantern },
+				{ x: WELL_AT + 400, prop: TAVERN.table },
+				{ x: WELL_AT + 600, prop: TAVERN.hearth },
+				{ x: WELL_AT + 600, prop: TAVERN.shield },
+				{ x: WELL_AT + 780, prop: TAVERN.table },
+				{ x: WELL_AT + 900, prop: TAVERN.lantern },
+				{ x: WELL_AT + 980, prop: TAVERN.barrel },
 				{ x: BAR, prop: TAVERN.bar },
 				{ x: BAR, prop: TAVERN.sign },
 				{ x: BAR + 130, prop: TAVERN.lantern },
 			],
-			manhole: {
-				hole: MANHOLE,
-				ladder: LADDER,
+			well: {
+				back: oldTownWell.back,
+				front: oldTownWell.front,
+				sunk: oldTownWell.sunk,
 				ladderAt: LADDER_AT,
 				shaft: SHAFT,
 			},
@@ -628,8 +633,9 @@ export const gamlaStan: CourseDefinition = {
 			...laidOut,
 			scenery: laidOut.scenery.filter(
 				(piece) =>
-					![cafeTable, flowerTub, leaningBike].includes(piece.asset) ||
-					Math.abs(piece.x - MANHOLE_AT) > MANHOLE_CLEAR,
+					![cafeTable, flowerTub, leaningBike, marketStall].includes(
+						piece.asset,
+					) || Math.abs(piece.x - WELL_AT) > WELL_CLEAR,
 			),
 			boosts: [...laidOut.boosts, ...ALE].sort((a, b) => a.x - b.x),
 		},

@@ -1,17 +1,19 @@
 /**
- * Checks polish plans (`docs/polish/*.json`) against `src/dev/polish/types.ts`
+ * Checks polish plans (`docs/polish/round-<n>/*.json`) against `src/dev/polish/types.ts`
  * and against the code and shots they point at: every field there and the
  * right sort, every shot's PNG in its folder and every box inside it, and
  * every code reference's `match` on its `line` (for changes still to do).
  *
  * Run from apps/run-game:
- *   npx tsx .claude/skills/polish/check.mts [<kind>-<id> ...]
+ *   npx tsx .claude/skills/polish/check.mts [<kind>-<id> ...] [--round <n>]
  *
- * With no names, every plan. Prints each problem, and exits 1 if there are any.
+ * With no names, every plan. The current round's (`polish-rounds.ts`) unless
+ * `--round` says another. Prints each problem, and exits 1 if there are any.
  */
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import path from 'node:path'
 import { PNG } from 'pngjs'
+import { currentRound, planFiles, roundDir } from '../../../polish-rounds.ts'
 import {
 	AREAS,
 	EFFORTS,
@@ -30,21 +32,26 @@ const ON_PURPOSE: { what: string; pattern: RegExp }[] = [
 		what: 'the purple parkrun start sign, the same on every course',
 		pattern: /createParkrunSign|purple-?sign|look\.sign\b|\bsignInk\b/i,
 	},
+	{
+		what: "minigames' name tags turning into arrows at the start",
+		pattern: /\busesMarkers\b|\bTagMarker\b|\bMORPH_TICKS\b/,
+	},
 ]
 
 const app = path.resolve(
 	path.dirname(new URL(import.meta.url).pathname),
 	'../../..',
 )
-const dir = path.join(app, 'docs/polish')
-const names = process.argv.slice(2)
+const args = process.argv.slice(2)
+const roundAt = args.indexOf('--round')
+const round = roundAt >= 0 ? Number(args[roundAt + 1]) : currentRound()
+const names = roundAt >= 0 ? args.toSpliced(roundAt, 2) : args
+const dir = roundDir(round)
 const files = names.length
 	? names.map((n) => `${n.replace(/\.json$/, '')}.json`)
-	: existsSync(dir)
-		? readdirSync(dir).filter((f) => f.endsWith('.json'))
-		: []
+	: planFiles(round)
 if (!files.length) {
-	console.log('No plans in docs/polish yet.')
+	console.log(`No plans in round ${round} (${path.relative(app, dir)}) yet.`)
 	process.exit(0)
 }
 
@@ -156,7 +163,7 @@ for (const file of files) {
 			text(e?.text, `${t}.text`)
 			if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(e?.at ?? ''))
 				bad(`${t}.at: wants YYYY-MM-DDTHH:MM`)
-			const owners = ['comment', 'reject', 'accept', 'decline']
+			const owners = ['comment', 'reject', 'fine', 'accept', 'decline']
 			if (e?.kind && owners.includes(e.kind) !== (e.by === 'owner'))
 				bad(
 					`${t}: a ${e.kind} is ${owners.includes(e.kind) ? "the owner's" : "Claude's"}`,

@@ -173,9 +173,15 @@ export const pogoOf = (world: World) => shows.get(world)
 /** How long someone lasted: to a tenth of a second, under ten seconds, so a quick fall's not `0:00`. */
 const lasted = (ticks: number) =>
 	ticks * TICK_MS < 10_000
-		? `${(Math.floor((ticks * TICK_MS) / 100) / 10).toFixed(1)} s`
+		? `${(Math.floor((ticks * TICK_MS) / 100) / 10).toFixed(1)} seconds`
 		: clock(ticks, 'down')
 
+/**
+ * How far over their middle a fallen player's arrow points, in px: lying
+ * down, they're about 8 px thick either side of it. (Their tag's tip is
+ * `tall / 2` over their middle, standing, as `place` sets their feet.)
+ */
+const LYING_TAG = 10
 /** How wide a pogo pose is, in cells: as wide as a run frame on the club's template (August's, his buggy left out). */
 const POGO_POSE_WIDE = 23
 /** How tall someone's drawn, for where their head is; and how wide, in their pogo pose if they've one, for lying down. */
@@ -372,6 +378,10 @@ function startPogoSticks(world: World): MinigameRun {
 		id: 'pogo-sticks',
 		ticksLeft,
 		chip: (racer) => (fallen(racer) ? 'Out' : 'Up'),
+		// Lying on the tarmac: their arrow down to just over them, not up
+		// at standing height over nobody. Toppling, it stays up with them.
+		tagRise: (racer) =>
+			pogoOfRacer(racer).fall?.down ? LYING_TAG - tallOf(racer) / 2 : 0,
 		// Still up; then whoever lasted longest.
 		score: (racer) => pogoOfRacer(racer).fellAt ?? Number.POSITIVE_INFINITY,
 		timeNote: (racer) => {

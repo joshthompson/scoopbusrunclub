@@ -25,6 +25,7 @@ import { TEAM_COLOURS, teamHat } from '../game/teams'
 import { type Racer, type World, bodyHeight, startingBody } from '../game/world'
 import type { Controls } from '../input'
 import { CLUB } from '../runners/playable'
+import { collect } from '../saved/collected'
 import { play } from '../sfx'
 import { ARENA_LEFT, ARENA_WALLS, arenaCourse, inRandomOrder } from './arena'
 import { TEAM_NAMES } from './beachVolleyball'
@@ -51,9 +52,16 @@ import {
  * - **Squirrels** dart in, up a table leg and onto it, grab something and
  *   off. Quick: they hop right over anyone running at them on the ground.
  *   Catch one in the air, or up on the table.
- * - **A moose**, twice a game, plods up to the richer table and eats what's
+ * - **A moose**, twice a game, plods up to each table and eats what's
  *   on it, a cake at a time. Shove it, all of you at once, or bounce on its
  *   back, till it's had enough and goes.
+ * - **A sneaky seagull**, now and then, after no fika at all: after one of
+ *   you. It circles low round them, in reach of a jump: jump into it and
+ *   it's off up, and after someone else. Leave it, and it climbs, and
+ *   swoops: duck, or be carried off, fast, to the far end of the lawn,
+ *   dropping whatever you had. Jump, and you're out of its feet.
+ *
+ * The more there are playing, the more thieves come, and the quicker.
  *
  * Whatever's snatched is dropped, if the thief's seen off, and lies on the
  * lawn: run into it, hands free, and carry it home to your own table,
@@ -79,7 +87,7 @@ const RAID_FRENZY = 60
 /** When gulls start coming, and squirrels, by the race's ticks. */
 const GULLS_FROM = 480
 const SQUIRRELS_FROM = 1080
-/** When each moose comes, by the race's ticks: once, two-thirds of the way in, and again in the frenzy. */
+/** When each moose comes, by the race's ticks: one wave to each table two-thirds of the way in, another in the frenzy. */
 const MOOSE_AT = [Math.round(31_000 / TICK_MS), Math.round(47_000 / TICK_MS)]
 /** How long anything big's said across the screen. */
 const ANNOUNCED_FOR = 100
@@ -205,7 +213,8 @@ const SQUIRREL_CLIMBS = 18
 const SQUIRREL_GRABS = 22
 const GULL_CIRCLES = 70
 const GULL_DIVES = 40
-export const MOOSE_MUNCHES = 100
+/** Slow enough that a moose at each table, twice a game, doesn't strip them. */
+export const MOOSE_MUNCHES = 160
 /** How fed up a moose gets, shoved, before it goes; a tick of each shoving it, and a bounce on its back; and how quickly it gets over it. */
 export const MOOSE_FED_UP = 150
 const MOOSE_SHOVE = 1
@@ -239,12 +248,81 @@ const CARRY_SPEED = 5.4
 /** How far over a carrier's head it's held. */
 const HELD_OVER = 8
 
+// --- The sneaky seagull -----------------------------------------------------------
+
+export type SeagullStage =
+	| 'coming'
+	| 'circling'
+	| 'rising'
+	| 'swooping'
+	| 'carrying'
+	| 'spooked'
+	| 'leaving'
+export const SEAGULL_STAGES: SeagullStage[] = [
+	'coming',
+	'circling',
+	'rising',
+	'swooping',
+	'carrying',
+	'spooked',
+	'leaving',
+]
+
+/**
+ * The sneaky seagull: where it is (its feet, the bottom of it), what it's
+ * up to and since when (by the world's ticks), which way it's facing, and
+ * who it's after, or has got, by their place in the racers.
+ */
+export interface Seagull {
+	id: number
+	x: number
+	y: number
+	vx: number
+	vy: number
+	stage: SeagullStage
+	since: number
+	facing: 1 | -1
+	target: number
+	/** How many goes it's had, swooping or sent off: at `SEAGULL_TRIES`, it gives up. On the Host only. */
+	tries: number
+	/** Its swoop, from where to where. On the Host only. */
+	dive?: { x0: number; y0: number; x1: number; y1: number }
+	/** Who last sent it off, to go after someone else than. On the Host only. */
+	spookedBy?: number
+}
+/** When the first comes, by the race's ticks; and how long after one's gone till the next, with two playing. */
+const SEAGULL_FROM = Math.round(9_000 / TICK_MS)
+const SEAGULL_GAP = Math.round(11_000 / TICK_MS)
+/** How fast it flies in, how far round whoever it's after it circles, and how high its feet are, circling: in a jump's reach. */
+const SEAGULL_FLY = 5
+const SEAGULL_RING = 60
+export const SEAGULL_LOW = 70
+/** How long it circles, climbs, swoops, and skims along low after, before it gives up on that one. */
+const SEAGULL_CIRCLES = 70
+const SEAGULL_RISES = 24
+export const SEAGULL_DIVES = 30
+const SEAGULL_SKIMS = 26
+/** How high it climbs, to swoop from, and how low it swoops: under it, ducking. */
+const SEAGULL_HIGH = 210
+const SEAGULL_SKIM = 34
+/** How fast it carries anyone off: faster than anyone runs. */
+const SEAGULL_CARRY = 10
+/** How high it carries them, their feet, and how near the far wall it lets go. */
+const SEAGULL_CARRY_UP = 150
+const SEAGULL_LETS_GO = 40
+/** How many goes it has, before it gives up and goes. */
+const SEAGULL_TRIES = 3
+/** How big it is, as the game has it: half its width, and how tall its body. */
+export const SEAGULL_HALF = 22
+export const SEAGULL_TALL = 26
+
 /** What's to be drawn of a game of Fika Defence. */
 export interface DefenceShow {
 	/** Each table's places, what's in each, by its place in `SPREAD` (-1 nothing). */
 	tables: [number[], number[]]
 	raiders: Raider[]
 	loose: Loose[]
+	seagull?: Seagull
 }
 const shows = new WeakMap<World, DefenceShow>()
 /** `world`'s game of Fika Defence, for drawing, if it's one. */
@@ -279,9 +357,9 @@ export const fikaDefence: Minigame = {
 	name: 'Fika Defence',
 	tagline: 'Guard your team’s fika',
 	blurb:
-		'Geese, gulls, squirrels and a moose are after your team’s fika! Bounce on geese, jump into gulls, catch squirrels, shove the moose. Carry dropped fika home. Most fika on your table after a minute wins!',
+		'Thieves want your fika! Bounce on geese, jump into gulls, catch squirrels, shove the moose. Carry dropped fika home, and duck the sneaky seagull. Most fika wins!',
 	tune: 'haga',
-	collectables: ['hat:redTeamHat', 'hat:blueTeamHat'],
+	collectables: ['hat:redTeamHat', 'hat:blueTeamHat', 'ride:seagull'],
 	course: {
 		...arenaCourse(
 			'fika-defence',
@@ -411,10 +489,21 @@ function startFikaDefence(world: World): MinigameRun {
 	let nextId = 0
 	let nextRaid = 90
 	let moosesSent = 0
+	let nextSeagull = SEAGULL_FROM
+	/** Seagulls ridden, kept: each one only once, on this screen. */
+	const seagullsKept = new Set<number>()
+	/**
+	 * How much more's going on, the more there are playing: 1 with two of
+	 * them, and less time between thieves for each more (`crowd`, a share
+	 * of the time with two).
+	 */
+	const crowd = (2 / Math.max(2, racers.length)) ** 0.6
 	/** What each racer's done, by their place in the racers: thieves seen off, fika carried home, and of it, the other team's. */
 	const shooed = racers.map(() => 0)
 	const saved = racers.map(() => 0)
 	const poached = racers.map(() => 0)
+	/** How many times each's been carried off by the seagull. */
+	const snatched = racers.map(() => 0)
 	/** How many times each's been bounced on, last tick: up, they've just been bounced on again. */
 	const guarded = racers.map(() => 0)
 	/** Where each's feet were, last tick: for coming down onto a goose's head, or a moose's back. */
@@ -585,6 +674,267 @@ function startFikaDefence(world: World): MinigameRun {
 			return false
 		const top = r.y - tall
 		return lastFeet[i] <= top + 4 && b.feetY >= top - 2
+	}
+
+	// --- The sneaky seagull ------------------------------------------------------------
+
+	/** Whether `racer` can be gone after by the seagull: on the lawn, not already carried off. */
+	const fairGame = (racer: Racer) =>
+		racer.body.knockedDown === 0 && racer.body.carried === 0
+	/**
+	 * Who the seagull goes after: anyone but `not` (whoever sent it off, and
+	 * whoever it was after), anyone carrying fika likelier.
+	 */
+	function pickPrey(not: (number | undefined)[]) {
+		const all = racers.map((r, i) => i).filter((i) => fairGame(racers[i]))
+		const some = all.filter((i) => !not.includes(i))
+		const from = some.length ? some : all
+		if (!from.length) return undefined
+		const weight = (i: number) => (holding(i) ? 2 : 1)
+		let pick = Math.random() * from.reduce((n, i) => n + weight(i), 0)
+		for (const i of from) {
+			pick -= weight(i)
+			if (pick < 0) return i
+		}
+		return from[0]
+	}
+	/** Its stage now `stage`, from this tick. */
+	const gullStage = (g: Seagull, stage: SeagullStage) => {
+		g.stage = stage
+		g.since = world.ticks()
+	}
+	/** Off after someone else, or, its goes up, off home. */
+	function nextPrey(g: Seagull) {
+		const prey =
+			g.tries < SEAGULL_TRIES ? pickPrey([g.spookedBy, g.target]) : undefined
+		if (prey === undefined) {
+			gullStage(g, 'leaving')
+			g.facing = g.x < START_X ? -1 : 1
+			return
+		}
+		g.target = prey
+		gullStage(g, 'coming')
+	}
+	/** Whether `racer` overlaps the seagull. */
+	function touchingGull(racer: Racer, g: Seagull) {
+		const b = racer.body
+		if (Math.abs(b.x - g.x) >= HITBOX_HALF_WIDTH + SEAGULL_HALF) return false
+		return b.feetY > g.y - SEAGULL_TALL && topOf(racer) < g.y
+	}
+	/** How high anyone hanging from its feet hangs: their feet, under its. */
+	const hangs = (racer: Racer) => racer.runner.sprite.height * RUNNER_SCALE + 8
+	/** `racer` (their place `i`) caught in its feet, and carried off. */
+	function grab(g: Seagull, i: number) {
+		const racer = racers[i]
+		const b = racer.body
+		const held = holding(i)
+		if (held) {
+			held.carrier = undefined
+			held.vx = (Math.random() - 0.5) * 5
+			held.vy = -4
+		}
+		g.target = i
+		snatched[i]++
+		// Off to whichever end of the lawn's furthest from their own table.
+		const home = tableMiddle(teamOf(racer))
+		g.facing = home < START_X ? 1 : -1
+		g.vx = g.facing * 4
+		gullStage(g, 'carrying')
+		b.carried = 2
+		b.grounded = false
+		b.on = undefined
+		b.ducking = false
+		b.jumping = false
+		world.popup('Squawk!', g.x, g.y - 60)
+		play('whoosh')
+		keepSeagull(g)
+	}
+	/** Ridden, kept as a collectable: by a Player, not a bot, and not in a preview. */
+	function keepSeagull(g: Seagull) {
+		const rider = racers[g.target]
+		if (world.preview || !rider || isBot(rider, TEAM_BOT)) return
+		if (seagullsKept.has(g.id)) return
+		seagullsKept.add(g.id)
+		collect('ride:seagull')
+	}
+
+	/** A tick of the seagull: in, round whoever it's after, up, down at them, off with them. False once it's gone. */
+	function moveSeagull(g: Seagull) {
+		const now = world.ticks()
+		const age = now - g.since
+		const prey = racers[g.target]
+		// It's over: whoever it has, let go, and off.
+		if (world.order() && g.stage !== 'leaving') {
+			if (g.stage === 'carrying') prey.body.carried = 0
+			gullStage(g, 'leaving')
+		}
+		const flyTo = (x: number, y: number, speed: number) => {
+			const dx = x - g.x
+			const dy = y - g.y
+			const d = Math.hypot(dx, dy)
+			g.vx = d <= speed ? dx : (dx / d) * speed
+			g.vy = d <= speed ? dy : (dy / d) * speed
+			g.x += g.vx
+			g.y += g.vy
+			if (Math.abs(g.vx) > 0.3) g.facing = g.vx > 0 ? 1 : -1
+			return d <= speed
+		}
+		// Whoever it was after, gone out of reach: after someone else.
+		if ((g.stage === 'coming' || g.stage === 'circling') && !fairGame(prey)) {
+			nextPrey(g)
+			return true
+		}
+		const low = GROUND_Y - SEAGULL_LOW
+		switch (g.stage) {
+			case 'coming': {
+				const side = g.x < prey.body.x ? -1 : 1
+				if (
+					flyTo(prey.body.x + side * SEAGULL_RING, low, SEAGULL_FLY) ||
+					Math.abs(g.x - prey.body.x) < SEAGULL_RING + 10
+				) {
+					gullStage(g, 'circling')
+					world.popup('Look out!', prey.body.x, low - 60)
+					play('honk')
+				}
+				break
+			}
+			case 'circling': {
+				// Round and round them, keeping up, low, bobbing.
+				const a = age * 0.07 + g.id
+				flyTo(
+					prey.body.x + Math.cos(a) * SEAGULL_RING,
+					low + Math.sin(a * 2) * 6,
+					6,
+				)
+				if (age >= SEAGULL_CIRCLES) {
+					gullStage(g, 'rising')
+					play('whoosh')
+				}
+				break
+			}
+			case 'rising': {
+				// Up, and off to one side of them, to swoop from.
+				const side = g.x < prey.body.x ? -1 : 1
+				flyTo(prey.body.x + side * 150, GROUND_Y - SEAGULL_HIGH, 7)
+				if (age >= SEAGULL_RISES) {
+					const lead = prey.body.vx * SEAGULL_DIVES * 0.5
+					g.dive = {
+						x0: g.x,
+						y0: g.y,
+						x1: Math.max(LEFT, Math.min(RIGHT, prey.body.x + lead)),
+						y1: GROUND_Y - SEAGULL_SKIM,
+					}
+					g.facing = g.dive.x1 > g.x ? 1 : -1
+					gullStage(g, 'swooping')
+					world.popup('Squawk!', g.x, g.y - 40)
+				}
+				break
+			}
+			case 'swooping': {
+				const dive = g.dive
+				if (!dive) break
+				if (age <= SEAGULL_DIVES) {
+					const u = age / SEAGULL_DIVES
+					const nx = dive.x0 + (dive.x1 - dive.x0) * u
+					const ny = dive.y0 + (dive.y1 - dive.y0) * Math.sin((u * Math.PI) / 2)
+					g.vx = nx - g.x
+					g.vy = ny - g.y
+					g.x = nx
+					g.y = ny
+				} else {
+					// On along the lawn, low, then up: missed.
+					g.vx = g.facing * Math.max(6, Math.abs(g.vx))
+					g.vy = 0
+					g.x += g.vx
+					if (age >= SEAGULL_DIVES + SEAGULL_SKIMS || offScreen(g.x)) {
+						g.tries++
+						g.spookedBy = undefined
+						gullStage(g, 'spooked')
+						world.popup('Squawk!', g.x, g.y - 40)
+					}
+				}
+				break
+			}
+			case 'carrying': {
+				const b = prey.body
+				// Jumped out, or let go.
+				if (b.carried === 0) {
+					world.popup('Got away!', b.x, b.feetY - 90)
+					gullStage(g, 'leaving')
+					break
+				}
+				g.vx += (g.facing * SEAGULL_CARRY - g.vx) * 0.15
+				g.vy = (GROUND_Y - SEAGULL_CARRY_UP - hangs(prey) - g.y) * 0.08
+				g.x += g.vx
+				g.y += g.vy
+				const far =
+					g.facing > 0 ? RIGHT - SEAGULL_LETS_GO : LEFT + SEAGULL_LETS_GO
+				if (g.facing * (g.x - far) >= 0 || offScreen(g.x)) {
+					// Out of lawn: let go, over the far end, to drop down there.
+					b.carried = 0
+					b.vy = 0
+					b.vx = g.vx * 0.3
+					world.popup('Dropped!', b.x, b.feetY - 90)
+					gullStage(g, 'leaving')
+					break
+				}
+				// Hanging from its feet.
+				b.carried = 2
+				b.x = g.x
+				b.feetY = g.y + hangs(prey)
+				b.vx = g.vx
+				b.vy = g.vy
+				b.facing = g.facing
+				b.grounded = false
+				break
+			}
+			case 'spooked': {
+				// Up out of reach, flustered; then after someone else.
+				g.vy = Math.max(-5, g.vy - 0.35)
+				g.vx *= 0.96
+				g.x = Math.max(LEFT, Math.min(RIGHT, g.x + g.vx))
+				g.y = Math.max(GROUND_Y - SEAGULL_HIGH - 40, g.y + g.vy)
+				if (age >= 50) nextPrey(g)
+				break
+			}
+			case 'leaving': {
+				g.vy = Math.max(-5, g.vy - 0.2)
+				g.vx += (g.facing * 6 - g.vx) * 0.05
+				g.x += g.vx
+				g.y += g.vy
+				if (g.y < -60 || offScreen(g.x)) return false
+				break
+			}
+		}
+		return true
+	}
+
+	/** Everyone and the seagull: sent off by a jump into it, circling; caught by it, swooping. */
+	function meetSeagull(g: Seagull) {
+		racers.forEach((racer, i) => {
+			const b = racer.body
+			if (b.knockedDown > 0 || b.carried > 0) return
+			if (!touchingGull(racer, g)) return
+			if (g.stage === 'swooping') {
+				grab(g, i)
+				return
+			}
+			if ((g.stage === 'circling' || g.stage === 'coming') && !b.grounded) {
+				// Jumped into: off up it goes, and after someone else.
+				// Come down onto its back: up off it, as off a head.
+				if (b.vy > 0 && lastFeet[i] <= g.y - SEAGULL_TALL + 4)
+					bounce(racer, g.y - SEAGULL_TALL)
+				else b.vy = Math.max(b.vy, 1)
+				g.tries++
+				g.spookedBy = i
+				g.vx = Math.sign(g.x - b.x || 1) * 3
+				g.vy = -3
+				gullStage(g, 'spooked')
+				shooed[i]++
+				world.popup('Shoo!', g.x, g.y - 50)
+				play('stomp')
+			}
+		})
 	}
 
 	/** A tick of raider `r`, on its own: coming, stealing, off. False once it's gone. */
@@ -821,22 +1171,24 @@ function startFikaDefence(world: World): MinigameRun {
 		return true
 	}
 
+	/** How much each shove counts on a moose: less, the bigger the teams, so a crowd takes about as long as two. */
+	const mooseShare = Math.min(1, 2 / Math.max(2, racers.length / 2)) ** 0.5
 	/** Everyone and the raiders: seen off, bounced on, shoving a moose, shoved by a goose. */
 	function meet() {
 		const now = world.ticks()
 		racers.forEach((racer, i) => {
 			const b = racer.body
-			if (b.knockedDown > 0) return
+			if (b.knockedDown > 0 || b.carried > 0) return
 			for (const r of show.raiders) {
 				if (r.stage === 'fleeing') continue
 				if (r.kind === 'moose') {
 					if (r.stage === 'leaving') continue
 					if (landedOn(racer, i, r)) {
 						bounce(racer, r.y - RAIDER_SIZE.moose.tall)
-						r.shoo += MOOSE_BOUNCE
+						r.shoo += MOOSE_BOUNCE * mooseShare
 						world.popup('Shoo!', r.x, r.y - 110)
 						play('stomp')
-					} else if (touching(racer, r)) r.shoo += MOOSE_SHOVE
+					} else if (touching(racer, r)) r.shoo += MOOSE_SHOVE * mooseShare
 					if (r.shoo >= MOOSE_FED_UP) {
 						r.stage = 'leaving'
 						r.since = now
@@ -916,7 +1268,7 @@ function startFikaDefence(world: World): MinigameRun {
 	function pickUp() {
 		racers.forEach((racer, i) => {
 			const b = racer.body
-			if (b.knockedDown > 0) return
+			if (b.knockedDown > 0 || b.carried > 0) return
 			const held = holding(i)
 			if (held) {
 				const team = teamOf(racer)
@@ -996,6 +1348,34 @@ function startFikaDefence(world: World): MinigameRun {
 		const team = teamOf(racer)
 		const now = world.ticks()
 		const skill = skillOf(racer)
+		const g = show.seagull
+		if (g?.target === i) {
+			const age = now - g.since
+			// Carried off: out, once they've their wits about them.
+			if (g.stage === 'carrying')
+				return { ...IDLE, up: age > 12 + (1 - skill) * 50 }
+			// Swooped at: the quick ones duck, as it comes.
+			if (
+				g.stage === 'swooping' &&
+				skill > 0.5 &&
+				Math.abs(g.x - b.x) < 90 + skill * 40 &&
+				g.y > GROUND_Y - 120
+			)
+				return { ...IDLE, down: true }
+			// Circled: the keen ones jump into it.
+			if (g.stage === 'circling' && skill > 0.45) {
+				const dx = g.x - b.x
+				if (Math.abs(dx) < 34 && Math.random() < 0.05 + skill * 0.1)
+					jumps.set(racer.id, now + 14)
+				if (now < (jumps.get(racer.id) ?? 0) || Math.abs(dx) < 70)
+					return {
+						left: dx < -6,
+						right: dx > 6,
+						up: now < (jumps.get(racer.id) ?? 0),
+						down: false,
+					}
+			}
+		}
 		const jump = (hold = 8) => {
 			if (b.grounded && now > (jumps.get(racer.id) ?? 0) + 4)
 				jumps.set(racer.id, now + hold)
@@ -1114,6 +1494,13 @@ function startFikaDefence(world: World): MinigameRun {
 		}
 	}
 
+	/** How much fika `racer`'s carried home to their table, and that on the leaderboard: "3 saves". */
+	const savedOf = (racer: Racer) => saved[racers.indexOf(racer)] ?? 0
+	const savesSaid = (racer: Racer) => {
+		const n = savedOf(racer)
+		return `${n} save${n === 1 ? '' : 's'}`
+	}
+
 	const run: MinigameRun = {
 		id: 'fika-defence',
 		ticksLeft,
@@ -1123,9 +1510,11 @@ function startFikaDefence(world: World): MinigameRun {
 				name,
 				colour: TEAM_COLOURS[team],
 				score: `${counts()[team]}`,
+				// What each on it has carried home, most first.
 				members: racers
 					.filter((r) => teamOf(r) === team)
-					.map((racer) => ({ racer })),
+					.sort((a, b) => savedOf(b) - savedOf(a))
+					.map((racer) => ({ racer, chip: savesSaid(racer) })),
 			})),
 		score: (racer) => {
 			const i = racers.indexOf(racer)
@@ -1136,6 +1525,7 @@ function startFikaDefence(world: World): MinigameRun {
 			const bits = [`${shooed[i]} shooed`]
 			if (saved[i]) bits.push(`${saved[i]} saved`)
 			if (poached[i]) bits.push(`${poached[i]} poached`)
+			if (snatched[i]) bits.push(`${snatched[i]} carried off`)
 			const did = bits.join(', ')
 			if (winner === undefined) return `${TEAM_NAMES[teamOf(racer)]} · ${did}`
 			if (winner < 0) return `Drew ${score(racer)} · ${did}`
@@ -1210,6 +1600,7 @@ function startFikaDefence(world: World): MinigameRun {
 							r.stage !== 'leaving' &&
 							r.stage !== 'fleeing',
 					).length
+					// At most, at once: more, the more there are.
 					const most = 2 + Math.ceil(racers.length / 2) + (frenzy() ? 2 : 0)
 					if (busy < most) {
 						const kinds: [RaiderKind, number][] = [
@@ -1235,32 +1626,46 @@ function startFikaDefence(world: World): MinigameRun {
 							? RAID_FRENZY
 							: RAID_FIRST + (RAID_LAST - RAID_FIRST) * share
 					// More of them, the more there are to see them off.
-					const crowd = (4 / Math.max(4, racers.length)) ** 0.7
 					nextRaid = t + Math.round(every * crowd * (0.7 + Math.random() * 0.6))
 				}
-				// A moose, at its time, at the richer table; the next, at the other.
+				// A moose to each table at its time, so every team faces two over the game.
 				if (moosesSent < MOOSE_AT.length && t >= MOOSE_AT[moosesSent]) {
-					const c = counts()
-					const table =
-						moosesSent === 0
-							? c[0] === c[1]
-								? Math.random() < 0.5
-									? 0
-									: 1
-								: c[0] > c[1]
-									? 0
-									: 1
-							: 1 -
-								(show.raiders.find((r) => r.kind === 'moose')?.table ??
-									(c[0] > c[1] ? 1 : 0))
-					send('moose', table)
+					send('moose', 0)
+					send('moose', 1)
 					moosesSent++
+				}
+				// The sneaky seagull, now and then, once the last's gone: after someone.
+				if (!show.seagull && t >= nextSeagull && !suddenDeath()) {
+					const prey = pickPrey([])
+					if (prey !== undefined) {
+						const side = Math.random() < 0.5 ? -1 : 1
+						show.seagull = {
+							id: nextId++,
+							x: edgeX(side),
+							y: 90 + Math.random() * 60,
+							vx: 0,
+							vy: 0,
+							stage: 'coming',
+							since: world.ticks(),
+							facing: side < 0 ? 1 : -1,
+							target: prey,
+							tries: 0,
+						}
+						play('honk')
+					}
 				}
 			}
 
 			show.raiders = show.raiders.filter(moveRaider)
+			if (show.seagull && !moveSeagull(show.seagull)) {
+				show.seagull = undefined
+				nextSeagull =
+					world.raceTicks() +
+					Math.round(SEAGULL_GAP * crowd ** 0.5 * (0.7 + Math.random() * 0.6))
+			}
 			if (!world.order()) {
 				meet()
+				if (show.seagull) meetSeagull(show.seagull)
 				pickUp()
 			}
 			moveLoose()
@@ -1300,6 +1705,21 @@ function startFikaDefence(world: World): MinigameRun {
 					r1(l.x),
 					r1(l.y),
 					l.carrier ?? -1,
+				]),
+				fikaSeagull: show.seagull && [
+					show.seagull.id,
+					r1(show.seagull.x),
+					r1(show.seagull.y),
+					SEAGULL_STAGES.indexOf(show.seagull.stage),
+					show.seagull.since,
+					show.seagull.facing,
+					show.seagull.target,
+				],
+				fikaDone: racers.map((_, i) => [
+					shooed[i],
+					saved[i],
+					poached[i],
+					snatched[i],
 				]),
 				teams: racers.map(teamOf),
 				winner: winner ?? -2,
@@ -1343,6 +1763,30 @@ function startFikaDefence(world: World): MinigameRun {
 				vy: 0,
 				carrier: carrier < 0 ? undefined : carrier,
 			}))
+			const g = a.fikaSeagull
+			if (g) {
+				const [id, x, y, stage, since, facing, target] = g
+				const to = b?.fikaSeagull?.[0] === id ? b.fikaSeagull : undefined
+				show.seagull = {
+					id,
+					x: to ? x + (to[1] - x) * share : x,
+					y: to ? y + (to[2] - y) * share : y,
+					vx: 0,
+					vy: 0,
+					stage: SEAGULL_STAGES[stage] ?? 'coming',
+					since,
+					facing: facing < 0 ? -1 : 1,
+					target,
+					tries: 0,
+				}
+				if (show.seagull.stage === 'carrying') keepSeagull(show.seagull)
+			} else show.seagull = undefined
+			a.fikaDone?.forEach(([shoos, saves, poaches, snatches], i) => {
+				shooed[i] = shoos
+				saved[i] = saves
+				poached[i] = poaches
+				snatched[i] = snatches
+			})
 			// The Host's teams, and their hats to go with them.
 			a.teams?.forEach((team, i) => {
 				const racer = racers[i]

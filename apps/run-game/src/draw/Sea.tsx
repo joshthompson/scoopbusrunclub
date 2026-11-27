@@ -19,8 +19,13 @@ import type { View } from './Backdrop'
  */
 
 const STEP = 4
-/** How far out from the island's shore its beach starts coming up out of the sea. */
-const SHORE = 96
+/**
+ * How far out from the island's shore its beach starts coming up out of
+ * the sea: a long run, so it shelves in gently rather than as a ramp.
+ */
+const SHORE = 200
+/** How high up the sand it's wet, over the sea's surface: damp sand between the dry and the foam. */
+const WET = 12
 /** How far down in front of the path its waves in front of everything start. */
 export const FRONT_WAVES = PATH_FRONT - 4
 
@@ -53,13 +58,20 @@ export function SeaGround(props: { world: View; left: number; right: number }) {
 	const { groundY } = props.world.terrain
 	const { level } = sea
 	const { left, right } = props
-	/** How high the beach is coming up out of the sea, at `x` before the shore. */
+	/**
+	 * How high the beach is coming up out of the sea, at `x` before the
+	 * shore: flat out of the water, so it shelves in gently, and flat again
+	 * into the island's top.
+	 */
 	const beach = (x: number) => {
-		const t = (x - (sea.to - SHORE)) / SHORE
+		const t = Math.max(0, Math.min(1, (x - (sea.to - SHORE)) / SHORE))
 		const top = groundY(sea.to + 1) - PATH_BACK - VERGE
-		return level - (level - top) * Math.max(0, Math.min(1, t)) ** 0.7
+		return level - (level - top) * t * t * (3 - 2 * t)
 	}
 	const island = (x: number) => x >= sea.to
+	/** The sand's top at `x`: the island's, or the beach's, coming up out of the sea. */
+	const sandTop = (x: number) =>
+		island(x) ? groundY(x) - PATH_BACK - VERGE : beach(x)
 	/** The path's top and bottom at `x`: on the beach's slope, as far under its top as on the island. */
 	const path = (x: number): [number, number] => {
 		const top = island(x) ? groundY(x) - PATH_BACK : beach(x) + VERGE
@@ -78,11 +90,7 @@ export function SeaGround(props: { world: View; left: number; right: number }) {
 			VIEW_HEIGHT,
 		]),
 		// The beach, coming up out of the sea, and the island's sand.
-		sand: columns(left, sea.to - SHORE, right, (x) =>
-			island(x)
-				? [groundY(x) - PATH_BACK - VERGE, level + 2]
-				: [beach(x), level + 2],
-		),
+		sand: columns(left, sea.to - SHORE, right, (x) => [sandTop(x), level + 2]),
 		// The path, from where the beach comes up out of the sea, down its
 		// slope with the sand and on into the water, thinning as it goes.
 		path: columns(left, sea.to - SHORE, right, (x) => {
@@ -93,7 +101,12 @@ export function SeaGround(props: { world: View; left: number; right: number }) {
 			const [, bottom] = path(x)
 			return [Math.min(level + 2, bottom), Math.min(level + 2, bottom + 2)]
 		}),
-		wet: columns(left, sea.to - SHORE, right, (x) => [level - 4, level + 2]),
+		// Damp sand along the waterline, no higher than the sand itself
+		// where the beach is only just out of the sea.
+		wet: columns(left, sea.to - SHORE, right, (x) => [
+			Math.max(level - WET, sandTop(x)),
+			level + 2,
+		]),
 		// Surf at the cliff's foot, hugging its crags, and along the shore.
 		foam: [
 			cragSurf(
@@ -138,9 +151,10 @@ export function SeaGround(props: { world: View; left: number; right: number }) {
 			<path d={parts.water} fill="url(#sea-deep)" />
 			<Crag world={props.world} left={left} />
 			<path d={parts.sand} fill={look.sand} />
+			{/* Under the path, so it runs on down into the water over it. */}
+			<path d={parts.wet} fill={look.wet} />
 			<path d={parts.path} fill={look.path} />
 			<path d={parts.edge} fill={look.wet} />
-			<path d={parts.wet} fill={look.wet} />
 			<path d={parts.foam} fill={look.foam} />
 		</>
 	)

@@ -1,4 +1,5 @@
 import { For, type JSX, Show, createSignal, onCleanup } from 'solid-js'
+import { type Medal as MedalKind, placeMedal } from '../game/medals'
 import type { World } from '../game/world'
 import {
 	type Action,
@@ -9,7 +10,7 @@ import {
 } from '../input'
 import { type Minigame, botsFor } from '../minigames'
 import { IDLE } from '../minigames/types'
-import { ordinal } from '../multiplayer/Medal'
+import { Medal, ordinal } from '../multiplayer/Medal'
 import {
 	type Board,
 	BoardView,
@@ -18,6 +19,7 @@ import {
 } from '../multiplayer/MinigameBoard'
 import { Round } from '../multiplayer/Round'
 import { CLUB, type Playable } from '../runners/playable'
+import { award, minigameMedalId } from '../saved/medals'
 import { soloBots } from '../saved/settings'
 import { play } from '../sfx'
 import { OUTLINED, Panel } from '../ui/Menu'
@@ -60,6 +62,10 @@ export function SoloMinigame(props: {
 		said: string
 		/** Its leaderboard, as it ended. */
 		board?: Board
+		/** The medal it won, if any. */
+		medal?: MedalKind
+		/** Whether that medal's your best yet at it. */
+		isBest?: boolean
 	}>()
 	/** Whether it's paused: the pause menu's up. */
 	const [paused, setPaused] = createSignal(false)
@@ -113,22 +119,46 @@ export function SoloMinigame(props: {
 				const at = order.findIndex((r) => r.id === 'solo')
 				const you = order[at]
 				const game = world?.minigame
+				// Its own say in where you came: places can be shared.
+				const place = you && game?.placeOf?.(you)
 				// A team game: won or lost, with the rest of the team.
-				const shared = you && game?.placeOf?.(you)
+				const shared = game?.teams ? place : undefined
+				// Its medal, for where you came, kept if it's your best yet.
+				const medal =
+					shared !== undefined
+						? placeMedal(shared, 2)
+						: at >= 0
+							? placeMedal(place ?? at + 1, order.length)
+							: undefined
+				const isBest = medal
+					? award(minigameMedalId(props.minigame.id), medal)
+					: false
+				// No name over it: you know what you just played.
+				const board =
+					world && game
+						? boardOf(world, game, undefined, undefined, 'solo')
+						: undefined
+				const teams = board?.teams
+				// Everyone first: a draw, though it counts as a win.
+				const drew =
+					shared !== undefined &&
+					order.every((racer) => game?.placeOf?.(racer) === 1)
 				setResult({
-					place:
-						shared !== undefined
+					place: drew
+						? 'A draw'
+						: shared !== undefined
 							? shared === 1
 								? 'You won!'
 								: 'You lost'
-							: at === 0
+							: (place ?? at + 1) === 1
 								? 'You won!'
-								: `${ordinal(at + 1)} of ${order.length}`,
-					said: you && game ? (game.timeNote(you) ?? game.note(you)) : '',
-					board:
-						world && game
-							? boardOf(world, game, props.minigame.name)
-							: undefined,
+								: `${ordinal(place ?? at + 1)} of ${order.length}`,
+					// A team game's note is only its score ("Lost 0-8"): the board has it.
+					said:
+						you && game && !teams ? (game.timeNote(you) ?? game.note(you)) : '',
+					board,
+					medal,
+					isBest,
 				})
 			}}
 			onLobby={props.onBack}
@@ -150,10 +180,11 @@ export function SoloMinigame(props: {
 						<Show when={result()}>
 							{(said) => (
 								<Result
-									name={props.minigame.name}
 									place={said().place}
 									result={said().said}
 									board={said().board}
+									medal={said().medal}
+									isBest={said().isBest}
 									onAgain={props.onAgain}
 									onBack={props.onBack}
 									onMenu={props.onMenu}
@@ -174,10 +205,11 @@ export function SoloMinigame(props: {
  * Esc to choose another.
  */
 function Result(props: {
-	name: string
 	place: string
 	result: string
 	board?: Board
+	medal?: MedalKind
+	isBest?: boolean
 	onAgain: () => void
 	onBack: () => void
 	onMenu: () => void
@@ -228,13 +260,17 @@ function Result(props: {
 			<Panel style={styles.panel}>
 				<div style={styles.columns}>
 					<div style={styles.how}>
-						{/* Its name's over its leaderboard, if there is one. */}
-						<Show when={!props.board}>
-							<div style={styles.name}>{props.name}</div>
-						</Show>
-						<div style={styles.result}>{props.place}</div>
+						<div style={styles.title}>
+							<Show when={props.medal}>
+								{(medal) => <Medal place={MEDAL_PLACE[medal()]} size={3} />}
+							</Show>
+							<div style={styles.result}>{props.place}</div>
+						</div>
 						<Show when={props.result}>
 							<div style={styles.said}>{props.result}</div>
+						</Show>
+						<Show when={props.isBest}>
+							<div style={styles.best}>New best!</div>
 						</Show>
 					</div>
 					<Show when={props.board}>
@@ -242,6 +278,7 @@ function Result(props: {
 							<BoardView
 								board={board()}
 								yellow={yellow()}
+								across
 								style={styles.board}
 							/>
 						)}
@@ -274,6 +311,9 @@ function Result(props: {
 		</div>
 	)
 }
+
+/** Which of the Medals each is drawn as. */
+const MEDAL_PLACE = { gold: 1, silver: 2, bronze: 3 } as const
 
 const styles = {
 	shade: {
@@ -310,9 +350,11 @@ const styles = {
 		border: '2px solid rgba(255, 255, 255, 0.25)',
 		'box-shadow': 'none',
 	},
-	name: { 'font-size': '20px', opacity: 0.8 },
+	/** Where you came, the medal it won beside it. */
+	title: { display: 'flex', 'align-items': 'center', gap: '12px' },
 	result: { ...OUTLINED, color: '#ffd23f', 'font-size': '40px' },
 	said: { 'font-size': '20px' },
+	best: { 'font-size': '20px', color: '#ffd23f' },
 	buttons: {
 		display: 'flex',
 		'flex-wrap': 'wrap',

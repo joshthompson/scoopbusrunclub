@@ -1,0 +1,154 @@
+{
+	"kind": "minigame",
+	"id": "pogo-sticks",
+	"name": "Pogo Sticks",
+	"reviewed": "2026-11-26",
+	"commit": "f93e7c1",
+	"summary": "Pogo Sticks held up well since round 1: the rules card names the jump, every runner has a shadow, August has lost his buggy, the Boing! pop-up clears the tags, and times under ten seconds read as 0.8 s. Bots play it (about 45 s alone, 15 to 26 s in a group) and every game ends. The main thing still wrong is round 1's own warning mark: the red ! that is meant to tell a player they are about to fall is tiny and sits exactly where the name tag covers it, so in a real game it can't be seen. Smaller: a fallen player's name tag stays floating at head height far above where they are lying.",
+	"overview": [
+		{
+			"file": "start-screen.png",
+			"caption": "The start card over the car park, with the sticks waiting underneath"
+		},
+		{
+			"file": "countdown.png",
+			"caption": "The countdown: names over everyone, scoreboard top right"
+		},
+		{
+			"file": "six-players-t200.png",
+			"caption": "Six bots bouncing, each with a shadow on the ground; one is high over the car lane"
+		},
+		{
+			"file": "eight-players-warning.png",
+			"caption": "Eight players a few seconds in: three fallen, and a small red ! over the supermarket sign (no name tags in this shot)"
+		},
+		{
+			"file": "result-card.png",
+			"caption": "The result card at the end of a four-player game"
+		}
+	],
+	"changes": [
+		{
+			"id": "minigame-pogo-sticks-1",
+			"title": "Make the about-to-fall warning big enough to see, and clear of the name tag",
+			"priority": "high",
+			"area": "feedback",
+			"effort": "small",
+			"status": "done",
+			"simple": "Round 1 added a red exclamation mark that flashes over anyone about to topple, so they know to lean back. In the real game it can't be seen. It is only 4 pixels wide and 14 tall, and it is drawn right where the player's name tag floats, so the tag covers it; where there is no tag (the shot), it is a tiny red dash. After this, the mark is bigger, with a dark outline so it reads over any background, and sits beside the head instead of under the tag.",
+			"shots": [
+				{
+					"file": "eight-players-warning.png",
+					"caption": "The ! over the supermarket sign: a tiny red dash, 4 px wide",
+					"box": [
+						535,
+						215,
+						30,
+						40
+					]
+				},
+				{
+					"file": "early-fallen-tag.png",
+					"caption": "Where a warning would be drawn: the name tags float exactly over the heads (Keith, Alisa)",
+					"box": [
+						445,
+						365,
+						70,
+						45
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/draw/pogoSticks.ts",
+					"line": 127,
+					"match": "const bottom = Math.round((b.feetY - tall - 12) / CELL) * CELL",
+					"note": "the warning block in `draw`, after the rubber foot loop, from the `Nearly off:` comment (line 118) to its closing brace"
+				}
+			],
+			"steps": [
+				"Replace the position code. Their head, turned with them, is at `headX = cx + Math.sin(turn) * tall / 2` and `headY = cy - Math.cos(turn) * tall / 2` (both already available: `cx`, `cy`, `turn`, `tall`). Put the mark beside it, on the side they are leaning away from (the side with more room, where it is not under the tilt): `const side = p.lean > 0 ? -1 : 1`; `const x = Math.round((headX + side * 22) / CELL) * CELL`; `const top = Math.round((headY - 14) / CELL) * CELL`. 22 px clears the 8 px-wide runner and the handlebar.",
+				"Make the `!` bigger: a bar `CELL * 3` wide (6 px) and `CELL * 7` tall (14 px) from `top`, then a 4 px gap, then a dot `CELL * 3` by `CELL * 3` (6 px) under it. Currently the bar is `CELL * 2` by `CELL * 5` and the dot `CELL * 2` square.",
+				"Draw an outline first: fill `'#1d1d1d'` a rect 4 px bigger each way (2 px margin) behind the bar and behind the dot, then the `WARN` red `'#ff3b30'` on top, so it reads over sky, tarmac and the supermarket alike.",
+				"Keep the flash (`world.ticks() % 12 < 7`) and the threshold `WARN_AT` (0.65 of `FALLS_AT`) as they are, and still skip it once the game is over (`!world.order()`) and once fallen.",
+				"Only this block changes; no other minigame reads this file."
+			],
+			"check": "Run `npx tsx .claude/skills/polish/app.mts minigame:pogo-sticks <s>/out` and `play.mts shot pogo-sticks <s> --players 8 --at 330 360 --bot <file returning world.minigame.bot(racer)>`: whoever is leaning past about two thirds of the way over has a 6 px-wide outlined red ! beside their head, clear of name tags (use the app recipe's `early.png`/`middle.png` to see it with tags)."
+		},
+		{
+			"id": "minigame-pogo-sticks-2",
+			"title": "Bring a fallen player's name tag down to where they are lying",
+			"priority": "low",
+			"area": "layout",
+			"effort": "small",
+			"status": "done",
+			"simple": "When someone falls off, the arrow pointing down at them — the name turns into a small downward arrow once the game starts — stays up at standing height, floating about 30 pixels over an empty patch of car park, while they lie flat on the ground below. The arrow looks like it belongs to nobody, and on a busy screen it can sit over a player who is still bouncing. After this, the arrow drops down to just over the player lying on the ground.",
+			"shots": [
+				{
+					"file": "early-fallen-tag.png",
+					"caption": "Adam's tag floats at standing height; he is lying on the ground about 40 px below it",
+					"box": [
+						255,
+						400,
+						100,
+						80
+					]
+				},
+				{
+					"file": "phone-playing.png",
+					"caption": "The same on a phone: Adam lying, his tag well above him",
+					"box": [
+						500,
+						270,
+						60,
+						75
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/pogoSticks.ts",
+					"line": 374,
+					"match": "chip: (racer) => (fallen(racer) ? 'Out' : 'Up'),",
+					"note": "the object `startPogoSticks` returns: add `tagRise` next to `chip`"
+				},
+				{
+					"file": "src/minigames/types.ts",
+					"line": 82,
+					"match": "tagRise?(racer: Racer): number",
+					"note": "the existing hook; a negative number lowers the tag (Round.tsx subtracts it, line 279)"
+				}
+			],
+			"steps": [
+				"In the returned object in `startPogoSticks`, add `tagRise: (racer) => (pogoOfRacer(racer).fall?.down ? -(tallOf(racer) - 20) : 0),`. Once they are lying on the tarmac (`fall.down`) the tag drops by their height minus about 20 px, so its arrow tip lands about 8 px over the body; while they are still toppling it stays up with them so it does not jump early.",
+				"This works for the arrow, which is what a fallen player shows. Round.tsx places both the name badge and the arrow marker by the same downward tip, at the position `tag()` returns, and `tag()` subtracts `tagRise` (Round.tsx line 275). So lowering `tagRise` drops the arrow's point to just over the lying body exactly as it would a name badge's — and since names have already become arrows by the time anyone falls (they morph on \"Go!\"), in a real game only the arrow is ever lowered here.",
+				"Judge the 20 by eye: the arrow's tip should just touch the top of the lying runner. Adjust by a few px if it overlaps the body.",
+				"Nothing else reads `tagRise` for this game; the tag-stacking code (`tagLevels`) already lifts tags that would overlap, so two lying runners on top of each other still read."
+			],
+			"check": "Re-run the app recipe and read `early.png` and `phone-playing.png`: the fallen player's arrow sits just above their body.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "I updated name tags to be arrows after the start - so make sure this works for the arrows",
+					"at": "2026-11-26T22:00"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "It works for the arrows unchanged. The name badge and the arrow marker are both placed by their downward tip at the same spot, and the drop lowers that tip — so the arrow's point lands just over the lying body exactly as a name tag's would. And since the tag has already turned into an arrow by the time anyone falls (names morph on \"Go!\"), a fallen player only ever shows the arrow. I've reworded the change to say arrow rather than name tag so it's accurate, and added a step spelling out why the same drop carries the arrow.",
+					"at": "2026-11-27T09:20"
+				}
+			]
+		}
+	],
+	"fine": [
+		"The car park setting, the shadows under the sticks and the way a fall topples over the stick's foot all still read well; August's pogo pose (no buggy) is in line with everyone else.",
+		"Round 1's other changes landed as meant: the rules card mentions holding jump and landing on heads, Boing! is above the name tags, and quick falls read `Lasted 2.3 s`.",
+		"Balance: alone, a bot lasts 43 to 52 s; 4 players last 15 to 20 s and 8 players 25 s, a bit longer than before from the wider fall angle, and every game ends with one `Last standing`.",
+		"The rules card is five lines of capitals, one long paragraph, and the result card has no medal: both raised in menu-minigame-solo, and Pogo Sticks' 'Lasted 2.3 s' wording too.",
+		"On a phone the left and right buttons cover the far ends of the car park and the down button does nothing in this game (it is the same pad everywhere), as raised elsewhere for phones.",
+		"Fallen runners can lie on top of each other when several go down in one spot; it reads as a pile-up and is short-lived.",
+		"The pause card, the countdown and the scoreboard match the other minigames."
+	]
+}

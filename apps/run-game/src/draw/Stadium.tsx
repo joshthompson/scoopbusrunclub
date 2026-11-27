@@ -1,4 +1,5 @@
-import { For, type JSX } from 'solid-js'
+import { For, type JSX, Show } from 'solid-js'
+import cheers from '../assets/stadium/cheers.png'
 import flats from '../assets/stadium/flats.png'
 import grandstand from '../assets/stadium/grandstand.png'
 import masts from '../assets/stadium/masts.png'
@@ -14,6 +15,7 @@ import { PATH_BACK, PX_PER_M, START_X, VERGE } from '../game/constants'
 import type { View } from './Backdrop'
 import { LANE_LINES, TRACK_INSIDE } from './art/track'
 import { type ImageOf, paintTiled } from './paint/bands'
+import { STAND_CHEERS } from './stadiumCheers'
 
 /**
  * A stadium behind the track, for Kristineberg: the grandstand, white with its
@@ -39,6 +41,37 @@ const LAP = 400 * PX_PER_M
 const FIRST_STAND = START_X - 620
 
 const STAND = image(grandstand)
+
+/**
+ * The crowd at the finish (`scripts/make-crowd.ts`): in the last stand,
+ * half of it in view past the line, people getting up, arms in the air,
+ * flags waved, scarves held up, each on their own time, so it's never all
+ * at once. Every other stand goes by too fast to need it, so stays still.
+ */
+const CHEERS = image(cheers)
+/** Up for about half a second, every 2 to 5 seconds. */
+const CHEER_EVERY = [120, 300]
+const CHEER_FOR = [20, 44]
+
+/** Where the stand at the finish is: the first one that isn't over before the line. */
+const finishStand = (finishX: number) =>
+	FIRST_STAND + Math.ceil((finishX - STAND_WIDTH - FIRST_STAND) / LAP) * LAP
+
+/** A number for each one, the same every time. */
+const hash = (cheer: number) => {
+	let n = Math.imul(cheer * 131 + 17, 0x45d9f3b)
+	n = Math.imul(n ^ (n >>> 16), 0x45d9f3b)
+	return (n ^ (n >>> 16)) >>> 0
+}
+
+/** Whether the `cheer`th one is up: never in a picture with no clock. */
+const isUp = (view: View, cheer: number) => {
+	if (view.ticks === undefined) return false
+	const n = hash(cheer)
+	const every = CHEER_EVERY[0] + (n % (CHEER_EVERY[1] - CHEER_EVERY[0]))
+	const up = CHEER_FOR[0] + ((n >>> 12) % (CHEER_FOR[1] - CHEER_FOR[0]))
+	return (view.ticks() + (n >>> 4)) % every < up
+}
 
 // --- The flats beyond, and trees between them --------------------------------
 
@@ -88,6 +121,7 @@ export function StadiumBackdrop(props: { world: View }) {
 
 	const stands: number[] = []
 	for (let x = FIRST_STAND; x < terrain.finishX + 1600; x += LAP) stands.push(x)
+	const atFinish = finishStand(terrain.finishX)
 
 	const band = (
 		image: string,
@@ -155,7 +189,26 @@ export function StadiumBackdrop(props: { world: View }) {
 								height: `${STAND_HEIGHT}px`,
 								'background-image': STAND,
 							}}
-						/>
+						>
+							<Show when={x === atFinish}>
+								<For each={STAND_CHEERS}>
+									{([left, top, width, height, along], cheer) => (
+										<div
+											style={{
+												position: 'absolute',
+												left: `${left}px`,
+												top: `${top}px`,
+												width: `${width}px`,
+												height: `${height}px`,
+												'background-image': CHEERS,
+												'background-position': `${-along}px 0`,
+												display: isUp(props.world, cheer()) ? 'block' : 'none',
+											}}
+										/>
+									)}
+								</For>
+							</Show>
+						</div>
 					)}
 				</For>
 			</div>
@@ -207,6 +260,7 @@ export function paintStadiumBackdrop(
 	ctx.fillRect(0, apronTop - 44, width, height - (apronTop - 44))
 	band(railing, apronTop - RAIL_HEIGHT, RAIL_HEIGHT, 1)
 	// The grandstands, one a lap, right behind the track: only those in view.
+	const atFinish = finishStand(terrain.finishX)
 	const left = Math.round(-camera)
 	const first = Math.max(
 		0,
@@ -216,7 +270,7 @@ export function paintStadiumBackdrop(
 		let x = FIRST_STAND + first * LAP;
 		x < terrain.finishX + 1600 && x + left < width;
 		x += LAP
-	)
+	) {
 		paintTiled(
 			ctx,
 			image,
@@ -229,6 +283,24 @@ export function paintStadiumBackdrop(
 			},
 			{ x: 0, down: true },
 		)
+		// At the finish, those up on their feet, over themselves sat down.
+		if (x !== atFinish) continue
+		STAND_CHEERS.forEach(([cx, cy, cw, ch, along], cheer) => {
+			if (isUp(world, cheer))
+				paintTiled(
+					ctx,
+					image,
+					cheers,
+					{
+						left: x + left + cx,
+						top: apronTop - STAND_HEIGHT + cy,
+						width: cw,
+						height: ch,
+					},
+					{ x: -along },
+				)
+		})
+	}
 }
 
 /** The ground's layers for a running track, as offsets from the line everyone runs along. */

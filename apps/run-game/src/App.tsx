@@ -9,7 +9,7 @@ import {
 } from 'solid-js'
 import { COURSES } from './courses'
 import type { Course } from './courses/types'
-import { highScoreTests, podiumTests } from './debug'
+import { highScoreTests, podiumTests, unlockTest } from './debug'
 import type { Hat } from './game/hats'
 import type { Minigame } from './minigames'
 import { playMenu, playTune, unlockMusic } from './music/music'
@@ -32,6 +32,7 @@ import { MultiPlayerScreen } from './screens/MultiPlayerScreen'
 import { OptionsScreen } from './screens/OptionsScreen'
 import { RunnerEditor } from './screens/RunnerEditor'
 import { SoloMinigame } from './screens/SoloMinigame'
+import { TestUnlock } from './screens/TestUnlock'
 import { TitleScreen } from './screens/TitleScreen'
 import { MenuBackdrop } from './ui/MenuBackdrop'
 import { Stage } from './ui/Stage'
@@ -65,6 +66,8 @@ type Screen =
 	| { kind: 'join'; code?: string }
 	/** A Podium to try out, from the console: the `test`th (see `testPodium()`). */
 	| { kind: 'testPodium'; test: number }
+	/** New runners to show off, from the console (see `testUnlock()`). */
+	| { kind: 'testUnlock'; runners: Playable[] }
 
 type Play = Extract<Screen, { kind: 'play' }>
 
@@ -103,6 +106,11 @@ export function App(props: {
 	// `testHighScores()`: straight to the High scores, made up.
 	createEffect(() => {
 		if (highScoreTests()) setScreen({ kind: 'highScores' })
+	})
+	// `testUnlock()`: straight to new runners shown off, over the menus.
+	createEffect(() => {
+		const test = unlockTest()
+		if (test) setScreen({ kind: 'testUnlock', runners: test.runners })
 	})
 
 	// The music: a course's tune while it's run, and in the menus, the menus'
@@ -301,6 +309,18 @@ export function App(props: {
 						</Match>
 						<Match when={screen().kind === 'credits'}>
 							<CreditsScreen onBack={go('title')} />
+						</Match>
+						{/* Keyed: another `testUnlock()` starts over. */}
+						<Match
+							when={
+								screen().kind === 'testUnlock' &&
+								(screen() as Extract<Screen, { kind: 'testUnlock' }>)
+							}
+							keyed
+						>
+							{(test) => (
+								<TestUnlock runners={test.runners} onLeave={go('title')} />
+							)}
 						</Match>
 						<Match when={screen().kind === 'collectables'}>
 							<CollectablesScreen onBack={go('title')} />

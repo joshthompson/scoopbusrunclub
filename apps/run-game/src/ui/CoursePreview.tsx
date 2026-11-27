@@ -137,6 +137,7 @@ export function CoursePreview(props: {
 		course,
 		terrain,
 		camera,
+		ticks,
 		...(course.look?.horizonRise !== undefined && { cameraY }),
 	}
 	/** Stood on the ground at `x`, `sink` px into it, in the scene. */

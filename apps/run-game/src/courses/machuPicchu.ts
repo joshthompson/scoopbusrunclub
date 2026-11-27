@@ -809,6 +809,8 @@ function scenery(obstacles: Obstacle[]): Scenery[] {
 	}
 	for (let x = -300; x < FINISH + 900; x += 90 + random() * 170) {
 		const along = x - START_X
+		// Nothing crowding the start or finish arch.
+		if (Math.abs(along) < 200 || Math.abs(along - LENGTH) < 200) continue
 		if (taken(x, 70) || !clearOf(x)) continue
 		if (Math.abs(along - SUN_GATE) < 200) continue
 		if (DOORWAYS.some((d) => Math.abs(d - along) < 100)) continue

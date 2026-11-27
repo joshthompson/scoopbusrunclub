@@ -563,7 +563,7 @@ function scenery(obstacles: Obstacle[]): Scenery[] {
 		setBack: 2,
 	})
 	out.push({
-		x: at(BLACK + 60),
+		x: at(BLACK - 100),
 		asset: pisteSign('black', 'SVART'),
 		scale: 2,
 		setBack: 2,
@@ -587,6 +587,10 @@ function scenery(obstacles: Obstacle[]): Scenery[] {
 
 	// A warning before each creek, well before its kicker, so there's time
 	// to get going: how big a jump it is, and for the biggest, when to jump.
+	// Nothing grows within 120 of one, so every word can be read (the
+	// 'JUMP AT THE LIP' board is about 190 across).
+	const jumpSigns: number[] = []
+	const nearSign = (x: number) => jumpSigns.some((s) => Math.abs(s - x) < 120)
 	for (const [along, width] of CREEKS) {
 		const kicker = KICKERS.find(([lip]) => Math.abs(lip + 18 - along) < 30)
 		const from = along - 18 - (kicker?.[1] ?? 120)
@@ -596,6 +600,7 @@ function scenery(obstacles: Obstacle[]): Scenery[] {
 				: width <= 580
 					? ['BIG JUMP!']
 					: ['HUGE JUMP!', 'JUMP AT THE LIP']
+		jumpSigns.push(at(from - 220))
 		out.push({
 			x: at(from - 220),
 			asset: jumpSign(lines),
@@ -673,7 +678,9 @@ function scenery(obstacles: Obstacle[]): Scenery[] {
 			if (roll < 0.35) piece = { x, asset: snowyPine(0), scale: 2 }
 			else if (roll < 0.55) piece = { x, asset: birch, scale: 2 }
 		}
-		if (piece) out.push({ ...piece, x: Math.round(x) })
+		// Dropped by a jump sign only once picked, so the stream, and all
+		// that grows past it, stays as it was.
+		if (piece && !nearSign(x)) out.push({ ...piece, x: Math.round(x) })
 	}
 
 	// A thicker forest up the hillside, and boulders in the snow: its own
@@ -684,17 +691,28 @@ function scenery(obstacles: Obstacle[]): Scenery[] {
 		const along = x - START_X
 		const roll = thick()
 		const pick = thick()
+		const zone = zoneOf(along)
+		const stand =
+			zone === 'forest'
+				? 0.7
+				: zone === 'black'
+					? 0.6
+					: zone === 'fell'
+						? 0.3
+						: 0.1
+		// Up the open fell a stand can come nearer what's by the piste: it
+		// stands well up the hill, behind it, not on it.
+		const room = zone === 'fell' && roll < stand ? 50 : 90
 		if (
 			!clearOf(x) ||
-			taken(x, 90) ||
+			taken(x, room) ||
+			nearSign(x) ||
 			(along > -40 && along < RACK_FROM + RACK.length * RACK_GAP + 60) ||
 			(along > HUT_FROM - 100 && along < HUT_TO + 100) ||
 			(along > JUMP_FROM && along < JUMP_TO) ||
 			along > LENGTH - 900
 		)
 			continue
-		const zone = zoneOf(along)
-		const stand = zone === 'forest' ? 0.7 : zone === 'black' ? 0.6 : 0.1
 		if (roll < stand)
 			out.push({
 				x: Math.round(x),

@@ -236,16 +236,18 @@ export const GOOSE = {
 
 // --- Eggs ----------------------------------------------------------------------
 const EGG_ROWS = [
-	'...oo...',
-	'..oEEo..',
-	'.oEeEEo.',
-	'oEeEEEEo',
-	'oEEEEEEo',
-	'oEEEEEEo',
-	'oEEEEEso',
-	'.oEEEso.',
-	'..osso..',
-	'...oo...',
+	'....oo....',
+	'...oEEo...',
+	'..oEeEEo..',
+	'.oEeEEEEo.',
+	'.oEeEEEEo.',
+	'oEEEEEEEEo',
+	'oEEEEEEEEo',
+	'oEEEEEEEso',
+	'oEEEEEEsso',
+	'.oEEEEsso.',
+	'..osssso..',
+	'...oooo...',
 ]
 /** An egg, in cells of 2 px: how wide and tall. */
 export const EGG_WIDTH = EGG_ROWS[0].length * 2

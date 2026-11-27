@@ -113,12 +113,35 @@ const damp = (x: number, y: number, long: number): PixelRect[] => [
 ]
 
 /**
+ * The foot of the back wall, `width` across, from y 300 down to the floor
+ * at 490: what's left of it to see under a tunnel's roof. A pipe run about
+ * 100 px over the floor, a flange every 64 px; two pipes dropping from it
+ * to the floor; and a tide line of damp along the bottom, moss on it.
+ */
+const lowWall = (width: number): PixelRect[] => {
+	const rects: PixelRect[] = [...pipe(0, 372, width, 8)]
+	for (let x = 16; x < width; x += 64) rects.push(...flange(x, 372, 8))
+	// Not lined up with the valve's pipe, at 684.
+	for (const x of [230, 560])
+		rects.push(
+			[x, 380, 6, 100, PIPE],
+			[x, 380, 2, 100, PIPE_LIT],
+			[x + 4, 380, 2, 100, PIPE_SHADE],
+			...flange(x - 2, 440, 6),
+		)
+	rects.push([0, 452, width, 16, DAMP])
+	for (const x of [70, 300, 520, 700])
+		rects.push([x, 448, 10, 4, MOSS], [x + 2, 446, 4, 2, MOSS_LIT])
+	return rects
+}
+
+/**
  * The back wall, 768 by 800, its `y` the world's: high up, where only a
  * cavern or a hall reaches, a cable run, and a pair of pipes all along it,
  * a flange every 48 px and a bracket every 192; an arched vent, a valve on
  * a pipe dropping down from them, a caged lamp, glowing; and damp streaks
- * down from the pipes, moss at their feet. All in the wall's own shadow,
- * so it stays behind whatever's in front.
+ * down from the pipes, moss at their feet; and low down, `lowWall`. All in
+ * the wall's own shadow, so it stays behind whatever's in front.
  */
 function wallTile() {
 	const width = 768
@@ -154,6 +177,7 @@ function wallTile() {
 		[698, 170, 2, 12, '#6b2e22'],
 		[686, 172, 4, 8, '#8a3a2a'],
 	)
+	rects.push(...lowWall(width))
 	// A vent, arched, dark inside, its bars across.
 	const vent = { x: 136, y: 164, w: 32, h: 38 }
 	const ventArch = (inset: number, fill: string) =>
@@ -205,6 +229,125 @@ function wallTile() {
 	)
 }
 
+/** The town's lamplight, and its shutters, painted green. */
+const LIT = '#ffcf6a'
+const SHUTTER = '#3b5a4a'
+const SHUTTER_LIT = '#4d705d'
+const SHUTTER_SHADE = '#2e4739'
+/** A string of lights' bulbs, in turn. */
+const BULBS = ['#ffcf6a', '#ff8a5a', '#8ad0ff']
+/** A faint glow, round anything lit. */
+const GLOW = 'rgba(255, 215, 106, 0.04)'
+
+/**
+ * A shuttered window, 24 by 32, its top left `x`, `y`: lit from inside, a
+ * glazing bar across and down it, green shutters folded back either side,
+ * slatted, and a sill under it.
+ */
+const townWindow = (x: number, y: number): PixelRect[] => {
+	const rects: PixelRect[] = [
+		[x, y, 24, 32, PIPE_SHADE],
+		[x + 2, y + 2, 20, 28, LIT],
+		[x + 4, y + 4, 6, 8, '#fff1b0'],
+		[x + 11, y + 2, 2, 28, PIPE_SHADE],
+		[x + 2, y + 14, 20, 2, PIPE_SHADE],
+	]
+	for (const side of [x - 8, x + 24]) {
+		rects.push([side, y, 8, 32, SHUTTER], [side, y, 8, 2, SHUTTER_LIT])
+		for (let slat = y + 6; slat < y + 30; slat += 6)
+			rects.push([side + 2, slat, 4, 2, SHUTTER_SHADE])
+	}
+	rects.push([x - 4, y + 32, 32, 2, PIPE_SHADE])
+	return rects
+}
+
+/** Digits on a house's number plate, 3 by 5 cells of 2 px, as rows. */
+const DIGITS: Record<string, string[]> = {
+	'1': ['.#.', '##.', '.#.', '.#.', '###'],
+	'2': ['###', '..#', '###', '#..', '###'],
+}
+
+/**
+ * The town gone underground's back wall, 768 by 800, as `wallTile` but
+ * lived in: no pipes along it high up, but a string of lights sagging
+ * across it, two windows lit from inside, shutters folded back, a washing
+ * line hung between them, and a painted house number, 12. The damp's
+ * still coming down it, and low down, the same pipes as anywhere
+ * (`lowWall`).
+ */
+function townWallTile() {
+	const width = 768
+	const height = 800
+	const rects: PixelRect[] = [...damp(40, 126, 84), ...damp(612, 134, 104)]
+	// The string of lights: its wire, sagging 12 px between each pair of
+	// hooks, 192 px apart; its bulbs every 24 px.
+	const sag = (x: number) => {
+		const t = ((x % 192) / 192) * 2 - 1
+		return 70 + Math.round(6 * (1 - t * t)) * 2
+	}
+	for (let x = 0; x < width; x += 2) rects.push([x, sag(x), 2, 2, '#262626'])
+	for (let x = 0; x < width; x += 192) rects.push([x, 66, 2, 6, PIPE_SHADE])
+	const bulbs: PixelRect[] = []
+	const glows: string[] = []
+	for (let i = 0, x = 10; x < width; i++, x += 24) {
+		bulbs.push([x, sag(x) + 2, 4, 4, BULBS[i % BULBS.length]])
+		glows.push(pixelCircle(x + 2, sag(x) + 4, 28, GLOW))
+	}
+	// The windows, and the glow from them.
+	const windows = [
+		{ x: 110, y: 150 },
+		{ x: 470, y: 130 },
+	]
+	for (const w of windows) {
+		rects.push(...townWindow(w.x, w.y))
+		glows.push(pixelCircle(w.x + 12, w.y + 16, 36, GLOW))
+	}
+	// A washing line, hooked into the wall, three cloths pegged out on it.
+	rects.push(
+		[250, 198, 2, 6, PIPE_SHADE],
+		[418, 198, 2, 6, PIPE_SHADE],
+		[250, 200, 170, 2, '#262626'],
+	)
+	for (const [x, cloth, shade] of [
+		[280, '#d8d2c0', '#b0aa98'],
+		[326, '#c0504a', '#96403b'],
+		[372, '#4a6ea0', '#3a577e'],
+	] as const)
+		rects.push(
+			[x, 202, 14, 20, cloth],
+			[x, 218, 14, 4, shade],
+			[x + 2, 198, 2, 6, '#8a6a4a'],
+			[x + 10, 198, 2, 6, '#8a6a4a'],
+		)
+	// The house number, painted on a plate.
+	const plate = { x: 640, y: 230 }
+	rects.push(
+		[plate.x, plate.y, 20, 14, '#d8d2c0'],
+		[plate.x, plate.y + 12, 20, 2, '#b0aa98'],
+	)
+	;['1', '2'].forEach((digit, d) => {
+		DIGITS[digit].forEach((row, r) => {
+			;[...row].forEach((cell, c) => {
+				if (cell === '#')
+					rects.push([
+						plate.x + 2 + d * 10 + c * 2,
+						plate.y + 2 + r * 2,
+						2,
+						2,
+						'#2b1d16',
+					])
+			})
+		})
+	})
+	rects.push(...lowWall(width))
+	return brickTile(
+		width,
+		height,
+		[WALL, 'rgba(0,0,0,0.4)', 'rgba(255,255,255,0.06)'],
+		[glows.join(''), rectsMarkup(rects), rectsMarkup(bulbs)].join(''),
+	)
+}
+
 /**
  * The slab under the street, 768 by 1000, its `y` the world's: a sewer
  * main buried 60 px down, a flange every 96 px; a cable bundle under it,
@@ -212,7 +355,8 @@ function wallTile() {
  * an old culvert, bricked up. Under the sewer's floor, plain brick.
  * Without the `culvert`, the crust over the sewer: the main and the
  * cables running on over it, past the manhole, where a cavern's roof,
- * sloping up, could cut through a culvert.
+ * sloping up, could cut through a culvert; and lower, at world y 150,
+ * just over a tunnel's roof, another main and cables through its brick.
  */
 function frontTile(culvert: boolean) {
 	const width = 768
@@ -241,6 +385,19 @@ function frontTile(culvert: boolean) {
 		[200, main - 4, 16, 20, FLANGE],
 		[200, main - 4, 16, 2, PIPE_LIT],
 	)
+	// Over the sewer, where this is a tunnel's roof (its underside at 250),
+	// a second main and a cable bundle running on through the brick of it,
+	// flanged out of step with the street's.
+	const roof: PixelRect[] = culvert
+		? []
+		: [
+				...pipe(0, 150, width, 10),
+				[0, 180, width, 2, '#262626'],
+				[0, 182, width, 2, '#6b2a22'],
+				[0, 184, width, 2, '#2a3a6b'],
+			]
+	if (!culvert)
+		for (let x = 56; x < width; x += 96) roof.push(...flange(x, 150, 10))
 	// An old culvert, bricked up: an arch of darker voussoirs, the bricks
 	// inside it in shadow.
 	const cx = 532
@@ -262,7 +419,9 @@ function frontTile(culvert: boolean) {
 		width,
 		height,
 		[BRICK, MORTAR, BRICK_LIT],
-		rectsMarkup(culvert ? [...rects, ...arched, ...joints] : rects),
+		rectsMarkup(
+			culvert ? [...rects, ...arched, ...joints] : [...rects, ...roof],
+		),
 	)
 }
 
@@ -270,4 +429,10 @@ export const SEWER_TILES: CaveTiles = {
 	rock: { asset: frontTile(false), width: 768, height: 1000 },
 	front: { asset: frontTile(true), width: 768, height: 1000 },
 	wall: { asset: wallTile(), width: 768, height: 800 },
+}
+
+/** The town cavern's: the same, but its own back wall (see `townWallTile`). */
+export const TOWN_TILES: CaveTiles = {
+	...SEWER_TILES,
+	wall: { asset: townWallTile(), width: 768, height: 800 },
 }

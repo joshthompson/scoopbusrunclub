@@ -1,0 +1,417 @@
+{
+	"kind": "menu",
+	"id": "course-select",
+	"name": "Course select",
+	"reviewed": "2026-11-26",
+	"commit": "f93e7c1",
+	"summary": "Round 1's fixes all landed well: the button and hint say 'play' for minigames, the bots buttons are bigger, Endless now tours the courses, and nothing wraps in the list. What's new is what those fixes squeezed. Long minigame instructions in the big capitals font now crowd the picture down to a thin strip, and the big yellow button covers a third of it. Scores in the big font show a comma that looks like a full stop ('6.200'). 'You against 3 bots' is wrong for team games. Smaller things: Endless's tour has no name or fade, and the scenery shows through the list. No errors were thrown in the page.",
+	"overview": [
+		{
+			"file": "endless-picked.png",
+			"caption": "Endless picked, with every course open and scores saved"
+		},
+		{
+			"file": "course-picked.png",
+			"caption": "A course part way down the list"
+		},
+		{
+			"file": "minigame-fika-defence.png",
+			"caption": "A minigame with a long text: the preview is a thin strip"
+		},
+		{
+			"file": "locked-course.png",
+			"caption": "A locked course picked"
+		},
+		{
+			"file": "phone.png",
+			"caption": "On a phone held sideways (844 x 390)"
+		}
+	],
+	"changes": [
+		{
+			"id": "menu-course-select-1",
+			"title": "Give a minigame's preview room: set its 'How to play' text in the small plain font",
+			"priority": "high",
+			"area": "layout",
+			"effort": "small",
+			"status": "done",
+			"simple": "Follow-up to the bots-buttons change from round 1. When you pick a minigame, the 'How to play' text is set in the big all-capitals game font and runs to four or five lines for games like Jughead, Fika Defence, Beach Volleyball and Skate Jam. It eats the room, so the picture of the game above it shrinks to a thin strip (about 135 px tall instead of 300) with the top of the arena cropped off. Setting it in the same small plain font as the lines under each course name takes it to three lines, so the picture gets about 35 px back and is easier to read.",
+			"shots": [
+				{
+					"file": "minigame-fika-defence.png",
+					"caption": "Fika Defence: four lines of capitals leave the preview a thin strip",
+					"box": [
+						372,
+						100,
+						545,
+						138
+					]
+				},
+				{
+					"file": "minigame-fika-defence.png",
+					"caption": "The text that's taking the room",
+					"box": [
+						372,
+						328,
+						545,
+						92
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/CourseSelect.tsx",
+					"line": 549,
+					"match": "<div style={styles.goalText}>{game().blurb}</div>",
+					"note": "Minigame branch: the 'How to play' blurb"
+				},
+				{
+					"file": "src/screens/CourseSelect.tsx",
+					"line": 954,
+					"match": "blurb: {",
+					"note": "Existing Cabin style, now unused while SHOW_BLURBS is false"
+				}
+			],
+			"steps": [
+				"On line 541 change `<div style={styles.goalText}>{game().blurb}</div>` to `<div style={styles.howTo}>{game().blurb}</div>`.",
+				"In `styles`, add after `goalText` (line 826): `howTo: { 'font-family': '\"Cabin\", sans-serif', 'font-size': '15px', 'line-height': 1.3, opacity: 0.9 },` (the same face as `rowDetail` and `blurb`).",
+				"Nothing else uses it, so no other screen changes. The panel's lower part shrinks by about a line and a half, so the preview (`windowHeight`, measured by the ResizeObserver) grows by the same."
+			],
+			"check": "Run `--steps` through every minigame (down 21 from Endless, then each one): even Jughead and Skate Jam should leave the preview at least about 170 px tall, with the blurb on three lines and no clipping.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "reject",
+					"text": "Already fixed - I've just reduced all how to play to 3 lines",
+					"at": "2026-11-27T15:15"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "You've fixed it a different way to what I suggested, and it works: the How to play text is now held to three lines at a fixed height, so the picture above it stays the same taller height for every minigame instead of being squeezed to a thin strip on the long ones. I checked the code and it does that now, so I've closed this.",
+					"at": "2026-11-27T15:32",
+					"status": "done"
+				}
+			]
+		},
+		{
+			"id": "menu-course-select-2",
+			"title": "Make the big 'Enter to play!' button smaller so it stops covering the preview",
+			"priority": "medium",
+			"area": "layout",
+			"effort": "small",
+			"status": "done",
+			"simple": "The big yellow button sits on top of the bottom-right corner of the picture, and on a minigame's short picture it hides about a third of it, usually where the action is (the far team, the ball, the rope). It's still very clear, so it can be about a third smaller (less padding, a smaller font) and still be the obvious thing to press.",
+			"shots": [
+				{
+					"file": "minigame-jughead.png",
+					"caption": "The button covers the right-hand side of Jughead's picture",
+					"box": [
+						636,
+						163,
+						282,
+						72
+					]
+				},
+				{
+					"file": "course-picked.png",
+					"caption": "On a course it hides the road and the ship's cargo",
+					"box": [
+						656,
+						225,
+						262,
+						76
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/CourseSelect.tsx",
+					"line": 1003,
+					"match": "go: {",
+					"note": "Style of the Run / Play button over the preview"
+				}
+			],
+			"steps": [
+				"In `styles.go` change `right: '10px'` and `bottom: '10px'` (lines 981-982) to `'8px'`, `padding: '10px 22px'` (line 983) to `'6px 14px'`, `'font-size': '26px'` (line 988) to `'20px'`, and `'box-shadow': '4px 4px 0 #b33a2a'` (line 989) to `'3px 3px 0 #b33a2a'`.",
+				"The touch label ('Run ▶' / 'Play ▶') uses the same style. It will still be about 36 px tall, so check it's still a comfortable tap on the phone shot; if it isn't, keep the touch size by adding `touchScreen() ? { padding: '10px 18px', 'font-size': '22px' } : {}` after `styles.go`."
+			],
+			"check": "Run the recipe: `courses-endless.png`, `courses-middle.png` and `courses-minigame.png` should show the button about 200 px wide, covering clearly less of the picture, and `courses-phone.png` should still have an easy-to-tap button.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "reject",
+					"text": "Also already did",
+					"at": "2026-11-27T15:15"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "You've made the button much smaller — less padding, a smaller font, a thinner shadow, and you've dropped the pulse — so it covers far less of the picture. I checked and it's in, so I've closed this.",
+					"at": "2026-11-27T15:32",
+					"status": "done"
+				}
+			]
+		},
+		{
+			"id": "menu-course-select-3",
+			"title": "Show thousands without the commas that look like full stops",
+			"priority": "medium",
+			"area": "text",
+			"effort": "small",
+			"status": "skipped",
+			"simple": "Scores in the big game font show as '6.200', '1.234.567' and '(7.250 for Silver)'. The font's comma is so small it looks like a full stop, so a score of six thousand two hundred reads as six point two, and in Sweden a dot is how you'd write a decimal. The line under each course name uses a different font and does show a proper comma ('Best 6,200 pts'), so the same number is written two ways on one screen. They'll all be written with a space between thousands ('6 200'), and the heading 'All 20 courses, in one go' loses its comma for the same reason.",
+			"shots": [
+				{
+					"file": "haga-scores.png",
+					"caption": "'6.200', '5.100' and '4.000' in the top scores, next to 'Best 6,200 pts' in the list",
+					"box": [
+						686,
+						395,
+						232,
+						62
+					]
+				},
+				{
+					"file": "locked-course.png",
+					"caption": "'(5.000 for Bronze)' in the goals",
+					"box": [
+						371,
+						388,
+						262,
+						22
+					]
+				},
+				{
+					"file": "endless-picked.png",
+					"caption": "'All 20 courses. in one go'",
+					"box": [
+						712,
+						330,
+						206,
+						20
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/CourseSelect.tsx",
+					"line": 239,
+					"match": "const points = medalScores(course)[next].toLocaleString('en')",
+					"note": "scoreGoal: the points for the next medal"
+				},
+				{
+					"file": "src/screens/CourseSelect.tsx",
+					"line": 291,
+					"match": "`Best ${topScore('endless').toLocaleString('en')} pts`",
+					"note": "Endless row detail"
+				},
+				{
+					"file": "src/screens/CourseSelect.tsx",
+					"line": 320,
+					"match": "`Best ${topScore(course.id).toLocaleString('en')} pts`",
+					"note": "Course row detail"
+				},
+				{
+					"file": "src/screens/CourseSelect.tsx",
+					"line": 633,
+					"match": "{entry?.score.toLocaleString('en') ?? '0'}",
+					"note": "TopScores: each score"
+				},
+				{
+					"file": "src/screens/CourseSelect.tsx",
+					"line": 445,
+					"match": "`All ${COURSES.length} courses, in one go`",
+					"note": "Endless heading detail"
+				}
+			],
+			"steps": [
+				"Near `MEDAL_NAMES` (line 593) add: `/** Points, grouped in thousands by a space: the pixel font's comma reads as a full stop. */ const points = (n: number) => n.toLocaleString('en').replace(/,/g, '\\u00a0')`. Rename the local `points` in `scoreGoal` (line 239) to `needed` so it doesn't clash.",
+				"Use it at the four sites: `medalScores(course)[next].toLocaleString('en')` (line 239) becomes `points(medalScores(course)[next])`, `topScore('endless').toLocaleString('en')` (line 291) becomes `points(topScore('endless'))`, the same for `topScore(course.id)` (line 320), and `entry?.score.toLocaleString('en') ?? '0'` (line 625) becomes `entry ? points(entry.score) : '0'`.",
+				"Change `` `All ${COURSES.length} courses, in one go` `` (line 437) to `` `All ${COURSES.length} courses in one go` ``.",
+				"Check the pixel font has a no-break space glyph (the gap should be about a letter wide in the shot). If it draws a box or nothing, use a plain space and add `'white-space': 'nowrap'` to `scorePoints` and `goalText`.",
+				"`Summary.tsx` (line 100) and `HighScoresScreen.tsx` (lines 152, 234) format scores the same old way. Leave them for now and tell the owner, so one shared helper can be made if they like the look."
+			],
+			"check": "Run the recipe and the extra Haga top-scores state: scores should read '6 200', '5 100', '4 000', and '(5 000 for Bronze)', and the list should read 'Best 6 200 pts'.",
+			"thread": [
+				{
+					"by": "claude",
+					"kind": "proposal",
+					"action": "close",
+					"from": "menu-high-scores-1",
+					"text": "On High scores you said the pixel font's thousands comma reads as a comma, not a full stop, and asked to stop raising it — it had come up twice. This change makes the same swap here: scores and goals from '6.200' to '6 200', and the comma out of 'All 20 courses, in one go'. By that call it isn't wanted, so I'd close it. If you'd still like the comma dropped from that one heading, say so and I'll split just that out.",
+					"at": "2026-11-26T14:52"
+				},
+				{
+					"by": "owner",
+					"kind": "accept",
+					"text": "Yes, close it.",
+					"at": "2026-11-27T15:16",
+					"status": "skipped"
+				}
+			]
+		},
+		{
+			"id": "menu-course-select-4",
+			"title": "Say 'You play with' bots, since team games put some of them on your side",
+			"priority": "medium",
+			"area": "text",
+			"effort": "small",
+			"status": "done",
+			"simple": "Under every minigame it says 'You against 3 bots'. In Jughead, Beach Volleyball, Fika Defence and Hungry Hungry Goose you are on a team, so some of the bots are on your side and 'against' is wrong (the text above even says 'Red against blue'). 'You play with 3 bots' is true for every minigame.",
+			"shots": [
+				{
+					"file": "minigame-jughead.png",
+					"caption": "Jughead is red against blue, but the line says 'You against 3 bots'",
+					"box": [
+						372,
+						433,
+						335,
+						24
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/CourseSelect.tsx",
+					"line": 552,
+					"match": "<span>You against</span>",
+					"note": "Minigame branch: the label before the bots buttons"
+				}
+			],
+			"steps": [
+				"Change `<span>You against</span>` (line 544) to `<span>You play with</span>`. The row has plenty of room (it ends about 300 px short of the panel's right edge).",
+				"The `GLOSSARY.md` in the repo root doesn't define this phrase, so no other screen needs to change."
+			],
+			"check": "Run the extra minigame steps: every minigame, picked, should say 'You play with 3 bots' (or 'bot' when it's one) on one line.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "reject",
+					"text": "No, this was fixed",
+					"at": "2026-11-27T15:16"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "I had a look to close this, but the line still reads 'You against' in the code (CourseSelect.tsx, the span just above the bots buttons), and none of your uncommitted changes touch it — so on screen a team minigame like Jughead still says 'You against 3 bots'. Did you mean to change the wording and it hasn't landed yet, or did you settle the team concern another way (so 'against' is right now)? I've left this open until I hear.",
+					"at": "2026-11-27T15:32",
+					"asks": true
+				},
+				{
+					"by": "owner",
+					"kind": "answer",
+					"text": "Do it, I agree",
+					"at": "2026-11-27T16:00"
+				}
+			]
+		},
+		{
+			"id": "menu-course-select-5",
+			"title": "Tell the player which course Endless's preview is showing, and fade between them",
+			"priority": "low",
+			"area": "animation",
+			"effort": "small",
+			"status": "skipped",
+			"simple": "Follow-up to the round 1 change that made Endless's picture flick through the courses. Now every three seconds it snaps from Haga to the next course with no fade, and nothing says which course it is (the heading still says 'Endless'), so it reads like the screen glitched. A fade between them and a small name tag in the corner of the picture ('Haga', 'Kristineberg'…) would make it clear it's a tour.",
+			"shots": [
+				{
+					"file": "endless-tour-next.png",
+					"caption": "Three seconds on: a different course, no name, no fade",
+					"box": [
+						372,
+						102,
+						545,
+						200
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/CourseSelect.tsx",
+					"line": 95,
+					"match": "const TOUR_EVERY = 3000",
+					"note": "How often it moves on"
+				},
+				{
+					"file": "src/screens/CourseSelect.tsx",
+					"line": 379,
+					"match": "open(props.selected) && !pickedGame() && (picked() ?? toured())",
+					"note": "The Show that rebuilds CoursePreview for each course"
+				}
+			],
+			"steps": [
+				"Under the CoursePreview in the `Show` (line 375), when `props.selected === 'endless'` add `<div style={styles.tourTag}>{course.name}</div>`, and add to `styles`: `tourTag: { position: 'absolute', left: '8px', top: '8px', padding: '2px 8px', background: 'rgba(15, 31, 41, 0.8)', color: 'white', border: '2px solid white', 'font-size': '14px' }`.",
+				"Fade: give the CoursePreview's wrapper `animation: 'fade-in 0.4s both'` if a `fade-in` keyframe exists in `src/styles.css`; if not, add `@keyframes fade-in { from { opacity: 0 } }` next to `go-pulse` (line 327).",
+				"Only Endless gets the tag, since a picked course's name is already in the heading."
+			],
+			"check": "Pick Endless with everything open and wait 3.5 s: the picture should fade to the next course, with its name in the top-left corner.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "fine",
+					"text": "It’s fine as it is.",
+					"at": "2026-11-27T15:16",
+					"status": "skipped"
+				}
+			]
+		},
+		{
+			"id": "menu-course-select-6",
+			"title": "Stop the background showing through the course list",
+			"priority": "low",
+			"area": "art",
+			"effort": "small",
+			"status": "skipped",
+			"simple": "The bus and trees from the title scenery show through the list: on the locked rows (half see-through) the bus runs straight behind 'Pyramids / Locked', and even the normal rows have a ghost of it behind the text. It makes the bottom of the list look dirty. A darker list backing, so the scenery is barely visible behind it, would keep the rows clean.",
+			"shots": [
+				{
+					"file": "first-time.png",
+					"caption": "The bus and 'SBRC' ghost through the bottom of the list",
+					"box": [
+						36,
+						370,
+						262,
+						106
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/CourseSelect.tsx",
+					"line": 731,
+					"match": "background: 'rgba(15, 31, 41, 0.55)',",
+					"note": "styles.list: the list's backing"
+				},
+				{
+					"file": "src/screens/CourseSelect.tsx",
+					"line": 759,
+					"match": "background: 'rgba(255, 255, 255, 0.35)',",
+					"note": "styles.locked: a locked row"
+				}
+			],
+			"steps": [
+				"In `styles.list` change `background: 'rgba(15, 31, 41, 0.55)'` (line 720) to `'rgba(15, 31, 41, 0.92)'`.",
+				"In `styles.locked` change `background: 'rgba(255, 255, 255, 0.35)'` (line 748) to `'rgba(255, 255, 255, 0.28)'` so locked rows still read as dimmer against the darker backing than the 0.75 open rows."
+			],
+			"check": "Run the recipe: `courses-new.png` should have no bus or tree showing through the list rows, and locked rows should still look clearly dimmer than Haga's.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "fine",
+					"text": "It’s fine as it is.",
+					"at": "2026-11-27T15:16",
+					"status": "skipped"
+				}
+			]
+		}
+	],
+	"fine": [
+		"The list: rows, number squares, medals and the star line up, long names shrink to fit, and nothing wraps (round 1's 'make sure nothing wraps' held, even for the longest minigame taglines).",
+		"The picked row's yellow and red outline, and scrolling it into view with the keyboard, including wrapping from the last minigame to Endless.",
+		"Round 1's fixes: 'Enter to play!' matches the hint line, the locked course's hint says to finish the one before it, and the bots buttons are about 30 px tall with the ends dimmed at 1 and 7 bots.",
+		"The Locked box hides the preview and names the course to finish first, and the goals panel under it still shows what's there to win.",
+		"The goals and top-scores panel: three score rows kept so nothing jumps, a long runner name is cut with an ellipsis, and medals, hats and special-goal icons are in colour once won.",
+		"Escape and the Runners button go back; a tap on a phone picks first and Run or Play starts it; the phone hint line says so."
+	]
+}

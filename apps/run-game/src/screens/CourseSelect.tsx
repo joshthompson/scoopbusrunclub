@@ -34,7 +34,7 @@ import type { Playable } from '../runners/playable'
 import { hasCollected } from '../saved/collected'
 import { specialDone } from '../saved/goals'
 import { type TableId, table, topScore } from '../saved/highScores'
-import { bestMedal } from '../saved/medals'
+import { bestMedal, minigameMedalId } from '../saved/medals'
 import { isUnlocked } from '../saved/progress'
 import { setSoloBots, soloBots } from '../saved/settings'
 import { play } from '../sfx'
@@ -356,6 +356,14 @@ export function CourseSelect(props: {
 									</span>
 									<span style={styles.rowDetail}>{game.tagline}</span>
 								</span>
+								{/* Its best medal, as a course's is: a shadow of one till
+								    it's been got. */}
+								<span style={styles.rowMedal}>
+									<MedalArt
+										medal={bestMedal(minigameMedalId(game.id))}
+										scale={1.5}
+									/>
+								</span>
 							</>,
 						)
 					}
@@ -533,15 +541,15 @@ export function CourseSelect(props: {
 						</div>
 					}
 				>
-					{/* A minigame: how it's played, and who against. */}
+					{/* A minigame: how it's played, and who with. */}
 					{(game) => (
 						<div style={styles.lower}>
 							<div style={styles.stats}>
 								<div style={styles.scoresLabel}>How to play</div>
-								<div style={styles.goalText}>{game().blurb}</div>
+								<div style={styles.howToPlay}>{game().blurb}</div>
 								{/* How many bots, fewer or more: the buttons, or left and right. */}
 								<div style={styles.bots}>
-									<span>You against</span>
+									<span>You play with</span>
 									<button
 										type="button"
 										aria-label="Fewer bots"
@@ -672,6 +680,9 @@ const NUMBER_SIZE = 28
 
 /** How big each goal's picture is, at most, beside it. */
 const GOAL_ICON = 16
+/** A minigame's How to play: how many lines it has room for, and each's height. */
+const GOAL_LINES = 3
+const GOAL_LINE = 24
 
 const styles = {
 	screen: {
@@ -824,6 +835,20 @@ const styles = {
 		'font-size': '15px',
 	},
 	goalText: { opacity: 0.9 },
+	/**
+	 * A minigame's How to play: three lines' room, however short it is, so
+	 * the preview's the same height for every one; cut short with "…" should
+	 * one ever run longer (keep `Minigame['blurb']` to three).
+	 */
+	howToPlay: {
+		opacity: 0.9,
+		'line-height': `${GOAL_LINE}px`,
+		height: `${GOAL_LINES * GOAL_LINE}px`,
+		display: '-webkit-box',
+		'-webkit-box-orient': 'vertical',
+		'-webkit-line-clamp': GOAL_LINES,
+		overflow: 'hidden',
+	},
 	/** Each goal's picture, in a box as big as any's, so they all line up. */
 	goalIcon: {
 		display: 'inline-grid',
@@ -975,19 +1000,18 @@ const styles = {
 		'font-size': '14px',
 		opacity: 0.7,
 	},
-	/** Run! Big enough for a thumb, and pulsing, so it's plain it's what to press. */
+	/** Run! Big enough for a thumb, and still: the yellow's enough to show it's what to press. */
 	go: {
 		position: 'absolute',
 		right: '10px',
 		bottom: '10px',
-		padding: '10px 22px',
+		padding: '6px 14px',
 		background: '#ffd23f',
 		color: 'var(--ink)',
 		border: '3px solid var(--ink)',
 		'font-family': 'var(--font-pixel)',
-		'font-size': '26px',
-		'box-shadow': '4px 4px 0 #b33a2a',
-		animation: 'go-pulse 1.2s ease-in-out infinite',
+		'font-size': '18px',
+		'box-shadow': '2px 2px 0 #b33a2a',
 	},
 	lockedNote: {
 		'font-family': '"Cabin", sans-serif',

@@ -1,0 +1,254 @@
+{
+	"kind": "course",
+	"id": "halloween-town",
+	"name": "Halloween Town",
+	"reviewed": "2026-11-26",
+	"commit": "f93e7c1",
+	"summary": "Halloween Town has come on a lot since round 1. The ground under the path now has a mottled turf with dead-grass tufts, the hard line behind the path on hills is gone, and the haunted house's outside wall alternates lit windows with shuttered dark ones, all as asked. The blood moon, the named tombstones, the fiery graves, the house's rooms and the crypt mouth still read well, and no errors were thrown in the page. What is left is small. The turf stops dead where the vampire's crypt is: the whole high ground over it (about 1,100 px wide and 170 px tall) is still the old flat dark green, the biggest bare patch on the course. The start gate and the finish arch both have tombstones, crosses and dead trees standing right behind them, so the two moments every player sees are cluttered (the same fix as Haga's and Huddinge's). Last, the turf's tufts repeat in obvious rows every 60 px.",
+	"overview": [
+		{
+			"file": "start-screen.png",
+			"caption": "The start: blood moon, graveyard, Spook Bus and the controls card"
+		},
+		{
+			"file": "x5500-slope-turf.png",
+			"caption": "Up the coffin hill: the new turf under a sloping path, tufts in rows"
+		},
+		{
+			"file": "x7500-crypt-slab.png",
+			"caption": "On the high ground over the crypt: a flat slab under the path, the cave mouth at its end"
+		},
+		{
+			"file": "x13500-house-front.png",
+			"caption": "The haunted house from the road: windows now alternate lit and shuttered"
+		},
+		{
+			"file": "x14500-upper-floor.png",
+			"caption": "The upper floor and attic, with the stairs cutting across the siding"
+		},
+		{
+			"file": "x19900-finish-arch.png",
+			"caption": "The finish arch, with a tree, crosses and a stone behind it"
+		}
+	],
+	"changes": [
+		{
+			"id": "course-halloween-town-1",
+			"title": "Give the earth over the vampire's crypt the same turf as the rest of the ground",
+			"priority": "medium",
+			"area": "art",
+			"effort": "medium",
+			"status": "done",
+			"simple": "Round 1 gave the ground under the path a turf texture, and it shows everywhere except over the vampire's crypt. From the top of the coffin hill to the foot of the drop, the earth under the high path is still one flat dark green, about 170 px tall and well over a screen wide, with nothing on it, while the ground on either side is textured. It is the biggest bare patch left on the course and it sits right where the coffin hill and the cave mouth are the star. After this, that earth carries the same patches, flecks and tufts, and it joins the surrounding ground without a visible edge.",
+			"shots": [
+				{
+					"file": "x7500-crypt-slab.png",
+					"caption": "The high ground: a flat slab from the path down to the lower ground",
+					"box": [
+						0,
+						338,
+						740,
+						172
+					]
+				},
+				{
+					"file": "x7950-crypt-drop.png",
+					"caption": "Beside the cave mouth: the same flat slab",
+					"box": [
+						0,
+						338,
+						290,
+						177
+					]
+				},
+				{
+					"file": "x6500-coffin-hill.png",
+					"caption": "Down the coffin hill: textured on the left, then flat from where the crypt's earth starts",
+					"box": [
+						510,
+						338,
+						450,
+						200
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/draw/crypt.tsx",
+					"line": 146,
+					"match": "ctx.fill(shape)",
+					"note": "createCryptCover's draw: fills the earth over the crypt with the flat colour `mouth.cover`; the turf goes straight after it, inside the same save/restore so the fade (`ctx.globalAlpha = shown`) still applies"
+				},
+				{
+					"file": "src/courses/kit/graveTurf.ts",
+					"line": 20,
+					"match": "export const GRAVE_TURF = (() => {",
+					"note": "builds the turf as a `<pattern>` string; also export the tile itself so its rects can be drawn on a canvas"
+				},
+				{
+					"file": "src/courses/halloweenTown.ts",
+					"line": 929,
+					"match": "mouth: { ...CRYPT_MOUTH, x: DROP, cover: '#2c3427' },",
+					"note": "look.secret.mouth: where the crypt's earth is given its flat colour; the turf's rects are passed in beside it"
+				},
+				{
+					"file": "src/courses/types.ts",
+					"line": 1826,
+					"match": "mouth?: SecretPicture & { x: number; cover: string }",
+					"note": "Secret look's `mouth` type: add an optional `coverRects`"
+				}
+			],
+			"steps": [
+				"In `src/courses/kit/graveTurf.ts` keep `GRAVE_TURF` as it is, but give the tile a name so it can be reused: change `const turf = tile(width, height)` so it is exported, e.g. add `export const GRAVE_TURF_TILE = turf` before `return turf.pattern('grave-turf')` by hoisting `turf` out of the IIFE (or turn the IIFE into a function `graveTurf()` returning `{ pattern, tile }`). Nothing about the pattern string changes, so the Ground keeps looking as it does.",
+				"In `src/courses/types.ts` (line 1829) change the type to `mouth?: SecretPicture & { x: number; cover: string; coverRects?: [x: number, y: number, w: number, h: number, fill: string][] }`, and add a line to its doc comment: `coverRects` are drawn over `cover`, clipped to the earth, for a texture.",
+				"In `src/courses/halloweenTown.ts` (line 929) change to `mouth: { ...CRYPT_MOUTH, x: DROP, cover: '#2c3427', coverRects: GRAVE_TURF_TILE.over(CRYPT.from, CRYPT_FLOOR_Y - 260, DROP, CRYPT_FLOOR_Y + 40) }` and import `GRAVE_TURF_TILE`. `over()` in `src/courses/kit/pixelArt.ts` (line 68) tiles the pattern out from 0, 0 as the Ground's SVG pattern is, so tufts line up with the turf either side as closely as the SVG's own scroll allows. Use a range a little taller than the cover (it runs from the earth's underside to `secret.floor + PATH_FRONT + 6`), since the clip below does the cutting.",
+				"In `src/draw/crypt.tsx`, in `createCryptCover`, before the `cover` controller build one `Path2D` per fill colour from `mouth.coverRects ?? []`: for each `[x, y, w, h, fill]` add `rect(x - from, y - top, w, h)` to the path for that `fill` (the controller's origin is `x: from, y: top`, and `shape` is drawn in those coordinates). In `draw`, after `ctx.fill(shape)` do `ctx.save(); ctx.clip(shape); for (const [fill, path] of turf) { ctx.fillStyle = fill; ctx.fill(path) } ctx.restore()`, still inside the existing `ctx.save()` / `ctx.restore()` so `globalAlpha` fades the turf out with the earth when someone drops into the crypt.",
+				"Rects in the tile's colours use alpha (`rgba(...)`), which is fine for `fillStyle`. Keep the draw cheap: the paths are built once, outside `draw`.",
+				"Only Halloween Town passes `coverRects`, so the other courses' secrets (Karolinska, the engine room and the rest) draw as before."
+			],
+			"check": "Run `npx tsx .claude/skills/course-art-pass/tour.mts halloween-town <s> --as after 6500 7500 7950`. The earth under the high path should show the same patches and tufts as the ground around it, with no seam at the left where the coffin hill's earth begins, and no flat band. Then drop in the coffin: the turf should fade away with the earth."
+		},
+		{
+			"id": "course-halloween-town-2",
+			"title": "Clear the scenery from behind the start gate and the finish arch",
+			"priority": "medium",
+			"area": "art",
+			"effort": "small",
+			"status": "done",
+			"simple": "This is the same fix as Haga's and Huddinge's. Every runner starts under the START gate and finishes under the FINISH arch, and in Halloween Town both have things standing right behind them: a big named tombstone and a dead tree behind the start gate, and a dead tree and a cross behind the finish arch. The banners overlap them and the gates get lost. After this, a patch of open graveyard is left behind each, so the gate and the arch stand out against the dark field and the hills, with the graves carrying on either side.",
+			"shots": [
+				{
+					"file": "countdown-gate.png",
+					"caption": "A named tombstone and a dead tree stand right behind the START gate",
+					"box": [
+						690,
+						255,
+						160,
+						240
+					]
+				},
+				{
+					"file": "x19900-finish-arch.png",
+					"caption": "A dead tree and a cross stand behind the FINISH arch's posts",
+					"box": [
+						550,
+						190,
+						360,
+						310
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/halloweenTown.ts",
+					"line": 735,
+					"match": "scenery: [...scenery, ...moreGraveyard(), ...houseScenery()],",
+					"note": "layOut's return: where all the scenery is put together; the clearing is made here, so no random number moves"
+				},
+				{
+					"file": "src/courses/halloweenTown.ts",
+					"line": 321,
+					"match": "const GRAVE_ROOM = 240",
+					"note": "constants beside it: add the gate room here"
+				}
+			],
+			"steps": [
+				"In `src/courses/halloweenTown.ts`, under `nearGrave` (line 322) add: `/** Nothing stands behind the start gate or the finish arch. */ const GATE_ROOM = 150`, and `const nearGate = (x: number) => Math.abs(x - (START_X + 25)) < GATE_ROOM || Math.abs(x - terrain.finishX) < 140`. The start banner is drawn at `START_X + HITBOX_HALF_WIDTH + 4` (`src/draw/RaceView.tsx`, line 263), about 25 px right of `START_X`, and the finish banner at `terrain.finishX` (line 271).",
+				"Change line 735 to `scenery: [...scenery, ...moreGraveyard(), ...houseScenery()].filter((s) => !nearGate(s.x)),`. Both scenery loops place their pieces first, so filtering afterwards leaves every other stone, cross and tree exactly where it was.",
+				"The orange course sign and the Spook Bus are drawn by other code and stay. The tombstone at about x 63 (ALISA in the shot), left of the cleared stretch, stays too. The mausoleum, crosses and stones either side of the arch (about 200 px away) stay.",
+				"Only Halloween Town changes."
+			],
+			"check": "Run `npx tsx .claude/skills/polish/app.mts course:halloween-town <s>/after` and look at `countdown.png`, then `npx tsx .claude/skills/course-art-pass/tour.mts halloween-town <s> --as after 19900`. Behind the START gate and the FINISH arch there should be open dark field and hills only."
+		},
+		{
+			"id": "course-halloween-town-3",
+			"title": "Make the turf's tufts stop repeating in rows",
+			"priority": "low",
+			"area": "art",
+			"effort": "small",
+			"status": "done",
+			"simple": "The turf from round 1 is a small square that repeats every 60 px going down, and it only has six tufts of dead grass, so on a hillside they line up in obvious columns and diagonal rows, like a printed pattern. After this the repeat is twice as tall with twice as many tufts, flecks and patches, so no row is easy to spot.",
+			"shots": [
+				{
+					"file": "x5500-slope-turf.png",
+					"caption": "The tufts line up in rows down the hillside",
+					"box": [
+						380,
+						300,
+						580,
+						240
+					]
+				},
+				{
+					"file": "x6500-coffin-hill.png",
+					"caption": "Tufts in columns, the same every 60 px",
+					"box": [
+						0,
+						330,
+						500,
+						210
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/kit/graveTurf.ts",
+					"line": 23,
+					"match": "const height = 60",
+					"note": "GRAVE_TURF: the tile's height in px"
+				},
+				{
+					"file": "src/courses/kit/graveTurf.ts",
+					"line": 29,
+					"match": "for (let n = 0; n < 9; n++) {",
+					"note": "the worn patches loop"
+				},
+				{
+					"file": "src/courses/kit/graveTurf.ts",
+					"line": 39,
+					"match": "for (let n = 0; n < 30; n++)",
+					"note": "the flecks loop"
+				},
+				{
+					"file": "src/courses/kit/graveTurf.ts",
+					"line": 43,
+					"match": "for (let n = 0; n < 6; n++) {",
+					"note": "the tufts loop"
+				}
+			],
+			"steps": [
+				"In `src/courses/kit/graveTurf.ts` change `const height = 60` (line 23) to `120`.",
+				"Double the counts to keep the same density: the patches loop `n < 9` (line 29) to `n < 18`, the flecks `n < 30` (line 39) to `n < 60`, the tufts `n < 6` (line 43) to `n < 12`.",
+				"Update the comment on line 19 from `240 by 60` to `240 by 120`.",
+				"Because the random numbers are drawn in the same order, the first half of the tile is not the same as before, but the colours and sizes are, so nothing else shifts. If change 1 has been made, its rects come from the same tile and follow."
+			],
+			"check": "Tour 5500 and 6500 again (`npx tsx .claude/skills/course-art-pass/tour.mts halloween-town <s> --as after 5500 6500`). No column or diagonal of tufts should be easy to pick out, and the ground should be no busier than before.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "only do this if its not worse for performance",
+					"at": "2026-11-27T09:18"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "It's safe on performance, so it can go ahead as written. The turf is one repeating pattern the browser draws once when the course loads and then tiles across the ground on the graphics card; that tiling costs the same on every frame and doesn't grow as the ground scrolls past. Making the tile twice as tall with twice as many tufts only changes that one-off draw at load (about 150 little rectangles instead of 75) and doubles the size of the single tile kept in memory (240 by 120 instead of 240 by 60) — both tiny, and neither is touched again frame to frame. So the running framerate won't move. I've left the change open.",
+					"at": "2026-11-27T09:39"
+				}
+			]
+		}
+	],
+	"fine": [
+		"Round 1's turf: lands as asked. Faint, dark, much quieter than the runners and graves, and under the house it fills the ground below the footing.",
+		"Round 1's hill seam: gone. The hills' lowest band meets the field with no straight line (x5500, x16500).",
+		"Round 1's windows: the house's outside wall alternates a lit window with a shuttered dark one and the clapboards meet at every join (x13500, x14500). The stairs cut the lowest windows into stepped slivers at the foot of them, which reads as the stairs standing in front.",
+		"The start screen, countdown, running shot, pause menu, scooped card and summary card: read well and match the other courses (the summary behind the card shows the house wall, which is the tool's finish jump).",
+		"The blood moon, flying ghosts and bats, the open graves with fire in them, the named tombstones, railings and lanterns.",
+		"The crypt: the cave mouth with the vampire in it, the drop, the red glow.",
+		"The haunted house inside: green hall, red parlour, stairwell, bedroom, nursery and attic, the monster at the attic's end, the way out of the window and the grave past it.",
+		"The kilometre signs, each with its own spot on the path.",
+		"The phone shot's touch buttons sit over the runners on the left at the start, as they do on every course. That is shared touch-control layout, not this course.",
+		"No errors were thrown in the page in the recipe or the tours."
+	]
+}

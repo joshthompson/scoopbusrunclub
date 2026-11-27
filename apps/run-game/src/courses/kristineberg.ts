@@ -121,6 +121,9 @@ export const kristineberg: CourseDefinition = {
 	look: {
 		stadium: true,
 		ground: TRACK_GROUND,
+		// A pale, crumbled edge and a near-black middle, so a hole in the red
+		// track reads as a hole, not a shadow.
+		pothole: { rim: '#e8c9b8', hole: '#1c0e0a', deep: '#0a0504' },
 		// The big screen, between the grandstands before the line, and the
 		// drone filming whoever's leading for it from the long jump's run-up.
 		bigScreen: { x: BOARD + 700, droneFrom: BOARD - RUN_UP },

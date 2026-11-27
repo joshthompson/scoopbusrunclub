@@ -38,11 +38,13 @@ export function createWreck(world: World) {
 			draw: ({ ctx, image }) =>
 				paintPicture(ctx, image, asset, 0, 0, at.width, at.height),
 		})
-	// His own glider, held up over his head, while he's got someone.
-	const glider = rideLook(world.course)
+	// His own glider, his pirate one, held up over his head, while he's got someone.
+	const ride = rideLook(world.course)
+	const glider = ride.rare ?? ride
+	const { width, height } = ride
 	const pirate = createController({
 		frames: FISH_BEARD_THROW,
-		drawReach: { top: glider.height, left: glider.width, right: glider.width },
+		drawReach: { top: height, left: width, right: width },
 		draw: ({ ctx, drawDefault, image }) => {
 			drawDefault()
 			if (wreckPirate(world) !== 'grabbing') return
@@ -50,10 +52,10 @@ export function createWreck(world: World) {
 				ctx,
 				image,
 				glider.picture('sit'),
-				Math.round((PIRATE_WIDTH - glider.width) / 2),
-				-glider.height + 10,
-				glider.width,
-				glider.height,
+				Math.round((PIRATE_WIDTH - width) / 2),
+				-height + 10,
+				width,
+				height,
 				glider.shadow,
 			)
 		},

@@ -109,14 +109,15 @@ export function waffleHut(
 		rect(66, ceiling + 6, 2, 12, SNOW)
 		rect(58, ceiling + 11, 18, 2, SNOW)
 		rect(59, ceiling + 15, 7, 3, '#eef4fa')
-		// The chalkboard: what's on, a heart drawn on it.
-		rect(92, ceiling + 3, 50, 24, '#7a4a26')
-		rect(94, ceiling + 5, 46, 20, '#26332c')
+		// The chalkboard: what's on, a heart drawn on it, room over its
+		// first line for the Å's ring.
+		rect(92, ceiling + 1, 50, 26, '#7a4a26')
+		rect(94, ceiling + 3, 46, 22, '#26332c')
 		add(
 			pixelText(
 				'VÅFFLOR',
 				94 + (46 - pixelTextWidth('VÅFFLOR', 1)) / 2,
-				ceiling + 6,
+				ceiling + 7,
 				1,
 				'#f6f7f8',
 			),
@@ -197,10 +198,11 @@ export function waffleHut(
 		const name = 'VÅFFELSTUGAN'
 		const signWidth = pixelTextWidth(name, 1) + 8
 		const signLeft = Math.round((columns - signWidth) / 2)
-		rect(signLeft, ceiling + 3, signWidth, 11, '#f3e3c3')
+		// Deep enough for the Å's ring over the letters.
+		rect(signLeft, ceiling + 3, signWidth, 14, '#f3e3c3')
 		rect(signLeft, ceiling + 3, signWidth, 1, '#c79a5a')
-		rect(signLeft, ceiling + 13, signWidth, 1, '#c79a5a')
-		add(pixelText(name, signLeft + 4, ceiling + 5, 1, '#7a2a1a'))
+		rect(signLeft, ceiling + 16, signWidth, 1, '#c79a5a')
+		add(pixelText(name, signLeft + 4, ceiling + 8, 1, '#7a2a1a'))
 		// Lit windows, either side of the door.
 		for (const x of [24, 52, columns - 76, columns - 48]) {
 			rect(x, ceiling + 20, 20, 15, SNOW)

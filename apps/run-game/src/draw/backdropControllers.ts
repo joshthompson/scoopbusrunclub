@@ -22,6 +22,7 @@ import {
 	groundPits,
 	hellFire,
 	horizonTreeList,
+	liftRoom,
 	pitDarkening,
 	pitInside,
 	pitSlant,
@@ -169,8 +170,11 @@ export function createWeather(world: World, scene: Scene) {
 function createSky(world: World, scene: Scene, resolve: Resolve) {
 	const paint = createBackdropPainter(world, resolve)
 	const camera = () => cameraOf(scene)
-	/** Its height, from the top of the screen: risen up a mountain, on down as far again. */
-	const height = VIEW_HEIGHT + (world.course.look?.horizonRise ?? 0)
+	const look = world.course.look ?? {}
+	/** Its sky's height, from the top of the screen: risen up a mountain, on down as far again. */
+	const skyHeight = VIEW_HEIGHT + (look.horizonRise ?? 0)
+	/** Its height: rising with the camera, on down further still, its city's dark to the bottom of the screen. */
+	const height = skyHeight + liftRoom(look)
 	return createController({
 		init: () => ({
 			id: 'backdrop',
@@ -188,7 +192,7 @@ function createSky(world: World, scene: Scene, resolve: Resolve) {
 			if (left <= 0) return
 			ctx.globalAlpha *= left
 			ctx.translate(0, HORIZON_SKY_OVER)
-			paint(ctx, image, camera().width(), height)
+			paint(ctx, image, camera().width(), height, skyHeight)
 		},
 	})
 }
@@ -436,6 +440,10 @@ function paintPit(
 	ctx.restore()
 }
 
+/** How far apart the seams across a roof are (`BuildingLook['seams']`), and how wide. */
+const SEAM_EVERY = 120
+const SEAM_WIDTH = 2
+
 /** A building, on a course over rooftops: its side, its roof, and its front. See `Buildings`. */
 function paintBuilding(
 	ctx: CanvasRenderingContext2D,
@@ -466,6 +474,25 @@ function paintBuilding(
 	ctx.lineTo(left + width, top + depth)
 	ctx.lineTo(left, top + depth)
 	ctx.fill()
+	// The seams across it, between its sheets of felt, going back at the
+	// same slant: in the same place along the course on every roof.
+	if (look.seams) {
+		ctx.save()
+		ctx.clip()
+		ctx.fillStyle = look.seams
+		const first =
+			Math.ceil((block.from - SEAM_WIDTH) / SEAM_EVERY) * SEAM_EVERY -
+			DRAWN_FROM
+		for (let x = first; x < left + width; x += SEAM_EVERY) {
+			ctx.beginPath()
+			ctx.moveTo(x + DEPTH_SLANT, top)
+			ctx.lineTo(x + DEPTH_SLANT + SEAM_WIDTH, top)
+			ctx.lineTo(x + SEAM_WIDTH, top + depth)
+			ctx.lineTo(x, top + depth)
+			ctx.fill()
+		}
+		ctx.restore()
+	}
 	// Its front, a picture repeated or a colour, the parapet along its top,
 	// and in shadow down its left.
 	const front = top + depth

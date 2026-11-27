@@ -4,8 +4,10 @@ import {
 	Show,
 	createEffect,
 	createSignal,
+	on,
 	onCleanup,
 } from 'solid-js'
+import { letterArt } from '../courses/kit/pixelArt'
 import { play } from '../sfx'
 import { onHover } from './hover'
 
@@ -34,8 +36,30 @@ export interface MenuItem {
 	tag?: string
 	/** A pixel image (a data URL) shown in the cursor slot, in place of the arrow. */
 	icon?: string
+	/** Opens a site: an external-link mark on its right, shown while it's picked. */
+	external?: boolean
 	choose?: () => void
 }
+
+/**
+ * The external-link mark: a box with an arrow out of its top corner, in ink
+ * to sit on a picked item's yellow. 10 by 10, drawn two pixels a cell.
+ */
+const EXTERNAL = letterArt(
+	[
+		'.....KKKKK',
+		'........KK',
+		'.......K.K',
+		'KKKK..K..K',
+		'K....K....',
+		'K...K....K',
+		'K........K',
+		'K........K',
+		'K........K',
+		'KKKKKKKKKK',
+	],
+	{ K: '#0f1f29' },
+)
 
 /**
  * A list to pick from: up and down (or W and S), Enter or Space to pick, Esc
@@ -58,8 +82,32 @@ export function Menu(props: {
 	 * it on the screen, rather than round to its other end.
 	 */
 	onLeave?: (way: -1 | 1) => void
+	/**
+	 * Which item it's on, when that's for the screen round it to say too:
+	 * followed whenever it changes, back from somewhere `onLeave` went.
+	 */
+	selected?: number
+	/**
+	 * An item pointed at with the mouse, even while the menu's not `active`:
+	 * for the screen round it to give the keys back to it, if they're off on
+	 * something else, before the item's picked.
+	 */
+	onPoint?: () => void
+	/** The rows' top and bottom padding, for taller rows to tap: 4px, if not said. */
+	rowPad?: string
 }) {
-	const [selected, setSelected] = createSignal(props.initial ?? 0)
+	const [selected, setSelected] = createSignal(
+		props.selected ?? props.initial ?? 0,
+	)
+	createEffect(
+		on(
+			() => props.selected,
+			(index) => {
+				if (index !== undefined) setSelected(index)
+			},
+			{ defer: true },
+		),
+	)
 	createEffect(() => props.onChange?.(selected()))
 	// If the list gets shorter, stay on it.
 	createEffect(() =>
@@ -114,10 +162,12 @@ export function Menu(props: {
 							type="button"
 							style={{
 								...styles.item,
+								padding: `${props.rowPad ?? '4px'} 16px ${props.rowPad ?? '4px'} 8px`,
 								...(isSelected() ? styles.itemSelected : {}),
 								...(item.disabled ? styles.itemDisabled : {}),
 							}}
 							onMouseEnter={onHover(() => {
+								props.onPoint?.()
 								if (!isSelected()) {
 									setSelected(i())
 									play('move')
@@ -148,6 +198,21 @@ export function Menu(props: {
 							</span>
 							<Show when={item.value}>
 								<span style={styles.value}>{item.value}</span>
+							</Show>
+							{/* Its room kept when hidden, so the row doesn't change width. */}
+							<Show when={item.external}>
+								<img
+									src={EXTERNAL}
+									alt="Opens a site"
+									width={20}
+									height={20}
+									class="pixelated"
+									draggable={false}
+									style={{
+										display: 'block',
+										visibility: isSelected() ? 'visible' : 'hidden',
+									}}
+								/>
 							</Show>
 							<Show when={item.tag}>
 								<span style={styles.tag}>{item.tag}</span>

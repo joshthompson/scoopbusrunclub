@@ -123,6 +123,13 @@ export function createCryptCover(
 		const y = underside(world, x)
 		shape.rect(x - from, y - top, 4, bottom - y)
 	}
+	/** Its turf, one path a colour, in the cover's own coordinates. */
+	const turf = new Map<string, Path2D>()
+	for (const [x, y, w, h, fill] of mouth.coverRects ?? []) {
+		const path = turf.get(fill) ?? new Path2D()
+		turf.set(fill, path)
+		path.rect(x - from, y - top, w, h)
+	}
 	const cover = createController({
 		init: () => ({
 			id: 'crypt-cover',
@@ -144,6 +151,15 @@ export function createCryptCover(
 			ctx.globalAlpha = shown
 			ctx.fillStyle = mouth.cover
 			ctx.fill(shape)
+			if (turf.size) {
+				ctx.save()
+				ctx.clip(shape)
+				for (const [fill, path] of turf) {
+					ctx.fillStyle = fill
+					ctx.fill(path)
+				}
+				ctx.restore()
+			}
 			ctx.restore()
 		},
 	})

@@ -320,7 +320,7 @@ export interface Jet {
 export const MISHAPS = [
 	'Toilet erupts!',
 	'A sink’s burst!',
-	'A valve blows!',
+	'Pipe snaps off!',
 	'A pipe’s burst!',
 	'Cistern’s gone!',
 ]
@@ -512,7 +512,7 @@ export const jughead: Minigame = {
 	name: 'Jughead',
 	tagline: 'Fill your team’s tank',
 	blurb:
-		'Red against Blue! Catch water in the jug on your head, then stand under your team’s sucker to empty it. Run too fast or stop too hard and it sloshes out. Bounce on the other team’s heads to spill theirs. First tank to the line wins!',
+		'Fill the jug on your head and empty it under your team’s sucker. Run too fast or stop too hard and it sloshes out. Bounce on heads to spill theirs. First tank to the line wins!',
 	tune: 'sewers',
 	evenTeamsOf: FEWEST_ON_YOUR_OWN,
 	collectables: [],
@@ -1327,6 +1327,8 @@ function startJughead(world: World): MinigameRun {
 				if (!cisternGone && now >= CISTERN_AT) {
 					cisternGone = true
 					cistern(now)
+					// The game's biggest water: a low roar under it, once, on the Host.
+					play('rumble')
 				}
 			}
 			stopped = [

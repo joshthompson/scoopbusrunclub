@@ -1,0 +1,170 @@
+{
+	"kind": "minigame",
+	"id": "beach-volleyball",
+	"name": "Beach Volleyball",
+	"reviewed": "2026-11-26",
+	"commit": "f93e7c1",
+	"summary": "Beach Volleyball is in good shape since round 1: the big point words, snow puffs, the off-the-top arrow, the thud sounds and the moved umpire's stand all landed and nothing is broken (every simulated game finished in 13 to 40 seconds, and there were no errors in the page). What's left is small. The big \"Red point!\" and \"Blue point!\" words are the same yellow for both teams, and the last point of the game, the one that wins it, says nothing for two and a half seconds while the winners dance. The right-hand side of the beach is also crowded: the umpire's stand, a snowman and the striped beach hut all sit right where the blue team runs.",
+	"overview": [
+		{
+			"file": "start-card.png",
+			"caption": "The start card over the court: scoreboard and palm on the left, umpire and beach hut on the right."
+		},
+		{
+			"file": "blue-point.png",
+			"caption": "Blue has scored: the big words in yellow, the ball at rest, the umpire pointing."
+		},
+		{
+			"file": "red-point.png",
+			"caption": "Red has scored: the same yellow words, the right-hand side of the beach busy behind the blue team."
+		},
+		{
+			"file": "result-card.png",
+			"caption": "The result card, with both teams and their members."
+		},
+		{
+			"file": "phone-playing.png",
+			"caption": "On a phone: the court, the corner team list and the touch buttons."
+		}
+	],
+	"changes": [
+		{
+			"id": "minigame-beach-volleyball-1",
+			"title": "Colour the point words by team",
+			"priority": "medium",
+			"area": "feedback",
+			"effort": "small",
+			"status": "done",
+			"simple": "When a team scores, huge words say \"Red point!\" or \"Blue point!\", but they are the same yellow whichever team scored, so you have to read them to know. After this \"Red point!\" is red and \"Blue point!\" is blue, matching the hats and the scoreboard, so a glance across the room is enough. This follows up round 1's change that made the words big.",
+			"shots": [
+				{
+					"file": "blue-point.png",
+					"caption": "Blue scored, and the words are the same yellow (here still fading in) that Red gets.",
+					"box": [
+						190,
+						120,
+						580,
+						105
+					]
+				},
+				{
+					"file": "red-point.png",
+					"caption": "Red scored: identical colouring.",
+					"box": [
+						225,
+						110,
+						510,
+						110
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/types.ts",
+					"line": 121,
+					"match": "announce?(): string | undefined",
+					"note": "The Minigame hook for the big words: add a sibling for their colour."
+				},
+				{
+					"file": "src/multiplayer/Round.tsx",
+					"line": 662,
+					"match": "...styles.announce,",
+					"note": "The announcement's style in Round: yellow from `styles.announce` (line 678)."
+				},
+				{
+					"file": "src/minigames/beachVolleyball.ts",
+					"line": 499,
+					"match": "announce: () => {",
+					"note": "The `run` object in startBeachVolleyball: add the new hook after `announce`."
+				}
+			],
+			"steps": [
+				"In `src/minigames/types.ts` directly under `announce?(): string | undefined` (line 121) add `/** The colour of what \\`announce\\` says, if not the usual yellow. */` and `announceColour?(): string | undefined`.",
+				"In `src/multiplayer/Round.tsx`, in the style object at line 508, after the `'font-size'` entry add `color: world.minigame?.announceColour?.() ?? '#ffd23f',`. `styles.announce` keeps its `#ffd23f` as the fallback. Shared code: only minigames that add the hook change.",
+				"In `src/minigames/beachVolleyball.ts` add a constant near `TEAM_NAMES`: `const POINT_COLOURS = ['#ff6b6b', '#6b95ff'] as const` (lighter than `TEAM_COLOURS` so they read against the dark outline and the pale sky).",
+				"In the `run` object, after `announce`, add `announceColour: () => (show.scored ? POINT_COLOURS[show.scored.team] : undefined),`. `Match point!` and `Next point wins!` stay yellow."
+			],
+			"check": "Run `app.mts minigame:beach-volleyball <s>/app` and read early.png and middle.png: Blue point! should be blue and Red point! red, outlined dark, still easy to read on the pale sky."
+		},
+		{
+			"id": "minigame-beach-volleyball-2",
+			"title": "Say who won on the winning point",
+			"priority": "medium",
+			"area": "feedback",
+			"effort": "small",
+			"status": "done",
+			"simple": "When a team scores the third point (or time runs out), the big words go away and nothing replaces them. For about two and a half seconds the winners dance and the game just sits there before the result card comes up. After this the big words say \"Red wins!\" or \"Blue wins!\" for that stretch, so the end of the game has the same weight as every point before it. This follows up round 1's change that made the points big, which left the winning point out on purpose for the card; the card is two and a half seconds later.",
+			"shots": [
+				{
+					"file": "winning-point.png",
+					"caption": "Red has won 3-0: the winners dance, the umpire points, and there are no words anywhere.",
+					"box": [
+						0,
+						60,
+						960,
+						160
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/beachVolleyball.ts",
+					"line": 500,
+					"match": "if (world.order()) return undefined",
+					"note": "announce(): says nothing once the order is set."
+				}
+			],
+			"steps": [
+				"In `announce` (line 499) replace `if (world.order()) return undefined` (line 500) with `if (world.order()) return `${TEAM_NAMES[points[0] > points[1] ? 0 : 1]} wins!``. The game is only decided with the points unequal, so there is no tie to handle.",
+				"It shows until the result card takes over (`WINNER_RUN_TICKS`, 150 ticks, in `src/game/step.ts`). `Red wins!` at 96 px is about 490 px wide, fine on 960.",
+				"If `announceColour` from the previous change is made, have it colour this too: change its body to `() => { const t = show.scored?.team ?? (points[0] > points[1] ? 0 : 1); return world.order() || show.scored ? POINT_COLOURS[t] : undefined }`."
+			],
+			"check": "Play a game out (`app.mts`, or `play.mts shot beach-volleyball <s> --players 4 --at 2400`): the frame after the winning point should show `Red wins!` or `Blue wins!` in big words over the dancing winners."
+		},
+		{
+			"id": "minigame-beach-volleyball-3",
+			"title": "Move the snowman off the blue team's side",
+			"priority": "low",
+			"area": "art",
+			"effort": "small",
+			"status": "done",
+			"simple": "The right-hand half of the beach has the umpire's stand, then a snowman, then the red-and-white striped hut, all in about 200 pixels, with two palms just behind. The blue team runs right through that clutter and their runners and name tags get lost against the hut's red stripes, while the left-hand half has only a deckchair and the scoreboard. After this the snowman stands on the left, next to the net, so each half has something and the blue side has room. This follows up round 1's change that slid the umpire's stand to the right, which closed the gap to the snowman.",
+			"shots": [
+				{
+					"file": "red-point.png",
+					"caption": "The stand, snowman and hut in a row, with the blue runners and their tags in front of the hut.",
+					"box": [
+						515,
+						325,
+						250,
+						175
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/draw/arenaSets.ts",
+					"line": 925,
+					"match": "610,",
+					"note": "createFrozenBeach: the `beach-snowman` prop's `x` (its middle), argument after `BEACH_SNOWMAN_HEIGHT`."
+				}
+			],
+			"steps": [
+				"In `createFrozenBeach` (src/draw/arenaSets.ts), for the `'beach-snowman'` prop change `x` from `610` to `415`. It is 36 px wide, so it fills about 397 to 433: clear of the deckchair (at 360, 40 px wide, ending about 380) and of the net's back pole (about 455).",
+				"Leave its foot (`back - 8`) as it is. Nothing else uses this arena set."
+			],
+			"check": "Run `app.mts minigame:beach-volleyball <s>/app` and read middle.png: the snowman beside the net on the left, clear sand between the stand and the hut."
+		}
+	],
+	"fine": [
+		"Name tags in each player's own colour, and the corner team list drawn small: both the owner's calls from round 1 (colour is how you find yourself in a crowd; small so it never covers play), so not raised again.",
+		"The start card: the blurb now ends `If it lands on your side, they score. It shrinks and speeds up as a point goes on. First to 3 wins!`. Short, fits the card with room to spare.",
+		"Round 1's changes all landed as meant: the big point words (shrunk to fit, wobbling), the umpire's stand clear of the net's pole, the `pop` thud sound in the code for walls and net (heard only on hard hits), and the blinking arrow when the ball leaves the top of the screen, and the snow puffs in the code (too short, 18 ticks, to land in any capture).",
+		"The scoreboard, net, court lines, umpire and ball art, and the countdown, pause menu and result card: unchanged and good. The big point words sit a few pixels over the scoreboard's top edge while they wobble, which reads as fine.",
+		"Simulations: 1, 4 and 8 players finished in 13 to 40 seconds with both teams winning, so nothing sticks. A lone restless test player always loses to the real bot; that is the test bot, not the game.",
+		"Name tags crowding when teammates stand close: they stack up a level instead of overlapping, as designed.",
+		"Phone: the touch buttons sit over the bottom corners where the left-hand team's feet are, and a runner at the left wall is partly under the left arrow. Raised already in other round-2 plans (the phone touch buttons covering minigames), so not filed here; it is no worse here than there.",
+		"Minigame name tags sliding under the clock: raised in minigame-jump-rope's round-2 plan; here the tags sit well clear of the clock.",
+		"No errors thrown in the page in any capture."
+	]
+}

@@ -14,8 +14,8 @@ export const typing = () => {
 
 /**
  * Changing what a Player at a keyboard goes by, over the lobby: as a phone's
- * Player can on theirs. Blank, they go by their runner's name, which it
- * shows faintly. Enter (or Save) keeps it, Esc (or Cancel, or clicking off
+ * Player can on theirs. Blank, they go by "Player 2" (see `seatName`),
+ * which it shows faintly. Enter (or Save) keeps it, Esc (or Cancel, or clicking off
  * it) doesn't. Its keys are its own: none of them gets to the lobby.
  */
 export function NameDialog(props: {
@@ -23,7 +23,7 @@ export function NameDialog(props: {
 	who: string
 	colour: string
 	name: string
-	/** Their runner's name: theirs, if they leave it blank. */
+	/** "Player 2": theirs, if they leave it blank. */
 	placeholder: string
 	onName: (name: string) => void
 	onClose: () => void
@@ -72,7 +72,6 @@ export function NameDialog(props: {
 					spellcheck={false}
 					onInput={(event) => setTyped(event.currentTarget.value)}
 				/>
-				<div style={styles.hint}>Leave it blank to go by your runner’s</div>
 				<div style={styles.buttons}>
 					<button type="button" style={styles.button} onClick={cancel}>
 						Cancel
@@ -125,7 +124,6 @@ const styles = {
 		'font-family': 'var(--font-pixel)',
 		'font-size': '20px',
 	},
-	hint: { 'font-size': '13px', opacity: 0.75 },
 	buttons: { display: 'flex', gap: '10px', 'justify-content': 'flex-end' },
 	button: {
 		padding: '6px 14px',

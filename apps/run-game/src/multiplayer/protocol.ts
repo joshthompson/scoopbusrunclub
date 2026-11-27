@@ -305,12 +305,17 @@ export interface PadView {
 	points: number
 	/** The Round on, or just had, if it's a minigame: its name. */
 	minigame?: string
+	/** And what to do in it, in a line ("Pick tulips, dodge potatoes"). */
+	minigameHint?: string
 	paused: boolean
 	/**
 	 * A Round on its start screen, held till its Starter presses anything: the
 	 * Starter's Player number. Not, once it's under way.
 	 */
 	waitingForStarter?: number
+	/** Between Rounds, as the big screen counts down to it: what's next, and in how many seconds. */
+	next?: string
+	nextIn?: number
 	course: string
 	/** How the Room's set to go, and how its Rounds are raced, for everyone to see. */
 	roomMode: RoomMode

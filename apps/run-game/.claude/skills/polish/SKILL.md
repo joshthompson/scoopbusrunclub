@@ -5,7 +5,9 @@ description: Go over one part of run-game (a course, a minigame, or a menu or sc
 
 # Polish
 
-One part of the game gets a **review**: seen in the real game, gone over for every rough edge, and each fix written up as a **change** precise enough for someone else to make without looking again. A change has two sides: the **simple** side, for the owner, in plain English with no code words, and the **precise** side, for whoever makes it: the file, line, old value and new value. Changes are saved as a **plan**, `docs/polish/<kind>-<id>.json`, and shown at `/run/dev/polish` on the dev server.
+One part of the game gets a **review**: seen in the real game, gone over for every rough edge, and each fix written up as a **change** precise enough for someone else to make without looking again. A change has two sides: the **simple** side, for the owner, in plain English with no code words, and the **precise** side, for whoever makes it: the file, line, old value and new value. Changes are saved as a **plan**, `<round>/<kind>-<id>.json`, and shown at `/run/dev/polish` on the dev server.
+
+Plans come in **rounds**, each a pass over the whole game: `docs/polish/round-<n>/`, written `<round>` below. The highest is the current round, the only one you write. Earlier rounds are archived and read-only. `npx tsx .claude/skills/polish/round.mts` prints the current round's folder. Start a new round (`round.mts next`) only when the owner asks for one.
 
 A review changes no game code. Its only outputs are the plan, its screenshots, and better recipes in `src/dev/polish/menus.ts` where a recipe missed something.
 
@@ -34,7 +36,15 @@ Read the code that makes the target:
 - **Minigame:** `src/minigames/<camelId>.ts` and `src/draw/<camelId>.ts`.
 - **Menu:** the `files` of its entry in `src/dev/polish/menus.ts`.
 
-If `docs/polish/<kind>-<id>.json` already exists, this is a **re-review**. Keep every change's `id`, `status` and `thread` (the owner's talk with Claude about it, from `/run/dev/polish`). Don't raise again a change the owner rejected, or one closed after talk, and treat their reasons as on purpose for this part. Mark a `todo` change `done` if the code now does what it asked, and refresh the `line` of each one that's still to do. Number new changes after the highest id. Leave out anything in the plan's `fine` list unless it has got worse.
+If `<round>/<kind>-<id>.json` already exists, this is a **re-review**. Keep every change's `id`, `status` and `thread` (the owner's talk with Claude about it, from `/run/dev/polish`). Don't raise again a change the owner rejected, or one closed after talk, and treat their reasons as on purpose for this part. Mark a `todo` change `done` if the code now does what it asked, and refresh the `line` of each one that's still to do. Number new changes after the highest id. Leave out anything in the plan's `fine` list unless it has got worse.
+
+If not, but an **earlier round** has a plan for the part (the latest is in the highest `docs/polish/round-<n>/` that has one), this is a **new round's review**. Start a new plan with changes numbered from 1, and read the old one first, all of it:
+
+- **Rejected, or closed after talk:** the owner's settled it. Don't raise it again, and treat their reasons in its `thread` as on purpose for this part. A `fine` line that says something's on purpose binds the same way.
+- **Done:** made since that review, often by someone working from its steps alone. Look hard at each one in your shots: did it land as its `simple` side meant, does it fit what's around it, and did it break or crowd anything nearby? A fix that went wrong is a finding, and its `simple` side says which earlier change it follows up.
+- **Its other `fine` lines:** looked at then. Look again, since a lot has changed, but raise them only if they're worse now.
+
+Then review the part as it is now with fresh eyes. A new round is for what's new or still rough, not a checklist of the old plan.
 
 **Done when** you can say what the part is for, what the player does there, and which file draws each thing on screen.
 
@@ -80,9 +90,9 @@ Split a finding that needs two unrelated edits into two changes. Merge findings 
 
 ### 5. Save the plan
 
-1. Copy each PNG the plan uses into `docs/polish/shots/<kind>-<id>/`, renamed for what it shows (`start-screen.png`, `x4500-cave-mouth.png`). These are the changes' shots, plus two to six `overview` shots for the lie of the land. Leave every other shot out.
+1. Copy each PNG the plan uses into `<round>/shots/<kind>-<id>/`, renamed for what it shows (`start-screen.png`, `x4500-cave-mouth.png`). These are the changes' shots, plus two to six `overview` shots for the lie of the land. Leave every other shot out.
 2. Box the trouble on each change's shot: `box` is `[x, y, width, height]` in that PNG's own pixels. Course and minigame frames, and desktop recipe shots, are 960 × 540. Phone shots are their viewport's size.
-3. Write `docs/polish/<kind>-<id>.json`, with `reviewed` as today's date and `commit` from `git rev-parse --short HEAD`. Order `changes` high priority first.
+3. Write `<round>/<kind>-<id>.json`, with `reviewed` as today's date and `commit` from `git rev-parse --short HEAD`. Order `changes` high priority first.
 4. Run `npx tsx .claude/skills/polish/check.mts <kind>-<id>`, and fix what it reports until it says `fine`.
 
 If you changed `menus.ts`, run `npx tsc --noEmit -p .` and `npx biome check --write src/dev/polish`.
@@ -115,6 +125,10 @@ Each heading is an `area`. Go through every one for every part.
 These are the owner's choices. They look like candidates for polish, but they're meant to be this way. Leave them out of `changes`, and out of `fine` too, since there's nothing to report:
 
 - **The purple parkrun sign at the start of every course** (`createParkrunSign` in `src/draw/sprites.tsx`, `src/assets/signs/purple-sign.png`). It's the real parkrun sign, and it's the same on every course on purpose. Don't suggest a course its own sign, a recolour, or a restyle of it.
+
+- **In every minigame, names turn into arrows as the countdown runs out** (`usesMarkers` and `TagMarker`, in `src/multiplayer/Round.tsx` and `NameTag.tsx`). Through the countdown the names are laid out left to right, each just over any in its way, with a stem down to its player's head (`stackTags`); over its last quarter second each squashes down into a small arrow in the player's colour, its point on their head, and from "Go!" on there are only arrows, left to overlap rather than lifted clear. Paused, they're shaded like the race. Don't suggest bringing names back in a minigame, lifting the arrows apart, or a different animation. Races still have names.
+
+- **Name tags (and result chips) in each player's own colour, even in team games.** With lots of players, their colour is how they find themselves. Don't suggest colouring them by team (round 1, `minigame-beach-volleyball-1`).
 
 The owner says so on `/run/dev/polish`, by rejecting a change as on purpose, and the `polish-reply` skill notes it. When the owner says something a review raised is on purpose, add it here, and add a pattern for it to `ON_PURPOSE` in `check.mts` so a plan that raises it fails the check.
 

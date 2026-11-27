@@ -11,6 +11,7 @@ import { svgUrl } from '../courses/kit/pixelArt'
 import { seeded } from '../courses/kit/seeded'
 import type {
 	BackdropPiece,
+	BandFlow,
 	BridgeLook,
 	CourseLook,
 	PitLook,
@@ -23,6 +24,7 @@ import {
 	PATH_BACK,
 	PATH_FRONT,
 	START_X,
+	TICK_MS,
 	VERGE,
 	VIEW_HEIGHT,
 	VIEW_WIDTH,
@@ -44,11 +46,12 @@ import { sun as sunAsset } from './art/sun'
 import { backMerlonCaps, backMerlons } from './battlements'
 
 /**
- * What the backdrop needs to draw a course: which, and where the camera is.
+ * What the backdrop needs to draw a course: which, and where the camera is,
+ * and the ticks, if it's moving, for what's animated (Kristineberg's crowd).
  * The game's world, or the course select's preview of it.
  */
 export type View = Pick<World, 'camera' | 'course' | 'terrain'> &
-	Partial<Pick<World, 'cameraY'>>
+	Partial<Pick<World, 'cameraY' | 'ticks'>>
 
 /**
  * How much of the camera looking up or down the backdrop goes with: a
@@ -119,11 +122,34 @@ export const NEARER_STEP = 90
 export const NEARER_PARALLAX = 0.26
 export const NEARER_FASTER = 0.14
 
+/**
+ * Where a band's `flow` is, `seconds` into the race: how far each of its
+ * drifting pictures has drifted across it, in whole 2-px cells, and which
+ * frame its front's on. See `BandFlow`.
+ */
+export function flowAt(flow: BandFlow, seconds: number) {
+	return {
+		drifted: flow.drifting.map((d) => Math.round((seconds * d.drift) / 2) * 2),
+		front: flow.front[Math.floor(seconds / flow.seconds) % flow.front.length],
+	}
+}
+
 /** Up a mountain, how much of the camera looking up the horizon rises with, till it's risen as far as it goes. */
 export const HORIZON_RISE_RATE = 0.4
 
 /** How far a horizon's own sky goes on up over the top of the screen. */
 export const HORIZON_SKY_OVER = 1200
+
+/**
+ * How far down past the screen a backdrop that rises with the camera (a
+ * negative `horizonLift`) is painted, per 1 of lift, so it still reaches
+ * the bottom of the screen up high.
+ */
+export const LIFT_ROOM = 800
+
+/** How much further down than the screen a course's backdrop is painted, for rising with the camera. */
+export const liftRoom = (look: { horizonLift?: number }) =>
+	Math.round(-Math.min(0, look.horizonLift ?? 0) * LIFT_ROOM)
 
 /** Where the middle band of hills starts, which the far scenery peeks over. */
 export const HORIZON = 216
@@ -305,6 +331,13 @@ export const FIELD_TEXTURE_PARALLAX = 0.5
 export const voyageFadeIn = (world: View, from: number) =>
 	Math.max(0, Math.min(1, (world.camera() - from) / VOYAGE_FADE + 1))
 
+/** How much of the sun and clouds show: all, unless a voyage has left them behind (see `voyageHidesSky`). */
+export const voyageSkyShown = (world: View) => {
+	const look = world.course.look ?? {}
+	const first = look.voyage?.[0]
+	return look.voyageHidesSky && first ? 1 - voyageFadeIn(world, first.from) : 1
+}
+
 /**
  * How far down the backdrop is, for the camera looking up or down. The
  * whole canvas goes with the camera: this goes back the other way, all but
@@ -329,8 +362,11 @@ export function Backdrop(props: { world: View }) {
 	const look = props.world.course.look ?? {}
 	const far = look.far ? farOf(look.far) : HAGA_FAR
 	const near = look.near ? nearOf(look.near, look.nearGap) : HAGA_NEAR
-	const scroll = (parallax: number) =>
-		`${Math.round(-props.world.camera() * parallax)}px`
+	const scroll = (parallax: number, by = 0) =>
+		`${Math.round(-props.world.camera() * parallax) + by}px`
+	/** Seconds the race has run, for what's animated by it: none, still, if it isn't. */
+	const seconds = () =>
+		(Math.max(0, props.world.ticks?.() ?? 0) * TICK_MS) / 1000
 
 	const band = (
 		asset: string,
@@ -338,6 +374,7 @@ export function Backdrop(props: { world: View }) {
 		height: number,
 		parallax: number,
 		filter: string | undefined,
+		by?: () => number,
 	): JSX.Element => (
 		<div
 			style={{
@@ -347,7 +384,7 @@ export function Backdrop(props: { world: View }) {
 				// Quoted: a picture drawn in code can have brackets in it.
 				'background-image': `url("${asset}")`,
 				'background-repeat': 'repeat-x',
-				'background-position-x': scroll(parallax),
+				'background-position-x': scroll(parallax, by?.()),
 				filter,
 			}}
 		/>
@@ -418,15 +455,41 @@ export function Backdrop(props: { world: View }) {
 			<For each={horizon.nearer ?? []}>
 				{(nearer, i) => {
 					const top = nearer.top ?? HORIZON + NEARER_TOP + i() * NEARER_STEP
+					const parallax = NEARER_PARALLAX + i() * NEARER_FASTER
+					const flow = () => nearer.flow && flowAt(nearer.flow, seconds())
 					return (
 						<>
-							{band(
-								nearer.asset,
-								top,
-								nearer.height,
-								NEARER_PARALLAX + i() * NEARER_FASTER,
-								undefined,
-							)}
+							{band(nearer.asset, top, nearer.height, parallax, undefined)}
+							{/* What moves on it: the rapids drifting across it, the
+							    foam on its boulders churning over them. */}
+							<Show when={nearer.flow}>
+								{(f) => (
+									<>
+										<For each={f().drifting}>
+											{(d, j) =>
+												band(
+													d.asset,
+													top,
+													nearer.height,
+													parallax,
+													undefined,
+													() => flow()?.drifted[j()] ?? 0,
+												)
+											}
+										</For>
+										<div
+											style={{
+												...layer,
+												top: `${top}px`,
+												height: `${nearer.height}px`,
+												'background-image': `url("${flow()?.front}")`,
+												'background-repeat': 'repeat-x',
+												'background-position-x': scroll(parallax),
+											}}
+										/>
+									</>
+								)}
+							</Show>
 							<div
 								style={{
 									...layer,
@@ -451,8 +514,9 @@ export function Backdrop(props: { world: View }) {
 				position: 'absolute',
 				inset: 0,
 				// Risen up a mountain, on down as far again, so it's still
-				// there at the bottom of the screen.
-				bottom: `${-(look.horizonRise ?? 0)}px`,
+				// there at the bottom of the screen; and rising with the camera,
+				// on down further still.
+				bottom: `${-((look.horizonRise ?? 0) + liftRoom(look))}px`,
 				transform: lift(),
 			}}
 		>
@@ -463,7 +527,9 @@ export function Backdrop(props: { world: View }) {
 					...layer,
 					top: `${-HORIZON_SKY_OVER}px`,
 					bottom: 0,
-					background: `linear-gradient(to bottom, var(--sky-blue-top) ${HORIZON_SKY_OVER}px, var(--sky-blue-bottom))`,
+					// Its foot where it'd be without the room for rising with the
+					// camera, so that's only more of the city's dark under it.
+					background: `linear-gradient(to bottom, var(--sky-blue-top) ${HORIZON_SKY_OVER}px, var(--sky-blue-bottom) calc(100% - ${liftRoom(look)}px))`,
 				}}
 			/>
 			<img
@@ -475,6 +541,7 @@ export function Backdrop(props: { world: View }) {
 					top: '40px',
 					right: '120px',
 					filter: look.sun,
+					opacity: voyageSkyShown(props.world),
 					transform: look.sunScale ? `scale(${look.sunScale})` : undefined,
 					'transform-origin': 'top right',
 				}}
@@ -496,6 +563,7 @@ export function Backdrop(props: { world: View }) {
 							top: `${cloud.y}px`,
 							left: `${wrap(cloud.x - props.world.camera() * 0.05) - CLOUD_ROOM}px`,
 							filter: look.clouds,
+							opacity: voyageSkyShown(props.world),
 						}}
 					/>
 				)}
@@ -1155,6 +1223,31 @@ export function Ground(props: { world: View }) {
 		return `${d} V${base} Z`
 	}
 
+	/**
+	 * The sand piled against a pyramid's face, foot to foot, `offset` px
+	 * down from the sand's top under it (`look.pyramids.sand`, or the line
+	 * between its feet), or from the path where that's lower, down to its
+	 * level base: its lowest courses buried rather than hanging below the
+	 * path's front edge.
+	 */
+	const pyramidSand = (left: number, right: number, offset: number) => {
+		const from = Math.floor((left - DRAWN_FROM) / STEP)
+		const to = Math.ceil((right - DRAWN_FROM) / STEP)
+		const [high, low] = [terrain.groundY(left), terrain.groundY(right)]
+		const base = Math.round(Math.max(high, low)) + PATH_FRONT + 2
+		const sand = (x: number) =>
+			props.world.course.look?.pyramids?.sand?.(x) ??
+			high + ((low - high) * (x - left)) / (right - left)
+		let d = `M${from * STEP},${base}`
+		for (let i = from; i < to; i++) {
+			const top = tops[i]
+			const x = DRAWN_FROM + i * STEP + STEP / 2
+			const y = Math.round(Math.max(sand(x), top ?? sand(x))) + offset
+			d += ` V${Math.min(y, base)} H${(i + 1) * STEP}`
+		}
+		return `${d} V${base} Z`
+	}
+
 	const { cave } = props.world.course
 	/**
 	 * The ground's 4 px columns, from `span`'s top to its bottom in each, as
@@ -1192,9 +1285,15 @@ export function Ground(props: { world: View }) {
 		const ceiling = cave?.ceiling(x)
 		return ceiling === undefined ? undefined : [ceiling, ground - PATH_BACK]
 	}
-	const rockSpan: Span = (x) => {
+	const rockSpan: Span = (x, ground) => {
 		const ceiling = cave?.ceiling(x)
-		if (ceiling === undefined) return undefined
+		if (ceiling === undefined) {
+			// No Ceiling, but its face behind the path, if it's drawn so.
+			const surface = cave?.backed ? cave.surface(x) : undefined
+			return surface === undefined || surface >= ground - PATH_BACK
+				? undefined
+				: [Math.max(-SKY_ROOM, surface), ground - PATH_BACK]
+		}
 		return [Math.max(-SKY_ROOM, cave?.surface(x) ?? -SKY_ROOM), ceiling]
 	}
 	const frontSpan: Span = (x, ground) => {
@@ -1576,10 +1675,23 @@ export function Ground(props: { world: View }) {
 							</defs>
 							<For each={pyramids().feet}>
 								{([left, right]) => (
-									<path
-										d={pyramidFace(left, right)}
-										fill="url(#pyramid-blocks)"
-									/>
+									<>
+										<path
+											d={pyramidFace(left, right)}
+											fill="url(#pyramid-blocks)"
+										/>
+										{/* Sand drifted against its foot: the ground's own layers, from the path's front edge down. */}
+										<For
+											each={layers.filter(([offset]) => offset >= PATH_FRONT)}
+										>
+											{([offset, fill]) => (
+												<path
+													d={pyramidSand(left, right, offset)}
+													fill={fill}
+												/>
+											)}
+										</For>
+									</>
 								)}
 							</For>
 						</>
@@ -2047,11 +2159,15 @@ export const COVER_FADE_MS = 350
  */
 export function caveCoverParts(cave: NonNullable<World['course']['cave']>) {
 	const parts = cave.parts ?? [{ from: cave.from, to: cave.to }]
+	// A part apart from the next, with open ground between them, shows its
+	// way out as the last does; and the next shows its way in.
+	const apart = (i: number) =>
+		i < parts.length - 1 && parts[i + 1].from > parts[i].to
 	return parts.map((part, i) => ({
 		from: part.from,
 		to: part.to,
-		mouth: i === 0 ? cave.mouth : 0,
-		end: i === parts.length - 1 ? MOUTH_SHOWN : 0,
+		mouth: i === 0 ? cave.mouth : apart(i - 1) ? part.mouth : 0,
+		end: i === parts.length - 1 || apart(i) ? MOUTH_SHOWN : 0,
 		id: `cave-cover-${i}`,
 	}))
 }
@@ -2270,8 +2386,14 @@ function zonePart(
 	const along = x - zone.from
 	if (!zone.fault || here === 0 || along >= zone.fault)
 		return here === k ? [top, bottom] : undefined
-	// Ragged, a little up and down, 2 px at a time.
-	const rag = Math.round(Math.sin(x * 0.37) * 2 + Math.sin(x * 0.11) * 2) * 2
+	// Ragged, a little up and down, 2 px at a time; and wandering as it
+	// climbs, so it's a fault, not a ruler line.
+	const rag =
+		Math.round(
+			Math.sin(x * 0.37) * 2 +
+				Math.sin(x * 0.11) * 2 +
+				Math.sin(x * 0.021 + zone.from) * 14,
+		) * 2
 	const fault =
 		Math.round((VIEW_HEIGHT * (1 - along / zone.fault)) / 2) * 2 + rag
 	if (k === here)
@@ -2523,6 +2645,11 @@ function LedgeRock(props: {
 export const PIT_WALLS = 240
 /** How far down from its rims a pit's gone dark. */
 export const PIT_DARK = 150
+/**
+ * Over how much of their foot a pit's walls taper away to nothing, where
+ * it's lit enough to see them end (`PitLook.darkness` under 1).
+ */
+const PIT_WALLS_TAPER = 100
 
 /**
  * How far a walled pit's top falls per px across it, near rim to far rim.
@@ -2584,12 +2711,12 @@ function PitInside(props: {
 
 /**
  * A pit getting darker and darker the deeper it goes, from its rim: a CSS
- * background. `darkness` scales how dark it is down to `PIT_DARK`
- * (`PitLook.darkness`); it's all the way dark by where its walls end
- * whatever, so they don't stop in a hard line.
+ * background. `darkness` (`PitLook.darkness`) scales how dark it gets,
+ * all the way down: it's as dark as it'll get by `PIT_DARK`, and stays so
+ * past where its walls end, so they don't stop in a hard line.
  */
 export const pitDarkening = (rim: number, darkness = 1) =>
-	`linear-gradient(to bottom, transparent ${rim + 20}px, rgba(4, 6, 12, ${0.6 * darkness}) ${rim + PIT_DARK / 2}px, rgba(4, 6, 12, ${0.94 * darkness}) ${rim + PIT_DARK}px, rgba(4, 6, 12, 0.94) ${rim + PIT_WALLS}px)`
+	`linear-gradient(to bottom, transparent ${rim + 20}px, rgba(4, 6, 12, ${0.6 * darkness}) ${rim + PIT_DARK / 2}px, rgba(4, 6, 12, ${0.94 * darkness}) ${rim + PIT_DARK}px, rgba(4, 6, 12, ${0.94 * darkness}) ${rim + PIT_WALLS}px)`
 
 /**
  * What's drawn inside a pit (see `PitInside`), in its own pixels: its
@@ -2607,6 +2734,14 @@ export function pitInside(props: {
 	const snap = (n: number) => Math.round(n / 2) * 2
 	const rim = Math.min(near, far)
 	const bottom = Math.max(near, far) + PIT_WALLS
+	/**
+	 * How much of a wall's still there `y` down: lit enough to see where
+	 * they end, they taper away into the shadow, not stop in a hard line.
+	 */
+	const taper =
+		(look.darkness ?? 1) < 1
+			? (y: number) => Math.min(1, (bottom - y) / PIT_WALLS_TAPER)
+			: () => 1
 	const rects: [number, number, number, number, string][] = []
 	// Seams across the back of it: bricks' mortar, or cracks in the ice.
 	const seams = look.seams
@@ -2621,6 +2756,8 @@ export function pitInside(props: {
 			for (let i = 0; i < Math.max(2, width / 30); i++) {
 				let x = snap(10 + random() * (width - 20))
 				for (let y = snap(rim + 14 + random() * 30); y < bottom; y += 4) {
+					// Petering out, each at its own depth, where the walls taper.
+					if (taper(y) < ((i * 7) % 5) / 5) break
 					rects.push([x, y, 2, 4, seams])
 					x += random() < 0.5 ? -2 : 2
 				}
@@ -2629,7 +2766,10 @@ export function pitInside(props: {
 	/** A wall, down from `top`, out from its side: ragged, every few px a different depth. */
 	const wall = (side: 'near' | 'far', top: number, fill: string) => {
 		for (let y = snap(top); y < bottom; y += 6) {
-			const out = snap(6 + random() * 10 + Math.max(0, (y - top) / 40))
+			const out = snap(
+				(6 + random() * 10 + Math.max(0, (y - top) / 40)) * taper(y),
+			)
+			if (out <= 0) continue
 			rects.push(
 				side === 'near' ? [0, y, out, 6, fill] : [width - out, y, out, 6, fill],
 			)

@@ -91,6 +91,25 @@ h1 {
 	color: var(--muted);
 	max-width: 70ch;
 }
+.round {
+	color: var(--muted);
+	font-weight: normal;
+}
+.rounds {
+	margin: 4px 0 0;
+	font-size: 13px;
+	color: var(--muted);
+}
+.rounds:empty {
+	display: none;
+}
+.archived-bar {
+	margin-bottom: 12px;
+	padding: 8px 12px;
+	border: 1px solid var(--simple-line);
+	background: var(--simple);
+	border-radius: 8px;
+}
 .stats {
 	display: flex;
 	gap: 8px;
@@ -641,6 +660,25 @@ button:disabled {
 }
 .parts .you {
 	color: var(--claude-line);
+}
+/* Comments not answered: outlined if not sent yet, filled once sent. */
+.parts .dots {
+	display: inline-flex;
+	gap: 3px;
+	vertical-align: middle;
+}
+.parts .dots:not(:empty) {
+	margin-right: 4px;
+}
+.parts .dot {
+	width: 8px;
+	height: 8px;
+	box-sizing: border-box;
+	border-radius: 50%;
+	border: 1.5px solid var(--muted);
+}
+.parts .dot.sent {
+	background: var(--muted);
 }
 
 /* The review bar: comments to send, and Claude answering them. */

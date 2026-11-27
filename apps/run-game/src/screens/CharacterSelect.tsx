@@ -37,8 +37,12 @@ interface Section {
  * (14 members) and three of the unlocks (23). That's a little more than the
  * frame holds, so it scrolls: the first time, the last row of unlocks is
  * under the bottom edge, and the frame's scroll bar shows there's more.
+ *
+ * On a phone the whole stage is scaled down to fit (about 0.72× on an
+ * 844 × 390 screen), so the cards are fewer and wider there, the same panel
+ * across, with room for names big enough to read: more rows, scrolled further.
  */
-const COLUMNS = 9
+const columns = () => (touchScreen() ? 5 : 9)
 
 const runnerEntry = (runner: Playable): Entry => ({
 	kind: 'runner',
@@ -95,11 +99,11 @@ export function CharacterSelect(props: {
 	const rows = () =>
 		sections().flatMap((section, s) =>
 			Array.from(
-				{ length: Math.ceil(section.entries.length / COLUMNS) },
+				{ length: Math.ceil(section.entries.length / columns()) },
 				(_, row) =>
 					section.entries
-						.slice(row * COLUMNS, (row + 1) * COLUMNS)
-						.map((_, col) => starts()[s] + row * COLUMNS + col),
+						.slice(row * columns(), (row + 1) * columns())
+						.map((_, col) => starts()[s] + row * columns() + col),
 			),
 		)
 	const selectedIndex = () => {
@@ -118,9 +122,20 @@ export function CharacterSelect(props: {
 		const entry = selected()
 		return entry?.kind === 'runner' ? entry.runner.custom : undefined
 	}
+	/** The New card's picked: Enter makes a runner, not runs. */
+	const newPicked = () => selected()?.kind === 'new'
+	/** Enter pressed on someone locked: the Locked button shakes till it's done. */
+	const [denied, setDenied] = createSignal(0)
+	// Someone else picked: no shake carried over to them.
+	createEffect(() => {
+		selectedIndex()
+		setDenied(0)
+	})
 	const choose = (entry: Entry) => {
 		if (entry.kind === 'locked') {
 			play('back')
+			// The Locked button shakes its head: heard, but not yet.
+			setDenied(denied() + 1)
 			return
 		}
 		play('select')
@@ -359,8 +374,11 @@ export function CharacterSelect(props: {
 								? styles.goNarrow
 								: {}),
 							...(selected()?.kind === 'locked' ? styles.goLocked : {}),
+							// Enter pressed on someone locked: no.
+							...(denied() ? styles.goDenied : {}),
 						}}
 						disabled={selected()?.kind === 'locked'}
+						onAnimationEnd={() => setDenied(0)}
 						onClick={() => {
 							const entry = selected()
 							if (entry) choose(entry)
@@ -396,11 +414,16 @@ export function CharacterSelect(props: {
 								ref={(el) => {
 									headings[s()] = el
 								}}
-								style={styles.heading}
+								style={{ ...styles.heading, width: `${panelWidth()}px` }}
 							>
 								{section.title}
 							</div>
-							<div style={styles.grid}>
+							<div
+								style={{
+									...styles.grid,
+									'grid-template-columns': `repeat(${columns()}, ${cardWidth()}px)`,
+								}}
+							>
 								<For each={section.entries}>
 									{(entry, i) => {
 										const at = () => starts()[s()] + i()
@@ -423,6 +446,8 @@ export function CharacterSelect(props: {
 													}
 													style={{
 														...styles.card,
+														width: `${cardWidth()}px`,
+														height: `${cardHeight()}px`,
 														...(entry.kind === 'new' ? styles.cardNew : {}),
 														...(entry.kind === 'locked'
 															? styles.cardLocked
@@ -446,7 +471,18 @@ export function CharacterSelect(props: {
 																<span style={styles.mark}>
 																	{entry.kind === 'locked' ? '?' : '+'}
 																</span>
-																<span style={styles.cardName}>
+																<span
+																	style={{
+																		...styles.cardName,
+																		height: `${nameHeight()}px`,
+																		// On a phone, as big as a runner's name beside it.
+																		...(touchScreen()
+																			? {
+																					'font-size': `${cardNameSize('New')}px`,
+																				}
+																			: {}),
+																	}}
+																>
 																	{entry.kind === 'locked' ? '???' : 'New'}
 																</span>
 															</>
@@ -467,10 +503,8 @@ export function CharacterSelect(props: {
 																<span
 																	style={{
 																		...styles.cardName,
-																		// A card's narrow: past seven letters smaller,
-																		// past ten smaller still, and past twelve the
-																		// smallest ("Spirit of Jazz").
-																		'font-size': `${runner().name.length > 12 ? 6 : nameSize(runner().name, [10, 8, 7], [7, 10])}px`,
+																		height: `${nameHeight()}px`,
+																		'font-size': `${cardNameSize(runner().name)}px`,
 																	}}
 																>
 																	{runner().name}
@@ -479,16 +513,19 @@ export function CharacterSelect(props: {
 														)}
 													</Show>
 												</button>
-												{/* For the mouse: on a phone, the preview's Edit button is the one to tap. */}
-												<Show when={!touchScreen() && runner?.custom}>
+												{/*
+												 * For the mouse, on the picked card only (hovering picks):
+												 * on a phone, the preview's Edit button is the one to tap.
+												 */}
+												<Show
+													when={
+														!touchScreen() && isSelected() && runner?.custom
+													}
+												>
 													{(custom) => (
 														<button
 															type="button"
-															style={{
-																...styles.edit,
-																// Lifted with its card, picked.
-																...(isSelected() ? styles.editLifted : {}),
-															}}
+															style={styles.edit}
 															aria-label={`Change ${custom().name}`}
 															onClick={() => {
 																play('select')
@@ -510,11 +547,20 @@ export function CharacterSelect(props: {
 			</div>
 
 			<div style={styles.hint}>
+				{/* What Enter (or the big button) does for whoever's picked. */}
 				{touchScreen()
-					? 'Tap a runner to see them · tap Run ▶ to start'
-					: customPicked()
-						? 'Arrows to pick · Enter to run · E to change your runner · Esc for the menu'
-						: 'Arrows to pick · Enter to run · Esc for the menu'}
+					? locked()
+						? 'Tap a runner to see them'
+						: newPicked()
+							? 'Tap a runner to see them · tap Make ▶ to make your own'
+							: 'Tap a runner to see them · tap Run ▶ to start'
+					: locked()
+						? 'Arrows to pick · Esc for the menu'
+						: newPicked()
+							? 'Arrows to pick · Enter to make · Esc for the menu'
+							: customPicked()
+								? 'Arrows to pick · Enter to run · E to change your runner · Esc for the menu'
+								: 'Arrows to pick · Enter to run · Esc for the menu'}
 			</div>
 		</div>
 	)
@@ -550,8 +596,29 @@ const previewScale = (sprite: Playable['sprite']) =>
 /** How much of the stage's height they're drawn in: over the path, inside its border. */
 const STAGE_ROOM = STAGE_HEIGHT - 22 - 2 * 3
 
-const CARD_WIDTH = 60
-const CARD_HEIGHT = 63
+/**
+ * A card's width: on a phone, five of 112 px fill the panel nine of 60 do
+ * (584 px against 588, gaps and all), wide enough for "Captain Ratsson" at
+ * the smallest size a name has there.
+ */
+const cardWidth = () => (touchScreen() ? 112 : 60)
+/** A card's height: on a phone, taller by the bigger names' room. */
+const cardHeight = () => 63 + nameHeight() - 11
+/** The room for a card's name: its biggest size. */
+const nameHeight = () => (touchScreen() ? 16 : 11)
+/** Across the cards' panel: every column and the 6 px gaps between. */
+const panelWidth = () => columns() * cardWidth() + (columns() - 1) * 6
+/**
+ * A card's narrow: past seven letters smaller, past ten smaller still, and
+ * on a computer, past twelve the smallest ("Spirit of Jazz"). On a phone,
+ * scaled down, 11 px is as small as still reads.
+ */
+const cardNameSize = (name: string) =>
+	touchScreen()
+		? nameSize(name, [16, 13, 11], [7, 10])
+		: name.length > 12
+			? 6
+			: nameSize(name, [10, 8, 7], [7, 10])
 /** How big a card's runner is drawn: a runner's 29 px tall, so 36 px. */
 const CARD_ART_SCALE = 1.25
 /**
@@ -565,7 +632,7 @@ const GRID_PADDING = 4
 /** A card's padding at the sides, and its border. */
 const CARD_PADDING = 3
 const CARD_BORDER = 3
-/** How far a card's lifted, picked: its Edit button with it. */
+/** How far a card's lifted, picked: its Edit tag with it. */
 const CARD_LIFT = 'translateY(-2px)'
 /** Room round a card's name for its outline. */
 const NAME_ROOM = 2
@@ -677,24 +744,23 @@ const styles = {
 		gap: '10px',
 		'flex-shrink': 0,
 	},
-	/** Run! Big enough for a thumb, and pulsing, so it's plain it's what to press. */
+	/** Run! Big enough for a thumb, and still: the yellow's enough to show it's what to press. */
 	go: {
-		padding: '10px 22px',
+		padding: '6px 14px',
 		background: '#ffd23f',
 		color: 'var(--ink)',
 		border: '3px solid var(--ink)',
 		'font-family': 'var(--font-pixel)',
-		'font-size': '24px',
-		'box-shadow': '4px 4px 0 #b33a2a',
+		'font-size': '18px',
+		'box-shadow': '2px 2px 0 #b33a2a',
 		'flex-shrink': 0,
-		animation: 'go-pulse 1.2s ease-in-out infinite',
 	},
 	/**
 	 * Narrower at the sides: Run with Edit beside it, to fit them both, or
 	 * "Enter to make!", to fit the panel.
 	 */
 	goNarrow: {
-		padding: '10px 14px',
+		padding: '6px 10px',
 	},
 	/** Edit, on a phone: as tall as Run, beside it, and dressed as the Menu button is. */
 	editBig: {
@@ -708,9 +774,12 @@ const styles = {
 	/** Someone still a "?": nothing to run as yet. */
 	goLocked: {
 		background: '#9aa3a8',
-		'box-shadow': '4px 4px 0 var(--ink)',
-		animation: 'none',
+		'box-shadow': '2px 2px 0 var(--ink)',
 		cursor: 'default',
+	},
+	/** Enter on someone locked: a no, as the Room Code box gives one. */
+	goDenied: {
+		animation: 'shake 0.3s',
 	},
 	gridFrame: {
 		position: 'absolute',
@@ -723,8 +792,8 @@ const styles = {
 		// its lift, reach 3 px below it. Any more and five rows don't fit.
 		// At the sides, 5 px either side of the cards: the 612 px inside the
 		// border, less the 14 px bar (`bare-scrollbar`, flush to the right
-		// edge) and nine columns' 588 px, halved. That's room for the ring
-		// and shadow (3 px left, 5 px right).
+		// edge) and nine columns' 588 px (on a phone, five's 584), halved.
+		// That's room for the ring and shadow (3 px left, 5 px right).
 		padding: `${GRID_PADDING}px 5px`,
 		display: 'flex',
 		'flex-direction': 'column',
@@ -757,13 +826,13 @@ const styles = {
 		'line-height': 1,
 		'padding-top': '1px',
 		'margin-bottom': '4px',
-		width: `${COLUMNS * CARD_WIDTH + (COLUMNS - 1) * 6}px`,
+		// Its width, the cards' panel's, is set where it's drawn.
 		'align-self': 'center',
 		'white-space': 'nowrap',
 	},
+	/** Its columns, how many and how wide, are set where it's drawn. */
 	grid: {
 		display: 'grid',
-		'grid-template-columns': `repeat(${COLUMNS}, ${CARD_WIDTH}px)`,
 		gap: '6px',
 		'justify-content': 'center',
 	},
@@ -773,8 +842,7 @@ const styles = {
 		'align-items': 'center',
 		'justify-content': 'flex-end',
 		gap: '3px',
-		width: `${CARD_WIDTH}px`,
-		height: `${CARD_HEIGHT}px`,
+		// Its width and height, wider and taller on a phone, set where it's drawn.
 		padding: `3px ${CARD_PADDING}px 3px`,
 		'box-sizing': 'border-box',
 		background: 'rgba(255, 255, 255, 0.75)',
@@ -842,7 +910,7 @@ const styles = {
 		'text-overflow': 'ellipsis',
 		'white-space': 'nowrap',
 		'line-height': 1,
-		height: '11px',
+		// Its height, room for its biggest size, is set where it's drawn.
 		// Never squeezed by what's over it, cutting off its letters' feet.
 		'flex-shrink': 0,
 		'font-size': '11px',
@@ -856,20 +924,20 @@ const styles = {
 		'margin-bottom': 'auto',
 		'padding-top': '3px',
 	},
-	/** Up in the card's top right corner, over its border. */
+	/**
+	 * Up in the picked card's top right corner, over its border, lifted with
+	 * it (see `cardSelected`).
+	 */
 	edit: {
 		position: 'absolute',
 		top: 0,
 		right: 0,
+		transform: CARD_LIFT,
 		padding: '2px 3px 0',
 		background: 'var(--ink)',
 		color: 'white',
 		border: 'none',
 		'font-size': '9px',
-	},
-	/** As its card is, picked (see `cardSelected`). */
-	editLifted: {
-		transform: CARD_LIFT,
 	},
 	hint: {
 		...OUTLINED_FLAT,

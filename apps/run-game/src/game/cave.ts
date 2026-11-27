@@ -8,6 +8,19 @@ import type { World } from './world'
  * whoever's in a Cave, to hit their head on, and too low, to duck under.
  */
 
+/**
+ * Whether `x` is along a Cave: between its ends, and in one of its parts,
+ * if it has parts with open ground between them (the Sphinx, and the
+ * Pyramids' last pyramid, the desert between them).
+ */
+export function alongCave(
+	cave: NonNullable<World['course']['cave']>,
+	x: number,
+) {
+	if (x < cave.from || x >= cave.to) return false
+	return !cave.parts || cave.parts.some((part) => x >= part.from && x < part.to)
+}
+
 type Overhead = Pick<
 	World,
 	'course' | 'terrain' | 'platforms' | 'ropeBridges' | 'ticks'

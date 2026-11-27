@@ -252,7 +252,7 @@ export const skateJam: Minigame = {
 	name: 'Skate Jam',
 	tagline: 'Kickflips for points',
 	blurb:
-		'Pump the ramp and fly off the coping! In the air, up kickflips, down heelflips, left or right grabs. Tap up or down landing to manual, and press a way on the rail to switch grinds. Keep landing them for a bigger combo. Most points after a minute wins!',
+		'Pump the ramp and fly! Up kickflips, down heelflips, left or right grabs. Up or down as you land to manual, any way on a rail to switch grinds. Keep landing them for a combo!',
 	tune: 'midnattsloppet:rock',
 	collectables: ['ride:skateboard'],
 	course: {
@@ -719,7 +719,7 @@ function startSkateJam(world: World): MinigameRun {
 				const worth = score(s, BOUNCE_POINTS)
 				s.landedAt = world.ticks()
 				s.combo = Math.max(1, s.combo)
-				say(`Head bounce! +${pointsSaid(worth)}`, s.x, head - 30)
+				say(`Head bounce! +${pointsSaid(worth)}`, s.x, head - 58)
 				play('stomp')
 				wipeout(o, 'Bonk!')
 				break
@@ -954,6 +954,12 @@ function startSkateJam(world: World): MinigameRun {
 		timeNote: (racer) =>
 			over() ? `${pointsSaid(skaterOf(racer).score)} points` : undefined,
 		done,
+		// Wiped out, lying on the ramp: their arrow down to just over them,
+		// not up at standing height over nobody.
+		tagRise: (racer) =>
+			skaterOf(racer).wipeout > 0
+				? -(racer.runner.sprite.height * RUNNER_SCALE) + 14
+				: 0,
 		out: () => false,
 		announce: () => {
 			if (over()) return undefined

@@ -299,6 +299,15 @@ export function Game(props: {
 			? { runner, number: revealed() + 1, count: runners.length }
 			: undefined
 	}
+	/**
+	 * When the card now up appeared, so a jump tap still going as the run
+	 * ends doesn't skip it (see `onKey`). Reset for every card, the next of
+	 * several too.
+	 */
+	let revealShownAt = 0
+	createEffect(() => {
+		if (unlock()) revealShownAt = performance.now()
+	})
 	const nextUnlock = () => {
 		play('select')
 		setRevealed((n) => n + 1)
@@ -500,6 +509,14 @@ export function Game(props: {
 	 * once the result's up: there's nothing to pause.
 	 */
 	const canPause = () => !world.result() && start.stage() !== 'loading'
+	/** In Endless, under "Restart run?": what a restart would throw away. */
+	const restartCost = () => {
+		if (mode.kind !== 'endless') return undefined
+		const score = world.score()
+		if (mode.cleared === 0 && score < 1000) return "You'd lose the run so far"
+		// Each number kept with its word, if the line wraps.
+		return `You'd lose ${mode.cleared}\u00a0${mode.cleared === 1 ? 'course' : 'courses'} and ${points(score).replace(' ', '\u00a0')}`
+	}
 	const resume = () => {
 		// Jumping with Space to pick "Resume" shouldn't jump on the way back in.
 		world.body.wasUp = true
@@ -522,10 +539,13 @@ export function Game(props: {
 	const onKey = (event: KeyboardEvent) => {
 		// Typing a name: the editor's keys, not the summary's.
 		if (naming()) return
-		// A new runner shown off: Enter (or Space, or Esc) for the next, or the summary.
+		// A new runner shown off: Enter (or Space, or Esc) for the next, or the
+		// summary. Not for its first 800 ms (the pop is 0.5 s): Space is also
+		// jump, so a tap still going as the run ends would skip it unseen.
 		if (unlock()) {
 			if (
 				!event.repeat &&
+				performance.now() - revealShownAt > 800 &&
 				(event.key === 'Enter' || event.key === ' ' || event.key === 'Escape')
 			) {
 				event.preventDefault()
@@ -637,6 +657,11 @@ export function Game(props: {
 									fallback={
 										<PauseMenu
 											dim
+											note={
+												mode.kind === 'endless'
+													? `Endless · course ${mode.cleared + 1} of ${COURSES.length}`
+													: undefined
+											}
 											groups={[
 												[
 													{ label: 'Resume', choose: resume },
@@ -660,6 +685,7 @@ export function Game(props: {
 									<PauseMenu
 										dim
 										title="Restart run?"
+										note={restartCost()}
 										hint="Esc to keep running"
 										groups={[
 											[
@@ -763,23 +789,36 @@ function Hud(props: {
 	const busOffScreen = () => world.busX() < world.camera()
 	/** Shut in with a boss, the bus waiting outside: no "← bus" to worry about. */
 	const busParked = () => world.ticks() >= 0 && busParkedFor(world)
+	/**
+	 * Still on the cliff top, by the parked gliders (The Cliff's the only
+	 * course with a sea): the label goes up over them, out of their way.
+	 */
+	const onCliffTop = () =>
+		!!world.course.sea && world.playerX() < world.course.sea.from
 
 	return (
 		<div style={styles.hud}>
-			<div style={styles.topLeft}>
-				<div style={{ 'font-size': '18px', opacity: 0.8 }}>
-					{props.mode.kind === 'endless'
-						? `Endless ${props.mode.cleared + 1}/${COURSES.length} · ${world.course.name}`
-						: world.course.parkrun
-							? `${world.course.name} parkrun`
-							: world.course.name}
+			{/* Gone once an Endless run's summary is up: it'd sit half under the
+			    panel, saying the score the panel already does. */}
+			<Show when={!(props.mode.kind === 'endless' && world.result())}>
+				<div style={styles.topLeft}>
+					<div style={{ 'font-size': '18px', opacity: 0.8 }}>
+						{props.mode.kind === 'endless'
+							? `Endless ${props.mode.cleared + 1}/${COURSES.length} · ${world.course.name}`
+							: world.course.parkrun
+								? `${world.course.name} parkrun`
+								: world.course.name}
+					</div>
+					<div style={styles.score}>{points(world.score())}</div>
+					{/* How far round: their head along a bar to the finish, from the
+					    course's loading, before they're off. */}
+					<Show
+						when={world.phase() === 'countdown' || world.phase() === 'running'}
+					>
+						<CourseProgress world={world} />
+					</Show>
 				</div>
-				<div style={styles.score}>{points(world.score())}</div>
-				{/* How far round: their head along a bar to the finish. */}
-				<Show when={world.phase() === 'running'}>
-					<CourseProgress world={world} />
-				</Show>
-			</div>
+			</Show>
 			{/* On a touch screen, the pause button: with a keyboard, it's Esc or P. */}
 			<div style={styles.topRight}>
 				<Show when={!world.result() && touchScreen()}>
@@ -800,6 +839,7 @@ function Hud(props: {
 				<div
 					style={{
 						...styles.busWarning,
+						top: onCliffTop() ? '110px' : styles.busWarning.top,
 						background: busGap() < 500 ? 'var(--bus-red)' : 'var(--ink)',
 					}}
 				>
@@ -995,13 +1035,16 @@ const styles = {
 		'text-align': 'center',
 		'font-size': '44px',
 		color: '#ffd23f',
-		'text-shadow': '0 3px 0 rgba(15, 31, 41, 0.85)',
+		'text-shadow':
+			'2px 0 var(--ink), -2px 0 var(--ink), 0 2px var(--ink), 0 -2px var(--ink), 0 4px 0 var(--ink)',
 	},
 	/** Under it, the course coming up. */
 	passNext: {
 		'margin-top': '8px',
-		'font-size': '20px',
+		'font-size': '24px',
 		color: '#fff',
+		'text-shadow':
+			'2px 0 var(--ink), -2px 0 var(--ink), 0 2px var(--ink), 0 -2px var(--ink)',
 	},
 	hud: {
 		position: 'absolute',

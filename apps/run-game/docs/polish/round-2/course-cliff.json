@@ -1,0 +1,287 @@
+{
+	"kind": "course",
+	"id": "cliff",
+	"name": "The Cliff",
+	"reviewed": "2026-11-26",
+	"commit": "f93e7c1",
+	"summary": "The Cliff held up well since round 1: all of its fixes landed (the zap and clang sounds, the sloping shore, the varied palms, the beach hut and boat at the finish, the changing horizon islands), and nothing threw an error. What's left is small. The rowing boat added at the finish reads as a white bathtub, the bus-distance label sits on top of the parked gliders just as you board one, and the two ends of the glide are thin: the middle of the sea is just buoys, and the island arrives from nowhere. The old flat-topped palm is also the odd one out among the new ones.",
+	"overview": [
+		{
+			"file": "start-screen.png",
+			"caption": "The start card, over the cliff top, its lighthouse and gate"
+		},
+		{
+			"file": "boarding-gliders.png",
+			"caption": "Stepping off the cliff: parked gliders, rings, the sea"
+		},
+		{
+			"file": "x9500-wreck.png",
+			"caption": "Halfway: the shipwreck, a balloon pair, a ring"
+		},
+		{
+			"file": "x14500-storm.png",
+			"caption": "The storm zone: a bolt, gulls, a skerry"
+		},
+		{
+			"file": "x19800-finish.png",
+			"caption": "The beach and the finish arch, with the new hut beside it"
+		}
+	],
+	"changes": [
+		{
+			"id": "course-cliff-1",
+			"title": "Keep the bus label off the parked gliders",
+			"priority": "medium",
+			"area": "layout",
+			"effort": "small",
+			"status": "done",
+			"simple": "Just as you reach the row of parked gliders, the black \"Bus 230 M\" label sits straight over the first of them, at exactly the height they stand. It hides the glider you're about to climb on. While you're still on the cliff top, the label should sit higher, in the clear sky above the gliders, and drop back to where it is now once you're out over the sea.",
+			"shots": [
+				{
+					"file": "boarding-gliders.png",
+					"caption": "The label covers the nearest parked gliders",
+					"box": [
+						0,
+						225,
+						290,
+						50
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/Game.tsx",
+					"line": 813,
+					"match": "when={world.phase() === 'running' && busOffScreen() && !busParked()}",
+					"note": "the bus label's Show, in the HUD"
+				},
+				{
+					"file": "src/screens/Game.tsx",
+					"line": 1064,
+					"match": "top: '230px',",
+					"note": "styles.busWarning, the label's fixed height"
+				}
+			],
+			"steps": [
+				"Just above the `return` of the HUD component in Game.tsx (near line 765, by `busParked`), add `const onCliffTop = () => !!world.course.sea && world.playerX() < world.course.sea.from`.",
+				"In the label's `style` (line 804-807), after `...styles.busWarning,` add `top: onCliffTop() ? '110px' : undefined,` so it sits at 110 px (clear of the progress bar, which ends at about 85 px, and above the parked gliders, which stand at 190 to 270 px). Leave `top: '230px'` in `styles.busWarning` for everywhere else.",
+				"Shared code: this is the HUD every course uses, but `course.sea` is only set on The Cliff, so no other course changes."
+			],
+			"check": "Run `npx tsx .claude/skills/polish/app.mts course:cliff <s>/app` and open boarding.png: the label should be above the gliders, not on them, and in climb.png it should be back at its usual height."
+		},
+		{
+			"id": "course-cliff-2",
+			"title": "Redraw the finish's rowing boat so it reads as a boat",
+			"priority": "medium",
+			"area": "art",
+			"effort": "small",
+			"status": "done",
+			"simple": "Follows up round 1's \"Dress the island\" change. The boat pulled up by the finish line looks like a white bathtub: both ends are the same blunt shape, the bottom is a deep bowl, and the oars stick up like handles. Everyone who finishes passes it. It should be a rowing boat: a pointed bow lifted off the sand at one end, a square stern at the other, and oars laid across it.",
+			"shots": [
+				{
+					"file": "x20150-boat.png",
+					"caption": "A symmetrical white bowl with two handles",
+					"box": [
+						675,
+						390,
+						95,
+						45
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/kit/cliffScenery.ts",
+					"line": 350,
+					"match": "export const rowingBoat = pixelArt(40, 14, [",
+					"note": "rowingBoat: the whole drawing is replaced"
+				},
+				{
+					"file": "src/courses/cliff.ts",
+					"line": 349,
+					"match": "{ x: LANDMARK + 40, asset: rowingBoat, scale: 2, setBack: 4 },",
+					"note": "where it's placed, in scenery(); unchanged"
+				}
+			],
+			"steps": [
+				"Redraw `rowingBoat` as 40 by 15 cells with the `pixel-art` skill, previewed with `.claude/skills/pixel-art/sheet.mts`. Keep the colours (`HUT_WHITE`, `HUT_WHITE_DARK`, `HUT_RED`, the oars' `#9a7a4a` and `#c8a46a`, the sand `#c9a96a`).",
+				"Hull, side on: the stern at the left is a flat vertical transom, cells x 0 to 1, from y 6 to y 11. The top edge (a red stripe, 1 cell high) is flat along y 6 from x 0 to 25, then steps up to the right: `[26,5,4,1]`, `[30,4,4,1]`, `[34,3,4,1]`, `[38,2,2,1]`, so the bow at the right is the high point, about 4 cells over the stern.",
+				"Under the stripe, white planks that follow it up: `[0,7,26,2]`, `[26,6,4,3]`, `[30,5,4,4]`, `[34,4,4,5]`, `[38,3,2,6]`; a `HUT_WHITE_DARK` seam under them, `[0,9,38,1]`; then a shallow lower hull that narrows to the bow: `[1,10,34,2]` white and `[3,12,28,1]` dark, so it is a long boat and not a deep bowl.",
+				"Two seats (thwarts) poking over the gunwale: `[10,5,3,1]` and `[20,5,3,1]` in `#9a7a4a`. Take the two oars out of the air: lay them across the boat as thin diagonals, `#9a7a4a`, from the near gunwale out past the far side with `#c8a46a` blades resting on the sand at the left, not standing up as handles.",
+				"Its keel half in the sand: `[9,13,22,1,'#5a5a5a']` and `[4,14,32,1,'#c9a96a']`. With 15 rows, the placement in `cliff.ts` line 355 (scale 2, `setBack: 4`) needs no change; look at the result next to the hut, which is 30 cells tall, to see the boat isn't smaller than it should be."
+			],
+			"check": "Tour `--as after 19800 20150`: the boat should read as a boat with its bow up, not a bowl, and sit on the sand beside the hut."
+		},
+		{
+			"id": "course-cliff-3",
+			"title": "Make the island's edge read as a shore",
+			"priority": "medium",
+			"area": "art",
+			"effort": "large",
+			"status": "done",
+			"simple": "The island's near edge is a straight diagonal ramp of flat sand rising out of the sea — it reads as a geometric wedge, with a hard line where dry sand meets water. And the beach then slides in from the edge of the screen with nothing seen first. After the change the shore shelves into the sea over a longer, gentler run, with a band of damp sand between the dry sand and the foam, a rock or two breaking the straight corner, and a couple of little palm islets out ahead so the island is seen coming.",
+			"shots": [
+				{
+					"file": "x18300-shore.png",
+					"caption": "The near edge: a straight diagonal sand ramp, hard against the water",
+					"box": [
+						120,
+						395,
+						270,
+						120
+					]
+				},
+				{
+					"file": "x17500-approach.png",
+					"caption": "The last stretch before it: empty sea, the island not yet in sight",
+					"box": [
+						0,
+						240,
+						960,
+						250
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/draw/Sea.tsx",
+					"line": 23,
+					"match": "const SHORE = 96",
+					"note": "how far out the beach starts coming up out of the sea: the short run that makes the straight wedge"
+				},
+				{
+					"file": "src/draw/Sea.tsx",
+					"line": 96,
+					"match": "wet: columns(left, sea.to - SHORE, right, (x) => [level - 4, level + 2]),",
+					"note": "the wet-sand band at the waterline: widen it so there's damp sand under the dry sand"
+				},
+				{
+					"file": "src/courses/cliff.ts",
+					"line": 352,
+					"match": "pieces.push(...outAtSea())",
+					"note": "scenery(): add the corner rocks and the palm islets next to here"
+				},
+				{
+					"file": "src/courses/kit/cliffScenery.ts",
+					"line": 434,
+					"match": "export const skerry = pixelArt(70, 30, [",
+					"note": "the sea's rock: the new palm islet (and a small beach rock, if drawn) go after it"
+				}
+			],
+			"steps": [
+				"Lengthen the shore. In Sea.tsx raise `SHORE` from `96` to about `200` (line 23) so the beach shelves up out of the sea over a longer run instead of a short, steep ramp. Only The Cliff sets `course.sea`, so no other course changes. Confirm in the tour the near edge reads as a gentle shore, not a wedge; nudge between about 170 and 240 to taste.",
+				"Widen the band of damp sand at the waterline. The `wet` columns (line 96) draw a flat 6 px strip of `look.wet` at sea level across the whole shore. Widen it to about 14 px so there's a clear strip of damp sand between the dry sand and the foam: change `[level - 4, level + 2]` to `[level - 12, level + 2]`. It sits at the foot of the sand (`parts.sand` runs down to `level + 2`), under the dry sand and over the foam.",
+				"Break the straight corner. In cliff.ts `scenery()`, by `pieces.push(...outAtSea())` (line 352), add a couple of rocks in the shallows at the island's near corner so the shoreline isn't one clean line: `for (const [dx, back] of [[-40, 2], [30, 8], [120, 4]] as const) pieces.push({ x: ISLAND + dx, asset: sealRock, scale: 2, setBack: back, overGap: true })`. `sealRock` is already imported. Keep them clear of the first beach rock obstacle at `ISLAND + 520`. If `sealRock` reads too tall for a waterline, draw a small `beachRock` in cliffScenery.ts (about 10 by 8 cells, the beach's own sand-greys) and use that instead.",
+				"Show the island coming. Draw `palmIslet` with the `pixel-art` skill, 50 by 26 cells, as an export in cliffScenery.ts after `skerry` (line 434): a low mound of sand (`#f1d9a0`, `#e2c487`) with two small palms (the leaning palm's greens and trunk), a little lighter and bluer than the beach's palms so it reads as far off. In `scenery()` after `pieces.push(...outAtSea())`, add `for (const x of [ISLAND - 1500, ISLAND - 850]) pieces.push({ x, asset: palmIslet, scale: 2, setBack: 40, overGap: true })`. Use no random numbers, so nothing else moves. `SKY_TO` is `ISLAND - 600`, so if the nearer islet sits behind a balloon on screen, move it to `ISLAND - 700`."
+			],
+			"check": "Tour `--as after 17000 17500 17800 18100 18300 18600`: the island's near edge should shelve gently into the sea as damp then dry sand, with a rock or two at the corner instead of a straight diagonal, and a palm islet should come into view in the last half kilometre before the beach.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "Edge of island looks kinda bad in general",
+					"at": "2026-11-27T14:06"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Good call — I've re-aimed this change at the edge itself. The near shore is a short, straight sand ramp (SHORE is only 96 px), so it reads as a wedge with a hard sand/water line. The rewrite lengthens the shore so it shelves in gently, widens the band of damp sand between the dry sand and the foam, and puts a rock or two at the corner to break the straight line. I've kept the palm islets out ahead so the island is still seen coming. It's a bigger art job now, across the sea rendering and the course, so I bumped it to medium priority and large effort.",
+					"at": "2026-11-27T14:31"
+				}
+			]
+		},
+		{
+			"id": "course-cliff-4",
+			"title": "Something to see out on the open sea",
+			"priority": "low",
+			"area": "art",
+			"effort": "medium",
+			"status": "done",
+			"simple": "Between the cliff and the island, many screens are only a buoy and a skerry on a flat blue sea: the glide is the whole course, so it needs the most to look at. A sailing boat or two and a ferry far off, near the horizon, would make the sea feel lived-in and give the eye something to pass.",
+			"shots": [
+				{
+					"file": "x3500-open-sea.png",
+					"caption": "A whole screen of sea, one hazy buoy",
+					"box": [
+						0,
+						240,
+						960,
+						250
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/cliff.ts",
+					"line": 364,
+					"match": "const sea = [buoy, sealRock, buoy, skerry, buoy, sealRock]",
+					"note": "outAtSea(): the pieces out at sea, in a fixed order"
+				},
+				{
+					"file": "src/courses/kit/cliffScenery.ts",
+					"line": 475,
+					"match": "export const buoy = pixelArt(6, 18, [",
+					"note": "the last sea prop: new ones go after it"
+				}
+			],
+			"steps": [
+				"Draw two pieces with the `pixel-art` skill as exports in cliffScenery.ts after `buoy`: `sailboat`, 24 by 28 cells (a white sail, a smaller red jib, a dark hull), and `ferry`, 56 by 22 (a white ship, a blue stripe, two decks, a funnel), both small and slightly hazed, as the horizon's islands are.",
+				"Don't add them to the `sea` array on line 364: that would change `n % sea.length` and every random number after it, moving everything. Instead, in `scenery()` after `pieces.push(...outAtSea())`, loop with its own `const afar = seeded(2207)`: `for (let x = CLIFF + 900; x < ISLAND - 900; x += 1400 + afar() * 900) pieces.push({ x: Math.round(x), asset: afar() < 0.35 ? ferry : sailboat, scale: 2, setBack: 60 + Math.floor(afar() * 20), overGap: true })`, skipping any within `WRECK_ROOM` of `WRECK_X`.",
+				"Look at `setBack` in the tour: larger sits nearer the horizon. 60 to 80 should put them just under it; lower it if they're hidden behind the far islands."
+			],
+			"check": "Tour `--as after 2500 3500 5500 6500`: a boat or ferry should be near the horizon on most screens, never over a ring or an obstacle."
+		},
+		{
+			"id": "course-cliff-5",
+			"title": "Replace the old flat-topped palm on the beach",
+			"priority": "low",
+			"area": "art",
+			"effort": "small",
+			"status": "done",
+			"simple": "Round 1 added two new palms, and they look good, but the old palm (shared with Dino Island and the Pyramids) is still on the beach twice in every nine pieces: a thin pole with a flat green lid, like a mushroom. Next to the new palms it looks like a different game. The beach should use only its own, matching palms.",
+			"shots": [
+				{
+					"file": "x18300-shore.png",
+					"caption": "The old palm: a thin pole with a flat lid",
+					"box": [
+						345,
+						318,
+						65,
+						118
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/cliff.ts",
+					"line": 319,
+					"match": "const beach = [",
+					"note": "scenery(): the beach's pieces, `palm` first and seventh"
+				},
+				{
+					"file": "src/courses/kit/cliffScenery.ts",
+					"line": 265,
+					"match": "export const palmShort = (() => {",
+					"note": "the sort of palm to add a tall one next to"
+				}
+			],
+			"steps": [
+				"Draw `palmTall` with the `pixel-art` skill, 36 by 64 cells, as an export next to `palmShort` in cliffScenery.ts: a straight, slightly curved trunk and a full crown of drooping fronds in the same greens as `palmShort`, a bunch of coconuts under the crown.",
+				"In cliff.ts line 319, replace the two `palm` entries in `beach` (first and seventh) with `palmTall`; in `palms` (line 330) replace `palm` with `palmTall`; and in the ternary at line 340 change `asset === palm ? { setBack: 4 }` so `palmTall` takes the `{ scale: 2, setBack: 4 }` branch (delete the `palm` case). Remove `import palm` on line 2.",
+				"`palm.png` stays for Dino Island and the Pyramids; nothing else changes."
+			],
+			"check": "Tour `--as after 18300 18600 19000`: every palm on the beach should be one of the three Cliff palms, with none flat-topped."
+		}
+	],
+	"fine": [
+		"Start screen: the cliff top, lighthouse, windsock, gate and cheering runners read clearly. The card says Run, Jump and Duck on purpose (round 1, closed after talk).",
+		"Round 1's fixes all landed: the zap and clang sounds, the sloping shore with no hard wall, the varied beach with a hut by the finish, the horizon islands that no longer repeat within a screen, and \"made it 1.17 km of The Cliff\" on the scooped card.",
+		"The finish area: the arch is clear of scenery, and the hut, boat and a palm stand beyond it as a landmark without crowding the line.",
+		"Countdown, pause menu, the Finished and Scooped cards: nothing clipped, medals and the Rings goal readable.",
+		"The glide: rings, gulls, balloons, turbines, whales, storm bolts and the shipwreck read clearly; the Bus label stays clear of the action over the sea.",
+		"The cliff face is textured and shaded; its edge, crags and surf are good.",
+		"The landing: \"Land ahoy!\" and the whoosh sound mark it, and the walk-off onto the beach is smooth.",
+		"Phone: start card and running shot fit, and the touch buttons sit in the corners.",
+		"No errors thrown in the page across the recipe, a full flight or the tour."
+	]
+}

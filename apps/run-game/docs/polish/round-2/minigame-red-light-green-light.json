@@ -1,0 +1,313 @@
+{
+	"kind": "minigame",
+	"id": "red-light-green-light",
+	"name": "Red Light, Green Light",
+	"reviewed": "2026-11-26",
+	"commit": "f93e7c1",
+	"summary": "Round 1's fixes all landed well: the runners are bigger, the floor now recedes in perspective with a lane each, and the doll turns, glares and fires with sounds to match. The game plays out fine against real bots (about two to five of eight get across, games last 13 to 26 seconds, no errors in the page). What is left is small: the result card can call you 3rd while the list beside it says 4th, because the final order and the live board rank the knocked-out by different rules; on a phone the finish line and the doll's feet sit under the two bottom-right buttons; and a couple of wording and name-tag niggles.",
+	"overview": [
+		{
+			"file": "green-light-lying-tags.png",
+			"caption": "Green light, the doll singing with her back turned: the lane floor, the bigger runners, two knocked-out runners lying near the start"
+		},
+		{
+			"file": "red-light-glare.png",
+			"caption": "Red light: the doll glares, the traffic light is red, the runners freeze"
+		},
+		{
+			"file": "knocked-pile.png",
+			"caption": "Mid-game: balls have landed and several runners lie flat with their stars in the lanes"
+		},
+		{
+			"file": "result-card.png",
+			"caption": "The result card: it says 3rd of 4 but the list beside it puts the player 4th"
+		}
+	],
+	"changes": [
+		{
+			"id": "minigame-red-light-green-light-1",
+			"title": "Make the result card and the leaderboard agree on who came where",
+			"priority": "high",
+			"area": "bug",
+			"effort": "small",
+			"status": "done",
+			"simple": "Two knocked-out players are ranked by different rules. The leaderboard shown during play and on the result card puts the one who got further along the track higher. The game's real final order, which decides the heading (\"3rd of 4\"), the medals and the points, puts the one who was knocked out later higher. So you can be told \"3rd of 4\" over a list that shows you 4th, and when two players are knocked out close together the medals can go against the percentages everyone just watched. After the change both use how far each got, and fall back to who lasted longer only when they got exactly as far.",
+			"shots": [
+				{
+					"file": "result-card.png",
+					"caption": "The heading says 3RD OF 4 but ADAM is listed 4TH in the list below it",
+					"box": [
+						385,
+						125,
+						190,
+						50
+					]
+				},
+				{
+					"file": "result-card.png",
+					"caption": "The list ranks by how far they got (Anna above Adam)",
+					"box": [
+						370,
+						242,
+						220,
+						112
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/redLightGreenLight.ts",
+					"line": 383,
+					"match": "return (outAt.get(b.id) ?? 0) - (outAt.get(a.id) ?? 0)",
+					"note": "the last line of the sort in decide(): ranks the knocked-out by when they were hit, later is better"
+				},
+				{
+					"file": "src/minigames/redLightGreenLight.ts",
+					"line": 452,
+					"match": ": (out(racer) ? 0 : 1) + progressOf(racer),",
+					"note": "score(): ranks the same players by how far they got, which is what the board and the card's list show"
+				}
+			],
+			"steps": [
+				"In `decide()`, replace `return (outAt.get(b.id) ?? 0) - (outAt.get(a.id) ?? 0)` (the rank 2 case, the out) with `return progressOf(b) - progressOf(a) || (outAt.get(b.id) ?? 0) - (outAt.get(a.id) ?? 0)`, so the furthest comes first and the time they were hit only breaks a tie. `progressOf` is defined above it in `startRedLight`.",
+				"Update the comment above `rank` (`then the out, the later out the better`) to `then the out, the furthest first, and the later out the better if it's a tie`. It then matches `score()`'s comment (`then those out, furthest first`) and the doc comment at the top of the file (`then whoever got furthest, then whoever lasted longest`).",
+				"Leave rank 1 (`b.body.x - a.body.x`) alone: it already orders by how far.",
+				"A knocked-out runner is flung back a little (`KNOCK_BACK`), so their percentage can still drop for a moment after the hit. That only matters if the game ends while a ball is still in the air, and then `decide()` and the board read the same numbers on the same tick, so they agree."
+			],
+			"check": "Run `play.mts sim red-light-green-light <s> --players 4 8 --bot <file>` and compare each line's percentages: the out runners' percentages should now fall in descending order (before, `p3 80%` came ahead of `p1 81%`). In the app recipe's `result` shot, the card's heading place must equal the player's row position in its list.",
+			"thread": [
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Done, as part of the new order you asked for: everyone across first, quickest first, then everyone else by how far they got, and if two got as far, whoever got there first. The leaderboard during play and the final order now use the same ranking, so the result card's place and its list always agree.",
+					"at": "2026-11-26T20:34",
+					"status": "done"
+				}
+			]
+		},
+		{
+			"id": "minigame-red-light-green-light-2",
+			"title": "Lift the track clear of the phone buttons, and dress the sand below it",
+			"priority": "medium",
+			"area": "layout",
+			"effort": "medium",
+			"status": "done",
+			"simple": "On a phone the game shows four buttons — left, right, jump and duck — and the jump and duck pair sit in the bottom-right corner, right over the finish line and the doll's feet, so you can't see where the line is or who is crossing it. The phone button corners are a safe area: the buttons stay, and nothing that matters should sit under them (as settled for Potato Rain and Fruit Kebab). So instead of hiding the two buttons, the whole playground lifts up a little — the lanes, the finish line, the doll, the wall and the trees all rise together — leaving a clear strip of sand across the bottom of the screen, below the buttons, with the finish line and the doll's feet now above them. The wall, lifted with everything else, is made a touch shorter so its top comes in just under the clock rather than running off the top. The bare sand would look empty for anyone not on a phone, so a few small things are scattered on it — pebbles, fallen blossom from the trees, a stray ball — so it reads as the front of the playground.",
+			"shots": [
+				{
+					"file": "phone-playing.png",
+					"caption": "The jump and duck buttons cover the chequered finish line and the doll's feet at the bottom right",
+					"box": [
+						626,
+						318,
+						134,
+						72
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/redLightGreenLight.ts",
+					"line": 62,
+					"match": "export const LANES_FRONT = GROUND_Y + 46",
+					"note": "the lanes' front and back edges down the screen; lift both up by the same amount to raise the floor band, the lines and the doll"
+				},
+				{
+					"file": "src/minigames/redLightGreenLight.ts",
+					"line": 63,
+					"match": "export const LANES_BACK = GROUND_Y - 12",
+					"note": "lift with LANES_FRONT; keep their 58 px gap so lane sizes and depth are unchanged"
+				},
+				{
+					"file": "src/draw/redLightGreenLight.ts",
+					"line": 103,
+					"match": "const back = ground - PATH_BACK",
+					"note": "everything painted at the back — wall, trees, signs, traffic light — hangs off `back`; lift it by the same amount so the scene stays coherent"
+				},
+				{
+					"file": "src/courses/kit/redLightScenery.ts",
+					"line": 56,
+					"match": "export const WALL_CELLS_HIGH = 170",
+					"note": "the wall's height in cells; trim a little so, once lifted, its top lands just under the clock"
+				},
+				{
+					"file": "src/draw/redLightGreenLight.ts",
+					"line": 231,
+					"match": "const floor = layer('lights-floor', 'platform', (ctx) => {",
+					"note": "the floor already fills LANES_BACK down to the screen bottom, so the strip below the lifted lanes is plain sand; scatter the foreground props over it (a new still/layer drawn in front of the floor)"
+				}
+			],
+			"steps": [
+				"Pick a lift. The phone's jump and duck buttons cover the bottom-right, about `y` 440 down to the screen's foot (540) in the 960 × 540 view (the shot's box, mapped back from the 844 × 390 phone frame). Lift the whole scene by about 100 px so the finish line and the doll's feet clear `y` 440. Define it once, e.g. `export const LIFT = 100` in `redLightGreenLight.ts`, and use it in both files.",
+				"Lanes: change `LANES_FRONT = GROUND_Y + 46` to `GROUND_Y + 46 - LIFT` and `LANES_BACK = GROUND_Y - 12` to `GROUND_Y - 12 - LIFT`. `floorX`/`floorY`, the doll (its feet are `floorY(0.5)`) and every racer's lane shift all read these, so the floor band, the start and finish lines, the doll and the runners rise together, and the play is unchanged (racer bodies are drawn through the shift, so their positions don't move). The floor still fills `LANES_BACK` down to the screen's foot, so the strip below the lifted lanes is already plain sand.",
+				"Back scenery: in `draw/redLightGreenLight.ts` change `const back = ground - PATH_BACK` to `const back = ground - PATH_BACK - LIFT` (import `LIFT`). The wall, the two trees, the start and finish signs and the traffic light all hang off `back`, so they rise with the floor.",
+				"Wall height: lifted by 100, the wall's foot sits at `back` ≈ 372 and, at its current 340 px (`WALL_CELLS_HIGH` 170 × `CELL` 2), its top would reach `y` ≈ 32 — over the clock (top 14, ~48 tall). Trim `WALL_CELLS_HIGH` from `170` to about `150` (300 px) so the top lands at `y` ≈ 72, just under the clock. Tune by eye against the 960 × 540 shot: the wall's cap should sit a few px below the clock, not touch it.",
+				"Scatter a few props on the new sand (below `LANES_FRONT`, roughly `y` 440–540). Add a still foreground layer in `draw/redLightGreenLight.ts`, drawn after `floor` so it's in front of it, painting 6–8 small bits seeded from a fixed number (`seeded`, already imported in the minigame) so they never flicker or move: pebbles in `PLAY_SAND_SHADE`/`PLAY_PATH_SHADE`, a couple of fallen pink blossoms (the tree's `BLOSSOM`), a stray ball (small `DOLL_BALL`) or a leaf or two. Keep them in the front strip, clear of the lane band and the finish line, spread across the width but thin on the right so they don't crowd the doll's feet.",
+				"All four phone buttons stay as they are — this change doesn't touch `TouchControls` or `SoloMinigame`; the old button-hiding steps are dropped."
+			],
+			"check": "Run the app recipe's `phone-playing` shot (844 x 390, mobile): all four buttons present, and the finish line and the doll's feet fully above the two bottom-right buttons, with only sand (and the scattered props) behind them. Run the 960 x 540 overview/`early` shot: the wall's top sits just under the clock, the scene reads with the sand strip across the bottom, and the props sit on the sand clear of the lanes.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "We defined elsewhere (or in another unfinished issue) safe areas for minigames - this means the phone button area is safe. Lets apply it here and lift the track up slightly so it doesn't cover the buttons.\n\nTo do this, more empty area at the bottom, slightly shorter wall that comes in just under the timer.\n\nAdd a few random items on the sandy ground at the bottom so it doesn't look empty for those not on phones",
+					"at": "2026-11-27T15:09"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Reworked this the way you asked, to match Potato Rain and Fruit Kebab: the buttons all stay, and the whole playground lifts up about 100 px instead — the lanes, finish line, doll, wall and trees all rise together — so the finish line and the doll's feet clear the two bottom-right buttons, leaving a clear strip of sand across the bottom. The wall, lifted with everything, is trimmed a touch so its top comes in just under the clock rather than off the top. And there's a step to scatter a few small things on the new sand — pebbles, fallen blossom, a stray ball — so it doesn't read as empty for players not on a phone. It's now a layout change (medium effort), and I dropped the old button-hiding steps.",
+					"at": "2026-11-27T15:19"
+				}
+			]
+		},
+		{
+			"id": "minigame-red-light-green-light-3",
+			"title": "Fix the time wording, and show metres not percent on the live board",
+			"priority": "low",
+			"area": "text",
+			"effort": "small",
+			"status": "done",
+			"simple": "The clock at the top counts down from 1:00, so \"Across at 0:21\" and \"Spotted at 0:02\" read as 21 or 2 seconds left, when they mean 21 and 2 seconds into the game. The result card already says \"Spotted after 0:02\" and \"Crossed in 0:22\", which are clear. Making every place say the same thing, \"Across in 0:21\" and \"Spotted after 0:02\", stops the clock reading backwards. And the board shown during play labels how far each runner has got as a percentage (\"81%\"), while the final board and the result card use metres (\"81 m\"); showing metres during play too makes them agree.",
+			"shots": [
+				{
+					"file": "result-card.png",
+					"caption": "The card says \"Spotted after 0:02\" here; the same game's popup and Results list say \"Spotted at 0:02\" and \"Across at\"",
+					"box": [
+						290,
+						198,
+						380,
+						26
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/redLightGreenLight.ts",
+					"line": 380,
+					"match": "solo ? `Spotted at ${clock(b.trippedAt, 'down')}` : 'Spotted!',",
+					"note": "knock(): the popup over a solo player when the ball hits them"
+				},
+				{
+					"file": "src/minigames/redLightGreenLight.ts",
+					"line": 489,
+					"match": "return `${solo ? 'Crossed in' : 'Across at'} ${took(racer)}`",
+					"note": "note(): the Results line for someone who got across"
+				},
+				{
+					"file": "src/minigames/redLightGreenLight.ts",
+					"line": 492,
+					"match": "return `Spotted at ${clock(racer.body.trippedAt ?? 0, 'down')} · ${metres(racer)}`",
+					"note": "note(): the Results line for someone who was knocked out"
+				},
+				{
+					"file": "src/minigames/redLightGreenLight.ts",
+					"line": 481,
+					"match": ": percent(racer),",
+					"note": "chip(): the live board's label for someone still going — the one place that shows a percentage; change it to metres"
+				},
+				{
+					"file": "src/minigames/redLightGreenLight.ts",
+					"line": 328,
+					"match": "const percent = (racer: Racer) => `${Math.floor(progressOf(racer) * 100)}%`",
+					"note": "the percent helper: only the live board's chip uses it, so remove it once the chip shows metres"
+				}
+			],
+			"steps": [
+				"Line 380: change `Spotted at ${…}` to `Spotted after ${…}`.",
+				"Line 489: change `'Across at'` to `'Across in'`, so it matches `'Crossed in'`.",
+				"Line 492: change `Spotted at ${…}` to `Spotted after ${…}`, so it matches `timeNote` (line 495).",
+				"In `chip`, change the last line `: percent(racer),` to `: metres(racer),`, so the board shown during play labels how far each has got in metres (`81 m`) — the same as the `world.order()` branch just above it, the final board and the result card. Before, it read `81%`.",
+				"Remove the now-unused `percent` helper (`const percent = (racer: Racer) => …`); its only caller is gone.",
+				"Check the longest Results line still fits its row: `Spotted after 0:13 · 93 m` is 3 characters longer than before."
+			],
+			"check": "Run `play.mts sim red-light-green-light <s> --players 4 --bot <file>`: the Results lines read `Across in 0:21` and `Spotted after 0:13 · 81 m`, and the live board's chips show metres (`81 m`), not `81%`. Play solo and get hit: the popup says `Spotted after 0:02`.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "It should me \"m\" for metres not % and fix the sentence to spot. But clean this up otherwise",
+					"at": "2026-11-27T15:10"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Cleaned up the wording as you said: the solo popup and the Results line now say \"Spotted after\", and a finisher's line says \"Across in\", matching \"Crossed in\" and the result card. And I've taken the point about metres over percent — the board shown during play labelled each runner's progress as a percentage (\"81%\") while the final board and result card use metres, so I've changed the live board to metres too (\"81 m\") and dropped the now-unused percent helper. That's the only place a percentage showed. I read \"fix the sentence to spot\" as the \"Spotted\" wording; if you meant something else there, say and I'll sort it.",
+					"at": "2026-11-27T15:19"
+				}
+			]
+		},
+		{
+			"id": "minigame-red-light-green-light-4",
+			"title": "Drop a knocked-out runner's arrow down to where they are lying",
+			"priority": "low",
+			"area": "layout",
+			"effort": "small",
+			"status": "done",
+			"simple": "Once a runner is knocked flat, the arrow pointing down at them — in every minigame the name squashes into a small downward arrow once the game starts — stays up at standing height, 50 pixels or more over their body, so it looks as if it points at nobody, and it crowds the START sign and the arrows of runners still going. Lowering the arrow of anyone lying down so its point sits just above them shows who is who, and clears the sign.",
+			"shots": [
+				{
+					"file": "green-light-lying-tags.png",
+					"caption": "ADAM's and ANNA's arrows float high over where they're lying",
+					"box": [
+						95,
+						388,
+						175,
+						112
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/redLightGreenLight.ts",
+					"line": 471,
+					"match": "shift: show.shift,",
+					"note": "the object `startRedLight` returns: add `tagRise` right after `shift`"
+				},
+				{
+					"file": "src/multiplayer/Round.tsx",
+					"line": 302,
+					"match": "(world.minigame?.tagRise?.(racer) ?? 0)",
+					"note": "tag(): already adds a minigame's tagRise to the hat's rise; a negative value lowers the tag (and the arrow)"
+				}
+			],
+			"steps": [
+				"In the returned object, after `shift: show.shift,` add `tagRise: (racer) => (spotted(racer) ? -52 : 0),`. `spotted` is true from the moment the hit lands and stays so, and `lie()` has already tilted them flat by then.",
+				"This lowers the arrow, which is all a knocked-out runner shows. `Round.tsx` places both the name badge and the arrow marker by the same downward point, at what `tag()` returns, and `tag()` folds `tagRise` into that point (it's subtracted, so a negative value drops it). The names have all become arrows by the time a ball knocks anyone flat (they morph on \"Go!\"), so only the arrow is ever dropped here — its point falls to just over the lying body exactly as a name badge's would.",
+				"Tune `-52` against the 4-player `early` shot: `Round.tsx` multiplies `tagRise` by the runner's scale (half, here), so `-52` drops the arrow 26 px on screen. The arrow's point should sit about 6 px over the lying body, not on the stars.",
+				"Other minigames set `tagRise` too (Bomb Hat, Jughead, Mr Claws, Fika Defence — and Pogo Sticks does exactly this for its fallen runners) but each only for its own racers. `Round.tsx` is unchanged, so nothing else moves."
+			],
+			"check": "Run `app.mts minigame:red-light-green-light` and look at `early`: ADAM's and ANNA's arrows point just above their bodies, with START no longer crowded.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "yes, make this work with new arrows though that we have done",
+					"at": "2026-11-27T15:11"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "It works with the arrows unchanged, so I've reworded the change to say arrow rather than name tag and added a step spelling out why. The badge and the arrow are both placed by the same downward point — what `tag()` returns — and the drop lowers that point, so the arrow lands just over the lying runner exactly as a name tag would. And since every name has already turned into an arrow by the time a ball knocks anyone flat (they morph on \"Go!\"), only the arrow is ever dropped here. Same as the fallen-arrow change on Pogo Sticks you settled earlier.",
+					"at": "2026-11-27T15:19"
+				}
+			]
+		}
+	],
+	"fine": [
+		"Round 1's depth pass: the floor recedes with a lane line each, the start and finish lines slanting up it, and the name tags and popups follow the lanes. Everyone is drawn at half size, small and a way off down the floor with the doll huge: on purpose, the owner's choice (2026-11-26), so don't raise the runners as too small.",
+		"The sounds from round 1's change 2: whoosh as she turns, scan as she glares, go on each new green, not on the first or on a fake-out (read in the code; the browser is muted).",
+		"Phone start card: \"ADAM: TAP A BUTTON TO START\" now. The start card being one long paragraph is raised in menu-minigame-solo's plan, as are the pause button on the start and result cards and the missing medal on the result card.",
+		"Eight runners crowd each other in the 58 px of floor there is: the floor already reaches the bottom of the screen and the wall's foot is above it, so there is no more room to give them.",
+		"In the middle of a game a runner's name tag can land on the FINISH sign or the traffic light as they reach the line (the recipe's middle shot). It's brief and clears when they dance on.",
+		"Phone name tags crowd the START sign at the very start (phone-playing). The tags-under-the-clock note on Jump Rope's plan is a different matter.",
+		"The doll: poses, sway, shake, the \"!\", her pupils; the FINISH sign beside her arm (the owner closed that in round 1); the wall, bunting, trees, the traffic light, the ball and the dizzy stars.",
+		"A knocked-out runner's ride (the buggy or bike) lying wheels-up beside them or tumbling after them: it reads as thrown off, with their stars.",
+		"The big \"Green light!\" and \"Red light!\" banners, and the board's Safe / Out chips (its live progress chip is being changed from percent to metres in minigame-red-light-green-light-3).",
+		"Bots (`--bot` file, 1, 4 and 8 players): games last 13 to 26 seconds, some cross and the rest are caught at different times, and nothing stalls. A solo bot is sometimes caught on the first red (0:02 at 20%), because the first green is short (46 ticks, under a second).",
+		"No errors thrown in the page during the recipe.",
+		"Name tags turning into arrows as the countdown runs out, and the arrows overlapping: on purpose, the owner's rule, now for every minigame (see \"On purpose\" in the polish skill). Here it suits especially, as everyone is in a lane of their own, on a different plane, so an arrow over another reads as one behind the other.",
+		"Nobody can bounce on anyone's head here (`bounces` is off): everyone is on a different plane, the owner's rule (2026-11-26).",
+		"The order, the owner's rule (2026-11-26): everyone across first, quickest first; then everyone else by how far they got, whether they were spotted or not, and if two got as far, whoever got there first. The final board and Results show how far in metres, a metre a percent."
+	]
+}

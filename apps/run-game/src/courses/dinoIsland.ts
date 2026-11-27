@@ -55,6 +55,7 @@ import {
 	SEAGRASS,
 	SHELF_TILES,
 	SUNKEN_LOG,
+	TREASURE_CHEST,
 } from './kit/dinoSea'
 import { withHat } from './kit/hats'
 import { ropeBridgeArt } from './kit/machuPicchuScenery'
@@ -529,21 +530,32 @@ function scenery(random: () => number, clearOf: number[]): Scenery[] {
 			front: true,
 		})
 	}
-	// Further down in the grass, too low to reach the path: a low row of
-	// small plants, often, so the forest floor isn't bare. Its own random,
-	// so nothing laid out after it moves.
+	// Further down in the grass, too low to reach the path: low plants,
+	// often and in clumps, so the forest floor isn't bare, under the
+	// diplodocus and the pond too. Its own random, so nothing laid out
+	// after it moves.
 	const grass = seeded(6503)
 	const undergrowth = [sapling, horsetails, coneCycad]
 	let u = 0
-	for (let x = START_X + 300; x < VOLCANO.from; x += 150 + grass() * 170) {
-		if (x > DIPLO - 300 && x < POND.to + 300) continue
+	for (let x = START_X + 300; x < VOLCANO.from; x += 90 + grass() * 110) {
+		// Lower still under the pond, clear of its near bank.
+		const down = x > POND.from - 100 && x < POND.to + 100 ? 40 : 0
 		pieces.push({
 			x: Math.round(x),
 			asset: undergrowth[u++ % undergrowth.length],
-			scale: 1.5,
-			setBack: -(PATH_BACK + PATH_FRONT + 70),
+			scale: 2,
+			setBack: -(PATH_BACK + PATH_FRONT + 110 + down),
 			front: true,
 		})
+		// Every other one, a second plant lower down, to make a clump.
+		if (u % 2)
+			pieces.push({
+				x: Math.round(x + 60),
+				asset: undergrowth[(u + 1) % undergrowth.length],
+				scale: 2,
+				setBack: -(PATH_BACK + PATH_FRONT + 190 + down),
+				front: true,
+			})
 	}
 	// Burnt bare up the volcano and down its far side, and the forest again at its foot.
 	n = 0
@@ -580,7 +592,6 @@ function scenery(random: () => number, clearOf: number[]): Scenery[] {
 			scale: 2,
 			setBack: 2,
 			onFloor: true,
-			upright: true,
 		}
 		if (which === 1)
 			pieces.push({
@@ -636,7 +647,6 @@ function scenery(random: () => number, clearOf: number[]): Scenery[] {
 			scale: 2,
 			setBack: 2,
 			onFloor: true,
-			upright: true,
 		})
 	// The beach at the finish: tiki torches either side of the line, a
 	// surfboard and coconuts by it, a beach hut, and palms.
@@ -649,8 +659,48 @@ function scenery(random: () => number, clearOf: number[]): Scenery[] {
 	] as const)
 		pieces.push({ x, asset, scale: 2, setBack })
 	for (let x = SHORE.to + 100; x < FINISH + 900; x += 160 + random() * 200)
-		if (Math.abs(x - (FINISH + 330)) > 120)
+		// Clear of the beach hut, and of the finish arch and its torches.
+		if (Math.abs(x - (FINISH + 330)) > 120 && Math.abs(x - FINISH) > 110)
 			pieces.push({ x: Math.round(x), asset: palm, setBack: 4 })
+	// Down in the beach's sand, seen in cut: a treasure chest, half buried,
+	// and an ammonite, shells and starfish sunk round it. Their own
+	// random, so nothing laid out before them moves. The chest is right of
+	// the arch, where the camera stops (its right edge never gets further
+	// than CAMERA_PAST_FINISH past the line), deep under the coconuts.
+	const chest = FINISH + 260
+	pieces.push({
+		x: chest,
+		asset: TREASURE_CHEST,
+		scale: 2,
+		setBack: -(PATH_BACK + PATH_FRONT + 120),
+		front: true,
+	})
+	// An ammonite, the other side of the arch.
+	const fossil = FINISH - 250
+	pieces.push({
+		x: fossil,
+		asset: AMMONITE,
+		scale: 2,
+		setBack: -(PATH_BACK + PATH_FRONT + 100),
+		front: true,
+	})
+	const sandy = seeded(6504)
+	const buried = [SEABED_BITS[0], SEABED_BITS[1], SEABED_BITS[1]]
+	for (let x = SHORE.to - 300; x < FINISH + 500; x += 120 + sandy() * 120) {
+		if (
+			Math.abs(x - FINISH) < 110 ||
+			Math.abs(x - chest) < 90 ||
+			Math.abs(x - fossil) < 80
+		)
+			continue
+		pieces.push({
+			x: Math.round(x),
+			asset: buried[Math.floor(sandy() * buried.length)],
+			scale: 2,
+			setBack: -(PATH_BACK + PATH_FRONT + 80 + Math.round(sandy() * 110)),
+			front: true,
+		})
+	}
 	return pieces
 }
 

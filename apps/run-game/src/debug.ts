@@ -7,7 +7,7 @@ import {
 	showMadeUpTables,
 } from './online/runScores'
 import { UNLOCKABLES } from './runners/bonus'
-import { CLUB } from './runners/playable'
+import { CLUB, type Playable } from './runners/playable'
 import { lockAll, unlockUpTo } from './saved/progress'
 import { unlockRunner } from './saved/unlocked'
 
@@ -28,6 +28,9 @@ import { unlockRunner } from './saved/unlocked'
  * - `testHighScores()`: every high score table filled with made-up scores
  *   (club members, a long name, yours somewhere), and straight to them.
  *   Nothing's sent or saved; a reload brings the real ones back
+ * - `testUnlock()`: straight to a new runner unlocked, as at the end of a
+ *   course: someone random; `testUnlock(3)` for that many in a row,
+ *   `testUnlock('Deri')` for them (a name or id). Nobody's really unlocked
  */
 declare global {
 	interface Window {
@@ -38,6 +41,7 @@ declare global {
 		toFinish: () => string
 		testPodium: (players?: number) => string
 		testHighScores: () => string
+		testUnlock: (who?: number | string) => string
 	}
 }
 
@@ -160,4 +164,32 @@ window.testHighScores = () => {
 	showMadeUpTables(made)
 	setHighScoreTests((n) => n + 1)
 	return `Made-up scores on all ${COURSES.length + 2} tables (← → to change table). Reload for the real ones`
+}
+
+/**
+ * Who `testUnlock()` was last asked to show off, each call a new list so the
+ * App shows them afresh (see `TestUnlock`).
+ */
+export const [unlockTest, setUnlockTest] = createSignal<{
+	runners: Playable[]
+}>()
+
+window.testUnlock = (who?: number | string) => {
+	let runners: Playable[]
+	if (typeof who === 'string') {
+		const wanted = who.trim().toLowerCase()
+		const runner = UNLOCKABLES.find(
+			(r) => r.id.toLowerCase() === wanted || r.name.toLowerCase() === wanted,
+		)
+		if (!runner) return `Nobody to unlock called “${who}”`
+		runners = [runner]
+	} else {
+		const count = Math.max(
+			1,
+			Math.min(UNLOCKABLES.length, Math.round(who ?? 1)),
+		)
+		runners = [...UNLOCKABLES].sort(() => Math.random() - 0.5).slice(0, count)
+	}
+	setUnlockTest({ runners })
+	return `Unlocked (not really): ${runners.map((r) => r.name).join(', ')}. Enter for the next, then the title`
 }

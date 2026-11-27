@@ -24,6 +24,13 @@ import { onHover } from '../ui/hover'
 
 /** How many cards to a row. */
 const COLUMNS = 6
+/** Between cards, and under a heading, in the grid. */
+const GAP = 6
+/**
+ * A group heading's height, whole pixels: the masked-off strip the pinned
+ * one is drawn over is just as high, with no fraction for cards to show in.
+ */
+const HEADING = 30
 
 /**
  * The grid's groups, in order: fika and the barcode, things to pick up;
@@ -121,6 +128,13 @@ export function CollectablesScreen(props: { onBack: () => void }) {
 			const to = ROWS[row + upDown[event.key]]
 			if (to) select(to[Math.min(column, to.length - 1)])
 			else if (upDown[event.key] > 0) select(CARDS.length)
+		} else if (event.key === 'PageDown' || event.key === 'PageUp') {
+			event.preventDefault()
+			// A group at a time: down to the next one's first card; up to the
+			// start of this one, or from there to the one before's.
+			const g = GROUPS.findIndex((_, k) => at < firstOf(k + 1))
+			const to = event.key === 'PageDown' ? g + 1 : at > firstOf(g) ? g : g - 1
+			if (to >= 0 && to < GROUPS.length) select(firstOf(to))
 		}
 		if (event.key === 'Escape') {
 			play('back')
@@ -129,6 +143,29 @@ export function CollectablesScreen(props: { onBack: () => void }) {
 	}
 	window.addEventListener('keydown', onKey)
 	onCleanup(() => window.removeEventListener('keydown', onKey))
+
+	// The group headings are see-through, the panel showing through them as
+	// everywhere else. So instead of sticking them (they'd pile up, and the
+	// cards would show through), the grid's top is masked off, a heading high,
+	// and the heading of the group at the top is drawn over it; the next
+	// group's pushes it up and out as its own heading comes up into the strip.
+	let grid!: HTMLDivElement
+	const [scrollbar, setScrollbar] = createSignal(0)
+	const [pinned, setPinned] = createSignal(0)
+	const [push, setPush] = createSignal(0)
+	const pin = () => {
+		// By layout, not on screen: the panel comes in scaled.
+		const top = (g: number) => headings[g].offsetTop - grid.scrollTop
+		let g = 0
+		while (g + 1 < GROUPS.length && top(g + 1) <= 0) g++
+		setPinned(g)
+		const next = g + 1 < GROUPS.length ? top(g + 1) : Number.POSITIVE_INFINITY
+		setPush(Math.max(0, Math.min(HEADING, HEADING - next)))
+	}
+	onMount(() => {
+		setScrollbar(grid.offsetWidth - grid.clientWidth)
+		pin()
+	})
 
 	return (
 		<div style={styles.screen}>
@@ -140,40 +177,62 @@ export function CollectablesScreen(props: { onBack: () => void }) {
 					{found()} of {COLLECTABLES.length} found
 				</div>
 				<div style={styles.body}>
-					<div style={styles.grid}>
-						<For each={GROUPS}>
-							{(group, g) => {
-								const first = () => firstOf(g())
-								return (
-									<>
-										<div
-											style={styles.group}
-											ref={(el) => {
-												headings[g()] = el
-											}}
-										>
-											{group.title}
-											<span style={styles.groupTally}>
-												{group.ids.filter(hasCollected).length} of{' '}
-												{group.ids.length}
-											</span>
-										</div>
-										<For each={group.ids}>
-											{(id, i) => (
-												<Card
-													id={id}
-													selected={selected() === first() + i()}
-													ref={(el) => {
-														cards[first() + i()] = el
-													}}
-													onHover={() => select(first() + i())}
-												/>
-											)}
-										</For>
-									</>
-								)
+					<div style={styles.gridBox}>
+						<div
+							ref={grid}
+							style={{
+								...styles.grid,
+								// A card scrolled to from below stops under the pinned
+								// heading, not behind it.
+								'scroll-padding-top': `${HEADING + GAP}px`,
+								...stripMask(scrollbar()),
 							}}
-						</For>
+							onScroll={pin}
+						>
+							<For each={GROUPS}>
+								{(group, g) => {
+									const first = () => firstOf(g())
+									return (
+										<>
+											<Heading
+												g={g()}
+												ref={(el) => {
+													headings[g()] = el
+												}}
+											/>
+											<For each={group.ids}>
+												{(id, i) => (
+													<Card
+														id={id}
+														selected={selected() === first() + i()}
+														ref={(el) => {
+															cards[first() + i()] = el
+														}}
+														onHover={() => select(first() + i())}
+													/>
+												)}
+											</For>
+										</>
+									)
+								}}
+							</For>
+						</div>
+						{/* The pinned heading, over the grid's masked-off top, and the
+						    next one below it, pushing it up as its own comes up. */}
+						<div
+							style={{
+								...styles.pinned,
+								height: `${HEADING}px`,
+								right: `${scrollbar()}px`,
+							}}
+						>
+							<div style={{ transform: `translateY(${-push()}px)` }}>
+								<Heading g={pinned()} />
+								<Show when={pinned() + 1 < GROUPS.length}>
+									<Heading g={pinned() + 1} />
+								</Show>
+							</div>
+						</div>
 					</div>
 					<Details id={CARDS[Math.min(selected(), CARDS.length - 1)]} />
 				</div>
@@ -194,6 +253,40 @@ export function CollectablesScreen(props: { onBack: () => void }) {
 			</Panel>
 		</div>
 	)
+}
+
+/** Group `g`'s heading, across the grid, and how many of it have been found. */
+function Heading(props: { g: number; ref?: (el: HTMLDivElement) => void }) {
+	const group = () => GROUPS[props.g]
+	return (
+		<div ref={props.ref} style={styles.group}>
+			{group().title}
+			<span style={styles.groupTally}>
+				{group().ids.filter(hasCollected).length} of {group().ids.length}
+			</span>
+		</div>
+	)
+}
+
+/**
+ * Hides the grid's top strip, a heading high, where the pinned heading is
+ * drawn, so the cards go under it; but not its scrollbar, `scrollbar` wide,
+ * down the right. Not the bar's first 4 px, its clear gap (styles.css):
+ * an edge right where the cards end leaks a hairline of them, anti-aliased.
+ */
+const stripMask = (scrollbar: number): JSX.CSSProperties => {
+	const layers = `linear-gradient(transparent ${HEADING}px, black ${HEADING}px), linear-gradient(black, black)`
+	const bar = Math.max(0, scrollbar - 4)
+	return {
+		'mask-image': layers,
+		'mask-size': `100% 100%, ${bar}px 100%`,
+		'mask-position': '0 0, right 0',
+		'mask-repeat': 'no-repeat',
+		'-webkit-mask-image': layers,
+		'-webkit-mask-size': `100% 100%, ${bar}px 100%`,
+		'-webkit-mask-position': '0 0, right 0',
+		'-webkit-mask-repeat': 'no-repeat',
+	}
 }
 
 function Card(props: {
@@ -250,7 +343,15 @@ function Details(props: { id: Collectable }) {
 				when={got()}
 				fallback={
 					<Show when={places().length}>
-						<div style={styles.about}>Somewhere {onCourses(places())}.</div>
+						<div
+							style={{
+								...styles.about,
+								'text-align': 'center',
+								'font-size': '15px',
+							}}
+						>
+							Somewhere {onCourses(places())}.
+						</div>
 					</Show>
 				}
 			>
@@ -262,7 +363,7 @@ function Details(props: { id: Collectable }) {
 					{(line) => <div style={styles.behaviour}>{line}</div>}
 				</For>
 				<Show when={places().length}>
-					<div style={styles.from}>Found {onCourses(places())}</div>
+					<div style={styles.from}>Found {onCourses(places())}.</div>
 				</Show>
 			</Show>
 		</div>
@@ -352,19 +453,30 @@ const styles = {
 		gap: '12px',
 		'align-items': 'stretch',
 	},
-	grid: {
+	/** The grid, and its pinned heading over it. */
+	gridBox: {
 		flex: 1,
 		'min-width': 0,
+		position: 'relative',
+	},
+	grid: {
 		display: 'grid',
 		// Not wider for whatever's in them: every column the same.
 		'grid-template-columns': `repeat(${COLUMNS}, minmax(0, 1fr))`,
 		'align-content': 'start',
-		gap: '6px',
+		gap: `${GAP}px`,
 		height: '320px',
 		'overflow-y': 'auto',
-		// The pinned group heading's height: a card scrolled to from below
-		// stops under it, not behind it.
-		'scroll-padding-top': '32px',
+		// The headings' offsetParent, for where they are in it.
+		position: 'relative',
+	},
+	/** Over the grid's masked-off top strip: no clicks, they're the cards'. */
+	pinned: {
+		position: 'absolute',
+		top: 0,
+		left: 0,
+		overflow: 'hidden',
+		'pointer-events': 'none',
 	},
 	details: {
 		width: '250px',
@@ -413,15 +525,12 @@ const styles = {
 	},
 	/**
 	 * A group's heading, across the grid, and how many of it have been found.
-	 * Pinned to the grid's top while its group scrolls under it, in the
-	 * panel's ink so the cards don't show through.
+	 * See-through: pinned by drawing it over the grid's masked-off top.
 	 */
 	group: {
 		'grid-column': '1 / -1',
-		position: 'sticky',
-		top: 0,
-		'z-index': 1,
-		background: '#0f1f29',
+		'box-sizing': 'border-box',
+		height: `${HEADING}px`,
 		display: 'flex',
 		'justify-content': 'space-between',
 		'align-items': 'baseline',

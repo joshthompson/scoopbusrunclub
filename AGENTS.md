@@ -16,7 +16,7 @@ done
 
 # Run-game Polish — Show What You're Working On
 
-`/run/dev/polish` (run-game's dev server) lists the polish plans in `apps/run-game/docs/polish/`, and shows a spinner on whatever Claude is working on. Whenever you make, answer or review one, and however you were asked, mark it first and unmark it when you've finished (or given up). Run these from `apps/run-game`:
+`/run/dev/polish` (run-game's dev server) lists the polish plans in `apps/run-game/docs/polish/round-<n>/` (the highest round is current; earlier ones are archived), and shows a spinner on whatever Claude is working on. Whenever you make, answer or review one, and however you were asked, mark it first and unmark it when you've finished (or given up). Run these from `apps/run-game`:
 
 ```sh
 npx tsx .claude/skills/polish/working.mts start course-slopes-1            # making a change

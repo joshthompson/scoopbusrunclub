@@ -1,0 +1,267 @@
+{
+	"kind": "menu",
+	"id": "minigame-solo",
+	"name": "Minigame on your own (start and result cards)",
+	"reviewed": "2026-11-26",
+	"commit": "f93e7c1",
+	"summary": "Round 1's changes all landed and hold: the start card says 'tap a button' on a phone, the result card is a clean stack of title, table and buttons with Main menu added, the clock and touch arrows go once it's over, and nothing threw an error in the page. What's left is polish on the same screens: the result card never shows the medal you've just earned or whether it's a new best, the pause button stays on the phone's start and result cards where it only gets in the way, every start card is one long paragraph, and your own row on the board isn't marked. One small text oddity: Pogo Sticks' 'Lasted 0.6 s'.",
+	"overview": [
+		{
+			"file": "start-card.png",
+			"caption": "The start card, on a computer"
+		},
+		{
+			"file": "phone-start-card.png",
+			"caption": "The start card on a phone"
+		},
+		{
+			"file": "result-card.png",
+			"caption": "The result card: title, table, buttons"
+		},
+		{
+			"file": "result-team.png",
+			"caption": "A team result"
+		},
+		{
+			"file": "pause-menu.png",
+			"caption": "Paused part-way through"
+		}
+	],
+	"changes": [
+		{
+			"id": "menu-minigame-solo-1",
+			"title": "Show the medal you won on the result card",
+			"priority": "medium",
+			"area": "feedback",
+			"effort": "small",
+			"status": "done",
+			"simple": "Playing a minigame on your own earns a bronze, silver or gold medal for where you came, and it is quietly saved if it beats your best. The result card never says so: it shows '2nd of 4' and nothing else. After this the card shows the medal next to the place, and a 'New best!' line when it beats your old one, so finishing a game feels like it paid off.",
+			"shots": [
+				{
+					"file": "result-card.png",
+					"caption": "'2nd of 4' with no sign of the silver medal it earned",
+					"box": [
+						385,
+						106,
+						190,
+						52
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/SoloMinigame.tsx",
+					"line": 127,
+					"match": "if (medal) award(minigameMedalId(props.minigame.id), medal)",
+					"note": "onOver: the medal is worked out and saved, and `award` returns true when it's a new best, but the result is thrown away"
+				},
+				{
+					"file": "src/screens/SoloMinigame.tsx",
+					"line": 246,
+					"match": "<div style={styles.result}>{props.place}</div>",
+					"note": "Result: the title line"
+				}
+			],
+			"steps": [
+				"In the `result` signal's type (line 56) add `medal?: Medal` and `isBest?: boolean` (import `type Medal` from `'../saved/medals'` if it's exported there, else from where `placeMedal` gets it in `'../game/medals'`).",
+				"At line 127 change to `const isBest = medal ? award(minigameMedalId(props.minigame.id), medal) : false` and pass `medal` and `isBest` into `setResult({...})` (line 128).",
+				"Pass both through `Result`'s props (line ~165). At line 245 wrap the title in a row: `<div style={{display:'flex','align-items':'center',gap:'12px'}}><Show when={props.medal}>{(m) => <Medal place={{gold:1,silver:2,bronze:3}[m()] as 1|2|3} size={2.5} />}</Show><div style={styles.result}>{props.place}</div></div>`, importing `Medal` from `'../multiplayer/Medal'` (line 14 already imports `ordinal` from there).",
+				"Under the `said` line add `<Show when={props.isBest}><div style={{...styles.said,color:'#ffd23f'}}>New best!</div></Show>`.",
+				"A team game's medal comes from `placeMedal(shared, 2)`: a loss gives no medal, so the row stays as it is for 'You lost'."
+			],
+			"check": "Run `app.mts minigame-solo`, shot `solo-result`: a silver medal sits beside '2nd of 4', and 'New best!' shows on a first play. Play again with a worse place: no 'New best!'."
+		},
+		{
+			"id": "menu-minigame-solo-2",
+			"title": "Hide the pause button while the start card or result card is up",
+			"priority": "medium",
+			"area": "phone",
+			"effort": "small",
+			"status": "done",
+			"simple": "On a phone, the little pause button stays in the top corner on top of the result card, and on the opening card. On the result card, tapping it opens the pause menu over the result, which is a muddle. On the opening card it does nothing at all. After this it only shows while the game is being played.",
+			"shots": [
+				{
+					"file": "phone-result-card.png",
+					"caption": "The pause button, bright above the result card",
+					"box": [
+						714,
+						10,
+						42,
+						42
+					]
+				},
+				{
+					"file": "phone-start-card.png",
+					"caption": "On the start card the pause button does nothing",
+					"box": [
+						714,
+						10,
+						42,
+						42
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/multiplayer/Round.tsx",
+					"line": 515,
+					"match": "<Show when={props.onPause && touchScreen()}>",
+					"note": "RoundHud: the pause button's Show"
+				},
+				{
+					"file": "src/multiplayer/Round.tsx",
+					"line": 158,
+					"match": "if (start.holding()) return",
+					"note": "pause(): already ignores taps at the start"
+				}
+			],
+			"steps": [
+				"In `RoundHud`, change the Show's condition at line 444 to `props.onPause && touchScreen() && !roundOver(world) && !world.holding` where `world.holding` is whatever `start.holding()` reads. If `RoundHud` can't see it, pass a new prop `canPause?: boolean` from Round (line 185: `canPause={!start.holding() && !world.order()}`) and use `props.onPause && touchScreen() && props.canPause !== false`.",
+				"`roundOver` is already used in this file (line ~429). Also pass the same guard into `pause()` (line 154): `if (start.holding() || world.order()) return`, so Esc/P on a keyboard doesn't open the pause menu over the result card either.",
+				"`RoundHud` is shared with Rooms (Party). A Room's host gets the same hiding, which is right: their summary has no pause either."
+			],
+			"check": "Run the phone part of `minigame-solo`: no pause button in `phone-start` or `phone-result`; it is there in `phone-playing`."
+		},
+		{
+			"id": "menu-minigame-solo-3",
+			"title": "Put each sentence of the start card's how-to-play on its own line",
+			"priority": "medium",
+			"area": "text",
+			"effort": "medium",
+			"status": "done",
+			"simple": "Every minigame's opening card is a single paragraph of 3 to 7 centred lines in small capitals, such as Fika Defence's seven lines. On a phone it fills the screen and is hard to take in. After this each sentence gets its own short line, left-aligned, so a player can pick out the goal ('Most fika wins!') and the moves at a glance.",
+			"shots": [
+				{
+					"file": "phone-fika-start.png",
+					"caption": "Fika Defence on a phone: a seven-line wall of text",
+					"box": [
+						275,
+						160,
+						330,
+						110
+					]
+				},
+				{
+					"file": "start-card.png",
+					"caption": "Fruit Kebab, the shortest one, still runs together",
+					"box": [
+						270,
+						276,
+						420,
+						50
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/multiplayer/Round.tsx",
+					"line": 210,
+					"match": "<div style={styles.blurb}>{minigame().blurb}</div>",
+					"note": "the blurb in Round's JSX"
+				},
+				{
+					"file": "src/multiplayer/Round.tsx",
+					"line": 866,
+					"match": "blurb: {",
+					"note": "styles.blurb"
+				}
+			],
+			"steps": [
+				"Split the blurb into sentences where it's drawn (line 205): `<For each={minigame().blurb.match(/[^.!?]+[.!?]+/g) ?? [minigame().blurb]}>{(sentence) => <div>{sentence.trim()}</div>}</For>` inside the same `styles.blurb` div.",
+				"In `styles.blurb` (line 702) add `gap: '4px', display: 'flex', 'flex-direction': 'column'`, keep `text-align: 'center'`, and raise `'max-width'` from `'420px'` to `'480px'` so most sentences are one line each.",
+				"Make the last sentence (the win condition) yellow: render the final `sentence` with `color: '#ffd23f'`. Every blurb ends with it ('First to 3 wins!', 'Most fika wins!', 'Last one jumping wins!').",
+				"Shared with Rooms (Round is used by Multi Player). All minigames' start cards change, which is wanted. Check the longest (Fika Defence, Skate Jam, Hungry Goose) still fit under 540 px tall on a phone (844 x 390): if not, drop `max-width` back and the font from 18px to 16px on touch."
+			],
+			"check": "Run `app.mts minigame-solo`: `solo-start` and `phone-start` show one sentence per line, the last one yellow. Run a one-off `--steps` for Fika Defence on a phone: the card fits above the touch arrows."
+		},
+		{
+			"id": "menu-minigame-solo-4",
+			"title": "Mark your own row on the result board",
+			"priority": "low",
+			"area": "feedback",
+			"effort": "small",
+			"status": "done",
+			"simple": "The result board lists you and three bots, but your row looks like any other, only without a robot icon. When several finish on the same score, such as three on 4/4, it's hard to find where you are. After this your row has a pale highlight and a 'YOU' label.",
+			"shots": [
+				{
+					"file": "result-card.png",
+					"caption": "Adam's row (you) is as plain as the rest",
+					"box": [
+						385,
+						294,
+						205,
+						24
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/multiplayer/MinigameBoard.tsx",
+					"line": 65,
+					"match": "const row = (racer: Racer, chip?: string, place?: number): BoardRow => ({",
+					"note": "boardOf's row: add an is-you flag"
+				},
+				{
+					"file": "src/multiplayer/MinigameBoard.tsx",
+					"line": 175,
+					"match": "const Row = (p: { row: BoardRow }) => (",
+					"note": "BoardView's Row: draw the highlight"
+				},
+				{
+					"file": "src/screens/SoloMinigame.tsx",
+					"line": 129,
+					"match": "boardOf(world, game)",
+					"note": "the only caller that knows who you are"
+				}
+			],
+			"steps": [
+				"Add `isYou?: boolean` to `BoardRow` (line 23). Give `boardOf` a fifth argument `youId?: string` (line 59) and set `isYou: racer.id === youId` in `row`.",
+				"Pass `'solo'` as the new argument at SoloMinigame.tsx line 129. The call there is now `boardOf(world, game)` (two arguments, since the review), so if `boardOf` still has an optional title argument, pass `undefined` for each argument between and `'solo'` last; otherwise make `youId` the third argument and pass `boardOf(world, game, 'solo')`.",
+				"In `Row` (line 170) add to the row's style `...(p.row.isYou ? { background: 'rgba(255, 255, 255, 0.14)' } : {})`, and put a small `<span>YOU</span>` (font-size `size(10)`, opacity 0.8) in the chip's place after the name. Keep the width unchanged so the board doesn't grow.",
+				"Party.tsx (line 711) calls `boardOf` too and passes nothing, so Rooms are unchanged."
+			],
+			"check": "Run `app.mts minigame-solo`: in `solo-result` and `solo-result-team` your row is shaded and tagged YOU; the bots' rows aren't."
+		},
+		{
+			"id": "menu-minigame-solo-5",
+			"title": "Write Pogo Sticks' short times in words",
+			"priority": "low",
+			"area": "consistency",
+			"effort": "small",
+			"status": "done",
+			"simple": "On the result card, Pogo Sticks says 'Lasted 0.6 s' when you fall in under ten seconds, and 'Lasted 0:37' otherwise. The 'seconds' shorthand with a space looks like a typo among the other minigames' times, which are all like '0:20'. After this it says 'Lasted 0.6 seconds'.",
+			"shots": [
+				{
+					"file": "pogo-result.png",
+					"caption": "'Lasted 0.6 s' among clock-style times",
+					"box": [
+						412,
+						177,
+						140,
+						26
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/pogoSticks.ts",
+					"line": 176,
+					"match": "`${(Math.floor((ticks * TICK_MS) / 100) / 10).toFixed(1)} s`",
+					"note": "the `lasted` helper's under-ten-seconds branch"
+				}
+			],
+			"steps": [
+				"Change the template ending from `} s` to `} seconds` (so `Lasted 0.6 seconds`). The popup at line 244 and the lines at 292, 379 and 427 use the same helper and read the same way.",
+				"If that's too wide for the board's note at 20 px, use `0.6s` (no space) instead."
+			],
+			"check": "Pogo result shot (`solo-result-survival`): 'LASTED 0.6 SECONDS' fits in the card on one line."
+		}
+	],
+	"fine": [
+		"Round 1's fixes: 'tap a button' wording on a phone, the stacked result card with bigger phone buttons, no return arrow on a phone, no clock or touch arrows behind the card, Main menu on the result card (start-card, result-card, phone-result-card)",
+		"The result card's title, note and board fit at 960 x 540 and on a phone, for ranked, survival and team games (result-card, pogo-result, result-team)",
+		"The pause menu: Resume, Restart, sounds, Choose another, Main menu and its hint (pause-menu)",
+		"The countdown and playing HUD, with the leaderboard in the corner under the phone's pause button (phone-playing)",
+		"No errors were thrown in the page in any of the runs."
+	]
+}

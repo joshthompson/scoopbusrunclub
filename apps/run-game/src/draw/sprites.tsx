@@ -37,8 +37,9 @@ import type {
 } from '../courses/types'
 import { boardOf } from '../game/boards'
 import { GERM_SIZE, germHeight } from '../game/body'
+import { BOULDER_SMASH, bouldersAt } from '../game/boulders'
 import { cartOf } from '../game/carts'
-import { inTunnel } from '../game/cave'
+import { alongCave, inTunnel } from '../game/cave'
 import { seatOf } from '../game/coaster'
 import { sunkIn } from '../game/coffin'
 import {
@@ -70,6 +71,7 @@ import { type PlatformAt, platformAt, platformOut } from '../game/platforms'
 import { heldLook, pacerShrunk } from '../game/portals'
 import { inRiver } from '../game/river'
 import { brokenHalf, sagOf } from '../game/ropeBridge'
+import { moundAt, sandHeap } from '../game/sandfalls'
 import { floorUnder } from '../game/secret'
 import { sharkSwim } from '../game/sharks'
 import {
@@ -132,6 +134,7 @@ import { zombieSprite } from '../runners/skeleton'
 import { play } from '../sfx'
 import { WallBricks } from './Backdrop'
 import { bubbleReach, paintBubble } from './Bubble'
+import { BOULDER_FRAMES, BOULDER_SIZE } from './art/boulder'
 import type { JetPart } from './art/busJets'
 import { LEGS_HEIGHT, LEGS_OUT, legsWidth, paintBusLegs } from './art/busLegs'
 import { type BusStyle, busStyle } from './art/busStyle'
@@ -598,7 +601,7 @@ export function createPlayer(world: World, racer: Racer = world.racers[0]) {
 			...(dive ? [dive] : []),
 		],
 		init() {
-			/** Drawn smaller, if they're to be: far off, in Red Light, Green Light. */
+			/** Drawn smaller, if they're to be: half size, in Red Light, Green Light. */
 			const size = () => {
 				const full = fullSize()
 				const scale = body.scale ?? 1
@@ -809,7 +812,7 @@ export function createPlayer(world: World, racer: Racer = world.racers[0]) {
 					crown: number,
 					paint: (x: number, y: number) => void,
 				) => {
-					// As small as they're drawn, far off.
+					// As small as they're drawn.
 					const scale = body.scale ?? 1
 					ctx.save()
 					if (!lying) {
@@ -1866,10 +1869,13 @@ export function createCorgis(world: World) {
  * no one on it, off and away.
  */
 function createGlider(world: World, c: Corgi) {
-	const { width, height, picture, shadow } = rideLook(world.course)
+	const ride = rideLook(world.course)
+	const { width, height } = ride
 	/** Where it was last tick, for which way it's going, and how far it's tipped. */
 	let was = c.feetY
 	let tilt = 0
+	/** Fish Beard's: on a Remote Player's screen, known once the Host says. */
+	const [rare, setRare] = createSignal(!!c.rare)
 	return createController({
 		init: () => ({
 			id: `corgi-${c.id}`,
@@ -1882,11 +1888,23 @@ function createGlider(world: World, c: Corgi) {
 			...createObjectSignal(0, 'rotation'),
 		}),
 		draw({ ctx, image }) {
-			paintPicture(ctx, image, picture('sit'), 0, 0, width, height, shadow)
+			// Fish Beard's pirate glider, once he's thrown someone up on it.
+			const look = (rare() && ride.rare) || ride
+			paintPicture(
+				ctx,
+				image,
+				look.picture('sit'),
+				0,
+				0,
+				width,
+				height,
+				look.shadow,
+			)
 		},
 		onEnterFrame({ $ }) {
 			$.setX(c.x - width / 2)
 			$.setY(c.feetY - height)
+			setRare(!!c.rare)
 			if (c.state === 'scooped') {
 				$.setRotation(c.spin * 14)
 				return
@@ -2680,7 +2698,7 @@ export function createBusBore(world: World) {
 		// the earth under it.
 		const dug = busFloor?.(x)
 		const under = dug !== undefined && dug > ground + 1
-		if (!under && (x < cave.from || x >= cave.to)) continue
+		if (!under && !alongCave(cave, x)) continue
 		const floor = under ? dug : ground
 		const rough = Math.round((floor - BORE_HEIGHT + random() * 6) / 2) * 2
 		// No higher than the rock goes: over a low hill, or the Sphinx's
@@ -3255,29 +3273,20 @@ export function createScenery(world: World) {
 		 * between them pokes up past its foot.
 		 */
 		const pathTop = () =>
-			(piece.onFloor && piece.upright
+			(piece.onFloor
 				? Math.max(
 						groundY(x - width() / 2),
 						groundY(x),
 						groundY(x + width() / 2),
 					)
-				: piece.onFloor
-					? groundY(x)
-					: footing
-						? highestUnder(groundY, x - width() / 2, x + width() / 2)
-						: Math.min(
-								groundY(x - width() / 2),
-								groundY(x),
-								groundY(x + width() / 2),
-							)) - PATH_BACK
+				: footing
+					? highestUnder(groundY, x - width() / 2, x + width() / 2)
+					: Math.min(
+							groundY(x - width() / 2),
+							groundY(x),
+							groundY(x + width() / 2),
+						)) - PATH_BACK
 		const top = () => pathTop() - setBack - height()
-		/** How steep the floor is under it, end to end, as an angle. */
-		const floorLean = () => {
-			const half = width() / 2
-			return half
-				? Math.atan((groundY(x + half) - groundY(x - half)) / (half * 2))
-				: 0
-		}
 		/** Each hopper on its own beat. */
 		const beat = (i * 37) % HOP_EVERY
 		const [lift, setLift] = createSignal(0)
@@ -3313,8 +3322,8 @@ export function createScenery(world: World) {
 									paletteOf(world.course.look?.palette)('var(--grass-green)'),
 								)
 								return ({ ctx, drawDefault }) => {
-									drawDefault()
 									paint(ctx, width(), height(), pathTop() - setBack)
+									drawDefault()
 								}
 							})()
 						: undefined
@@ -3334,13 +3343,6 @@ export function createScenery(world: World) {
 					// A tombstone's Draw Hook recolours it itself.
 					filter: carved ? undefined : filter,
 					'image-rendering': scale > 1 ? 'pixelated' : undefined,
-					// Stood on the floor, leant with its slope, so both its feet
-					// are on it, uphill and down.
-					...(piece.onFloor &&
-						!piece.upright && {
-							transform: `skewY(${floorLean()}rad)`,
-							'transform-origin': '50% 100%',
-						}),
 				}),
 			}),
 			// Only what hops needs anything doing every tick.
@@ -3835,15 +3837,16 @@ export function createObstacle(world: World, state: ObstacleState, i: number) {
 			})
 		}
 		case 'branch': {
-			// Sheared to the slope under it, so its limb lies across the path
-			// on a hill too, its trunk still upright; and its row on the line
-			// everyone runs along on the ground where the limb crosses it.
+			// Never skewed to a slope. Its limb's row on the line everyone runs
+			// along, on the ground where the limb crosses it, so it's as low
+			// as it is to duck under on a hill too; and the tree stood on the
+			// ground under its trunk, up or down from that, the limb meeting
+			// it a little higher or lower up its trunk.
 			const { groundY } = world.terrain
-			const from = o.x - BRANCH_CROSS
-			const to = from + BRANCH_TREE_WIDTH
-			const slope = (groundY(to) - groundY(from)) / (to - from)
-			const settle = groundY(o.x) - groundY(o.x + BRANCH_TREE_ALONG)
-			const lie = `translateY(${settle}px) skewY(${Math.atan(slope)}rad)`
+			const middle = groundY(o.x + BRANCH_TREE_ALONG)
+			const settle = groundY(o.x) - middle
+			const lie = `translateY(${settle}px)`
+			const standing = `translateY(${groundY(o.x - BRANCH_CROSS + BRANCH_TRUNK) - middle}px)`
 			// Recoloured, and cut, by its Draw Hooks, which keep it pale or grey
 			// on WebKit too.
 			const foliage = world.course.look?.foliage
@@ -3934,10 +3937,7 @@ export function createObstacle(world: World, state: ObstacleState, i: number) {
 							DUCK_NOTE_HEIGHT,
 						)
 					},
-					style: () => ({
-						transform: lie,
-						'transform-origin': `${lieOrigin.x}px ${lieOrigin.y}px`,
-					}),
+					style: () => ({ transform: standing }),
 				}),
 				// Its limb: the back of it behind everyone; its near end over a
 				// runner under it, or behind one jumping it. Knocked off by the
@@ -4229,6 +4229,10 @@ export function createObstacle(world: World, state: ObstacleState, i: number) {
 			return createStalactite(world, state, o, id)
 		case 'mummy':
 			return createMummy(world, state, o, id)
+		case 'boulder':
+			return createBoulders(world, o, id)
+		case 'sandfall':
+			return createSandfall(world, state, o, id)
 		case 'geese':
 			return createFixture({
 				id,
@@ -5134,6 +5138,145 @@ function createMummy(
 /** How far Hands' earth sinks into the path, so they poke up out of it. */
 const CELL_SINK = 4
 
+/**
+ * Boulders rolling down a slope, the Pyramids' last pyramid's: one sprite
+ * over the whole slope, drawing each as it is (see `bouldersAt`), turning
+ * as it rolls, or a puff of dust where it's smashed.
+ */
+function createBoulders(
+	world: World,
+	o: Extract<Obstacle, { kind: 'boulder' }>,
+	id: string,
+) {
+	const { groundY } = world.terrain
+	const left = o.to - DUST_WIDTH
+	const right = o.x + BOULDER_SIZE
+	let high = Number.POSITIVE_INFINITY
+	let low = Number.NEGATIVE_INFINITY
+	for (let x = left; x <= right; x += 8) {
+		high = Math.min(high, groundY(x))
+		low = Math.max(low, groundY(x))
+	}
+	const top = high - BOULDER_SIZE - DUST_HEIGHT
+	const bottom = low + 4
+	return createController({
+		init: () => ({
+			id,
+			type: 'hazard',
+			x: () => left,
+			y: () => top,
+			width: () => right - left,
+			height: () => bottom - top,
+		}),
+		draw: ({ ctx, image }) => {
+			for (const boulder of bouldersAt(world, o)) {
+				if (boulder.phase === 'rolling') {
+					const art = image(BOULDER_FRAMES[boulder.frame])?.image
+					if (art)
+						ctx.drawImage(
+							art,
+							Math.round(boulder.x - BOULDER_SIZE / 2 - left),
+							Math.round(boulder.y - BOULDER_SIZE / 2 - top),
+							BOULDER_SIZE,
+							BOULDER_SIZE,
+						)
+					continue
+				}
+				const puff =
+					DUST_FRAMES[
+						Math.floor((boulder.since / BOULDER_SMASH) * DUST_FRAMES.length)
+					]
+				const dust = puff && image(puff)?.image
+				if (dust)
+					ctx.drawImage(
+						dust,
+						Math.round(boulder.x - DUST_WIDTH / 2 - left),
+						Math.round(boulder.y - top - DUST_HEIGHT + 2),
+						DUST_WIDTH,
+						DUST_HEIGHT,
+					)
+			}
+		},
+	})
+}
+
+/** A Sandfall's sand: lit along a heap's top, its body, and shadowed low down; grains falling, lit. */
+const SAND_LIT = '#f0d293'
+const SAND = '#e3b965'
+const SAND_SHADE = '#c99b4a'
+const SAND_GRAIN = '#fbe7b5'
+/** How wide its stream is, pouring in earnest, and trickling before. */
+const STREAM = 8
+const TRICKLE = 2
+
+/**
+ * A Sandfall: its stream pouring down out of the roof, and its heap on the
+ * path under it, as high and wide as it is now (see `sandHeap`), the
+ * runners up on it.
+ */
+function createSandfall(
+	world: World,
+	state: ObstacleState,
+	o: Extract<Obstacle, { kind: 'sandfall' }>,
+	id: string,
+) {
+	const ground = Math.round(world.terrain.groundY(o.x) / 2) * 2
+	const roof = world.course.cave?.ceiling(o.x) ?? ground - 200
+	const reach = Math.ceil(sandHeap(world, { flown: 0 }).half) + 4
+	const left = o.x - reach
+	const top = roof
+	const bottom = ground + PATH_FRONT
+	return createController({
+		init: () => ({
+			id,
+			type: 'mud',
+			x: () => left,
+			y: () => top,
+			width: () => reach * 2,
+			height: () => bottom - top,
+		}),
+		draw: ({ ctx }) => {
+			const ticks = Math.max(0, world.ticks())
+			const { height, half } = sandHeap(world, state)
+			const middle = o.x - left
+			// The stream, down to the heap's top: grains in it falling, lit.
+			const pouring = state.flown !== undefined
+			const wide = pouring ? STREAM : TRICKLE
+			const heapTop = ground - Math.round(height / 2) * 2
+			ctx.fillStyle = SAND
+			ctx.fillRect(middle - wide / 2, 0, wide, heapTop - top)
+			if (pouring) {
+				ctx.fillStyle = SAND_GRAIN
+				for (let y = (ticks * 6) % 12; y < heapTop - top; y += 12)
+					ctx.fillRect(middle - 2 + ((y / 12) % 2) * 2, y, 2, 4)
+				ctx.fillStyle = SAND_SHADE
+				ctx.fillRect(middle + wide / 2 - 2, 0, 2, heapTop - top)
+			}
+			if (height < 1) return
+			// The heap, a column every 2 px: lit along its top, shadowed low down.
+			for (let off = -Math.floor(half / 2) * 2; off <= half; off += 2) {
+				const h = Math.round(moundAt(height, half, off) / 2) * 2
+				if (h <= 0) continue
+				const x = middle + off - 1
+				const y = ground - h - top
+				ctx.fillStyle = SAND_SHADE
+				ctx.fillRect(x, y, 2, bottom - top - y)
+				ctx.fillStyle = SAND
+				ctx.fillRect(x, y, 2, h + PATH_FRONT - 6)
+				ctx.fillStyle = SAND_LIT
+				ctx.fillRect(x, y, 2, 2)
+			}
+			// Grains splashing off its top, where the stream lands on it.
+			if (pouring) {
+				ctx.fillStyle = SAND_GRAIN
+				const bounce = ticks % 8
+				ctx.fillRect(middle - 6 - bounce, heapTop - top - 4 + bounce / 2, 2, 2)
+				ctx.fillRect(middle + 4 + bounce, heapTop - top - 4 + bounce / 2, 2, 2)
+			}
+		},
+	})
+}
+
 /** How far down from the top of a street over a Cave a Sewage Drain's grate is: in the road. */
 const STREET_GRATE = 26
 
@@ -5181,6 +5324,8 @@ function highestUnder(
 const BRANCH_TREE_WIDTH = 190
 const BRANCH_TREE_HEIGHT = 260
 const BRANCH_CROSS = 70
+/** How far across its picture the tree's trunk is, at its foot. */
+const BRANCH_TRUNK = 126
 const BRANCH_LINE_ROW = 249
 const BRANCH_TREE_ALONG = BRANCH_TREE_WIDTH / 2 - BRANCH_CROSS
 const BRANCH_LIMB_HEIGHT = 50

@@ -107,9 +107,16 @@ export const localCharacters = (): Playable[] => [
 ]
 
 /**
+ * What a seat's Player goes by, wherever they're named (in the lobby, over
+ * their head, the Results, on the Podium): what they've said, or "Player 2"
+ * by their `number`, the same whichever runner they pick.
+ */
+export const seatName = (seat: Seat, number: number) =>
+	seat.name?.trim() || `Player ${number}`
+
+/**
  * Who a seat's Player runs as, if they've picked: called what they go by,
- * if they've said, wherever they're named (over their head, in the lobby,
- * the Results, on the Podium).
+ * if they've said. Shown, a Player's named by `seatName`, not by this.
  */
 export function seatPlayable(seat: Seat): Playable | undefined {
 	const runner = seatRunner(seat)
@@ -154,8 +161,11 @@ export function createRoom(code: string) {
 	/** A Round on its start screen: its Starter's Player number (see `PadView`). */
 	const [waitingForStarter, setWaitingForStarter] = createSignal<number>()
 	const [course, setCourse] = createSignal('')
-	/** The Round on, or just had, if it's a minigame: its name, for phones. */
-	const [minigame, setMinigame] = createSignal<string>()
+	/** The Round on, or just had, if it's a minigame: its name and what to do in it, for phones. */
+	const [minigame, setMinigame] = createSignal<{
+		name: string
+		tagline: string
+	}>()
 	/** How each seat's doing in the Round, for their phone: the Party says. */
 	let statusOf: (
 		seat: Seat,
@@ -548,7 +558,10 @@ export function createRoom(code: string) {
 			roomMode: lobby().roomMode,
 			gameMode: lobby().gameMode,
 			roundKind: lobby().roundKind,
-			...(minigame() ? { minigame: minigame() } : {}),
+			...(minigame()
+				? { minigame: minigame()?.name, minigameHint: minigame()?.tagline }
+				: {}),
+			...(stage() === 'results' ? betweenRounds() : {}),
 			isStarter: starter() === seat,
 			...progress(),
 			...(starter() === seat && stage() === 'round'
@@ -575,6 +588,12 @@ export function createRoom(code: string) {
 		...screenView(),
 		...(choosing() ? { choosing: choosing()?.choosing } : {}),
 	})
+
+	/** Between Rounds: what's next, and in how long, as the big screen says it. */
+	const betweenRounds = () => {
+		const { next, nextIn } = screenView()
+		return { next, nextIn }
+	}
 
 	/** Every phone told what to show. */
 	function tellPhones() {

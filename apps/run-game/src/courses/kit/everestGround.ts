@@ -26,6 +26,8 @@ const ICE_CRACK = 'rgba(40,80,140,0.35)'
 const ICE_GLINT = 'rgba(255,255,255,0.7)'
 
 const GRIT = 'rgba(40,30,20,0.18)'
+const TUFT = 'rgba(30,60,20,0.3)'
+const TUFT_LIT = 'rgba(190,225,130,0.28)'
 const STONE_SHADE = 'rgba(40,30,20,0.26)'
 const STONE_GLINT = 'rgba(255,255,255,0.2)'
 const FLAGSTONE = 'rgba(40,30,20,0.12)'
@@ -211,6 +213,40 @@ export const EVEREST_TRAIL = (() => {
 		trail.rect(px + 2, py, 10, 2, STONE_GLINT)
 	}
 	return trail.pattern('everest-trail')
+})()
+
+// --- Grass -----------------------------------------------------------------------
+
+/**
+ * The trek's grassy hillside below the path: tufts, a dark base with two
+ * blades up out of it, every third with a lit blade between; and a few
+ * small flowers, white and yellow. Sparse, so it's a hillside, not a lawn.
+ */
+export const EVEREST_GRASS = (() => {
+	const random = seeded(8203)
+	const width = 480
+	const height = 360
+	const grass = tile(width, height)
+	const x = () => even(random() * width)
+	const y = () => even(random() * height)
+
+	for (let i = 0; i < 70; i++) {
+		const px = x()
+		const py = y()
+		grass.rect(px, py + 2, 6, 2, TUFT)
+		grass.rect(px, py, 2, 2, TUFT)
+		grass.rect(px + 4, py, 2, 2, TUFT)
+		if (i % 3 === 0) grass.rect(px + 2, py, 2, 2, TUFT_LIT)
+	}
+	for (let i = 0; i < 16; i++)
+		grass.rect(
+			x(),
+			y(),
+			2,
+			2,
+			random() < 0.5 ? 'rgba(255,255,255,0.5)' : 'rgba(255,225,120,0.5)',
+		)
+	return grass.pattern('everest-grass')
 })()
 
 // --- Track -----------------------------------------------------------------------

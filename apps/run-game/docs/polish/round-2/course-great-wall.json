@@ -1,0 +1,248 @@
+{
+	"kind": "course",
+	"id": "great-wall",
+	"name": "Great Wall of China",
+	"reviewed": "2026-11-26",
+	"commit": "f93e7c1",
+	"summary": "The Great Wall is still in good shape, and round 1's fixes all landed well: tourists and closer gaps mean there is nearly always something to jump, the guard towers now differ, the bamboo scaffolding has cross braces and a deck, and the hillside has bushes of mixed sizes. Nothing threw an error. The one real problem is new to how the wall climbs: on the high stretches the camera looks up and the whole backdrop sinks away under the wall, so the far hills and the forest vanish and you see bare sky over a flat grey-green and green stripe (and the same flat stripe fills every gap there). Beyond that, a lantern stands right behind the finish arch, and the hillside under the wall is still the biggest, plainest part of every screen.",
+	"overview": [
+		{
+			"file": "start-screen.png",
+			"caption": "The start card, over the bus and the pack on the wall"
+		},
+		{
+			"file": "x2500-breach.png",
+			"caption": "The first breach, with the forest seen through it and the hills behind"
+		},
+		{
+			"file": "x7500-tower-breach.png",
+			"caption": "A guard tower beside a breach, with a cannon on the far side"
+		},
+		{
+			"file": "x10700-panda-tower.png",
+			"caption": "The staircase top, Mei's tower and its scaffolding"
+		},
+		{
+			"file": "x15500-walkway.png",
+			"caption": "A typical stretch: rock, tourists, lanterns and a banner under the far hills"
+		}
+	],
+	"changes": [
+		{
+			"id": "course-great-wall-1",
+			"title": "Keep the far hills in view on the high stretches of wall",
+			"priority": "high",
+			"area": "bug",
+			"effort": "small",
+			"status": "skipped",
+			"simple": "Where the wall climbs high, the camera tips up to follow you and the scenery behind slides down off the bottom of the screen. The far hills and the forest are simply gone, and you get an empty pale sky over a flat grey-green stripe and a flat green block; on a high stretch, any gap in the wall shows that same flat block instead of the forest. This happens at several points on the course (about 1 km, 3 km and 4.5 km in), so nobody misses it. After this change the backdrop rises with the camera on a climb, as it already does on Everest, Machu Picchu, Dino Island and Slopes, so the hills and forest are always behind the wall.",
+			"shots": [
+				{
+					"file": "x12500-no-hills.png",
+					"caption": "A high stretch: no hills or trees, just a flat stripe and a flat green block",
+					"box": [
+						0,
+						275,
+						960,
+						190
+					]
+				},
+				{
+					"file": "x18500-no-hills.png",
+					"caption": "Another crest: bare sky above the wall",
+					"box": [
+						0,
+						0,
+						960,
+						240
+					]
+				},
+				{
+					"file": "x4500-no-hills-gap.png",
+					"caption": "And a gap on a crest shows the flat block instead of the forest",
+					"box": [
+						657,
+						275,
+						136,
+						265
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/greatWall.ts",
+					"line": 362,
+					"match": "horizonTrees: false,",
+					"note": "the course's `look`: add `horizonRise` beside it"
+				},
+				{
+					"file": "src/draw/Backdrop.tsx",
+					"line": 317,
+					"match": "if (look.horizonRise !== undefined)",
+					"note": "backdropLift(): what `horizonRise` does, no change needed"
+				}
+			],
+			"steps": [
+				"In `greatWall`'s `look` in `src/courses/greatWall.ts`, add `horizonRise: 110,` straight after `horizonTrees: false,`, with the comment `// Rising with you as you climb, so the hills are still there over the wall.` This is the value Everest (`src/courses/everest.ts` line 642), Machu Picchu, Dino Island and Slopes use.",
+				"`horizonRise` also makes `CoursePreview` (`src/ui/CoursePreview.tsx` line 140) follow the camera, and widens the backdrop 110 px downwards (`Backdrop.tsx` line 455). Nothing else changes for this course.",
+				"If 110 still leaves a strip of sky at the top on the highest crest (the course climbs about 26 units over its length), raise it a little; it is a cap, not a fixed offset, so lower stretches are not moved by more than 0.4 of the camera's rise."
+			],
+			"check": "Tour x4500, x12500 and x18500 (`tour.mts great-wall <s> 4500 12500 18500`): the far hills and the forest should show behind the wall in all three, and the gap at x4500 should show forest through it. Then tour x2500 and x15500, which looked right, and check nothing has jumped.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "reject",
+					"text": "This seems to be broken in the render but works fine when I play",
+					"at": "2026-11-26T14:41"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Closed. Taking your word that the hills and forest stay behind the wall when you play it, there's nothing wrong with the course: the tour and screenshots just drop the backdrop lower on the steep climbs than the real game does, so the shot looks bare. I noted it on the Great Wall's reviewed list so the next pass won't read the same render as a fault. I kept the note to this course rather than making it a game-wide rule, since the other climbing courses render fine; if the render turns out to mislead on more of them, we can widen it then.",
+					"at": "2026-11-26T14:52",
+					"status": "skipped"
+				}
+			]
+		},
+		{
+			"id": "course-great-wall-2",
+			"title": "Clear the lanterns and banners from behind the finish arch",
+			"priority": "medium",
+			"area": "art",
+			"effort": "small",
+			"status": "done",
+			"simple": "A red lantern stands right behind the left leg of the finish arch, and another just past it, so the arch you're running to sits in a clutter of poles. After this change nothing stands round the arch, as at the start gate. It's the same fix as Haga's, Huddinge's and Halloween Town's: the finish arch gets clear room.",
+			"shots": [
+				{
+					"file": "x20100-finish-lantern.png",
+					"caption": "A lantern pole standing behind the arch's left leg",
+					"box": [
+						375,
+						275,
+						150,
+						215
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/greatWall.ts",
+					"line": 277,
+					"match": "if (nearTower(at)) continue",
+					"note": "layOut(): the loop that places lanterns, banners, cannons and tufts along the walkway"
+				},
+				{
+					"file": "src/courses/haga.ts",
+					"line": 142,
+					"match": "const FINISH_ROOM = 90",
+					"note": "Haga's version of the same clear room, for reference"
+				}
+			],
+			"steps": [
+				"Add a constant near `nearTower` in `src/courses/greatWall.ts` (line 230): `/** Half the finish arch's width, about 110 px, and a little more: nothing stands behind it. */ const FINISH_ROOM = 110`. Haga uses 90; use 110 here because this arch's legs are about 55 px each side of its middle and the lantern and banner posts are 20 px wide.",
+				"In the scenery loop in `layOut()`, change `if (nearTower(at)) continue` to `if (nearTower(at) || Math.abs(at - terrain.finishX) < FINISH_ROOM) continue`. This skips the whole step at that spot, so its grass tuft at `x + 90` goes too, which is wanted.",
+				"The loop only skips a lantern, banner or cannon whose spot falls in the room, so the next spacing step (260 to 460 px) may leave a bare stretch of about 300 px either side of the arch. That's fine; it makes the arch read."
+			],
+			"check": "Tour x19900, x20100 and x20250: the arch should have nothing standing behind either leg. The next lantern should be well clear of it."
+		},
+		{
+			"id": "course-great-wall-3",
+			"title": "Send the odd bird across the sky over the wall",
+			"priority": "low",
+			"area": "art",
+			"effort": "medium",
+			"status": "skipped",
+			"simple": "The hillside under the wall is fine as it is. What the long straight stretches want is a little life in the sky: right now nothing ever crosses it. After this change the odd small bird drifts across, far off and muted, a couple on screen at most, so the quiet stretches breathe without touching the wall or the hill.",
+			"shots": [
+				{
+					"file": "x10900-hillside.png",
+					"caption": "The sky over the wall: empty, nothing crossing it",
+					"box": [
+						0,
+						10,
+						960,
+						160
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/greatWall.ts",
+					"line": 362,
+					"match": "horizonTrees: false,",
+					"note": "the course's `look`: add a `skyFlyers` list here, as Machu Picchu's `look` has one"
+				},
+				{
+					"file": "src/courses/machuPicchu.ts",
+					"line": 998,
+					"match": "skyFlyers: [",
+					"note": "the `skyFlyers` config to copy: its condors crossing the sky, 2 frames, scale 2, count 3"
+				},
+				{
+					"file": "src/courses/kit/machuPicchuScenery.ts",
+					"line": 1582,
+					"match": "export const skyCondors = (() => {",
+					"note": "the model for the little-bird sheet: a `frame(dx, lift)` for two poses, built with `pixelArt`"
+				}
+			],
+			"steps": [
+				"Draw a `greatWallBirds` sheet with the `pixel-art` skill, modelled on `skyCondors` (`src/courses/kit/machuPicchuScenery.ts` line 1582): two frames, 20 by 6 cells each (a 40 by 6 sheet), each frame a pair or a small V of 2-3 tiny birds in a muted dark (`#3a4a40`, the distant tree line's tone, not the bright dragon's colours), wings up in one frame and down in the other. Export it from `src/courses/kit/greatWallScenery.ts` beside the other scenery.",
+				"Import `greatWallBirds` into `src/courses/greatWall.ts`, and in `look`, directly after `horizonTrees: false,` (line 362), add: `skyFlyers: [{ asset: greatWallBirds, width: 20, height: 6, frames: 2, scale: 2, count: 2, seconds: 48, bob: 10, band: [40, 150] }],` with the comment `// The odd bird drifting across the sky, far off.` This copies Machu Picchu's entry (machuPicchu.ts line 998) but with `count: 2` and `seconds: 48` so it's only the occasional bird, not a flock, and `band: [40, 150]` keeps them above the wall's top and clear of the points counter.",
+				"This only adds an ambient flyer to the Great Wall's `look`. The dragon (`flyer: 'dragon'`, `flyovers: dragons()`) is a separate thing, big and rare, and is left as it is. Nothing on the hillside or the wall changes.",
+				"Leave the hillside's bushes alone: the owner is happy with them."
+			],
+			"check": "Tour x10900 and x15500, and watch a run: the odd small bird should cross the sky above the wall, two frames flapping, muted and far off, with no more than a couple on screen at a time. The hillside and the wall should be unchanged.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "It's fine like this so perhaps only the very occasional bird",
+					"at": "2026-11-26T14:41"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Done — I've turned this into adding the odd bird instead. The hillside's rocks and wild flowers are dropped; the change now draws a small, muted bird sheet (two frames, wings up and down) and sends just a couple across the sky far above the wall, modelled on Machu Picchu's condors but rarer. The hill and the wall are left exactly as they are.",
+					"at": "2026-11-26T14:52"
+				},
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "I meant sitting in the trees",
+					"at": "2026-11-27T11:59"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "One snag before I rewrite it: on the Great Wall the trees aren't things a bird can perch on. The wooded hills and the forest down the slope are both drawn as a single tiling backdrop band that scrolls past far behind the wall (and the game's placed-tree system is switched off for this course), so there's no tree with a known spot to sit a bird on, the way the sky is open for the flying ones. So 'sitting in the trees' needs one of two routes, and I'd like you to pick:\n\n1. Work a few small, still birds into the distant treeline itself (into the forest band's art). Literally birds in the trees, but far off and tiny — little dark shapes among the crowns, not much bigger than specks.\n\n2. Bring them closer: a couple of birds perched at the breaches, where the forest actually shows through the broken wall — sitting on the broken brick or a bush right there, so you read them against the trees up close. This is the one I'd suggest; it's where the trees are nearest the player and a perched bird would actually read.\n\nAnd either way: keep the odd bird still drifting across the sky as well, or drop those and have only the perched ones? Tell me which route and I'll rewrite the change to it.",
+					"at": "2026-11-27T12:30",
+					"asks": true
+				},
+				{
+					"by": "owner",
+					"kind": "reject",
+					"text": "i closed it",
+					"at": "2026-11-27T16:34"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Closed, and I've dropped the whole idea — no birds in the sky and none in the trees. I've noted on the Great Wall's reviewed list that the empty sky and the distant treeline are meant to stay bare, so a later pass won't raise adding birds here again. The hillside, the wall and everything else are left exactly as they are.",
+					"at": "2026-11-27T16:35",
+					"status": "skipped"
+				}
+			]
+		}
+	],
+	"fine": [
+		"Start card, countdown, pause, summary, scooped and phone shots: laid out cleanly, with the controls and the 'On top of a tower' goal readable.",
+		"Round 1's fixes: the tourists and nearer gaps leave a hazard in most frames, the seven towers now differ (slits, broken parapet), and the bamboo scaffolding has braces and a plank deck.",
+		"The breaches: the V of broken brick with bushes grown in it, and the hills seen through it, read well from far off (on a high crest the gap shows the flat block: see change 1).",
+		"The staircase and the panda tower: steps readable, easing back down smooth, scaffolding lines up with the tower.",
+		"Brick, walkway paving, parapets and coping follow the slope on every climb and drop.",
+		"The finish line and banner on the walkway (apart from the lantern behind the arch, change 2), the wall running on past it.",
+		"Lanterns, dragon banners, the Ming cannon and tufts: well spaced, kept clear of towers. Sky and light are consistent.",
+		"The high stretches of wall: the far hills and forest stay behind the wall in real play (owner, round 2). The tour and screenshot render drops the backdrop lower on the steep climbs than the game does, so a shot there can look bare and a gap can show the flat block, but that's the render, not the course.",
+		"The sky over the wall and the distant treeline: left bare on purpose (owner, round 2). Adding birds here — drifting across the sky or sitting in the trees — was raised and dropped; the Great Wall doesn't want the extra life, so don't propose it again."
+	]
+}

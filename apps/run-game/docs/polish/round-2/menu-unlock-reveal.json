@@ -1,0 +1,169 @@
+{
+	"kind": "menu",
+	"id": "unlock-reveal",
+	"name": "Unlock reveal",
+	"reviewed": "2026-11-26",
+	"commit": "f93e7c1",
+	"summary": "Round 1's three fixes all landed and sit well: the sparks, the larger hint line and the fading backdrop. The card still looks good and nothing is clipped or throwing errors. The new problem is that the reveal is easy to skip without seeing it: Space is the jump key and also dismisses the card, so a player still jumping as they cross the finish loses their new runner's big moment at once. The sparks that round 1 added are also so small and brief that they barely read, and the hint line names a screen the game doesn't call that.",
+	"overview": [
+		{
+			"file": "reveal.png",
+			"caption": "The reveal at rest: Bushy unlocked by finishing Haga as Deri"
+		},
+		{
+			"file": "sparks-popping.png",
+			"caption": "As the card lands: round 1's sparks are a few dots, hard to see"
+		},
+		{
+			"file": "phone.png",
+			"caption": "On a phone held sideways (844 × 390)"
+		}
+	],
+	"changes": [
+		{
+			"id": "menu-unlock-reveal-1",
+			"title": "Stop a jump tap from skipping the reveal",
+			"priority": "high",
+			"area": "bug",
+			"effort": "small",
+			"status": "done",
+			"simple": "The new-runner card closes when you press Space, Enter or Escape, and Space is also the jump key. A player who is jumping as they cross the finish line, which is very likely, taps Space just as the card appears and it vanishes before they have seen it, straight to the summary. In a test, tapping Space after the finish skipped the reveal completely. The card should ignore those keys for the first moment, long enough to see it, the same moment the card spends popping in and glowing.",
+			"shots": [
+				{
+					"file": "skipped-to-summary.png",
+					"caption": "After tapping Space (the jump key) at the finish, the summary is up and the new runner was never shown",
+					"box": [
+						230,
+						82,
+						500,
+						378
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/Game.tsx",
+					"line": 526,
+					"match": "if (unlock()) {",
+					"note": "`onKey` in `Game`: the keys that move past a reveal"
+				},
+				{
+					"file": "src/screens/Game.tsx",
+					"line": 293,
+					"match": "const [revealed, setRevealed] = createSignal(0)",
+					"note": "Beside it, add the time the current card appeared"
+				}
+			],
+			"steps": [
+				"In `Game.tsx`, below `const [revealed, setRevealed] = createSignal(0)`, add `let revealShownAt = 0` and an effect `createEffect(() => { if (unlock()) revealShownAt = performance.now() })`, so it is reset for every card, including the next of several.",
+				"In `onKey`, inside `if (unlock()) {`, change the condition `!event.repeat &&` to `!event.repeat && performance.now() - revealShownAt > 800 &&`, so Enter, Space and Escape do nothing for the first 800 ms (the card's pop is 0.5 s). Keep the `return` after it, so the keys still don't reach the summary or pause.",
+				"Leave the Continue button's click alone: tapping it is deliberate, and nobody taps it by accident.",
+				"Effect elsewhere: none. The summary has its own key handling and is not touched."
+			],
+			"check": "Run a `--steps` file that finishes Haga as Deri and then taps Space every 100 ms for a second: the card should still be up after that, and close on a Space press after about a second."
+		},
+		{
+			"id": "menu-unlock-reveal-2",
+			"title": "Make the sparks bigger and last longer so the burst reads",
+			"priority": "medium",
+			"area": "feel",
+			"effort": "small",
+			"status": "done",
+			"simple": "Follow-up to round 1's sparks. They are there, but each is a 6 pixel gold dot on a pale sky and they are gone in under a second, so most players will take them for specks. A burst that is a little larger, with a dark red edge so the gold stands out against the light sky, and that goes a bit further, will read as a celebration.",
+			"shots": [
+				{
+					"file": "sparks-popping.png",
+					"caption": "A few tiny gold dots by the runner's legs: hardly visible",
+					"box": [
+						298,
+						104,
+						364,
+						182
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/UnlockReveal.tsx",
+					"line": 149,
+					"match": "height: '6px',",
+					"note": "The `spark` style, with `width: '6px'` above it"
+				},
+				{
+					"file": "src/screens/UnlockReveal.tsx",
+					"line": 152,
+					"match": "animation: 'unlock-spark 0.7s ease-out 0.3s both',",
+					"note": "The `spark` animation"
+				},
+				{
+					"file": "src/screens/UnlockReveal.tsx",
+					"line": 15,
+					"match": "const reach = i % 2 ? 90 : 60",
+					"note": "`SPARKS`: how far each flies"
+				}
+			],
+			"steps": [
+				"In the `spark` style, change `width: '6px'` and `height: '6px'` to `'10px'` each, and add `border: '2px solid #b33a2a'` (the game's red shadow colour) and `'box-sizing': 'border-box'`.",
+				"Change `animation: 'unlock-spark 0.7s ease-out 0.3s both'` to `'unlock-spark 1s ease-out 0.25s both'`.",
+				"In `SPARKS`, change `reach = i % 2 ? 90 : 60` to `i % 2 ? 130 : 85`, so they fly out to the stage's edges (the stage is 360 wide, 180 tall, and clips whatever goes past).",
+				"Only `UnlockReveal` uses the sparks and `unlock-spark`, so no other screen changes."
+			],
+			"check": "Run the `unlock-reveal` recipe and a `--steps` shot about 400 ms after the card appears: about twelve clearly visible gold squares with a red edge should be spread around the runner.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "already done",
+					"at": "2026-11-27T11:40"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Closed as done — confirmed in the code. The sparks are reworked well past this plan now: bigger plus-shaped twinkles (15 and 9 px), two tones of gold against the sky, flung out to 175 px in two overlapping waves that keep going. They read as a celebration, so there's nothing left to do here.",
+					"at": "2026-11-27T12:30",
+					"status": "done"
+				}
+			]
+		},
+		{
+			"id": "menu-unlock-reveal-3",
+			"title": "Say the screen's real name in the hint line",
+			"priority": "low",
+			"area": "text",
+			"effort": "small",
+			"status": "done",
+			"simple": "The card says to \"Pick them on the runner screen\", but the screen where you pick is headed \"Choose your runner\". Using the game's own words makes it easy to find, and makes it clear this is something to do next time rather than now.",
+			"shots": [
+				{
+					"file": "reveal.png",
+					"caption": "The hint line under the unlock reason",
+					"box": [
+						370,
+						396,
+						240,
+						22
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/UnlockReveal.tsx",
+					"line": 129,
+					"match": "<div style={styles.hint}>Pick them on the runner screen</div>",
+					"note": "The `hint` line in `UnlockReveal`; the screen's title is in `CharacterSelect.tsx` (`Choose your runner`)"
+				}
+			],
+			"steps": [
+				"Change `Pick them on the runner screen` to `Choose them next time you pick a runner`.",
+				"At 15 px that is about 280 px wide against the 372 px inside the card, so it stays on one line."
+			],
+			"check": "Run the `unlock-reveal` recipe: the new line should be on one line, inside the card, clear of Continue."
+		}
+	],
+	"fine": [
+		"Round 1's fixes: the larger hint and count lines, and the backdrop fade, sit well and fit on one line with the Continue button clear.",
+		"The card: gold edge, glow, pop, title, name and tagline colours match the rest of the menus, and no errors were thrown in the page.",
+		"Touch: tapping Continue on a phone moves on to the summary.",
+		"The layout is fixed-size and scales with the game on a phone, so nothing clips at 844 × 390."
+	]
+}

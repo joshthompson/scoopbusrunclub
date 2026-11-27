@@ -1,0 +1,430 @@
+{
+	"kind": "course",
+	"id": "city-rooftop",
+	"name": "City Rooftop",
+	"reviewed": "2026-11-26",
+	"commit": "f93e7c1",
+	"summary": "City Rooftop has come a long way since round 1: the skyline now stays up behind the tall roofs, the scaffolding stands on real steel frames, the birds are pigeons, there are eight different building fronts, and the finish arch has clear roof round it. Everything from round 1 landed as meant. What is left is smaller and mostly follows from those fixes. Up on the hideout's crane walkway and on its lift, the bottom third of the screen is a flat navy block with nothing in it. At the finish the sun is cut off by the top of the screen, which round 1's own plan warned about. The 3 km sign, a chimney and the neon sign now stand through the scaffolding and the hideout lift, now that those are drawn so much more solidly. A washing line is hung right behind the start gate's pole. Beyond those, the roofs are one flat grey slab, and the sky never has anything crossing it.",
+	"overview": [
+		{
+			"file": "x500-start.png",
+			"caption": "The start: a long brick roof, the start gate, and the skyline behind."
+		},
+		{
+			"file": "x2900-skyline.png",
+			"caption": "A mid-course gap between two roofs: the sunset skyline, a washing line, a vent, a cheering runner on the far roof."
+		},
+		{
+			"file": "x9100-scaffold.png",
+			"caption": "The first scaffold: three planks up the side of a tall wall, each on its own steel frame, with a water tower beside."
+		},
+		{
+			"file": "x14000-walkway-void.png",
+			"caption": "Bat Person's walkway of girders on the cranes, with the flat navy block under it."
+		},
+		{
+			"file": "x18450-steam-roof.png",
+			"caption": "Near the end: pigeons, a Steam Vent to ride up to the tall grey roof, and a cheering runner waiting."
+		},
+		{
+			"file": "x20000-finish.png",
+			"caption": "The finish: a tall roof with the ice-cream sign on its front, and the sun clipped at the top."
+		}
+	],
+	"changes": [
+		{
+			"id": "course-city-rooftop-1",
+			"title": "Fill the bottom of the screen on the hideout's lift and walkway",
+			"priority": "medium",
+			"area": "bug",
+			"effort": "small",
+			"status": "done",
+			"simple": "Anyone who steps on the crane lift that goes up to Bat Person's hideout, or walks his row of girders, sees the picture end halfway down the screen. Under the dark streets there is a flat block of plain navy, about a third of the screen, with only the crane masts crossing it. It looks like the picture ran out. This came from round 1's change that makes the city stay up behind the tall roofs: that moves the whole city picture up as the camera climbs, and the picture isn't tall enough to still reach the bottom. After the change the dark city carries on down to the bottom of the screen, so the walkway floats over a deep street.",
+			"shots": [
+				{
+					"file": "x14000-walkway-void.png",
+					"caption": "On the walkway: the city stops at the line under the girders, and a flat navy block fills the rest.",
+					"box": [
+						0,
+						305,
+						960,
+						235
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/draw/backdropControllers.ts",
+					"line": 173,
+					"match": "const height = VIEW_HEIGHT + (world.course.look?.horizonRise ?? 0)",
+					"note": "`createSky`: how tall the backdrop's painted: the screen's height, and as much again as the mountains' horizon rises"
+				},
+				{
+					"file": "src/draw/Backdrop.tsx",
+					"line": 456,
+					"match": "bottom: `${-(look.horizonRise ?? 0)}px`,",
+					"note": "`Backdrop`: the page's own copy of the same, for the course's preview"
+				},
+				{
+					"file": "src/courses/cityRooftop.ts",
+					"line": 569,
+					"match": "horizonLift: -0.5,",
+					"note": "`look.horizonLift`: what makes the backdrop go up with the camera"
+				}
+			],
+			"steps": [
+				"In `src/draw/backdropControllers.ts`, next to the other constants at the top of the file, add `/** How far down past the screen a backdrop that rises with the camera (a negative `horizonLift`) is painted, per 1 of lift, so it still reaches the bottom of the screen up high. */ const LIFT_ROOM = 800`.",
+				"In `createSky` (line 173) change `const height = VIEW_HEIGHT + (world.course.look?.horizonRise ?? 0)` to `const height = VIEW_HEIGHT + (world.course.look?.horizonRise ?? 0) + Math.round(-Math.min(0, world.course.look?.horizonLift ?? 0) * LIFT_ROOM)`. For City Rooftop's `-0.5` that's 400 px more at the bottom; the nearer city layers' fills already run on down to the bottom (`bottom: 0` in `Backdrop.tsx`, the painter's own fills), so the extra is just more dark fill, `#150f25`.",
+				"Make the same change at `Backdrop.tsx` line 455 so the course select preview matches: `bottom: `${-((look.horizonRise ?? 0) + Math.round(-Math.min(0, look.horizonLift ?? 0) * LIFT_ROOM))}px``, importing `LIFT_ROOM` from `backdropControllers.ts` (or export it from `Backdrop.tsx` and import it there: whichever way avoids a circular import).",
+				"This is shared code: the only other course with a negative `horizonLift` is the Scoop Line (-0.6), whose backdrop becomes 480 px taller. That should only add the same fill, but look at its highest stretch after (`tour.mts scoop-line <s> --as after`).",
+				"If a flat band still shows on the walkway after that, the cause is `horizonLift: -0.5` itself: `-0.2` was tried and covers the walkway on its own, but it cuts the sun off at the finish and thins the skyline, so keep -0.5 (or -0.4, see change 2) and extend the picture instead."
+			],
+			"check": "Tour the walkway (`npx tsx .claude/skills/course-art-pass/tour.mts city-rooftop <s> --as after 14000`) with the runner stood up on the girders: it needs the walkway's girder height, so use the `up.mts` approach of setting `b.feetY = groundY(x) - 455`. The dark city should run to the bottom of the screen with no flat navy block. Then tour x 500, 9100 and 20000 and check they look as now."
+		},
+		{
+			"id": "course-city-rooftop-2",
+			"title": "Make it a moon, not a sun, over the night city",
+			"priority": "medium",
+			"area": "art",
+			"effort": "small",
+			"status": "done",
+			"simple": "City Rooftop is a night course, but a warm sun hangs in its sky. On the tallest last kilometre the sun also rides up with the camera until its top half is off the screen, so the finish picture, the one every player sees, has a half sun poking in at the top corner. After the change the sun is a pale moon instead, which suits the night, and it shows whole at the finish with the city still standing up behind the roof. The low band of the sky stays warm on purpose: at night that reads as the city's glow on the horizon, not a sunset.",
+			"shots": [
+				{
+					"file": "x20000-finish.png",
+					"caption": "At the finish the sun is cut off by the top edge.",
+					"box": [
+						740,
+						0,
+						110,
+						80
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/cityRooftop.ts",
+					"line": 539,
+					"match": "sun: 'hue-rotate(-25deg) saturate(1.6)',",
+					"note": "`look.sun` in `cityRooftop`: the filter over the sun, warming it for a sunset"
+				},
+				{
+					"file": "src/courses/cityRooftop.ts",
+					"line": 540,
+					"match": "sunScale: 1.6,",
+					"note": "`look.sunScale`: how big the sun (or moon) is drawn"
+				},
+				{
+					"file": "src/courses/midnattsloppet.ts",
+					"line": 1,
+					"match": "import moon from '@/assets/background/moon8.png'",
+					"note": "the moon the other Stockholm night course uses, with `sunAsset: moon`, `sunScale: 2` and a cool `sun` filter (midnattsloppet.ts line 758): copy that here"
+				},
+				{
+					"file": "src/courses/cityRooftop.ts",
+					"line": 569,
+					"match": "horizonLift: -0.5,",
+					"note": "`look.horizonLift`: the amount the city (and the moon) rises with the camera; a gentler value keeps the moon off the top edge"
+				}
+			],
+			"steps": [
+				"At the top of `src/courses/cityRooftop.ts`, add `import moon from '@/assets/background/moon8.png'` (the same moon Midnattsloppet, the other Stockholm night course, uses).",
+				"In `look`, add `sunAsset: moon,` just above the `sun:` line (line 539), and change `sunScale: 1.6,` (line 540) to `sunScale: 2,`: `moon8.png` is drawn at the moon's own phase size and takes the scale 2 that Midnattsloppet and Halloween Town use.",
+				"Change the `sun` filter (line 539) from the warm `sun: 'hue-rotate(-25deg) saturate(1.6)',` (which tinted the sun orange for a sunset) to Midnattsloppet's cool moonlight `sun: 'brightness(1.1) drop-shadow(0 0 8px #cfd8ff)',`, so the moon reads pale and glowing rather than orange.",
+				"Change `horizonLift: -0.5,` (line 569) to `horizonLift: -0.4,` so the moon, which rides up with the camera, shows whole at the finish instead of being clipped at the top (the same fix the sun needed; -0.3 also works, with a thinner skyline). The comment above it, `Up on a tall roof the city stays up behind it, not sunk below its edge.`, stays true. Do it together with change 1's extension of the backdrop, which also leans on this value.",
+				"Leave the sky palette alone: keep `--sky-blue-bottom` warm (`#f2955f`). At night that low band reads as the city's light-pollution glow on the horizon, not a sunset. Only the sun becomes a moon and (change 7) the clouds darken."
+			],
+			"check": "Tour x 19700, 20000 and 20150: a whole pale moon over the roof's far edge, with the skyline standing up behind it. Tour x 2900 and 500: the moon sits in the sky, cool not orange, over the warm horizon glow.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "It's at night, why is there a sun at all? Moon?",
+					"at": "2026-11-27T13:50"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Changed it to a moon. You're right it's a night scene, so the warm sun didn't belong: the plan now swaps in the same moon the other Stockholm night course (Midnattsloppet) uses, pale and cool, in the same spot, and keeps the cut-off fix so it shows whole at the finish rather than clipped at the top. I've left the low orange band of the sky as it is, since at night that reads as the city's glow on the horizon rather than a sunset: say if you'd rather I cooled that too. Noted that City Rooftop is a night scene in the plan's on-purpose notes, and darkened the clouds under change 7.",
+					"at": "2026-11-27T13:56"
+				}
+			]
+		},
+		{
+			"id": "course-city-rooftop-3",
+			"title": "Put the 3 km sign on top of the scaffolding",
+			"priority": "medium",
+			"area": "art",
+			"effort": "small",
+			"status": "done",
+			"simple": "The 3 km sign stands on the same roof as the second scaffold, down at its foot, and its yellow board overlaps the first plank. Since round 1 gave the planks proper steel frames, the board and its post look pushed through the scaffolding, and the sign is hard to read as a milestone. After the change the sign stands up on top of the scaffold, on the roof it climbs to, so you reach the 3 km milestone at the top of the climb, clear of the planks.",
+			"shots": [
+				{
+					"file": "x12250-km-sign-scaffold.png",
+					"caption": "The 3 km board overlaps the first plank and its frame.",
+					"box": [
+						195,
+						300,
+						135,
+						125
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/cityRooftop.ts",
+					"line": 527,
+					"match": "cheerers: CHEERERS,",
+					"note": "`cityRooftop`: add the course's `kmSignsAt` just after it"
+				},
+				{
+					"file": "src/courses/types.ts",
+					"line": 1454,
+					"match": "kmSignsAt?: Partial<Record<1 | 2 | 3 | 4, number>>",
+					"note": "the course field that says where a km sign stands, if not at its km (the 3 km sign is at 12200)"
+				}
+			],
+			"steps": [
+				"In `cityRooftop` (src/courses/cityRooftop.ts), add `kmSignsAt: { 3: 12520 },` after `cheerers: CHEERERS,` with a comment: `// The 3 km sign up on top of the second scaffold, on the roof it climbs to, not down among its planks (which run 12122 to 12458).`.",
+				"The scaffold's top plank is level with the upper roof, whose left edge is at about x 12458 (where the planks end against the wall). 12520 stands the sign a little onto that roof, right at the top of the climb, so it reads as the milestone you reach.",
+				"The exact x wants a look in the tour, since the roof's clutter is seeded at random: check the sign stands clear on the upper roof with no plank, chimney or neon sign across it, and nudge it along the roof (keeping it near the scaffold's top) if a piece lands on it.",
+				"Only the 3 km sign moves. The 1, 2 and 4 km signs (4200, 8200, 16200) were checked and stand clear on their roofs."
+			],
+			"check": "Tour x 12500: the 3 km sign should stand alone on the roof at the top of the second scaffold, clear of the planks, reading as the milestone at the top of the climb.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "move it on top of the scaffolding",
+					"at": "2026-11-27T13:50"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Done your way. Instead of shifting the sign to the roof before the scaffold, the plan now puts it up on top: it stands on the roof the scaffold climbs to, just past the top plank (about x 12520), so you reach the 3 km milestone at the top of the climb, clear of the planks. The exact spot wants a look in the tour, since the roof clutter is placed at random and could land on it.",
+					"at": "2026-11-27T13:56"
+				}
+			]
+		},
+		{
+			"id": "course-city-rooftop-4",
+			"title": "Keep chimneys and the neon sign clear of the scaffolding and the hideout lift",
+			"priority": "low",
+			"area": "art",
+			"effort": "small",
+			"status": "done",
+			"simple": "Round 1 made roof clutter keep clear of pick-ups, hazards and the banners, but not of the scaffolding and the hideout's lift. A brick chimney stands behind the first plank of the second scaffold, hidden by its pole, and the pink SCOOP neon sign stands right where the hideout's lift is, with the lift's cable and girder across the middle of it. After the change nothing stands behind the planks or the lift, so each of them reads clearly.",
+			"shots": [
+				{
+					"file": "x13500-neon-lift.png",
+					"caption": "The hideout's lift girder and its cable are over the middle of the neon sign.",
+					"box": [
+						225,
+						145,
+						145,
+						90
+					]
+				},
+				{
+					"file": "x12250-km-sign-scaffold.png",
+					"caption": "A chimney stands behind the first plank's pole, cut in two by it.",
+					"box": [
+						195,
+						340,
+						40,
+						70
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/cityRooftop.ts",
+					"line": 412,
+					"match": "[START_X, terrain.finishX].some((b) => Math.abs(b - x) < BANNER_KEEP)",
+					"note": "`layOut`: the clutter loop's skip, last test: add one for platforms"
+				},
+				{
+					"file": "src/courses/cityRooftop.ts",
+					"line": 462,
+					"match": "if (",
+					"note": "`rooftopLife`: the skip for scaffolding frames, on the lines below: `p.art &&` leaves out the lift"
+				},
+				{
+					"file": "src/courses/cityRooftop.ts",
+					"line": 464,
+					"match": "(p) => p.art && x + half > p.x - 20 && x - half < p.x + p.width + 20,",
+					"note": "the test itself"
+				}
+			],
+			"steps": [
+				"Add a helper near `clear` (line ~253): `/** Whether something low to the roof (a scaffold's plank, a lift, a crossing girder: not the walkway up in the cranes) is within `keep` of `x`, along. */ const nearLow = (x: number, keep: number) => platforms.some((p) => (p.art || (p.height ?? 0) < 100) && x > p.x - keep && x < p.x + p.width + (p.move?.x ?? 0) + keep)`.",
+				"In `rooftopLife` (line 464) replace the test `platforms.some((p) => p.art && x + half > p.x - 20 && x - half < p.x + p.width + 20)` with `nearLow(x, half + 20)`. This also covers the lift (height 16), which the old test left out, so the neon sign at about x 13400 is skipped. The walkway's girders are 436 or more high, so the roof life under them stays.",
+				"In the clutter loop in `layOut` (line 405 onward) add `nearLow(x, CLUTTER_KEEP) ||` to the skip, before the `BANNER_KEEP` test, so the chimney at about x 12125 behind the second scaffold's first plank is skipped.",
+				"Both only skip pieces and don't draw any new random numbers, so everything else stays where it was. Fewer pieces overall is fine."
+			],
+			"check": "Tour x 12250 and 13500: no chimney behind the planks, and no neon sign on the lift's roof. Tour x 9100 (the first scaffold) and x 5000 (a lift): their surroundings look as now."
+		},
+		{
+			"id": "course-city-rooftop-5",
+			"title": "Take the washing line from behind the start gate",
+			"priority": "low",
+			"area": "art",
+			"effort": "small",
+			"status": "done",
+			"simple": "A washing line, with its pink shirt, blue towel and socks, is hung right behind the start gate's pole, so the runner stood at the start has laundry behind them and the gate's pole stands through it. Round 1 kept clutter off the banners but not the roof's life. After the change the start has clear roof round the gate, as the finish does.",
+			"shots": [
+				{
+					"file": "x500-start.png",
+					"caption": "A washing line stands behind the start gate's pole and the starter.",
+					"box": [
+						95,
+						310,
+						90,
+						60
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/cityRooftop.ts",
+					"line": 448,
+					"match": "for (let at = 300; at < terrain.finishX; at += 500 + random() * 600) {",
+					"note": "`rooftopLife`: the first piece lands at 300, 100 from the start gate (200)"
+				},
+				{
+					"file": "src/courses/cityRooftop.ts",
+					"line": 513,
+					"match": "const BANNER_KEEP = 160",
+					"note": "how far clutter keeps from the banners: the life should too"
+				}
+			],
+			"steps": [
+				"In `rooftopLife`, after the `if (!blocks.some(...)) continue` line (line 453) add `if ([START_X, terrain.finishX].some((b) => Math.abs(b - x) < BANNER_KEEP + half)) continue`, with a comment `// Not behind either banner's poles, as the clutter isn't.`.",
+				"`n++` and the random numbers are drawn before the skip, so every later piece stays where it is; only the first washing line goes."
+			],
+			"check": "Tour x 500: nothing hangs behind the start gate. Tour x 20000: the same at the finish (nothing was there before either)."
+		},
+		{
+			"id": "course-city-rooftop-6",
+			"title": "Give the roofs some surface",
+			"priority": "low",
+			"area": "art",
+			"effort": "medium",
+			"status": "done",
+			"simple": "Every roof's top is one flat grey slab, from the first building to the finish. On the tall roofs it fills a good strip of the screen, and it looks like a plain shape rather than a roof. After the change each roof has faint lines running across it, like the seams between sheets of roofing felt, so it reads as a surface to run on and gives a sense of speed as it goes by.",
+			"shots": [
+				{
+					"file": "x13500-neon-lift.png",
+					"caption": "The roof's top is a flat grey slab, the same all the way along.",
+					"box": [
+						70,
+						205,
+						640,
+						40
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/draw/backdropControllers.ts",
+					"line": 462,
+					"match": "ctx.fillStyle = look.roof",
+					"note": "`paintBuilding`: the roof's fill, painted in the game"
+				},
+				{
+					"file": "src/draw/Backdrop.tsx",
+					"line": 1983,
+					"match": "background: look.roof,",
+					"note": "`Buildings`: the same roof, for the course preview"
+				},
+				{
+					"file": "src/courses/types.ts",
+					"line": 983,
+					"match": "export interface BuildingLook {",
+					"note": "add the new optional field here"
+				},
+				{
+					"file": "src/courses/cityRooftop.ts",
+					"line": 554,
+					"match": "roof: '#5b5e68',",
+					"note": "`look.buildings`: its roof colour"
+				}
+			],
+			"steps": [
+				"In `BuildingLook` (src/courses/types.ts) add `/** The seams across a roof, if it has them: a colour, drawn every `seamEvery` px along it. */ seams?: string`.",
+				"In `paintBuilding` after the roof is filled (line ~468), if `look.seams`: `ctx.save()`, clip to the roof's own shape (the same four points), set `ctx.fillStyle = look.seams`, and for `x` from the first multiple of `SEAM_EVERY = 120` after `left` up to `left + width`, fill a slanted 2 px line: the quad `(x + DEPTH_SLANT, top)`, `(x + DEPTH_SLANT + 2, top)`, `(x + 2, top + depth)`, `(x, top + depth)`. Use world multiples of 120 so the seams are in the same place for every building, and `ctx.restore()`.",
+				"Mirror it in `Buildings` in Backdrop.tsx (line 1982): add a second `background` layer, `repeating-linear-gradient` is not enough because of the slant, so draw the same quads as small `div`s or leave the preview plain: the preview is a thumbnail, so leaving it plain is fine.",
+				"In `cityRooftop`'s `look.buildings` add `seams: 'rgba(0,0,0,0.14)',`. Only City Rooftop has `buildings`, so no other course changes."
+			],
+			"check": "Tour x 13500, 9100 and 500: the roof's top should have faint slanted seams every 120 px, following the roof's slant, without crowding the clutter on it."
+		},
+		{
+			"id": "course-city-rooftop-7",
+			"title": "Something crossing the night sky, and darker clouds",
+			"priority": "low",
+			"area": "animation",
+			"effort": "large",
+			"status": "done",
+			"simple": "The sky over the city never has anything in it but the moon and a few clouds, however far you run, and the clouds are still lit warm as if by day. A city at night has a helicopter going over with a blinking light. Courses like Dino Island and Halloween Town have things crossing their skies. After the change a helicopter with a turning rotor crosses slowly now and then behind the skyline, and the clouds are darkened to suit the night, so the sky is alive and reads as night.",
+			"shots": [
+				{
+					"file": "x2900-skyline.png",
+					"caption": "The whole sky is empty above the skyline: just the sun and two clouds.",
+					"box": [
+						0,
+						0,
+						960,
+						190
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/cityRooftop.ts",
+					"line": 541,
+					"match": "clouds: 'sepia(0.5) hue-rotate(-30deg) saturate(1.6)',",
+					"note": "`look.clouds`: the filter over the clouds (darken it for night); add `skyFlyers` just after it"
+				},
+				{
+					"file": "src/courses/types.ts",
+					"line": 629,
+					"match": "skyFlyers?: SkyFlyer[]",
+					"note": "the option: `asset`, `width`, `height`, `frames`, `scale`, `count`, `seconds`, `bob`, `band`"
+				}
+			],
+			"steps": [
+				"Darken the clouds for the night: change `clouds: 'sepia(0.5) hue-rotate(-30deg) saturate(1.6)',` (line 541) to `clouds: 'sepia(0.5) hue-rotate(-30deg) saturate(1.3) brightness(0.45)',`, so they read as dark night clouds with only a faint warm underside from the city's glow, not day-lit. (Midnattsloppet's night clouds are `brightness(0.25) saturate(0.6)`; City Rooftop keeps a little more warmth to sit with the horizon glow.)",
+				"Draw a helicopter seen from the side, 2 frames side by side (the rotor's blades in two positions), each 20 by 9 cells, in dark grey `#2a2438` with one small red light `#e8503a` on its tail, using the pixel-art skill, in `src/courses/kit/skyHelicopter.ts` as `export const helicopter = pixelArt(40, 9, [...])`. Look at how `PTERODACTYL_FAR` in Dino Island is made for a flying sheet.",
+				"In `look` after `clouds`, add `skyFlyers: [{ asset: helicopter, width: 20, height: 9, frames: 2, scale: 2, count: 1, seconds: 45, bob: 4, band: [50, 150] }]`. It flies right to left like the others; 45 seconds is slow enough to cross the screen in about 10 seconds of running.",
+				"Check it goes behind the skyline and the roofs, not in front: band 50 to 150 puts it in the sky above the skyline. Only City Rooftop gets it."
+			],
+			"check": "The clouds should be clearly darker than now, a dark night grey with a faint warm underside: that shows in a single tour frame (`tour.mts city-rooftop <s> --as after 2900`). Motion doesn't show in a tour: run the recipe (`app.mts course:city-rooftop`) and look at a few frames of `running.png` a second apart, or watch it in the game. The helicopter should be a small dark shape, not a big one, with the rotor turning.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "clouds should be darker too as it's night time",
+					"at": "2026-11-27T13:50"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Added darker clouds to this change. The plan now dims the cloud filter so they read as dark night clouds with just a faint warm underside from the city's glow, rather than the day-lit ones there now (keeping a touch more warmth than Midnattsloppet's near-black night clouds, to sit with the horizon glow). The helicopter crossing the sky stays as planned, and its blinking tail light suits the night even better. Noted that City Rooftop is a night scene in the plan's on-purpose notes, where I've kept the warm horizon band on purpose.",
+					"at": "2026-11-27T13:56"
+				}
+			]
+		}
+	],
+	"fine": [
+		"Round 1's five changes all landed as meant: the city stands up behind the roofs, clutter keeps clear of pick-ups and the banners, the scaffolding is on steel frames, the birds are pigeons, and eight building fronts take turns. Only the sun at the finish (change 2) and the walkway's bottom (change 1) come from them.",
+		"The finish arch has clear roof round it (no chimney, tower or washing line behind its poles), unlike Haga's, Huddinge's and Halloween Town's finish: nothing to file here.",
+		"The start card, the countdown, the pause menu, the Finished card (its medal, Find Bat Person row and Next: The Cliff button) and the Scooped card are the same layout as the other courses.",
+		"Swinging crossing girders, lifts and the Steam Vents: each reads clearly, with a dark deep street under every gap.",
+		"The crane walkway itself: girders hung from cable under the jibs, at different heights, with the dark city behind (once change 1 fills the bottom).",
+		"The pigeons: small, grey, with a bob to the head, on the roofs as a hazard to jump.",
+		"The facades: the fire escapes, the SCOOP ICE CREAM sign, the arched windows and the shutters all show as different buildings; the finish's ice-cream wall suits the end.",
+		"The km signs at 1, 2 and 4 km, on roofs and clear of gaps; the pick-ups (popcorn, mojito, cola) and the cheering runners.",
+		"The HUD, the bus distance and its colours: readable over the dark city.",
+		"City Rooftop is a night scene (owner, 2026-11-27): the sky carries a moon, not a sun (change 2), and the clouds are dark (change 7). The warm low band of the sky (`--sky-blue-bottom`, #f2955f) is kept on purpose: at night it reads as the city's light-pollution glow on the horizon, not a sunset to cool."
+	]
+}

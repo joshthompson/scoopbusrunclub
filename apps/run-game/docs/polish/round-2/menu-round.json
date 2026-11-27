@@ -1,0 +1,391 @@
+{
+	"kind": "menu",
+	"id": "round",
+	"name": "Multi Player rounds and results",
+	"reviewed": "2026-11-26",
+	"commit": "f93e7c1",
+	"summary": "The Round screens still hold together: start screen, HUD, pause, Standings, the minigame board and the pick-a-course screen, and round 1's fixes (smaller Standings rows beside a board, no pick hint, red pick clock, a panel that fits its players) all landed well. What is left shows once there are more than two players: the Standings panel gets a scroll bar at five players, the progress bar under \"N of M running\" piles all the faces on top of each other at the start, and a played card under the pick cursor goes washed out. After those come small tidy-ups: headings for the Standings columns, runner names that line up, name tags clipped at the screen edge, and Jump Rope's speech bubble hiding under the join code.",
+	"overview": [
+		{
+			"file": "race-start-screen.png",
+			"caption": "A race Round's start screen"
+		},
+		{
+			"file": "race-hud.png",
+			"caption": "Under way: the race HUD with its progress bar"
+		},
+		{
+			"file": "race-standings.png",
+			"caption": "The Standings after a race"
+		},
+		{
+			"file": "minigame-standings.png",
+			"caption": "The Standings beside a minigame board"
+		},
+		{
+			"file": "pick-screen.png",
+			"caption": "Pick and Choose: picking the next course"
+		}
+	],
+	"changes": [
+		{
+			"id": "menu-round-1",
+			"status": "done",
+			"title": "Stop the Standings showing a scroll bar with five or more players",
+			"priority": "medium",
+			"area": "bug",
+			"effort": "small",
+			"simple": "With five players the Standings panel grows a yellow scroll bar down its right edge, because its list is one pixel too tall for the room it is given. A TV has no mouse to scroll it, and with six to eight players the bottom rows can be pushed out of view. The list will size itself to its rows, so up to eight players show with no scroll bar at all.",
+			"steps": [
+				"In `styles.standings` change `flex: 1` (line 315) to `flex: '0 1 auto'`, so the list is as tall as its rows and only shrinks if there is not room. In a measured run with five players the list was 156 px tall with 157 px of rows, hence the bar.",
+				"Keep `'overflow-y': 'auto'` as the safety net for eight players with long notes.",
+				"Only `Results.tsx` uses `styles.standings`, so nothing else changes. Run the recipe again with five or more players (a one-off steps file with three phones joined) and check eight rows still fit."
+			],
+			"check": "Take the Standings shot again with five players: no yellow bar on the right of the rows, all five rows visible. With eight players, either all rows fit or only the scroll bar for the last one or two shows.",
+			"shots": [
+				{
+					"file": "standings-five-players.png",
+					"caption": "Five players: the yellow scroll bar beside the rows",
+					"box": [
+						736,
+						158,
+						18,
+						158
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/multiplayer/Results.tsx",
+					"line": 310,
+					"match": "standings: {",
+					"note": "Standings: the list of rows, flex: 1 with overflow-y: auto"
+				},
+				{
+					"file": "src/multiplayer/Results.tsx",
+					"line": 284,
+					"match": "columns: {",
+					"note": "The row holding the Standings panel and the board"
+				}
+			]
+		},
+		{
+			"id": "menu-round-2",
+			"status": "skipped",
+			"title": "Keep the progress bar readable when several runners are together",
+			"priority": "medium",
+			"area": "feedback",
+			"effort": "medium",
+			"simple": "The little bar under \"N of M running\" shows where each runner is, but at the start everyone is in the same spot, so their faces pile on top of one another and you see two of five. The faces also no longer have the coloured ring that tied them to the name tags, so with a pile-up nobody can tell who is who. Faces will be stacked with whoever is furthest ahead on top, the bar will be a bit longer with more players, and each face gets a thin ring in its player colour again so it matches the name tag.",
+			"steps": [
+				"Bar width: replace `width: px(170)` with `width: px(170 + 14 * Math.max(0, world.racers.length - 4))`, so eight players get 226 px; the HUD's left block is wide enough (the QR code is 100 px, the bar starts at 140).",
+				"Stacking: on each head's style add `'z-index': Math.round(along(racer.body.x) * 1000)`, so the one furthest ahead is always on top. Read through `left(racer)`'s tick read so it keeps up.",
+				"Colour: on each head add `outline: '2px solid ' + (racer.colour ?? 'var(--hud-ink, var(--ink))')` and `'outline-offset': '0'` (not a border, so the face keeps its size). Not for your own single run, where `racer.colour` is unset and the outline falls back to the HUD ink.",
+				"Shared code: `CourseProgress` is also used by single-player HUDs (one head); only the outline and z-index apply there and look the same as before."
+			],
+			"check": "Re-run a five-player race (steps file with phones) and take the shot four seconds after the start: five distinct coloured faces, the leader on top, the bar visibly longer than with two players. Single Player: one face on the same bar as before.",
+			"shots": [
+				{
+					"file": "hud-five-heads.png",
+					"caption": "Five runners at the start: the faces overlap into one blob",
+					"box": [
+						112,
+						72,
+						44,
+						22
+					]
+				},
+				{
+					"file": "race-hud.png",
+					"caption": "Two runners: a face with a ring is easy to match to the name tag",
+					"box": [
+						112,
+						70,
+						190,
+						26
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/ui/CourseProgress.tsx",
+					"line": 41,
+					"match": "width: px(170),",
+					"note": "Bar width, fixed at 170"
+				},
+				{
+					"file": "src/ui/CourseProgress.tsx",
+					"line": 78,
+					"match": "left: left(racer),",
+					"note": "Each face placed along the bar, no stacking order or colour"
+				},
+				{
+					"file": "src/ui/CourseProgress.tsx",
+					"line": 80,
+					"match": "opacity: racer.out && racer.out !== 'finished' ? 0.45 : 1,",
+					"note": "Faded when out"
+				}
+			],
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "reject",
+					"text": "It's fine",
+					"at": "2026-11-27T13:56"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Closed. The progress bar is fine as it is: the faces bunching up where runners are together at the start, and dropping the coloured ring, are both all right by you. Noted on the reviewed list so a later pass won't raise it again.",
+					"at": "2026-11-27T14:10",
+					"status": "skipped"
+				}
+			]
+		},
+		{
+			"id": "menu-round-3",
+			"status": "done",
+			"title": "Keep the picked-and-played card readable in Pick and Choose",
+			"priority": "medium",
+			"area": "layout",
+			"effort": "small",
+			"simple": "In Pick and Choose, once a course has been raced, its card is shown at 60% see-through. When the cursor lands on one, the yellow highlight goes pale and its dark text and \"Played\" note turn muddy and hard to read, exactly on the card the player is looking at. The highlighted card will always be full strength, with its \"Played\" note kept.",
+			"steps": [
+				"Change line 139 to `...(played(i).dim && i !== props.cursor ? styles.cardPlayed : {}),` so the card under the cursor is never dimmed.",
+				"The `Played` note on it stays (it is `played(i).note`, 11 px). It is dark on yellow, which reads fine at full strength."
+			],
+			"check": "Re-run the pick steps (second pick, Haga played): the highlighted Haga card is the same strong yellow as an unplayed one, with its Played note legible; other played cards stay dimmed.",
+			"shots": [
+				{
+					"file": "pick-played-card.png",
+					"caption": "Second pick: Haga is played and highlighted, washed out",
+					"box": [
+						365,
+						77,
+						132,
+						82
+					]
+				},
+				{
+					"file": "pick-screen.png",
+					"caption": "The same highlight on an unplayed card, for comparison",
+					"box": [
+						365,
+						168,
+						132,
+						82
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/multiplayer/CoursePick.tsx",
+					"line": 139,
+					"match": "...(played(i).dim ? styles.cardPlayed : {}),",
+					"note": "Played cards dimmed, even under the cursor"
+				},
+				{
+					"file": "src/multiplayer/CoursePick.tsx",
+					"line": 244,
+					"match": "cardPlayed: { opacity: 0.6 },",
+					"note": "The dimming"
+				}
+			]
+		},
+		{
+			"id": "menu-round-4",
+			"status": "skipped",
+			"title": "Label the columns in the Standings",
+			"priority": "low",
+			"area": "text",
+			"effort": "small",
+			"simple": "Each Standings row has a number on the left, a note like \"2nd · Scooped\" and a points total with a \"+3\". Nothing says which is the overall rank and which is how they did this Round, and in Round 1 the \"1.\" and \"1st\" look like the same thing twice. A faint line of headings above the rows (\"Overall\", \"This Round\", \"Points\") will say what each is.",
+			"steps": [
+				"Inside `<div style={styles.standings}>` (line 161), before the `<For>`, add a heading row: `<div style={{ ...styles.row, height: '16px', 'font-size': '11px', opacity: 0.6 }}>` containing, in order, `<span style={styles.lead}>Rank</span>`, a spacer `<span style={{ flex: '1 0 96px', 'margin-left': '20px' }} />` (20 px = the 12 px colour chip plus its gap, and the 8 px gap before the name), then `<span style={styles.how}>{props.board ? 'Place' : 'This Round'}</span>` and `<span style={styles.points}>Points</span>`.",
+				"The runner strip also sits in each row, so the name column starts a little further right than 20 px; line the spacer up by eye against the five-player shot, and fix the runner strip width first (the next change) so it is one fixed width.",
+				"The heading row adds 20 px (16 plus the 4 px gap) to the list, so make this change together with the scroll-bar one, and check eight players still fit."
+			],
+			"check": "Standings shot, with five players and with a board beside: headings sit over the right columns, and rows still fit with no scroll bar.",
+			"shots": [
+				{
+					"file": "race-standings.png",
+					"caption": "Standings: \"1.\" and \"1st\" side by side with no headings",
+					"box": [
+						190,
+						160,
+						590,
+						60
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/multiplayer/Results.tsx",
+					"line": 161,
+					"match": "<div style={styles.standings}>",
+					"note": "The list: put the headings row first, inside it"
+				},
+				{
+					"file": "src/multiplayer/Results.tsx",
+					"line": 318,
+					"match": "row: {",
+					"note": "Row layout the headings must line up with"
+				}
+			],
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "reject",
+					"text": "It's fine",
+					"at": "2026-11-27T13:56"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Closed. The Standings read fine without column headings; the rank number and the \"1st · Scooped\" note don't need labelling. Noted on the reviewed list so reviews won't raise it again.",
+					"at": "2026-11-27T14:10",
+					"status": "skipped"
+				}
+			]
+		},
+		{
+			"id": "menu-round-5",
+			"status": "done",
+			"title": "Line up runner names in the Standings",
+			"priority": "low",
+			"area": "layout",
+			"effort": "small",
+			"simple": "Each Standings row has a small picture of the runner before the name, and its width follows the runner. Someone on a long ride, like Ma on her dog, has a wider picture, so her name starts further right than everyone else's. The picture will sit in a fixed-width box so every name lines up.",
+			"steps": [
+				"Wrap the `<RunStrip ...>` in `<span style={{ width: '40px', 'flex-shrink': 0, display: 'flex', 'justify-content': 'center', overflow: 'hidden' }}>` and leave the rest as is.",
+				"Row `gap` stays 8; the name column's 96 px minimum is unchanged."
+			],
+			"check": "Standings shot with a runner on a ride (a dog or camel): every name starts at the same x.",
+			"shots": [
+				{
+					"file": "standings-five-players.png",
+					"caption": "Ma (fourth/fifth row) starts about 30 px further right than the others",
+					"box": [
+						270,
+						255,
+						140,
+						28
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/multiplayer/Results.tsx",
+					"line": 252,
+					"match": "<RunStrip",
+					"note": "The little runner in each row, at the width of its sprite"
+				},
+				{
+					"file": "src/multiplayer/Results.tsx",
+					"line": 261,
+					"match": "<span style={styles.name}>{runner()?.name}</span>",
+					"note": "The name after it"
+				}
+			]
+		},
+		{
+			"id": "menu-round-6",
+			"status": "skipped",
+			"title": "Keep name tags on screen at the edges",
+			"priority": "low",
+			"area": "layout",
+			"effort": "small",
+			"simple": "When a runner is scooped or far behind at the left edge of the screen, their name tag is cut in half (\"SA\" for Alisa) while it fades. Tags will stay fully inside the screen, so a runner at the edge still has a readable name.",
+			"steps": [
+				"Change that line to `left: `${Math.max(w / 2 + 4, Math.min(960 - w / 2 - 4, tag(racer).x))}px`,`, where `w` is `tagWidth(racer.runner.name, tagSize(), !!racer.bot)` (the same call as in `tagLevel`, line 322). Compute `w` once above with a small helper.",
+				"Check the stage really is 960 wide for this overlay: `RoundHud` fills the stage, whose inner size is 960 x 540 (see `Stage`). On phones `textScale` changes only fonts, so the same clamp holds.",
+				"Note the tag's arrow then no longer points at the runner while clamped; that is fine, it says where they are."
+			],
+			"check": "Race HUD shot with a runner at the left edge (scooped Alisa): the tag shows her whole name, pressed to the edge.",
+			"shots": [
+				{
+					"file": "race-hud.png",
+					"caption": "A name tag cut off at the left edge (\"SA\")",
+					"box": [
+						0,
+						172,
+						24,
+						24
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/multiplayer/Round.tsx",
+					"line": 557,
+					"match": "left: `${tag(racer).x}px`,",
+					"note": "The tag's left, straight from the runner's x"
+				}
+			],
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "reject",
+					"text": "Fine for now",
+					"at": "2026-11-27T13:56"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Closed for now. A name tag clipped at the left edge while a scooped or far-behind runner fades out is fine as it is. Noted on the reviewed list; if it starts to bother you we can clamp the tags inside the screen later.",
+					"at": "2026-11-27T14:10",
+					"status": "skipped"
+				}
+			]
+		},
+		{
+			"id": "menu-round-7",
+			"status": "done",
+			"title": "Shorten Jump Rope's \"N of you tripped!\" so the QR corner doesn't cover it",
+			"priority": "low",
+			"area": "text",
+			"effort": "small",
+			"simple": "In Jump Rope the left rope-holder's speech bubble (\"2 of you tripped!\") is partly hidden behind the join-code box in the corner, so you read \"2 OF YOU\". The line will be shorter (\"2 tripped!\") so it fits beside the corner.",
+			"steps": [
+				"Change `` `${fell.length} of you tripped!` `` to `` `${fell.length} tripped!` ``. The bubble is `bubbleReach`-sized from the text (`src/draw/jumpRope.ts` line 178), so it shrinks by itself.",
+				"The corner box is 100 px wide at the stage's left; the left holder stands at about x = 200, so a bubble of under 160 px clears it."
+			],
+			"check": "Minigame Jump Rope shot after two players trip on one turn: the whole bubble is visible right of the join code.",
+			"shots": [
+				{
+					"file": "minigame-hud-jump-rope.png",
+					"caption": "The bubble goes under the join code",
+					"box": [
+						85,
+						115,
+						230,
+						50
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/jumpRope.ts",
+					"line": 298,
+					"match": "say(`${fell.length} of you tripped!`, true)",
+					"note": "What the holder shouts after a turn"
+				}
+			]
+		}
+	],
+	"fine": [
+		"The race start screen, its blinking prompt naming the Starter, and the minigame blurb (Jump Rope, Lollapascoopza) read well and match each other",
+		"The race HUD text: 'Round N · course', 'N of M running', the bus warning and name tags; levels stack when tags crowd",
+		"The Standings panel's two-player size (200 px minimum): a little roomy but it reads as a board over the scenery",
+		"The Standings beside a minigame board: names, place and points fit, with the per-row note left out as asked in round 1",
+		"The minigame corner board is small on purpose, so it never covers the arena (the owner closed the enlargement in round 1)",
+		"The pause menu in a minigame Round, with how to join still showing",
+		"Minigame countdown and clock; the clock is stopped at the end",
+		"The pick screen: the 20 second clock turns red for the last five seconds, there is no hint line (removed by the owner), the preview and blurb, played notes",
+		"Pick and Choose's standings line 'Next: Adam picks the course in 8…' says who picks",
+		"The race HUD progress bar when runners are bunched together: the faces piling up at the start, and no coloured ring on them, are fine (owner, round 2)",
+		"The Standings columns without headings: the rank number and the place/note read fine unlabelled (owner, round 2)",
+		"A name tag clipped at the left screen edge while a scooped or far-behind runner fades: fine for now (owner, round 2)",
+		"No errors in the page in any shot"
+	]
+}

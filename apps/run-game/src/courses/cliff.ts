@@ -1,5 +1,4 @@
 import type { RunnerName } from '@/data/runners'
-import palm from '../assets/scenery/palm.png'
 import {
 	GLIDER_CLEARANCE,
 	GLIDER_WING,
@@ -20,14 +19,19 @@ import {
 	SEA_FAR,
 	SEA_NEAR,
 	beachHut,
+	beachRock,
 	buoy,
 	deckchair,
 	dunegrass,
+	ferry,
 	lighthouse,
 	lymeGrass,
+	palmIslet,
 	palmLeaning,
 	palmShort,
+	palmTall,
 	rowingBoat,
+	sailboat,
 	sandcastle,
 	seaFar,
 	seaNear,
@@ -297,10 +301,11 @@ function layOut(): Pick<Course, 'obstacles' | 'boosts' | 'scenery'> {
 	]
 	obstacles.sort((a, b) => a.x - b.x)
 	boosts.sort((a, b) => a.x - b.x)
-	return { obstacles, boosts, scenery: scenery(random) }
+	const inTheWay = [...obstacles, ...boosts].map((o) => o.x)
+	return { obstacles, boosts, scenery: scenery(random, inTheWay) }
 }
 
-function scenery(random: () => number): Course['scenery'] {
+function scenery(random: () => number, inTheWay: number[]): Course['scenery'] {
 	const pieces: Course['scenery'] = []
 	// The field: flowers and shrubs, a lighthouse behind it, and a windsock
 	// by the gliders.
@@ -314,20 +319,20 @@ function scenery(random: () => number): Course['scenery'] {
 		})
 	pieces.push({ x: START_X - 420, asset: lighthouse, scale: 2, setBack: 22 })
 	pieces.push({ x: GLIDERS[0] - 50, asset: windsock, scale: 2 })
-	// The island: palms of three kinds, and the beach's things, kept clear
+	// The island: its own palms, of three kinds, and the beach's things, kept clear
 	// of a hut and a boat pulled up on the sand past the finish.
 	const beach = [
-		palm,
+		palmTall,
 		umbrella,
 		palmLeaning,
 		sandcastle,
 		palmShort,
 		beachHut,
-		palm,
+		palmTall,
 		deckchair,
 		dunegrass,
 	]
-	const palms = [palm, palmLeaning, palmShort]
+	const palms = [palmTall, palmLeaning, palmShort]
 	n = 0
 	for (let x = ISLAND + 140; x < FINISH + 900; x += 130 + random() * 200) {
 		let asset = beach[n++ % beach.length]
@@ -337,20 +342,67 @@ function scenery(random: () => number): Course['scenery'] {
 		pieces.push({
 			x: Math.round(x),
 			asset,
-			...(asset === palm
-				? { setBack: 4 }
-				: palms.includes(asset)
-					? { scale: 2, setBack: 4 }
-					: { scale: 2, setBack: 2 }),
+			...(palms.includes(asset)
+				? { scale: 2, setBack: 4 }
+				: { scale: 2, setBack: 2 }),
 		})
 	}
 	pieces.push(
 		{ x: LANDMARK - 80, asset: beachHut, scale: 2, setBack: 10 },
-		{ x: LANDMARK + 40, asset: rowingBoat, scale: 2, setBack: 4 },
+		{ x: LANDMARK + 32, asset: rowingBoat, scale: 2, setBack: 4 },
 		{ x: LANDMARK + 170, asset: palmLeaning, scale: 2, setBack: 14 },
 	)
-	pieces.push(...outAtSea())
+	pieces.push(...outAtSea(), ...shoreAhead(), ...farOff(inTheWay))
 	return pieces
+}
+
+/**
+ * The island coming: two palm islets out ahead of it, and rocks in the
+ * shallows at its near corner, so its shore isn't one clean line. No
+ * random numbers, so nothing else moves.
+ */
+function shoreAhead(): Course['scenery'] {
+	const out: Course['scenery'] = []
+	for (const x of [ISLAND - 1500, ISLAND - 850])
+		out.push({ x, asset: palmIslet, scale: 2, setBack: 40, overGap: true })
+	for (const [dx, back] of [
+		[-190, 0],
+		[-160, 6],
+		[-70, 2],
+	] as const)
+		out.push({
+			x: ISLAND + dx,
+			asset: beachRock,
+			scale: 2,
+			setBack: back,
+			overGap: true,
+		})
+	return out
+}
+
+/** How far a far-off boat's kept from a Ring, or anything in the sky, beyond its own half-width. */
+const BOAT_ROOM = 70
+
+/**
+ * Boats far off, out past the skerries, all the way out: sailing boats, and
+ * now and then a ferry, each moved on along to where there's no Ring or
+ * anything else in the sky over it (`inTheWay`, their `x`s). Their own
+ * random numbers, so everything else is where it was.
+ */
+function farOff(inTheWay: number[]): Course['scenery'] {
+	const afar = seeded(2207)
+	const out: Course['scenery'] = []
+	for (let at = CLIFF + 900; at < ISLAND - 900; at += 1400 + afar() * 900) {
+		const asset = afar() < 0.35 ? ferry : sailboat
+		const setBack = 60 + Math.floor(afar() * 20)
+		const half = (asset === ferry ? 56 : 24) + BOAT_ROOM
+		let x = Math.round(at)
+		while (x < ISLAND - 900 && inTheWay.some((o) => Math.abs(o - x) < half))
+			x += 10
+		if (x >= ISLAND - 900 || Math.abs(x - WRECK_X) < WRECK_ROOM) continue
+		out.push({ x, asset, scale: 2, setBack, overGap: true })
+	}
+	return out
 }
 
 /**

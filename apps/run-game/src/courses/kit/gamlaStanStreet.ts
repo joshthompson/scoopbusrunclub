@@ -1,10 +1,10 @@
 import { type PixelRect, pixelArt } from './pixelArt'
 
 /**
- * What stands about in Gamla Stan's streets, in front of the houses:
- * Stortorgsbrunnen, the well on Stortorget; café tables out on the
- * cobbles; tubs of flowers by the doors; and a bike left leaning. Drawn at
- * scale 2.
+ * What stands about in Gamla Stan's streets, in front of the houses: an
+ * old well, out in the street; café tables out on the cobbles; tubs of
+ * flowers by the doors; a bike left leaning; and market stalls on
+ * Stortorget. Drawn at scale 2.
  */
 
 const SANDSTONE = '#d9c49a'
@@ -12,53 +12,72 @@ const SANDSTONE_LIT = '#ecdcb6'
 const SANDSTONE_SHADE = '#b49c70'
 const SANDSTONE_DARK = '#8a7552'
 const IRON = '#2e2b29'
-const WATER = '#4f8fb0'
+
+/** The dark down a well, and its far wall's top, in shadow. */
+const DARK = '#0e0c0b'
+const DARK_SHADE = '#2a241d'
+
+/** A wellhead, in cells: its width and height, its mouth's width, and how far down its front lip is from its top. */
+const WELL_W = 34
+const WELL_H = 12
+const WELL_MOUTH = 24
+const WELL_LIP = 4
+/** How far its foot's sunk into the cobbles. */
+const WELL_SUNK = 2
+
+const WELL_RECTS: PixelRect[] = [
+	// The far side of its ring, round over the dark.
+	[6, 0, 22, 1, SANDSTONE_LIT],
+	[3, 1, 28, 1, SANDSTONE],
+	[1, 2, 32, 2, SANDSTONE],
+	// The dark down it, its mouth as wide as the shaft under it.
+	[7, 1, 20, 1, SANDSTONE_SHADE],
+	[5, 2, 24, 1, DARK_SHADE],
+	[5, 3, 24, 1, DARK],
+	// Its near lip, lit along its top.
+	[0, 4, 34, 1, SANDSTONE_LIT],
+	// Its face: blocks of sandstone, in the lip's shadow, lit down its left.
+	[0, 5, 34, 6, SANDSTONE],
+	[0, 5, 34, 1, SANDSTONE_SHADE],
+	[0, 6, 3, 5, SANDSTONE_LIT],
+	[30, 6, 4, 5, SANDSTONE_SHADE],
+	// The joints between its blocks, a course at a time, staggered.
+	[0, 8, 34, 1, SANDSTONE_SHADE],
+	...[9, 18, 26].map((x): PixelRect => [x, 6, 1, 2, SANDSTONE_SHADE]),
+	...[5, 14, 22, 30].map((x): PixelRect => [x, 9, 1, 2, SANDSTONE_SHADE]),
+	// Its foot, in the cobbles.
+	[0, 11, 34, 1, SANDSTONE_DARK],
+]
 
 /**
- * Stortorgsbrunnen: an octagonal well of pale sandstone, arches round its
- * sides, a cornice, an urn on top, and a basin at its foot. 34 by 40.
+ * An old-town well: a low ring of pale sandstone blocks, a little proud of
+ * the cobbles, open on top, dark down it. Drawn a cell to two pixels, as a
+ * Secret's way in: all of it, `back`, behind whoever's at it; and its near
+ * lip and face, `front`, over them, so whoever drops in goes down inside
+ * it. `mouth` is how wide it's open, `rim` how high its lip stands over the
+ * cobbles, `sunk` how far its foot's in them, all in pixels.
  */
-export const stortorgetWell = (() => {
-	const rects: PixelRect[] = [
-		// The urn on top, and its finial.
-		[16, 0, 2, 2, SANDSTONE_DARK],
-		[14, 2, 6, 2, SANDSTONE],
-		[13, 4, 8, 4, SANDSTONE],
-		[13, 4, 2, 4, SANDSTONE_LIT],
-		[19, 4, 2, 4, SANDSTONE_SHADE],
-		[15, 8, 4, 2, SANDSTONE_SHADE],
-		// Its roof, stepped in.
-		[10, 10, 14, 2, SANDSTONE_SHADE],
-		[7, 12, 20, 2, SANDSTONE],
-		[5, 14, 24, 2, SANDSTONE_LIT],
-		[5, 16, 24, 1, SANDSTONE_DARK],
-		// Its body.
-		[6, 17, 22, 15, SANDSTONE],
-		[6, 17, 3, 15, SANDSTONE_LIT],
-		[25, 17, 3, 15, SANDSTONE_SHADE],
-	]
-	// Arches round its sides, dark inside: three faces of eight in view.
-	for (const [x, w] of [
-		[9, 4],
-		[15, 4],
-		[21, 4],
-	]) {
-		rects.push([x + 1, 19, w - 2, 1, SANDSTONE_DARK])
-		rects.push([x, 20, w, 9, SANDSTONE_DARK])
-		rects.push([x + 1, 21, w - 2, 8, '#5d4f38'])
-	}
-	// A spout, the basin and its water, and the steps under it all.
-	rects.push(
-		[16, 29, 2, 2, IRON],
-		[2, 31, 30, 1, SANDSTONE_LIT],
-		[2, 32, 30, 4, SANDSTONE],
-		[3, 32, 28, 1, WATER],
-		[2, 35, 30, 1, SANDSTONE_SHADE],
-		[0, 36, 34, 2, SANDSTONE_SHADE],
-		[0, 38, 34, 2, SANDSTONE_DARK],
-	)
-	return pixelArt(34, 40, rects)
-})()
+export const oldTownWell = {
+	back: {
+		asset: pixelArt(WELL_W, WELL_H, WELL_RECTS),
+		width: WELL_W * 2,
+		height: WELL_H * 2,
+	},
+	front: {
+		asset: pixelArt(
+			WELL_W,
+			WELL_H - WELL_LIP,
+			WELL_RECTS.filter(([, y]) => y >= WELL_LIP).map(
+				([x, y, w, h, fill]): PixelRect => [x, y - WELL_LIP, w, h, fill],
+			),
+		),
+		width: WELL_W * 2,
+		height: (WELL_H - WELL_LIP) * 2,
+	},
+	mouth: WELL_MOUTH * 2,
+	rim: (WELL_H - WELL_LIP) * 2 - WELL_SUNK,
+	sunk: WELL_SUNK,
+}
 
 const CLOTH = '#f3efe6'
 const CLOTH_CHECK = '#c8463c'
@@ -147,4 +166,56 @@ export const leaningBike = (() => {
 		15,
 		rects.filter(([x, y]) => x >= 0 && x < 24 && y >= 0 && y < 15),
 	)
+})()
+
+const POLE = '#6b4a2b'
+const AWNING = '#c8483c'
+const AWNING_SHADE = '#9e362d'
+const CANVAS = '#f4f1ea'
+const CANVAS_SHADE = '#d9d2c4'
+const COUNTER = '#8a6238'
+const COUNTER_LIT = '#a77b49'
+const APPLE = '#d8443a'
+const ORANGE = '#e8902e'
+
+/** A market stall: a striped awning over a counter of fruit crates. 34 by 30. */
+export const marketStall = (() => {
+	const rects: PixelRect[] = [
+		// Its two poles, up to the awning.
+		[2, 4, 2, 26, POLE],
+		[30, 4, 2, 26, POLE],
+	]
+	// The awning, red and white stripes, scalloped along its hem.
+	for (let x = 0, i = 0; x < 34; x += 4, i++) {
+		const w = Math.min(4, 34 - x)
+		const [fill, shade] =
+			i % 2 === 0 ? [AWNING, AWNING_SHADE] : [CANVAS, CANVAS_SHADE]
+		rects.push([x, 0, w, 6, fill], [x, 6, w, 1, shade])
+		if (w === 4) rects.push([x + 1, 7, 2, 1, shade])
+	}
+	rects.push(
+		// The counter, planks, lit along its top.
+		[3, 18, 28, 12, COUNTER],
+		[3, 18, 28, 1, COUNTER_LIT],
+		[3, 23, 28, 1, POLE],
+		[3, 28, 28, 2, POLE],
+		// Two crates on it, heaped with apples and oranges.
+		[6, 15, 10, 3, COUNTER_LIT],
+		[6, 16, 10, 1, POLE],
+		[18, 15, 10, 3, COUNTER_LIT],
+		[18, 16, 10, 1, POLE],
+		[6, 14, 10, 1, APPLE],
+		[7, 13, 2, 1, APPLE],
+		[10, 13, 3, 1, APPLE],
+		[14, 13, 1, 1, APPLE],
+		[18, 14, 10, 1, ORANGE],
+		[19, 13, 3, 1, ORANGE],
+		[23, 13, 2, 1, ORANGE],
+		[26, 13, 1, 1, ORANGE],
+		[7, 13, 1, 1, '#ffffff'],
+		[11, 13, 1, 1, '#ffffff'],
+		[20, 13, 1, 1, '#ffffff'],
+		[24, 13, 1, 1, '#ffffff'],
+	)
+	return pixelArt(34, 30, rects)
 })()

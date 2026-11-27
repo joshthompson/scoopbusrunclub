@@ -42,52 +42,102 @@ const INK = '#1e2328'
 export const STRIPE_Y = 452
 export const WATERLINE = 520
 
+/** Rust, weeping down the hull, and paler where it thins out. */
+const RUST = '#8a6b3f'
+const RUST_PALE = '#a98a5c'
+/** Grime on the white paint, and soot: a shade or two down from it. */
+const GRIME_PALE = '#e6e8e4'
+const GRIME = '#d9dcd9'
+const SOOT = '#c6cac9'
+
 /**
- * The ferry's plated side, 192 by 600, lined up with the world from y 0: a
+ * The ferry's plated side, 576 by 600, lined up with the world from y 0: a
  * row of windows every deck, down to 400, some lit and some with their
  * curtain half drawn; portholes; its red stripe; and under the waterline,
- * red antifouling.
+ * red antifouling. Weathered, unevenly: rust running from its portholes
+ * and its stripe, grime down the white, soot up by the roof. As long as
+ * it is so that none of it comes round within a screen.
  */
+const HULL_WIDTH = 576
+/** A rust run, `length` down from `y`, a cell wide: its lower half paler. */
+const rustRun = (x: number, y: number, length: number) =>
+	rect(x - 2, y, 6, 2, RUST) +
+	rect(x, y, 2, length / 2, RUST) +
+	rect(x, y + length / 2, 2, length / 2, RUST_PALE)
+/**
+ * A grime streak, weeping `height` down from `y`, `width` wide: darker
+ * down its middle, narrowing as it goes. Under the windows, on the paint.
+ */
+const grime = (x: number, y: number, width: number, height: number) =>
+	rect(x, y, width, height, GRIME_PALE) +
+	rect(x + 2, y, width - 4, Math.round(height * 0.3) * 2, GRIME) +
+	rect(x + 2, y + height, width - 4, 6, GRIME_PALE)
+/** Which of the hull's windows are lit, and which curtained. */
+const windowRoll = seeded(1959)
 export const HULL_TILE = {
-	width: 192,
+	width: HULL_WIDTH,
 	height: 600,
 	asset: svgUrl(
-		192,
+		HULL_WIDTH,
 		600,
 		[
-			rect(0, 0, 192, 600, FERRY_WHITE),
+			rect(0, 0, HULL_WIDTH, 600, FERRY_WHITE),
+			// Weathering on the paint, spread unevenly so none of it lines
+			// up: soot up by the roof, where a funnel's smoke comes down...
+			rect(404, 40, 64, 30, GRIME_PALE),
+			rect(412, 40, 44, 22, GRIME),
+			rect(420, 40, 24, 12, SOOT),
+			// ...and grime weeping down the white from a window's sill, over
+			// a deck or two.
+			grime(96, 104, 14, 96),
+			grime(214, 224, 18, 120),
+			grime(370, 144, 12, 70),
+			grime(488, 264, 16, 110),
+			grime(30, 304, 12, 60),
 			// A deck's row of windows, every 40, and the deck's seam under it.
 			...Array.from({ length: 10 }, (_, i) => {
 				const y = i * 40
-				// A pane, 14 wide from `k * 16`: lit, curtained, or left dark.
-				const pane = (k: number) =>
-					(i * 5 + k * 7) % 9 === 0
+				// A pane, 14 wide from `k * 16`: lit, curtained, or left dark,
+				// at random, so they never fall into a pattern.
+				const pane = (k: number) => {
+					const roll = windowRoll()
+					return roll < 0.11
 						? rect(k * 16 + 1, y + 14, 12, 9, '#f2dc8a')
-						: (i * 3 + k * 5) % 11 === 0
+						: roll < 0.2
 							? rect(k * 16, y + 13, 14, 6, '#b9503f')
 							: ''
+				}
 				return [
-					rect(0, y + 12, 192, 12, GLASS),
-					rect(0, y + 12, 192, 2, GLASS_LIT),
-					...Array.from({ length: 12 }, (_, k) =>
+					rect(0, y + 12, HULL_WIDTH, 12, GLASS),
+					rect(0, y + 12, HULL_WIDTH, 2, GLASS_LIT),
+					...Array.from({ length: 36 }, (_, k) =>
 						rect(14 + k * 16, y + 12, 2, 12, FERRY_WHITE),
 					),
-					...Array.from({ length: 12 }, (_, k) => pane(k)),
-					rect(0, y + 34, 192, 2, WHITE_SHADE),
+					...Array.from({ length: 36 }, (_, k) => pane(k)),
+					rect(0, y + 34, HULL_WIDTH, 2, WHITE_SHADE),
 				].join('')
 			}),
 			// Portholes, low down.
-			...[12, 44, 76, 108, 140, 172].map(
+			...Array.from({ length: 18 }, (_, k) => 12 + k * 32).map(
 				(x) =>
 					`${pixelCircle(x - 2 + 12 / 2, 406 + 12 / 2, 6, WHITE_SHADE)}${pixelCircle(x + 8 / 2, 408 + 8 / 2, 4, GLASS)}`,
 			),
+			// Rust from under some of the portholes, down to the stripe...
+			rustRun(48, 418, 30),
+			rustRun(304, 418, 22),
+			rustRun(464, 418, 34),
 			// Its stripe, and a thin one under it.
-			rect(0, STRIPE_Y, 192, 18, FERRY_RED),
-			rect(0, STRIPE_Y + 22, 192, 4, FERRY_RED),
-			rect(0, STRIPE_Y + 40, 192, 2, WHITE_SHADE),
+			rect(0, STRIPE_Y, HULL_WIDTH, 18, FERRY_RED),
+			rect(0, STRIPE_Y + 22, HULL_WIDTH, 4, FERRY_RED),
+			rect(0, STRIPE_Y + 40, HULL_WIDTH, 2, WHITE_SHADE),
+			// ...and from under the stripe, over its paint, down towards the
+			// water.
+			rustRun(138, STRIPE_Y + 26, 32),
+			rustRun(262, STRIPE_Y + 26, 22),
+			rustRun(466, STRIPE_Y + 26, 30),
 			// Under the water.
-			rect(0, WATERLINE - 8, 192, 600 - WATERLINE + 8, '#7a1f24'),
-			rect(0, WATERLINE - 8, 192, 2, '#5a1418'),
+			rect(0, WATERLINE - 8, HULL_WIDTH, 600 - WATERLINE + 8, '#7a1f24'),
+			rect(0, WATERLINE - 8, HULL_WIDTH, 2, '#5a1418'),
 		].join(''),
 	),
 }
@@ -998,7 +1048,7 @@ export const bowHallWall: Wall = (width, height, n) =>
 								`${rect(240 + i * 34, height - 66, 28, 18, '#2f6fd1')}${rect(240 + i * 34, height - 48, 28, 8, '#1f4f8a')}${rect(252 + i * 34, height - 40, 4, 34, '#5a5f66')}`,
 						),
 						rect(30, height - 120, 160, 36, '#1d3c6e'),
-						pixelText('TURKU / ÅBO →', 38, height - 112, 2, FERRY_WHITE),
+						pixelText('TURKU / ÅBO →', 38, height - 110, 2, FERRY_WHITE),
 						rect(30, height - 92, 160, 8, FERRY_RED),
 					].join('')
 				: n % 3 === 1
@@ -1081,15 +1131,16 @@ export function roofWalkway(width: number, awning: number) {
 			...Array.from({ length: Math.ceil(awning / 16) }, (_, i) =>
 				pixelCircle(i * 16 + 8, 26, 6, i % 2 ? FERRY_WHITE : FERRY_RED),
 			),
-			// Its struts, back to the wall.
-			pixelPolygon(
-				[
-					[6, 28],
-					[10, 28],
-					[awning, 40],
-					[awning, 42],
-				],
-				STEEL_DARK,
+			// Its bracket, from its tip back down to the wall: a stepped bar,
+			// no gaps in it.
+			...Array.from({ length: 7 }, (_, i) =>
+				rect(
+					6 + i * Math.round((awning - 6) / 7),
+					28 + i * 2,
+					Math.round((awning - 6) / 7) + 4,
+					4,
+					STEEL_DARK,
+				),
 			),
 			// The walkway: teak along the roof, its planks' seams.
 			rect(awning, 12, width - awning, 30, '#c49660'),

@@ -605,7 +605,7 @@ const BOOSTS: Boost[] = [
 	// Halfway up the escalator, over it.
 	{ kind: 'fika', x: 3150, height: 70, item: 'coffee' },
 	{ kind: 'fika', x: 3860, height: 95, item: 'grapes' },
-	cheer(4220, 'eline'),
+	cheer(4120, 'eline'),
 	{ kind: 'fika', x: 4760, height: 26, item: 'coffee' },
 	// Shrunk.
 	{ kind: 'fika', x: 7300, height: 95, item: 'vitamin' },
@@ -721,12 +721,12 @@ function scenery(): Scenery[] {
 	inside(2760, wayfindingSign)
 	// The corridor.
 	for (const [x, asset] of [
-		[3520, wardDoor],
+		[3520, wardDoor('12')],
 		[3640, fireExtinguisher],
 		[3860, noticeBoard],
-		[4060, wardDoor],
+		[4060, wardDoor('14')],
 		[4330, parkedWheelchair],
-		[4420, wardDoor],
+		[4420, wardDoor('16')],
 		[4540, exitSign],
 	] as const)
 		inside(x, asset)
@@ -787,9 +787,9 @@ function scenery(): Scenery[] {
 	inside(17120, fumeHood)
 	inside(17380, whiteboard)
 	for (const [x, asset] of [
-		[17620, wardDoor],
+		[17620, wardDoor('18')],
 		[17760, noticeBoard],
-		[17900, wardDoor],
+		[17900, wardDoor('20')],
 		[18620, pottedPlant],
 		[18820, cafeCounter],
 		[19060, waitingChairs],

@@ -15,7 +15,7 @@ import {
 import { type Racer, type World, bodyHeight } from '../game/world'
 import type { Controls } from '../input'
 import { play } from '../sfx'
-import { ARENA_WALLS, arenaCourse, inRandomOrder } from './arena'
+import { ARENA_WALLS, PLAIN_ARENA, arenaCourse, inRandomOrder } from './arena'
 import { clock } from './clock'
 import {
 	IDLE,
@@ -38,6 +38,11 @@ import {
  * pick a few more. Or it's over after a minute.
  */
 
+/**
+ * How far the camera looks down the world: the scene lifted a little, so on a
+ * phone the path sits clear over the touch buttons (their tops at 444).
+ */
+export const LIFT = 56
 /** How long it goes on: a minute. */
 export const POTATO_TICKS = Math.round(60_000 / TICK_MS)
 
@@ -164,6 +169,7 @@ export const potatoRain: Minigame = {
 			horizonTrees: false,
 		},
 	),
+	arena: { ...PLAIN_ARENA, cameraY: LIFT },
 	start: startPotatoRain,
 }
 

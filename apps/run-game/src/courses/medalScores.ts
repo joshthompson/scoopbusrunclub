@@ -18,7 +18,7 @@ export const MEDAL_SCORES: Record<CourseId, MedalPoints | null> = {
 	kristineberg: { bronze: 5000, silver: 6750, gold: 8500 },
 	'gamla-stan': { bronze: 5000, silver: 7250, gold: 9500 },
 	huddinge: { bronze: 5000, silver: 7250, gold: 9250 },
-	pyramids: { bronze: 5000, silver: 7250, gold: 9250 },
+	pyramids: { bronze: 5000, silver: 7250, gold: 9000 },
 	'halloween-town': { bronze: 5000, silver: 7250, gold: 9000 },
 	'scoop-line': { bronze: 5000, silver: 7500, gold: 9750 },
 	caves: { bronze: 5000, silver: 7500, gold: 9750 },

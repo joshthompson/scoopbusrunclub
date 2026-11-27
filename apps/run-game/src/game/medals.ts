@@ -12,6 +12,14 @@ export type Medal = 'bronze' | 'silver' | 'gold'
 /** Worst to best. */
 export const MEDALS: Medal[] = ['bronze', 'silver', 'gold']
 
+/**
+ * A minigame's medal for coming `place` (1 the first) of `of`: gold,
+ * silver or bronze for the top three, but none for coming last, so 2nd of
+ * 2 isn't a silver. A team game's is the team's: won (1st of 2) or not.
+ */
+export const placeMedal = (place: number, of: number): Medal | undefined =>
+	place < of ? (['gold', 'silver', 'bronze'] as const)[place - 1] : undefined
+
 /** What each of a course's boosts is worth, had: what's there to be had on it. */
 const BOOST_POINTS: Record<string, number> = {
 	fika: 100,

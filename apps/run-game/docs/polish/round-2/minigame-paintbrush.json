@@ -1,0 +1,210 @@
+{
+	"kind": "minigame",
+	"id": "paintbrush",
+	"name": "Paintbrush",
+	"reviewed": "2026-11-26",
+	"commit": "f93e7c1",
+	"summary": "Paintbrush still looks and plays well, and round 1's fixes all landed: the x2 and x4 plates can be read, the planks have bobbing arrows, cans flicker before they go. What's left is mostly the bots: they all pile into the lift column in the middle, ignore the cans, and leave the left and right thirds of the wall white, so a game of bots ends with about a quarter of the wall painted. The start card's shorter blurb also lost the word 'panels', so it tells players to climb without saying to what, and leaves one word alone on its last line. The x4 plate now touches a hoist chain.",
+	"overview": [
+		{
+			"file": "start-screen.png",
+			"caption": "The start card"
+		},
+		{
+			"file": "early-plates-and-arrows.png",
+			"caption": "A few seconds in: plates under the panels, arrows over the planks"
+		},
+		{
+			"file": "bots-in-one-column.png",
+			"caption": "Thirty seconds in with bots: everything painted is in the middle"
+		},
+		{
+			"file": "result-card.png",
+			"caption": "The result card"
+		}
+	],
+	"changes": [
+		{
+			"id": "minigame-paintbrush-1",
+			"title": "Spread the bots out, and send them for the cans",
+			"priority": "medium",
+			"area": "gameplay",
+			"effort": "small",
+			"status": "done",
+			"simple": "Bots all head for the same place, the lift in the middle, so they paint one tall stripe and bump into each other, while the left and right thirds of the wall stay white and paint cans sit uncollected. They also pile up at the foot of the lift waiting their turn and stand there dead still for a long time (the owner noticed this). In 3 games of 8 bots, only 25 to 36 percent of the wall was painted by the end. Making a bot think a spot is less worth going to when other players are already standing there, making cans worth a little more, and making a bot that's queued too long at the lift give up and go elsewhere, spreads them over the whole wall and gives the cans a point. Games with bots then end with a wall that looks painted, and a human doesn't win just by walking to a quiet corner.",
+			"shots": [
+				{
+					"file": "bots-in-one-column.png",
+					"caption": "Four bots at 30 seconds: one blue and one yellow stripe up the middle, nothing on either third",
+					"box": [
+						380,
+						85,
+						190,
+						400
+					]
+				},
+				{
+					"file": "bots-in-one-column.png",
+					"caption": "Two paint cans lying untouched, one in the yard, one on a right-hand catwalk",
+					"box": [
+						60,
+						492,
+						30,
+						26
+					]
+				},
+				{
+					"file": "side-panels-bare.png",
+					"caption": "At 50 seconds the middle is covered, but both side panels are still white",
+					"box": [
+						95,
+						35,
+						730,
+						75
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/paintbrush.ts",
+					"line": 1009,
+					"match": "const value =",
+					"note": "in `choose`: each spot's value as a place to paint, inside the `for (let x = ...)` loop"
+				},
+				{
+					"file": "src/minigames/paintbrush.ts",
+					"line": 1024,
+					"match": "const value = 140 + score(can.x, can.y) * 2",
+					"note": "in `choose`: what a paint can is worth to a bot"
+				},
+				{
+					"file": "src/minigames/paintbrush.ts",
+					"line": 835,
+					"match": "const aims = new Map<string, number>()",
+					"note": "where `bot`'s per-racer maps are declared; add a `waits` map beside them."
+				},
+				{
+					"file": "src/minigames/paintbrush.ts",
+					"line": 1079,
+					"match": "const waiting = !!lift && lift.top > GROUND - 60",
+					"note": "in `bot`, the `hop.how === 'lift'` branch: a bot stands beside the shaft while `waiting`, which is where the bottom-middle clump forms."
+				}
+			],
+			"steps": [
+				"Before the `for (const s of all)` loop (line 1003) add: `const crowd = (x: number) => racers.filter((o) => o !== racer && Math.abs(o.body.x - x) < 140).length * 35`.",
+				"On the `value` for a spot (line 1009) subtract it: `worth(who, over, x, s.top) + score(x, s.top) - far - crowd(x) + (sideLedge(s.index) ? 60 : 0)`. A middle panel sits in the same column as the lift, so this counts the bots queued at the foot of the lift and makes the middle less worth choosing when it's busy.",
+				"On line 1024 change `140` to `220`, so a can wins against a busy spot even from the other side of the wall. Both numbers are guesses: if bots now run back and forth without painting, halve them.",
+				"Stop the bottom-middle stall the owner saw: a bot that chose a middle panel stands beside the lift shaft waiting for the lift and, when several queue, they stand dead still there. Add a map `const waits = new Map<string, number>()` beside the other bot maps (by line 835). In `bot`'s `hop.how === 'lift'` branch (lines 1076 to 1081), after the existing lines add:\n\n```ts\nif (waiting) {\n\tif (!waits.has(racer.id)) waits.set(racer.id, now)\n\telse if (now - (waits.get(racer.id) ?? now) > 150) {\n\t\tplan.until = now\n\t\twaits.delete(racer.id)\n\t}\n} else waits.delete(racer.id)\n```\nAfter ~150 ticks (about 2.5 s) waiting, the bot re-chooses; with the crowd penalty above making the busy lift column less worth picking, it usually heads for a side panel instead, so the clump clears. A lone bot waiting a normal turn rides the lift before the timeout and is untouched.",
+				"Bots only: humans are untouched. Nothing else shares `choose`, and `waits` is only read and written in `bot`."
+			],
+			"check": "Run `play.mts shot paintbrush <s> --players 4 --bot <file returning world.minigame.bot(racer)> --at 1800 3000`: paint is spread over left, middle and right, no bot is standing frozen at the foot of the lift, and no can is left sitting at 1800. Then `sim ... --players 8 --games 3`: the winners' shares add up to more than the 25 to 36 percent they do now.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "yeah, bots here are awful, they often stop moving near the bottom middle for long periods",
+					"at": "2026-11-27T11:25"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "That bottom-middle stall is bots queued at the foot of the lift, waiting their turn to ride up to the middle panel — so I've added that to the change. It now also gives a bot that's waited at the lift too long (about 2.5 seconds) a nudge to give up and re-choose; the crowd penalty I'm adding counts that queue, so they head for a side panel instead and the clump clears. Together with spreading them off the middle and sending them for the cans, the check now also looks for no bot standing frozen at the lift. Left it open for you.",
+					"at": "2026-11-27T11:36"
+				}
+			]
+		},
+		{
+			"id": "minigame-paintbrush-2",
+			"title": "Say where to climb on the start card",
+			"priority": "medium",
+			"area": "text",
+			"effort": "small",
+			"status": "skipped",
+			"simple": "Round 1 shortened the start card, and in doing so it lost the word 'panels': it now says 'climb before the planks crumble', but a new player hasn't seen a plank, or anything to climb to. It also leaves 'WINS!' alone on the card's last line, and '... after a minute' repeats what the clock says. Putting 'to the panels' back (without saying what they're worth, which you chose to leave out) and cutting the minute makes the card read as a whole and fit on five lines.",
+			"shots": [
+				{
+					"file": "start-screen.png",
+					"caption": "'Climb before the planks crumble': to what? and 'WINS!' on a line of its own",
+					"box": [
+						270,
+						240,
+						420,
+						120
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/paintbrush.ts",
+					"line": 390,
+					"match": "'Your hat paints the wall wherever you go. Grab cans for a bigger brush, bounce on heads to splat, and climb before the planks crumble. Most wall after a minute wins!',",
+					"note": "the minigame's `blurb` string"
+				}
+			],
+			"steps": [
+				"Replace the string on line 390 with `'Your hat paints the wall wherever you go. Grab cans for a bigger brush, bounce on heads to splat, and climb to the panels before the planks crumble. Most wall wins!'`.",
+				"Keep it one string. Check the card in the `start` shot: no line has a single word on it, and it still fits above the 'press any key' line."
+			],
+			"check": "Take the recipe's `start` shot: the blurb says 'to the panels', and there's no lone word on the last line.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "reject",
+					"text": "nope",
+					"at": "2026-11-27T11:25"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Closed it. Same choice as on Jughead's card, and I've noted it across the game: a minigame's start card stays short and doesn't spell out what a player picks up in the first few seconds — climbing to the panels among it. Reviews won't raise this again.",
+					"at": "2026-11-27T11:36",
+					"status": "skipped"
+				}
+			]
+		},
+		{
+			"id": "minigame-paintbrush-3",
+			"title": "Move the x4 plate off the hoist chain",
+			"priority": "low",
+			"area": "layout",
+			"effort": "small",
+			"status": "done",
+			"simple": "When round 1 made the plates bigger, the middle panel's x4 plate grew until its right edge touches a hoist's chain, so the chain looks like it's running through the plate's corner. Shifting the plate a little to the left leaves a gap, so the biggest prize's plate sits clear and reads cleanly.",
+			"shots": [
+				{
+					"file": "early-plates-and-arrows.png",
+					"caption": "The x4 plate's right edge is flush against the dark chain line",
+					"box": [
+						370,
+						80,
+						30,
+						20
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/paintbrush.ts",
+					"line": 125,
+					"match": "plate: { x: 770, y: -360 },",
+					"note": "the middle panel's `plate` in PANELS"
+				}
+			],
+			"steps": [
+				"Change `plate: { x: 770, y: -360 }` to `plate: { x: 762, y: -360 }`, which moves the plate (40 wide, drawn from x - 20) from 750 to 790 to 742 to 782, leaving 10 px to the chain at about 792.",
+				"Check it doesn't touch the catwalk's hoist on the left (the second catwalk on the top tiers sits at 740): if it does, make it 760 instead. Only paintWarehouse's drawing of this plate moves."
+			],
+			"check": "Take the recipe's `early` shot: a visible gap between the x4 plate and the chain."
+		}
+	],
+	"fine": [
+		"Round 1's fixes all landed as meant: the x2 and x4 plates read at 960 by 540 (small, but a clear x2 and x4), a bobbing yellow arrow sits over each unstepped plank, and cans flicker for their last 3 seconds.",
+		"Bots do reach and paint the middle panel now (round 1's bot change), through the lift; only the side panels are still left bare (see change 1).",
+		"The start card leaving the panels' bonus unspoken, and the result card coming up the moment the minute ends, are on purpose (round 1, rejected). Name tag staggering is covered by the general fix.",
+		"Countdown, 60 second clock, leaderboard and result card (placing, share, ranked board, buttons) match other minigames. The result card covers the finished wall by choice.",
+		"The pause menu, the paint going on in each player's colour, bonks, big brush glow and the sounds (cans, bonks, planks, win) are all fine.",
+		"On a phone, the touch buttons cover the foot of the wall where most painting happens, and the leaderboard text is very small: both are the shared issues raised in other round 2 plans, nothing particular to Paintbrush.",
+		"Start cards being one long paragraph, the missing medal on the result card and the pause button on start/result cards are raised under menu-minigame-solo.",
+		"No errors thrown in the page."
+	]
+}

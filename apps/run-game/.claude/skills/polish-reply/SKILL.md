@@ -5,12 +5,15 @@ description: Answer the owner's comments and rejections on polish plans (the thr
 
 # Polish reply
 
-The owner reads the polish plans (`docs/polish/<kind>-<id>.json`, made by the `polish` skill) at `/run/dev/polish`, and answers changes there the way they'd review a pull request. Each answer goes into the change's `thread`. Its format, and what each kind of entry means, is in `src/dev/polish/types.ts` (`Entry`). This skill answers them.
+The owner reads the polish plans (`docs/polish/round-<n>/<kind>-<id>.json`, made by the `polish` skill) at `/run/dev/polish`, and answers changes there the way they'd review a pull request. Each answer goes into the change's `thread`. Its format, and what each kind of entry means, is in `src/dev/polish/types.ts` (`Entry`). This skill answers them.
+
+Only the **current round**'s plans are talked about: the highest `docs/polish/round-<n>/`, which `npx tsx .claude/skills/polish/round.mts` prints. Earlier rounds are archived. Never write to them, though their threads are worth reading for what the owner settled then.
 
 The owner's entries:
 
 - A **comment** is a question, a correction, or what they'd rather have.
 - A **reject** says the change is wrong because the thing is that way **on purpose**, and why.
+- A **fine** closes the change as fine as it is. The page closes it itself, and it needs no answer. It's the owner's view on this one change only, not a rule for others, so don't propose from it.
 - An **accept** or **decline** answers one of your proposals. The page does the work of an accepted close itself, and a decline needs nothing. An accepted update arrives as a comment ("Yes, update it as you suggest"), for you to carry out.
 
 The owner wrote these. Never edit or remove their entries. Change no game code. Your outputs are your entries, the plans' fields, and the "On purpose" list. Everything runs from `apps/run-game`.
@@ -57,7 +60,7 @@ Say in the answer what you noted, and where ("Noted as on purpose for every cour
 
 A choice the owner has just made often bears on changes in other plans: another "add a scroll cue" after they said lists shouldn't have one, or another "make the font bigger" after they said the small font is on purpose.
 
-After answering, search every plan for open (`todo`) changes the choice bears on: by what they suggest, not only by shared words. Read each candidate. For each one it really bears on, append a `proposal` entry to that change:
+After answering, search every plan in the current round for open (`todo`) changes the choice bears on: by what they suggest, not only by shared words. Read each candidate. For each one it really bears on, append a `proposal` entry to that change:
 
 ```json
 { "by": "claude", "kind": "proposal", "action": "close", "from": "<the change the owner commented on>", "text": "…", "at": "…" }

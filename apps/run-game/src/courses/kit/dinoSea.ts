@@ -930,6 +930,84 @@ export const BEACH: string[] = [
 	coconuts(),
 ]
 
+const IRON = '#3a3a44'
+const IRON_LIT = '#5e5e6a'
+const BRASS = '#d9a53a'
+const BRASS_LIT = '#ffd06a'
+const BRASS_SHADE = '#9c6e1e'
+const KEYHOLE = '#2b2722'
+
+const treasureChest = (() => {
+	const g = grid(30, 22)
+	// Its lid, domed: stepped in to a rounded top, its far side beyond.
+	fill(g, 6, 0, 14, 1, WOOD)
+	fill(g, 3, 1, 20, 1, WOOD)
+	fill(g, 2, 2, 22, 1, WOOD)
+	fill(g, 1, 3, 24, 6, WOOD)
+	fill(g, 24, 1, 2, 1, WOOD_SHADE)
+	fill(g, 24, 2, 3, 1, WOOD_SHADE)
+	fill(g, 25, 3, 3, 6, WOOD_SHADE)
+	// Its body, the front and its far side, shaded.
+	fill(g, 1, 9, 24, 13, WOOD)
+	fill(g, 25, 9, 3, 13, WOOD_SHADE)
+	// Lit along the lid's curve, and its planks, a seam under each.
+	fill(g, 6, 0, 14, 1, WOOD_LIT)
+	fill(g, 3, 1, 3, 1, WOOD_LIT)
+	fill(g, 2, 2, 2, 1, WOOD_LIT)
+	fill(g, 1, 3, 1, 2, WOOD_LIT)
+	fill(g, 2, 4, 23, 1, WOOD_SHADE)
+	fill(g, 1, 7, 24, 1, WOOD_SHADE)
+	fill(g, 1, 13, 24, 1, WOOD_SHADE)
+	fill(g, 1, 17, 24, 1, WOOD_SHADE)
+	fill(g, 1, 14, 24, 1, WOOD_LIT)
+	fill(g, 1, 10, 24, 1, WOOD_LIT)
+	// Weathered: a split in a plank, a knot.
+	fill(g, 6, 11, 4, 1, WOOD_SHADE)
+	fill(g, 18, 15, 1, 1, WOOD_SHADE)
+	fill(g, 17, 5, 3, 1, WOOD_LIT)
+	// The lid's edge over the body, dark.
+	fill(g, 1, 8, 24, 1, IRON)
+	fill(g, 25, 8, 3, 1, KEYHOLE)
+	// Three iron bands over the lid and down the front, lit up the near edge.
+	for (const x of [3, 12, 21]) {
+		const top = x === 12 ? 0 : 1
+		fill(g, x, top, 2, 21 - top, IRON)
+		fill(g, x, top, 1, 21 - top, IRON_LIT)
+	}
+	// And round the far side.
+	fill(g, 25, 4, 3, 1, IRON)
+	fill(g, 25, 12, 3, 1, IRON)
+	// Iron brackets on its corners.
+	fill(g, 1, 9, 3, 3, IRON)
+	fill(g, 1, 9, 3, 1, IRON_LIT)
+	fill(g, 22, 9, 3, 3, IRON)
+	fill(g, 22, 9, 3, 1, IRON_LIT)
+	// A round brass lock-plate, with its keyhole.
+	disc(g, 13, 10.5, 3, 3, BRASS)
+	fill(g, 11, 8, 4, 1, BRASS_LIT)
+	fill(g, 10, 9, 1, 2, BRASS_LIT)
+	fill(g, 15, 11, 1, 2, BRASS_SHADE)
+	fill(g, 11, 13, 4, 1, BRASS_SHADE)
+	fill(g, 12, 9, 2, 2, KEYHOLE)
+	fill(g, 12, 11, 1, 2, KEYHOLE)
+	// The sand heaped round where it's sunk, lapping up its corners.
+	fill(g, 0, 19, 30, 3, SAND_HEAP)
+	fill(g, 0, 18, 7, 1, SAND_HEAP)
+	fill(g, 0, 17, 4, 1, SAND_HEAP)
+	fill(g, 22, 18, 8, 1, SAND_HEAP)
+	fill(g, 25, 16, 5, 2, SAND_HEAP)
+	fill(g, 11, 18, 6, 1, SAND_HEAP)
+	fill(g, 0, 21, 30, 1, '#9a7e4e')
+	return picture(g)
+})()
+/**
+ * An old wooden treasure chest, half buried in the beach's sand: a domed
+ * lid, three iron bands over it and iron on its corners, a round brass
+ * lock-plate with its keyhole, the sand heaped up its lower corners.
+ * 30 by 22.
+ */
+export const TREASURE_CHEST = treasureChest
+
 // --- The shelf -----------------------------------------------------------
 
 const SHELF = '#3c4a5e'

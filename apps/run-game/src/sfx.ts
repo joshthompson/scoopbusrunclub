@@ -64,6 +64,9 @@ export type Sound =
 	| 'meteor'
 	| 'meteorHit'
 	| 'bombBlast'
+	| 'fuseLit'
+	/** A lit fuse burning: a short fizz, played over and over while it does. */
+	| 'fuseFizz'
 	| 'lavaBomb'
 	| 'blorp'
 	/** Into water: wading into a River or a pond, diving into the sea, or falling in off a cliff. */
@@ -460,6 +463,28 @@ const SOUNDS: Record<Sound, SoundNotes> = {
 			[90, 0.4, 'sine', 0.9, 0.4],
 		],
 		volume: 0.2,
+		chord: true,
+	},
+	/** A bomb's fuse just lit: a match struck, a fizz and a little chirp up. */
+	fuseLit: {
+		notes: [
+			[5200, 0.3, 'noise', 0.8, 0.1],
+			[1200, 0.12, 'square', 0.4, 1.5],
+		],
+		volume: 0.1,
+		chord: true,
+	},
+	/**
+	 * A lit fuse, fizzing: a soft hiss and a crackle under it. Played every
+	 * `FIZZ_EVERY` ticks and longer than that, so each runs into the next
+	 * and it never stops till the fuse does; quiet, being on so long.
+	 */
+	fuseFizz: {
+		notes: [
+			[6500, 0.4, 'noise', 0.7, 0.8, 0, 0.05],
+			[2600, 0.08, 'noise', 0.5, 0.6, 0.02],
+		],
+		volume: 0.03,
 		chord: true,
 	},
 	/** A lava bomb, hurled out: a fwoomp. */

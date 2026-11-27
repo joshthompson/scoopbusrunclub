@@ -1,0 +1,240 @@
+{
+	"kind": "menu",
+	"id": "instructions",
+	"name": "Instructions",
+	"reviewed": "2026-11-26",
+	"commit": "f93e7c1",
+	"summary": "The How to play screen is in good shape and threw no errors in the page. Round 1's five changes all landed as meant: the phone gets its own touch list with the II pause button, the rides are bigger, the Runners line is gone, and the note and key gap are tighter. Every key still matches the real controls. What's left is about what the screen leaves out and a few small spacing slips: it never says what you are trying to do (reach the finish), it says nothing about two people sharing a keyboard in Multi Player, the gamepad line leaves out the d-pad, on a phone the single key button sits far from its words, the note crowds the Back button, and the fika picture is much smaller than the bus beside it.",
+	"overview": [
+		{
+			"file": "instructions.png",
+			"caption": "How to play on a computer: controls on the left, what's on a course on the right"
+		},
+		{
+			"file": "instructions-phone.png",
+			"caption": "The same screen on a phone held sideways, with the touch controls"
+		}
+	],
+	"changes": [
+		{
+			"id": "menu-instructions-1",
+			"title": "Say what the aim is",
+			"priority": "medium",
+			"area": "text",
+			"effort": "small",
+			"status": "done",
+			"simple": "The screen explains the controls and what's on a course, but never says what you're meant to do: only that the Scoop Bus is behind you and you're out if it gets you. A first-time player has to guess the aim is the finish. After the change an overall Goal line sits below the title and above the two columns — \"Make it to the end of the course without the Scoop Bus catching you!\" — so the aim is the first thing read. The bus line underneath still covers the ways you lose (caught, or down a gap).",
+			"shots": [
+				{
+					"file": "instructions.png",
+					"caption": "The first line talks only about being caught, not about getting anywhere",
+					"box": [
+						572,
+						176,
+						330,
+						40
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/InstructionsScreen.tsx",
+					"line": 111,
+					"match": "<div style={styles.columns}>",
+					"note": "the start of the two columns, inside the Panel: the Goal line goes just above this, as the Panel's first child after its title"
+				},
+				{
+					"file": "src/screens/InstructionsScreen.tsx",
+					"line": 155,
+					"match": "const styles = {",
+					"note": "the styles object: add `goal` and `goalTag`"
+				}
+			],
+			"steps": [
+				"In the `Panel` (line 110), above `<div style={styles.columns}>` (line 111), add the Goal as the Panel's first child after its title:\n\n```tsx\n<div style={styles.goal}>\n\t<span style={styles.goalTag}>Goal</span>\n\tMake it to the end of the course without the Scoop Bus catching you!\n</div>\n```\n\nThat is the owner's wording, with the grammar smoothed from \"without getting the Scoop Bus catching you\".",
+				"Add to `styles` (line 155): `goal: { 'align-self': 'center', display: 'flex', 'align-items': 'baseline', gap: '8px', 'max-width': '680px', 'text-align': 'center', padding: '4px 16px', background: 'rgba(255, 210, 63, 0.12)', border: '2px solid rgba(255, 210, 63, 0.5)', 'font-family': '\"Cabin\", sans-serif', 'font-size': '16px', color: 'white' }` and `goalTag: { 'font-family': 'var(--font-pixel)', 'font-size': '14px', color: '#ffd23f', 'flex-shrink': 0 }`.",
+				"Leave the first `course` entry (the bus line, line 63) as it is: the Goal line now states the aim, and the bus line's \"Get caught, or fall down a gap, and you're out\" covers the ways to lose, as the owner asked.",
+				"Layout: the Panel gains one child of about 33 px plus its 10 px gap. It grows from about 466 px to about 509 px tall on the computer (inside the 540 px screen) and from about 334 px to about 377 px on the phone (inside the 390 px landscape screen), so it stays centred with clear margin and no scrollbars. The Goal wraps to one line within 680 px."
+			],
+			"check": "Run the `instructions` recipe again: a yellow-bordered Goal line sits below the title and above the two columns, reading \"Make it to the end of the course without the Scoop Bus catching you!\". The panel stays fully inside the screen with the Back button visible and no scrollbars, on both the computer and phone shots.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "Have an overall goal section above. Make sure layout is good with no scrollbars still.\n\nGoal: Make it to the end of the course without getting the Scoop Bus catching you!\n(we ignore the other ways you can lose in this as that is covered by \"make it to the end\")",
+					"at": "2026-11-27T14:26"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Good call — I've rewritten this to add an overall Goal line below the title and above the two columns, reading \"Make it to the end of the course without the Scoop Bus catching you!\" (I smoothed the grammar of your wording.) I left the bus line as it is, since it covers the other ways to lose, as you noted. I've sized it so the panel still fits with no scrollbars on both the computer (grows to about 509 px in the 540 px screen) and the phone (about 377 px in the 390 px screen), and set the check to confirm that on both shots.",
+					"at": "2026-11-27T14:31"
+				}
+			]
+		},
+		{
+			"id": "menu-instructions-2",
+			"title": "Tell two players how to share a keyboard, and the d-pad",
+			"priority": "medium",
+			"area": "text",
+			"effort": "small",
+			"status": "skipped",
+			"simple": "The Controls list shows every key as if one person held all of them, but in Multi Player two people can share a keyboard: WASD and Space for one, the arrow keys for the other. Nothing here says so. The gamepad line also says 'stick to run' when the d-pad works too. After the change the note says how two share a keyboard and that the d-pad or stick runs.",
+			"shots": [
+				{
+					"file": "instructions.png",
+					"caption": "Only the gamepad line under the keys: nothing about two on one keyboard",
+					"box": [
+						68,
+						398,
+						350,
+						24
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/InstructionsScreen.tsx",
+					"line": 126,
+					"match": "<div style={styles.note}>",
+					"note": "the note under the Controls list; its desktop string is the second branch of the ternary"
+				}
+			],
+			"steps": [
+				"In the note, change the desktop string `'Or a gamepad: stick to run, A to jump, B to duck.'` to `'Or a gamepad: d-pad or stick to run, A to jump, B to duck.'` (input.ts `gamepadControls` reads buttons 14 and 15 and the left stick for left and right).",
+				"Under it, add a second `styles.note` div shown only when `!onTouch`: `'Two players on one keyboard (Multi Player): WASD and Space for one, the arrows for the other.'` (input.ts `KEYS`: `wasd` and `arrows` halves; `localPlayers.ts` seats both).",
+				"The note column is 340 px wide so the new line wraps to two lines at 16 px; the Controls column grows about 40 px, still inside the panel. Do this together with the spacing change that follows."
+			],
+			"check": "Run the `instructions` recipe again: the desktop note should mention the d-pad and, below it, the shared-keyboard line; the Back button should not be crowded or pushed off screen. The phone shot is unchanged.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "reject",
+					"text": "Nah",
+					"at": "2026-11-27T14:27"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Closed. I've noted on this plan that the Controls note is kept short on purpose — it doesn't spell out the gamepad d-pad or how two players share one keyboard in Multi Player — so future reviews won't raise it again.",
+					"at": "2026-11-27T14:31",
+					"status": "skipped"
+				}
+			]
+		},
+		{
+			"id": "menu-instructions-3",
+			"title": "Close up the gap on the touch controls",
+			"priority": "low",
+			"area": "layout",
+			"effort": "small",
+			"status": "done",
+			"simple": "On a phone each button picture sits alone in a wide empty column, about 100 px from its words ('Run', 'Pause'). This follows up round 1's gap change, which was sized for the keyboard's three-key rows. After the change the words sit right beside the single button.",
+			"shots": [
+				{
+					"file": "instructions-phone.png",
+					"caption": "One small button, then a wide empty gap before 'Run'",
+					"box": [
+						124,
+						128,
+						240,
+						150
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/InstructionsScreen.tsx",
+					"line": 117,
+					"match": "<div style={styles.keys}>",
+					"note": "the keys box in the Controls rows; styles.keys is `width: '136px'` for the keyboard's longest row"
+				}
+			],
+			"steps": [
+				"Change `<div style={styles.keys}>` to `<div style={{ ...styles.keys, ...(onTouch ? { width: '44px' } : {}) }}>`. One key is 30 px minimum plus 14 px of padding, so 44 px holds the arrows and II.",
+				"The desktop list keeps 136 px, so it's unchanged."
+			],
+			"check": "Run the `instructions` recipe again: on the phone shot each word should sit next to its button; the computer shot should be unchanged."
+		},
+		{
+			"id": "menu-instructions-4",
+			"title": "Give the Back button room below the note",
+			"priority": "low",
+			"area": "layout",
+			"effort": "small",
+			"status": "done",
+			"simple": "The gamepad note sits about 12 px above the Back button and right under the Pause row, so the left column feels squashed against the button. After the change there's a little breathing room above the note and above Back.",
+			"shots": [
+				{
+					"file": "instructions.png",
+					"caption": "The note nearly touches the Back button below it",
+					"box": [
+						68,
+						396,
+						520,
+						70
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/InstructionsScreen.tsx",
+					"line": 202,
+					"match": "note: {",
+					"note": "styles.note: add a top margin"
+				},
+				{
+					"file": "src/screens/InstructionsScreen.tsx",
+					"line": 144,
+					"match": "<div style={{ width: '200px', 'align-self': 'center' }}>",
+					"note": "the wrapper around the Back Menu"
+				}
+			],
+			"steps": [
+				"In `styles.note`, add `'margin-top': '6px'`.",
+				"On the Back wrapper at line 144, add `'margin-top': '8px'` to its style.",
+				"The panel grows about 14 px and stays centred; with the longer note from the keyboard change it's about 54 px in all, still inside the 540 px screen."
+			],
+			"check": "Run the `instructions` recipe again: about 20 px between the note and the Back button, nothing clipped at the panel's edges, on both the computer and phone shots."
+		},
+		{
+			"id": "menu-instructions-5",
+			"title": "Make the fika picture as big as its neighbours",
+			"priority": "low",
+			"area": "art",
+			"effort": "small",
+			"status": "done",
+			"simple": "The cinnamon bun beside 'Boosts' is about 22 px wide, less than half the bus above it and the rides below, so the row looks empty. After the change the bun is about 33 px, closer to the other pictures.",
+			"shots": [
+				{
+					"file": "instructions.png",
+					"caption": "The tiny bun between the obstacles and the rides",
+					"box": [
+						470,
+						276,
+						56,
+						34
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/InstructionsScreen.tsx",
+					"line": 94,
+					"match": "<Pictures ids={['fika:kanelbulle']} />",
+					"note": "the icon of the Boosts entry in the `course` array"
+				}
+			],
+			"steps": [
+				"Change `<Pictures ids={['fika:kanelbulle']} />` to `<Pictures ids={['fika:kanelbulle']} zoom={1.5} />`. It's at the same pixel grid as the rides' `zoom={0.75}`, and stays inside the 120 px icon column."
+			],
+			"check": "Run the `instructions` recipe again: the bun should read clearly and not look much smaller than the bus, with the rows' spacing about the same."
+		}
+	],
+	"fine": [
+		"Every key listed (arrows and WASD, Space, Esc and P to pause) still matches input.ts and Game.tsx's PAUSE_KEYS.",
+		"The touch list of the four buttons and II matches the on-screen buttons in Game.tsx; the phone shot has nothing clipped and Back is reachable.",
+		"Obstacles, Boosts, Rides and the Scoop Bus match GLOSSARY.md. Round 1's choice to leave the head-bounce out stays.",
+		"The Controls note is kept short on purpose: it doesn't mention the gamepad d-pad, nor how two players share one keyboard in Multi Player (WASD + Space / arrows). Rejected round 2."
+	]
+}

@@ -1,0 +1,239 @@
+{
+	"kind": "minigame",
+	"id": "fika-defence",
+	"name": "Fika Defence",
+	"reviewed": "2026-11-26",
+	"commit": "f93e7c1",
+	"summary": "Round 1's three fixes all landed well: the signs have room and a gap under the team name, the moose groans, and \"Shove it!\" is in the code. The scene is still lovely and the bots play whole games with no errors in the page. What's new is that raising the signs (round 1's change 1) put them right in the path of every jump and every seagull carry-off, so a player, a pram or a gull is often across the score. Fika also drains very fast with four or eight playing: in the simulated games every one ended early with a table stripped, often at 1-0 or 0-4, so the last 15 seconds rarely matter. Smaller things: the moose's fed-up bar sits under the name tags of the players shoving it, and the signs change number with no flash.",
+	"overview": [
+		{
+			"file": "start-card.png",
+			"caption": "The start card: one blurb covers every raider and the win rule."
+		},
+		{
+			"file": "countdown.png",
+			"caption": "The countdown: both tables laid, 12 each, the signs clear of the tags while everyone stands still."
+		},
+		{
+			"file": "tables-bare.png",
+			"caption": "About 45 seconds in, four playing: both tables nearly bare, fika lying on the lawn."
+		},
+		{
+			"file": "frenzy-banner.png",
+			"caption": "The Fika frenzy! banner, with Red already down to 7."
+		},
+		{
+			"file": "result-card.png",
+			"caption": "The result card: You Lost, Lost 1-7, each team's players."
+		}
+	],
+	"changes": [
+		{
+			"id": "minigame-fika-defence-1",
+			"title": "Lift the team signs clear of jumps and seagull carry-offs",
+			"priority": "medium",
+			"area": "layout",
+			"effort": "small",
+			"status": "skipped",
+			"simple": "This follows up round 1's change to raise the team signs. They now hang at the height where players jump, hop onto the table and get carried off by the sneaky seagull, so the score is often hidden: a player's body and a pram across BLUE, a gull and two players across RED. The score is the whole point of the game. After the change the signs hang about 70 px higher, above the highest jump, so the number can always be read. The count in the corner panel stays as it is.",
+			"shots": [
+				{
+					"file": "blue-sign-covered.png",
+					"caption": "A player jumping in front of the Blue sign hides most of the number.",
+					"box": [
+						668,
+						296,
+						100,
+						80
+					]
+				},
+				{
+					"file": "red-sign-covered.png",
+					"caption": "A gull and two players, one with a pram, are all across the Red sign.",
+					"box": [
+						180,
+						280,
+						140,
+						100
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/draw/fikaDefence.ts",
+					"line": 467,
+					"match": "const BOARD_TOP = TABLE_TOP - 144",
+					"note": "How far above the table top each sign's board starts, in createFikaDefenceDrawing's table code."
+				}
+			],
+			"steps": [
+				"In `src/draw/fikaDefence.ts` change `BOARD_TOP` from `TABLE_TOP - 144` to `TABLE_TOP - 216`. The board then spans about y 232 to 298 on screen (it is 300 to 372 now), clear of a normal jump (a standing runner's hat reaches about y 300 at the top of a jump). The post below it gets longer by itself, since its rects are worked out from `BOARD_TOP + BOARD_H`.",
+				"Nothing else uses `BOARD_TOP`. Check the board does not collide with the birch crowns (Red's left edge about 196 px, the tree's right edge about 310 px at that height: they will overlap a little, and the board is drawn in front, which is fine) and that the Moose! and Fika frenzy! banners, which are centred about y 200 to 250, still read over it."
+			],
+			"check": "Run `npx tsx .claude/skills/minigame/play.mts shot fika-defence <s> --players 4 --at 1900 2300 2500`. The numbers on both signs should be clear of players, prams and gulls in every frame.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "reject",
+					"text": "It's fine",
+					"at": "2026-11-27T11:30"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Closed it. I've noted the sign height as on purpose for this plan: the signs can hang where a jumping player, a pram or the seagull sometimes crosses the number, and that's fine — the count in the corner panel always shows the score too.",
+					"at": "2026-11-27T11:36",
+					"status": "skipped"
+				}
+			]
+		},
+		{
+			"id": "minigame-fika-defence-2",
+			"title": "Slow how fast fika drains with four or more playing",
+			"priority": "medium",
+			"area": "gameplay",
+			"effort": "small",
+			"status": "done",
+			"simple": "With four or eight players (bots or people) the tables run dry well before the minute is up. Every simulated four- and eight-player game ended around 45 to 55 seconds because a table was stripped, and the winner was often left with just 1 to 4 fika (scores like 1-0, 0-4, 0-7). So the middle of the game is a scramble for the last cakes, and the frenzy and the Next change wins! rule hardly ever happen. After the change fewer thieves are on the field at once with bigger teams, so a table usually still has something on it at 45 seconds and the minute plays out. Two players stay as they are.",
+			"shots": [
+				{
+					"file": "tables-bare.png",
+					"caption": "Four playing, about 45 seconds in: Red 4 and Blue 3, fika lying about the lawn, a moose at the Red table.",
+					"box": [
+						136,
+						416,
+						690,
+						76
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/fikaDefence.ts",
+					"line": 1603,
+					"match": "const most = 1 + racers.length + (frenzy() ? 2 : 0)",
+					"note": "The most thieves allowed on the field at once, in the raid code of `step()`: one more than the number of racers."
+				}
+			],
+			"steps": [
+				"In `src/minigames/fikaDefence.ts` change `const most = 1 + racers.length + (frenzy() ? 2 : 0)` to `const most = 2 + Math.ceil(racers.length / 2) + (frenzy() ? 2 : 0)`. Two racers still get 3 at a time as now; four get 4 instead of 5, six get 5 instead of 7, and eight get 6 instead of 9.",
+				"Only Fika Defence uses it. Then run `npx tsx .claude/skills/minigame/play.mts sim fika-defence <s> --players 1 4 8` a few times: games should mostly reach 55 seconds or more, with the winner holding 3 or more. If they still strip early, also raise the `0.75` in `crowd` (line 499) to `0.6`, which spaces the raids out more."
+			],
+			"check": "Run the 4 and 8 player sims three times each: most games should run to about 60 seconds and not end with a table stripped before 50 seconds."
+		},
+		{
+			"id": "minigame-fika-defence-3",
+			"title": "Give each team two moose, and keep the fed-up bar clear of the tags",
+			"priority": "medium",
+			"area": "gameplay",
+			"effort": "small",
+			"status": "done",
+			"simple": "Today two moose come in a whole game — one plods up to each table, at different times — so each team only ever shoves one moose. You'd rather each team had to deal with two. After the change a moose comes to both tables at each of the two moose times, so every team shoves two moose over the game (one around 31 seconds, one in the frenzy). While I'm in here, the moose's fed-up bar — the one thing that shows your shoving is working — moves from above its head, where the shovers' name tags cover it, down under its feet where nothing else is, so it can always be read; that matters more now there are more moose. Heads-up: twice the moose eat twice the fika, so the tables drain faster, which pulls against change 2 — they should be made and tuned together.",
+			"shots": [
+				{
+					"file": "moose-bar-under-tags.png",
+					"caption": "The bar (dark strip, top right) is behind Adam's and Claire's name tags.",
+					"box": [
+						840,
+						350,
+						120,
+						75
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/fikaDefence.ts",
+					"line": 1631,
+					"match": "if (moosesSent < MOOSE_AT.length && t >= MOOSE_AT[moosesSent]) {",
+					"note": "In `step()`'s raid code: where a moose is sent, at its time, to one worked-out `table`."
+				},
+				{
+					"file": "src/minigames/fikaDefence.ts",
+					"line": 91,
+					"match": "const MOOSE_AT = [Math.round(31_000 / TICK_MS), Math.round(47_000 / TICK_MS)]",
+					"note": "`MOOSE_AT`, the two moose times; two waves, now one moose to each table per wave."
+				},
+				{
+					"file": "src/draw/fikaDefence.ts",
+					"line": 674,
+					"match": "const y = snap(r.y - MOOSE_HEIGHT - 18)",
+					"note": "In the moose case of the raider drawing: where the fed-up bar sits, 18 px above the moose's head."
+				}
+			],
+			"steps": [
+				"Send a moose to both tables at each moose time. In `src/minigames/fikaDefence.ts`, replace the block at lines 1631 to 1647 (the `if (moosesSent < MOOSE_AT.length && t >= MOOSE_AT[moosesSent]) { ... }` that works out one `table` and calls `send('moose', table)`) with:\n\n```ts\nif (moosesSent < MOOSE_AT.length && t >= MOOSE_AT[moosesSent]) {\n\tsend('moose', 0)\n\tsend('moose', 1)\n\tmoosesSent++\n}\n```\n`send('moose', table)` (line 595) already drops a moose at that table's outer edge, so this puts one at each; over `MOOSE_AT`'s two waves every team then faces two moose.",
+				"Fix the comments: change line 1630 from `// A moose, at its time, at the richer table; the next, at the other.` to `// A moose to each table at its time, so every team faces two over the game.`, and the `MOOSE_AT` comment (line 90) from `once, two-thirds of the way in, and again in the frenzy` to `one wave to each table two-thirds of the way in, another in the frenzy`. The `moosesSent === 1` test for the `Shove it!` popup (line 1144) still fires on the first wave, and the `Moose!` banner (lines 1555 to 1556) still shows at both times.",
+				"Move the moose's fed-up bar clear of the tags: in `src/draw/fikaDefence.ts` change `const y = snap(r.y - MOOSE_HEIGHT - 18)` (line 674) to `const y = snap(r.y + 10)`, so the bar is just under the moose's feet (`r.y` is its feet) on the path. It is 6 px tall with a 4 px border, so it ends about 20 px below the feet, still on the path. Update the comment above it to `a bar under it, filling`. Only the moose uses this bar; check it still fits when a moose stands at either table end, and does not clash with the squirrels' shadows.",
+				"Mind the fika drain: two moose a table instead of one means more fika eaten (each munches every `MOOSE_MUNCHES` ticks), so the tables empty faster, which works against change 2 (slow how fast fika drains). Make these two together and re-run the sims, retuning change 2's thief count if the tables now strip even earlier."
+			],
+			"check": "Run `npx tsx .claude/skills/minigame/play.mts shot fika-defence <s> --players 4 --at 1900 2300 2500` and `sim ... --players 1 4 8`: a moose should come to both tables around 31 s and again in the frenzy, each team shoving two over the game, and the fed-up bar should show on the path under every moose, clear of the tags. Check the tables don't strip even faster than change 2 aims to fix.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "make each team have to deal with 2 moose",
+					"at": "2026-11-27T11:30"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Reworked the change to do that. A moose now comes to both tables at each of the two moose times, so every team shoves two moose over a game — one around 31 seconds, one in the frenzy — instead of one each. I kept the fed-up-bar move in the same change, since it matters more with more moose about, and flagged that twice the moose eat twice the fika: that drains the tables faster and pulls against change 2 (slowing the drain), so the two want making and tuning together. Left it open for you.",
+					"at": "2026-11-27T11:36"
+				}
+			]
+		},
+		{
+			"id": "minigame-fika-defence-4",
+			"title": "Flash a sign when its fika count changes",
+			"priority": "low",
+			"area": "feedback",
+			"effort": "medium",
+			"status": "done",
+			"simple": "When a thief takes something, or you carry something home, the number on the sign just changes, and in a busy game it is easy to miss that you lost one. After the change the number flashes yellow for a moment (and white again) when it goes down, and green when it goes up, so you see which table was hit without reading the corner panel.",
+			"shots": [
+				{
+					"file": "countdown.png",
+					"caption": "The Red sign number, drawn plain white whatever just happened.",
+					"box": [
+						196,
+						296,
+						98,
+						76
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/draw/fikaDefence.ts",
+					"line": 476,
+					"match": "const count = show.tables[team].filter((s) => s >= 0).length",
+					"note": "In the sign drawing, inside `for (const team of [0, 1])` of the `behind` layer: the count that is drawn on the board."
+				},
+				{
+					"file": "src/draw/fikaDefence.ts",
+					"line": 513,
+					"match": "BOARD_TOP + 34 + y * 4,",
+					"note": "The score number's cells, drawn in `'#ffffff'`."
+				}
+			],
+			"steps": [
+				"Above the `behind` layer add `const shown = [-1, -1]` and `const changed = [{ at: 0, up: false }, { at: 0, up: false }]`.",
+				"In the team loop, after `count` is worked out, add: `if (shown[team] >= 0 && count !== shown[team]) changed[team] = { at: now, up: count > shown[team] }` then `shown[team] = count`. `now` is the layer's time argument (ms).",
+				"Draw the number's colour as `now - changed[team].at < 400 ? (changed[team].up ? '#9be37a' : '#ffd23f') : '#ffffff'` instead of the fixed `'#ffffff'` in the number's `rect(...)` call.",
+				"It is only this layer, so nothing else changes. Run `npx biome check --write src/draw/fikaDefence.ts` for the formatting."
+			],
+			"check": "Play a game with `play.mts shot fika-defence <s> --players 2 --at` times where a thief just took something: the sign number should show yellow for about 0.4 seconds, then go back to white."
+		}
+	],
+	"fine": [
+		"Round 1's changes all landed: the signs have a gap under RED and BLUE (countdown), the moose groans (code), and `Shove it!` is in the code for the first moose.",
+		"The team signs hanging at jump height, where a jumping player, a pram or the seagull sometimes crosses the number: on purpose (round 2). The corner panel always shows the count anyway.",
+		"The start card, pause menu, countdown, clock and team panel top-right match the other team minigames.",
+		"The lawn, stuga, flag, maypole and the two tables read as a summer fika, and the checked cloths tell the teams apart.",
+		"The Fika frenzy! banner is big and readable, and the team panel shows the same counts as the signs.",
+		"The result card: You Lost, Lost 1-7, and each team's players, like the other team games.",
+		"On a phone, the touch buttons cover the two tables and the path where every raider walks (phone-playing), the same problem raised for Fruit Kebab and Potato Rain.",
+		"Bots play whole games at 1, 4 and 8 players with no errors in the page."
+	]
+}

@@ -128,10 +128,12 @@ export function grabGlider(world: World, racer: Racer) {
 		b.combo = 0
 		// Lifted off their feet.
 		b.vy = -1.5
-		collect('ride:glider')
+		// Fish Beard's, if it's his pirate one.
+		const kind = glider.rare ? 'ride:pirateGlider' : 'ride:glider'
+		collect(kind)
 		world.addBonus('corgis', CORGI_POINTS)
 		world.popup(
-			scored(world, PICKUP_WORD['ride:glider'], `+${CORGI_POINTS}`),
+			scored(world, PICKUP_WORD[kind], `+${CORGI_POINTS}`),
 			b.x,
 			b.feetY - STAND_HEIGHT - 40,
 		)

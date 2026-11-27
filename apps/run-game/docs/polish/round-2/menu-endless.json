@@ -1,0 +1,307 @@
+{
+	"kind": "menu",
+	"id": "endless",
+	"name": "Endless run",
+	"reviewed": "2026-11-26",
+	"commit": "f93e7c1",
+	"summary": "Round 1's five changes all landed and hold: a banner says the course is cleared and what's next, the corner counts courses, the pause menu asks before throwing the run away, the summary says where the run ended, and the scores table fits more rows. They work on a phone too. What's left is polish on those same fixes: the cleared banner is yellow on bright scenery with only a faint edge, so it blurs on sunny courses, and the pause menu and its restart check still say nothing about how far the run is or what a restart costs. Smaller: the corner score is left half-hidden behind the summary, a run that missed a medal doesn't say how far off it was, and the scores table shouts with a red chip on every row. Also worth a look in a real run: after the finish the screen under the banner showed an empty meadow, with no runner or finish gate, in the recipe's teleported finish.",
+	"overview": [
+		{
+			"file": "start-screen.png",
+			"caption": "The start card: Endless, course 1 of 20, and the controls"
+		},
+		{
+			"file": "hud-running.png",
+			"caption": "Running: the corner shows Endless 1/20, the score and the bus warning"
+		},
+		{
+			"file": "cleared-banner.png",
+			"caption": "Over the finish: the cleared banner"
+		},
+		{
+			"file": "summary-long-run.png",
+			"caption": "The run's summary with its medal and the Course scores button"
+		}
+	],
+	"changes": [
+		{
+			"id": "menu-endless-1",
+			"title": "Make the \"cleared\" banner readable",
+			"priority": "medium",
+			"area": "art",
+			"effort": "small",
+			"status": "done",
+			"simple": "Follows up round 1's \"Say course cleared between courses\". The banner is there, but its yellow letters have only a faint shadow underneath, so on Haga's bright sky and green trees they blur into the scenery, and the small white \"Next: Kristineberg\" under it is hard to read, more so on a phone. After this change both lines get the dark outline the game's score pop-ups use, and \"Next:\" is a little bigger, so the one win moment in Endless reads clearly on every course.",
+			"shots": [
+				{
+					"file": "cleared-banner.png",
+					"caption": "The banner over Haga's sky and trees: yellow on pale blue and green, \"Next\" line thin",
+					"box": [
+						300,
+						195,
+						360,
+						95
+					]
+				},
+				{
+					"file": "phone-cleared.png",
+					"caption": "The same on a phone held sideways, smaller still",
+					"box": [
+						135,
+						100,
+						235,
+						30
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/Game.tsx",
+					"line": 993,
+					"match": "passBanner: {",
+					"note": "styles.passBanner, the \"<course> cleared!\" line"
+				},
+				{
+					"file": "src/screens/Game.tsx",
+					"line": 1004,
+					"match": "passNext: {",
+					"note": "styles.passNext, the \"Next: <course>\" line"
+				}
+			],
+			"steps": [
+				"In `styles.passBanner`, replace `'text-shadow': '0 3px 0 rgba(15, 31, 41, 0.85)'` with the same four-way outline `styles.popup` uses (Game.tsx, `popup`): `'2px 0 var(--ink), -2px 0 var(--ink), 0 2px var(--ink), 0 -2px var(--ink), 0 4px 0 var(--ink)'` (the last term keeps the old drop).",
+				"In `styles.passNext`, change `'font-size': '20px'` to `'font-size': '24px'`, and add `'text-shadow': '2px 0 var(--ink), -2px 0 var(--ink), 0 2px var(--ink), 0 -2px var(--ink)'`.",
+				"Only the Endless banner uses these two styles, so nothing else changes."
+			],
+			"check": "Run the `endless` recipe again and open `endless-finish-fade`: the banner and \"Next:\" line should each have a clear dark edge on Haga's pale sky, and read at a glance. Check it on a phone as well."
+		},
+		{
+			"id": "menu-endless-2",
+			"title": "Say where the run stands in the pause menu and the restart check",
+			"priority": "medium",
+			"area": "feedback",
+			"effort": "small",
+			"status": "done",
+			"simple": "Follows up round 1's progress counter and its \"Restart run?\" check. Pausing in Endless shows the same menu as a single course, and says nothing about how far the run has got. The \"Restart run?\" check, the very place a player decides whether to throw the run away, doesn't say what would be lost. After this change both show a small line under the title: \"Endless · course 2 of 20\" in the pause menu, and \"You'd lose 1 course and 11,751 pts\" in the check, so the choice is made knowing the cost.",
+			"shots": [
+				{
+					"file": "pause-menu.png",
+					"caption": "Paused in Endless: nothing says how far the run is",
+					"box": [
+						336,
+						95,
+						288,
+						95
+					]
+				},
+				{
+					"file": "restart-confirm.png",
+					"caption": "\"Restart run?\": nothing says what a restart costs",
+					"box": [
+						168,
+						95,
+						145,
+						80
+					]
+				},
+				{
+					"file": "phone-pause.png",
+					"caption": "The same pause menu on a phone",
+					"box": [
+						320,
+						60,
+						205,
+						60
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/PauseMenu.tsx",
+					"line": 88,
+					"match": "<div style={styles.title}>{props.title ?? 'Paused'}</div>",
+					"note": "PauseMenu's title, to get a new `note` line under it"
+				},
+				{
+					"file": "src/screens/Game.tsx",
+					"line": 638,
+					"match": "<PauseMenu",
+					"note": "the plain pause menu"
+				},
+				{
+					"file": "src/screens/Game.tsx",
+					"line": 660,
+					"match": "<PauseMenu",
+					"note": "the \"Restart run?\" check"
+				}
+			],
+			"steps": [
+				"In `PauseMenu`'s props (PauseMenu.tsx, next to `title` and `hint`) add `/** Under the title: a line of context. */ note?: string`.",
+				"Under the title line add `<Show when={props.note}><div style={styles.note}>{props.note}</div></Show>`, and a style `note: { 'font-size': '14px', 'text-align': 'center', color: 'rgba(255, 255, 255, 0.7)', 'margin-bottom': '8px' }` beside `title`.",
+				"In Game.tsx, on the plain `<PauseMenu` (line 638) add `note={mode.kind === 'endless' ? `Endless · course ${mode.cleared + 1} of ${COURSES.length}` : undefined}`.",
+				"On the `<PauseMenu` with `title=\"Restart run?\"` (line 660) add `note={`You'd lose ${mode.cleared} ${mode.cleared === 1 ? 'course' : 'courses'} and ${number(world.score())} pts`}`. Import `number` from the same place Summary.tsx gets it (it formats the comma in scores). Say \"You'd lose the run so far\" instead when `mode.cleared` is 0 and the score is under 1000.",
+				"Races and Multi Player don't pass `note`, so their pause menus don't change."
+			],
+			"check": "Run the `endless` recipe: the pause shot should show \"Endless · course 2 of 20\" under PAUSED. Press Down then Enter on Restart run: the check should show the course and points that would go."
+		},
+		{
+			"id": "menu-endless-3",
+			"title": "Hide the corner score and name once the run's summary is up",
+			"priority": "low",
+			"area": "layout",
+			"effort": "small",
+			"status": "done",
+			"simple": "When an Endless run ends, the course name and score still sit in the top-left behind the summary, and on long names such as Great Wall of China the summary panel slices through them (\"ENDLESS 9/20 · GREAT...\"), while the same score is already in the panel. After this change the corner goes away once the summary is up, so nothing half-hidden competes with it.",
+			"shots": [
+				{
+					"file": "course-scores-table.png",
+					"caption": "The corner text runs under the panel's edge, and the score is shown twice",
+					"box": [
+						18,
+						12,
+						215,
+						50
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/Game.tsx",
+					"line": 769,
+					"match": "<div style={styles.topLeft}>",
+					"note": "the Hud's top-left block (name, score, progress bar)"
+				}
+			],
+			"steps": [
+				"In `Hud`, wrap the `<div style={styles.topLeft}>…</div>` block in `<Show when={!(props.mode.kind === 'endless' && world.result())}>`. Leave other modes as they are: this block is shared with every course, and race summaries are covered by `menu-race-screens`.",
+				"Nothing else reads it, so nothing else moves."
+			],
+			"check": "Run the `endless` recipe: `endless-over` and `endless-scores-table` should have no corner text. The HUD should still show while running."
+		},
+		{
+			"id": "menu-endless-4",
+			"title": "Tell a run that missed a medal how far off it was",
+			"priority": "low",
+			"area": "feedback",
+			"effort": "small",
+			"status": "done",
+			"simple": "A run that ends short says \"No medal\" next to \"Bronze 5 · Silver 10 · Gold 20 courses\", and makes the player work out how many more they'd have needed. After this change a line under the medal name spells it out: \"No medal\" then \"4 More Courses for Bronze\", or after a bronze, \"Bronze medal!\" then \"3 More Courses for Silver\", which makes the next run's target concrete.",
+			"shots": [
+				{
+					"file": "summary-scooped-early.png",
+					"caption": "\"No medal\" with the three goals but not the gap",
+					"box": [
+						270,
+						185,
+						360,
+						40
+					]
+				},
+				{
+					"file": "summary-long-run.png",
+					"caption": "Bronze, and nothing about the 2 courses to Silver",
+					"box": [
+						270,
+						185,
+						360,
+						40
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/Summary.tsx",
+					"line": 296,
+					"match": "{run().medal",
+					"note": "the medal name in the Endless medal block"
+				}
+			],
+			"steps": [
+				"In the Endless medal block (Summary.tsx, the `<Show when={!props.breakdown && props.placing?.endless}>` around line 290), after the `medalName` span and before the `medalTargets` span, add a line for the courses to the next medal. Work out the next medal and the gap: `const next = (['bronze', 'silver', 'gold'] as const).find((m) => run().cleared < ENDLESS_MEDAL_COURSES[m])`; `const toGo = next ? ENDLESS_MEDAL_COURSES[next] - run().cleared : 0`.",
+				"Render it on its own line: `<Show when={next}><span style={styles.medalNext}>{`${toGo} More ${toGo === 1 ? 'Course' : 'Courses'} for ${MEDAL_NAMES[next as Medal]}`}</span></Show>`. So after a bronze it reads \"Bronze medal!\" then \"3 More Courses for Silver\"; with no medal, \"No medal\" then \"4 More Courses for Bronze\"; one short of the next medal, \"1 More Course for Silver\". Gold, the top, gets no line.",
+				"Add a style beside `medalName` (Summary.tsx, styles): `medalNext: { 'font-size': '14px', color: '#ffd23f' }`, so the line is gold like the medal name but a touch smaller, over the grey targets line (the `medalText` column already stacks them with `align-items: flex-start`). `Medal`, `MEDAL_NAMES` and `ENDLESS_MEDAL_COURSES` are all already in scope."
+			],
+			"check": "Run the `endless` recipe: under the medal name, `endless-over` should read a gold line \"4 More Courses for Bronze\"; `endless-over-long` (cleared 8) \"2 More Courses for Silver\". A run one short of the next medal reads \"1 More Course for Silver\". Gold shows no extra line.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "Bronze Medal!\n3 More Courses for Silver",
+					"at": "2026-11-27T09:17"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Rewritten to your wording. The gap now sits on its own gold line under the medal name, reading \"3 More Courses for Silver\" (and \"1 More Course for Silver\" when only one's left), instead of the inline \" · 3 more for Silver\" it had. It shows after any medal and when there's none (\"4 More Courses for Bronze\"); gold, the top of the three, gets no line.",
+					"at": "2026-11-27T09:20"
+				}
+			]
+		},
+		{
+			"id": "menu-endless-5",
+			"title": "Calm the \"New best!\" chips in the course scores table",
+			"priority": "low",
+			"area": "art",
+			"effort": "small",
+			"status": "skipped",
+			"simple": "On a run where most courses beat the player's best, every row of Course scores carries a red \"New best!\" block, nine of them, and the same news is already in the red chip above the table. They shout over the points they sit beside. After this change a new best is the number in gold with the words \"New best\", no red block, so the table is calm and the new bests still stand out against the grey old ones.",
+			"shots": [
+				{
+					"file": "course-scores-table.png",
+					"caption": "A column of red chips, one per row, repeating the chip above",
+					"box": [
+						598,
+						165,
+						75,
+						150
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/Summary.tsx",
+					"line": 426,
+					"match": "<span style={styles.newBest}>New best!</span>",
+					"note": "the Best cell for a course that got a new best"
+				},
+				{
+					"file": "src/screens/Summary.tsx",
+					"line": 617,
+					"match": "newBest: {",
+					"note": "styles.newBest, still used by the chip above the table"
+				}
+			],
+			"steps": [
+				"In the table cell, change `<span style={styles.newBest}>New best!</span>` to `<span style={styles.newBestText}>New best</span>`.",
+				"Add a style beside `newBest`: `newBestText: { color: '#ffd23f' }`. Keep `newBest` as it is for the chip above the table.",
+				"Only the table uses the cell, so nothing else changes."
+			],
+			"check": "Run the `endless` recipe and open `endless-scores-table`: the Best column should read gold \"New best\" with no red blocks, the chip above the table still red.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "reject",
+					"text": "This is only likely on your first endless run... after that it'll only be one or two so its fine",
+					"at": "2026-11-27T09:17"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Closed. You're right that a whole column of red \"New best!\" chips only turns up on a first endless run; after that it's one or two, so the repeat of the chip above the table isn't worth calming. Noted as on purpose for this table, so reviews won't raise it again.",
+					"at": "2026-11-27T09:20",
+					"status": "skipped"
+				}
+			]
+		}
+	],
+	"fine": [
+		"The start card: \"Endless · course 1 of 20\", the controls and the prompt, on desktop and phone",
+		"The pause menu's layout and the \"Restart run?\" check's focus on \"No, keep running\", on desktop and phone",
+		"The summary's headline counts (\"got through 8 of 20 courses\", \"Fell on Great Wall of China (course 9)\") and the new bests chip: they now agree",
+		"The Course scores table's rows, sticky header and scroll bar, with the medal block still above it (round 1's fix landed: the medal block is tucked away while it's open)",
+		"The fade between courses: the banner goes dark with the scene and the next course comes up out of it",
+		"The online score line and the Send high score button",
+		"The column of red \"New best!\" chips in the Course scores table, one per row: on purpose. A full column only happens on a first endless run; after that it's one or two, so the repeat of the red chip above the table doesn't shout.",
+		"No errors were thrown in the page"
+	]
+}

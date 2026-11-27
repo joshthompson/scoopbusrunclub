@@ -1,0 +1,140 @@
+{
+	"kind": "menu",
+	"id": "credits",
+	"name": "Credits",
+	"reviewed": "2026-11-26",
+	"commit": "f93e7c1",
+	"summary": "Round 1's two fixes landed well: Josh's name is a step bigger, the labels are brighter, and Buy me a coffee is now a proper menu item with a cup that shows when it is picked (the menu starts on Back). Nothing is clipped on a desktop or a phone held sideways, and the page throws no errors. Two small things are left: on a narrow screen (a phone held upright) the names spill out of the panel, and the coffee item gives no hint that it leaves the game for a website. The credits themselves still cover everything: the music and sounds are made inside the game, so only the maker and the play testers need naming.",
+	"overview": [
+		{
+			"file": "credits.png",
+			"caption": "Credits as it opens, on Back"
+		},
+		{
+			"file": "coffee-picked.png",
+			"caption": "Up once: the coffee item is picked, with its cup"
+		},
+		{
+			"file": "phone-small.png",
+			"caption": "A small phone held sideways (667 x 375): fits"
+		}
+	],
+	"changes": [
+		{
+			"id": "menu-credits-1",
+			"title": "Keep the names inside the panel, scrolling within it if they ever overflow",
+			"priority": "low",
+			"area": "phone",
+			"effort": "small",
+			"status": "done",
+			"simple": "On a phone held upright, the Credits box is sized against the phone's window instead of the game picture, so it shrinks to a sliver while the names don't, and they stick out past the box's edges onto the scenery, hard to read. After the change the box is sized against the game picture, so the names fit inside it with room to spare, and the names sit in their own scroll area within the panel: if the list ever grows past the box, you scroll it inside the panel rather than it spilling onto the scenery, as you asked.",
+			"shots": [
+				{
+					"file": "phone-upright.png",
+					"caption": "Phone held upright: ALISA, OLESIA, OLGA and MELVIN stick out past the panel's edges",
+					"box": [
+						88,
+						410,
+						215,
+						60
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/CreditsScreen.tsx",
+					"line": 26,
+					"match": "style={{ 'max-width': 'calc(100vw - 32px)', 'align-items': 'center' }}",
+					"note": "the Panel's style in CreditsScreen: max-width is measured against the real window (100vw), not the 960 x 540 game picture the panel is drawn in"
+				},
+				{
+					"file": "src/screens/CreditsScreen.tsx",
+					"line": 28,
+					"match": "<For each={CREDITS}>",
+					"note": "the names block: wrap it in a scroll container so it holds any overflow inside the panel"
+				},
+				{
+					"file": "src/ui/Stage.tsx",
+					"line": 42,
+					"match": "width: `${VIEW_WIDTH}px`,",
+					"note": "the stage: a fixed 960 x 540 box, scaled to fit and letterboxed, `overflow: hidden`. 100% measures the panel against this; 100vw against the raw window"
+				}
+			],
+			"steps": [
+				"On line 26 of `src/screens/CreditsScreen.tsx` change the Panel style from `{ 'max-width': 'calc(100vw - 32px)', 'align-items': 'center' }` to `{ 'max-width': 'calc(100% - 32px)', 'max-height': 'calc(100% - 32px)', 'align-items': 'center' }`: `100%` sizes the panel against the 960 x 540 game picture (the stage in `src/ui/Stage.tsx`), not the raw window, and `max-height` keeps the panel inside the picture.",
+				"Wrap the `<For each={CREDITS}>…</For>` names block (lines 28-55) in a scroll container: `<div style={styles.list}> … </div>`. Add `list` to `styles`: `{ display: 'flex', 'flex-direction': 'column', 'align-items': 'center', 'align-self': 'stretch', gap: '10px', 'min-height': 0, 'overflow-y': 'auto' }`. The `gap: '10px'` matches the panel's own gap so spacing between the two credits is unchanged; `min-height: 0` lets the list shrink inside the flex panel so overflow stays in the box; `overflow-y: auto` scrolls the names within the panel. The Buy me a coffee / Back menu stays below the list, pinned and always visible.",
+				"Only this screen changes. With the width measured against the picture the six names already fit with room to spare, so the scroll bar only appears if the list grows; either way nothing spills onto the scenery."
+			],
+			"check": "Run a one-off steps file that clicks Credits then `d.size(390, 844, true)` and shots it: all six names sit inside the panel's border, none over the scenery, with the coffee / Back menu below them. Desktop and 667 x 375 look as they do now.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "It's okay for credits to need to scroll on smaller screens",
+					"at": "2026-11-26T14:53"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "One thing to flag before I close this: the game isn't a scrolling page. The whole 960 × 540 picture is scaled to fit the screen and letterboxed, and anything outside it is clipped, so nothing ever scrolls. On a narrow upright phone the names don't scroll off — they stick out past the panel's edge and sit over the scenery, where they're hard to read. The one-line fix sizes the panel against the game picture instead of the raw window width, so the names sit inside the box; there's no scrolling either way, and desktop and a sideways phone look exactly as they do now. Want me to leave it as it is, or make that change?",
+					"at": "2026-11-26T15:28",
+					"asks": true
+				},
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "i mean have them scroll within the credits modal",
+					"at": "2026-11-26T15:46"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Got it — reworked the change to do that. The names now sit in their own scroll area inside the panel, so if the list is ever taller than the box you scroll it within the modal rather than it spilling out. I also fixed what was making them spill in the first place: the box was being sized against the phone's window, so on an upright phone it shrank to a sliver while the names didn't. Sizing it against the game picture instead lets the six names fit with room to spare, and the panel is now kept inside the picture. So nothing lands on the scenery either way, and the Buy me a coffee / Back menu stays pinned below the names.",
+					"at": "2026-11-26T16:07"
+				}
+			]
+		},
+		{
+			"id": "menu-credits-2",
+			"title": "Say that Buy me a coffee opens a website",
+			"priority": "low",
+			"area": "feedback",
+			"effort": "small",
+			"status": "done",
+			"simple": "Choosing Buy me a coffee quietly opens a new browser tab, which on a phone or full-screen game takes the player out of the game with no warning. After the change the item carries a small note on its right, so the player knows it leaves the game before they choose it.",
+			"shots": [
+				{
+					"file": "coffee-picked.png",
+					"caption": "Coffee picked: nothing says it opens another page",
+					"box": [
+						350,
+						403,
+						262,
+						40
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/CreditsScreen.tsx",
+					"line": 61,
+					"match": "label: 'Buy me a coffee',",
+					"note": "the first item in the Menu's items, in CreditsScreen"
+				}
+			],
+			"steps": [
+				"In the item with `label: 'Buy me a coffee'` add `value: 'opens a site'` (the Menu shows `value` on the item's right, 20px at 0.85 opacity, `styles.value` in `src/ui/Menu.tsx`).",
+				"The `buttons` wrapper has `'min-width': '260px'`, so the Menu widens to fit: the panel is about 590 px wide already, so it still fits. Both items stay the same width. Only this menu is affected."
+			],
+			"check": "Run the `credits` recipe again, then press ArrowUp: the picked coffee row reads 'Buy me a coffee' with 'opens a site' on its right, the cup still shows, and the row stays inside the panel at 667 x 375."
+		}
+	],
+	"fine": [
+		"Round 1's fixes: the maker's name is 36 px, the labels are brighter, and the coffee item is a menu item with a cup on it when picked. All as intended, nothing crowded.",
+		"The menu starts on Back, so a quick Enter doesn't open a tab.",
+		"Credits cover what's in the game: the music and sounds are made inside the game, the courses and minigames added since round 1 are all the maker's own work, so only the maker and the play testers need naming.",
+		"Names: two columns of three fit with no clipping on a desktop and on a phone held sideways at 844 x 390 and 667 x 375; the text shadow reads well.",
+		"The backdrop moves behind the panel and the panel stays put (credits-later).",
+		"No errors thrown in the page."
+	]
+}

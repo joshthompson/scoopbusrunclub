@@ -48,7 +48,7 @@ import {
 	REACTION_TICKS,
 	REACTION_TICK_MS,
 } from './reactions'
-import { type Seat, createRoom, seatPlayable } from './room'
+import { type Seat, createRoom, seatName, seatPlayable } from './room'
 import { roomModeInfo } from './roomModes'
 import { type RaceStream, createRaceStream, raceStart } from './stream'
 import { keepScreenAwake } from './wakeLock'
@@ -237,7 +237,7 @@ export default function Party(props: { onLeave: () => void }) {
 			const id = chooser()
 			const seat = id ? seatById(id) : undefined
 			const who = seat
-				? seatPlayable(seat)?.name || `P${room.seats.indexOf(seat) + 1}`
+				? seatName(seat, room.seats.indexOf(seat) + 1)
 				: undefined
 			const ahead = pickedAhead()
 			if (who && ahead !== undefined)
@@ -262,6 +262,10 @@ export default function Party(props: { onLeave: () => void }) {
 	const chooseRoundKind = (next: RoundKind) => {
 		setRoundKind(next)
 		resetCourses()
+	}
+	/** And how they're raced: not at all, if they're all minigames, so there's no choosing it. */
+	const chooseGameMode = (next: GameMode) => {
+		if (roundKind() !== 'minigames') setGameMode(next)
 	}
 	const [roundNumber, setRoundNumber] = createSignal(0)
 	/** The hat each seat's Player had on at the end of the last Round: still on for the next. */
@@ -414,10 +418,11 @@ export default function Party(props: { onLeave: () => void }) {
 		if (!seat) return undefined
 		const now = room.stage() === 'choosing'
 		if (!now && !canPickAhead()) return undefined
+		const number = room.seats.indexOf(seat) + 1
 		return {
 			seat: seat.id,
-			number: room.seats.indexOf(seat) + 1,
-			name: seatPlayable(seat)?.name ?? '',
+			number,
+			name: seatName(seat, number),
 			colour: seat.colour,
 			...(now ? { secondsLeft: chooseIn() } : { ahead: true }),
 			cursor: cursor(),
@@ -478,7 +483,7 @@ export default function Party(props: { onLeave: () => void }) {
 					id: ++reactionId,
 					reaction,
 					colour: seat.colour,
-					name: seat.name || seatPlayable(seat)?.name || '',
+					name: seatName(seat, room.seats.indexOf(seat) + 1),
 					born: ticks,
 					across: Math.random(),
 				},
@@ -494,6 +499,8 @@ export default function Party(props: { onLeave: () => void }) {
 		if (room.stage() === 'choosing') choose(course)
 		else if (canPickAhead()) setPickedAhead(course)
 	})
+	/** How the Room goes can be changed: in the lobby, and not once it's counting down to the first Round. */
+	const choosable = () => room.stage() === 'lobby' && startingIn() === undefined
 	room.setOnStarter({
 		start: () => {
 			if (room.stage() !== 'lobby' || !canStart()) return false
@@ -502,15 +509,15 @@ export default function Party(props: { onLeave: () => void }) {
 		},
 		cancel: () => setStartPressed(false),
 		roomMode: (next) => {
-			if (room.stage() === 'lobby') chooseMode(next)
+			if (choosable()) chooseMode(next)
 			room.tellPhones()
 		},
 		gameMode: (next) => {
-			if (room.stage() === 'lobby') setGameMode(next)
+			if (choosable()) chooseGameMode(next)
 			room.tellPhones()
 		},
 		roundKind: (next) => {
-			if (room.stage() === 'lobby') chooseRoundKind(next)
+			if (choosable()) chooseRoundKind(next)
 			room.tellPhones()
 		},
 		finish: () => {
@@ -589,7 +596,7 @@ export default function Party(props: { onLeave: () => void }) {
 			})
 		room.setPaused(false)
 		room.setCourse(current().course.name)
-		room.setMinigame(current().minigame?.name)
+		room.setMinigame(current().minigame)
 		// Pick and Choose: who picks the next one, known now, so they can
 		// as soon as they're done with this one.
 		setChooser(picks() ? nextChooser()?.id : undefined)
@@ -636,7 +643,8 @@ export default function Party(props: { onLeave: () => void }) {
 			return [
 				{
 					id: seat.id,
-					runner,
+					// Over their head: what they go by, not their runner's own name.
+					runner: { ...runner, name: seatName(seat, i + 1) },
 					controls: room.controlsFor(seat),
 					colour: seat.colour,
 					number: i + 1,
@@ -648,12 +656,12 @@ export default function Party(props: { onLeave: () => void }) {
 	/** The Starter, who starts each Round from its start screen: see `Round`. */
 	const starterNow = () => {
 		const seat = room.starter()
-		const runner = seat && seatPlayable(seat)
 		if (!seat) return undefined
+		const number = room.seats.indexOf(seat) + 1
 		return {
-			number: room.seats.indexOf(seat) + 1,
+			number,
 			colour: seat.colour,
-			name: runner?.name ?? '',
+			name: seatName(seat, number),
 			controls: room.controlsFor(seat),
 		}
 	}
@@ -991,7 +999,7 @@ export default function Party(props: { onLeave: () => void }) {
 								mode={mode()}
 								onMode={chooseMode}
 								gameMode={gameMode()}
-								onGameMode={setGameMode}
+								onGameMode={chooseGameMode}
 								roundKind={roundKind()}
 								onRoundKind={chooseRoundKind}
 								canStart={canStart()}

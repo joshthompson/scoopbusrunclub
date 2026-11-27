@@ -52,9 +52,11 @@ import {
 /** How long a bomb's fuse burns: 15 seconds, however many heads it's on in that time. */
 export const FUSE_TICKS = Math.round(15_000 / TICK_MS)
 /** How long between one bomb going off and the next being lit, on someone else. */
-const BETWEEN_TICKS = 120
+const BETWEEN_TICKS = 180
+/** How often a burning fuse fizzes, in ticks: a tenth of a second, each fizz four times that, so it's one long hiss. */
+const FIZZ_EVERY = 6
 /** How long before the first bomb's lit, after "Go!": everyone sees who's got it first. */
-const FIRST_LIT = 30
+const FIRST_LIT = 50
 /** How long a bomb takes, hopping from one head to the next. */
 export const HOP_TICKS = 12
 /** How long after it's passed it can't be again: no passing it straight back. */
@@ -158,6 +160,11 @@ function laddersTo(level: number, x: number) {
 
 /** How long "Owl bomb!" is up, big, as each bomb's lit. */
 const ANNOUNCED_FOR = 70
+/**
+ * How long "Adam is out!" is up, big, after a bomb goes off: gone half a
+ * second before the next bomb's lit, so its own banner pops in fresh.
+ */
+const OUT_ANNOUNCED_FOR = 150
 
 /**
  * The creatures the bombs are made as, one after another, in a different
@@ -710,9 +717,13 @@ function startBombHat(world: World): MinigameRun {
 			const head = BOMB_HEADS[bomb.kind % BOMB_HEADS.length]
 			return head.neck.y - NECK_DOWN - head.fuse.y + FUSE_TALL + SPARK_REACH
 		},
-		// The bomb's fuse; between bombs, the next one's, all of it.
-		ticksLeft: () =>
-			world.order() ? 0 : bomb.holder < 0 ? FUSE_TICKS : fuseTicksLeft(),
+		// The bomb's fuse; between bombs, the next one's, all of it. The tick's
+		// read every time, bomb or none: the clock's only redrawn when what it
+		// read last changes, and the bomb itself isn't a signal.
+		ticksLeft: () => {
+			world.raceTicks()
+			return world.order() ? 0 : bomb.holder < 0 ? FUSE_TICKS : fuseTicksLeft()
+		},
 		chip: (racer) =>
 			blown(racer) ? 'Out' : holderOf() === racer ? 'Bomb' : 'In',
 		// Still in; then whoever lasted longest.
@@ -723,7 +734,17 @@ function startBombHat(world: World): MinigameRun {
 			return world.order() ? 'Never blown up!' : undefined
 		},
 		announce: () => {
-			if (world.order() || bomb.holder < 0) return undefined
+			if (world.order()) return undefined
+			const last = blasts[blasts.length - 1]
+			if (
+				bomb.holder < 0 &&
+				last &&
+				world.raceTicks() - last.at < OUT_ANNOUNCED_FOR
+			) {
+				const out = racers.find((r) => blownAt.get(r.id) === last.at)
+				return out ? `${out.runner.name} is out!` : undefined
+			}
+			if (bomb.holder < 0) return undefined
 			const since = world.raceTicks() - bomb.litAt
 			return since >= 0 && since < ANNOUNCED_FOR
 				? `${BOMB_KINDS[bomb.kind]} bomb!`
@@ -816,11 +837,16 @@ function startBombHat(world: World): MinigameRun {
 			else if (on && now >= bomb.litAt) {
 				const fuse = fuseTicksLeft()
 				if (fuse <= 180 && fuse % 60 === 0) play('count')
+				// Fizzing all the while it burns.
+				if (now > bomb.litAt && (now - bomb.litAt) % FIZZ_EVERY === 0)
+					play('fuseFizz')
 			}
 			// A new bomb, on someone else, once the last's cleared.
 			if (bomb.holder < 0 && bomb.nextAt >= 0 && now >= bomb.nextAt) {
 				if (standing().length > (solo ? 0 : 1)) light(now)
 			}
+			// Just lit: a match struck.
+			if (holderOf() && now === bomb.litAt) play('fuseLit')
 
 			// Whoever fell off the arena, somehow, is out as if blown up.
 			for (const racer of racers)

@@ -97,10 +97,12 @@ function mountains(
 			const apex: [number, number] = [x, peak.top]
 			out += pixelPolygon([apex, [left, foot], [ridge, foot]], colours.rock)
 			out += pixelPolygon([apex, [ridge, foot], [right, foot]], colours.shade)
-			// The snow, down to `snow` of the way, ragged along its bottom.
+			// The snow, down to `snow` of the way, ragged along its bottom: its
+			// corners on the mountain's own sides, `f` of the way down the snow,
+			// so it never juts out past them.
 			const depth = (foot - peak.top) * peak.snow
 			const at = (towards: number, f: number): [number, number] => [
-				x + (towards - x) * f,
+				x + (towards - x) * peak.snow * f,
 				peak.top + depth * f,
 			]
 			const snowLeft = at(left, 1)

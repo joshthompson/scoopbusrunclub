@@ -27,8 +27,6 @@ import {
 import { autumnRidgeFar, autumnRidgeNear } from './kit/huddingeAutumnBands'
 import {
 	anthill,
-	blueberryBush,
-	fern,
 	mossyBoulder,
 	scotsPine,
 	spruceA,
@@ -133,6 +131,9 @@ const LEDGE: PlatformDefinition = {
 }
 /** How far back from the ledge's end its antlers are. */
 const ANTLERS_BACK = 40
+const ANTLERS_X = LEDGE.x + LEDGE.width - ANTLERS_BACK
+/** Clear round the antlers, so they hang in open sky, not behind a crown. */
+const nearAntlers = (x: number) => Math.abs(x - ANTLERS_X) < 90
 /** Clear under the ledge and round it, so it's a clean jump up. */
 const nearLedge = (x: number) =>
 	x > LEDGE.x - 160 && x < LEDGE.x + LEDGE.width + 40
@@ -155,33 +156,34 @@ function anthills(): Course['scenery'] {
 }
 
 /**
- * The odd fern, clump of bracken or blueberry bush in the grass in front
- * of the path, below its front edge so nothing hides a runner: something
- * going by on the hills' bare lower screen. Their own random numbers, so
+ * Red bracken, wine-red blueberry, drifts of leaves and the odd birch
+ * log in the grass in front of the path, all in autumn colours, below its
+ * front edge so nothing hides a runner: something going by on the hills'
+ * bare lower screen. Their own random numbers, so
  * everything else is where it was; clear of the harvester, the deer and
  * the ledge.
  */
 function foreground(): Course['scenery'] {
 	const random = seeded(4733)
 	const FRONT = [
-		{ asset: fern, height: 20 },
-		{ asset: bracken, height: 24 },
-		{ asset: autumnBlueberry, height: 16 },
-		{ asset: blueberryBush, height: 16 },
+		{ asset: bracken, height: 36 },
+		{ asset: autumnBlueberry, height: 24 },
+		{ asset: leafDrift, height: 12 },
+		{ asset: birchLog, height: 24 },
 	]
 	const out: Course['scenery'] = []
 	for (
 		let at = START_X + 300;
 		at < terrain.finishX + 600;
-		at += 260 + random() * 420
+		at += 130 + random() * 230
 	) {
 		if (nearHarvester(at) || nearDeer(at) || nearLedge(at)) continue
 		const f = FRONT[Math.floor(random() * FRONT.length)]
-		const down = Math.round(random() * 70)
+		const down = Math.round(random() * 110)
 		out.push({
 			x: Math.round(at),
 			asset: f.asset,
-			scale: 2,
+			scale: 3,
 			front: true,
 			setBack: -(PATH_BACK + PATH_FRONT + f.height / 2 + down),
 			filter: TURNED.has(f.asset) ? LEAF_SHADE : SHADE,
@@ -289,9 +291,10 @@ function layOut(): Pick<Course, 'obstacles' | 'boosts' | 'scenery'> {
 					: SHADE,
 		})
 	}
-	// A clearing round the harvester: the trees round it left out once
-	// they're all placed, so where everything else is doesn't change.
-	scenery = scenery.filter((s) => !nearHarvester(s.x))
+	// A clearing round the harvester, and round the antlers so nothing
+	// hides them: the trees there left out once they're all placed, so
+	// where everything else is doesn't change.
+	scenery = scenery.filter((s) => !nearHarvester(s.x) && !nearAntlers(s.x))
 	scenery.push(...anthills(), ...fallen(scenery), ...foreground())
 	const kept = {
 		obstacles: obstacles.filter((o) => !nearDeer(o.x) && !nearLedge(o.x)),
@@ -410,7 +413,7 @@ export const huddinge: CourseDefinition = {
 			piece(spruceA, 116, DEEP_SHADE),
 			piece(rowan, 88, LEAF_SHADE),
 		],
-		nearGap: [12, 56],
+		nearGap: [6, 34],
 		// Granite, grey and mossy, as the forest's boulders are.
 		platform: {
 			top: '#8e8b80',
@@ -426,7 +429,7 @@ export const huddinge: CourseDefinition = {
 		layOut(),
 		'antlers',
 		() => {
-			const x = LEDGE.x + LEDGE.width - ANTLERS_BACK
+			const x = ANTLERS_X
 			// On its top: as high over the Ground there as the top is, and a hat's height up.
 			const top = terrain.groundY(LEDGE.x) - LEDGE.height
 			return { x, height: Math.round(terrain.groundY(x) - top + 26) }

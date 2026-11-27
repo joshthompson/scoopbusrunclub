@@ -30,14 +30,11 @@ export function MultiPlayerScreen(props: {
 						{ label: 'Back', choose: props.onBack },
 					]}
 					onBack={props.onBack}
+					// A phone can only join a Room: Join Game first, in rows big enough to tap.
+					initial={ON_COMPUTER ? 0 : 1}
+					rowPad={ON_COMPUTER ? undefined : '14px'}
 				/>
 			</Panel>
-			<div style={ON_COMPUTER ? styles.hint : styles.phoneHint}>
-				{ON_COMPUTER
-					? 'Create Game starts a Room on this screen. Others join it from another computer, or use a phone as their controller.'
-					: // A phone can't be the big screen: it joins one.
-						'Join Game: scan the Room’s QR code, or type its code.'}
-			</div>
 		</div>
 	)
 }
@@ -56,17 +53,4 @@ const styles = {
 	panel: { width: '420px', padding: '14px 18px' },
 	/** On a phone, shrunk to fit: bigger, to tap. */
 	phonePanel: { width: '560px', padding: '22px 28px' },
-	hint: {
-		...OUTLINED_FLAT,
-		'font-size': '18px',
-		'max-width': '520px',
-		'text-align': 'center',
-	},
-	/** On a phone, shrunk to fit: bigger, to read. */
-	phoneHint: {
-		...OUTLINED_FLAT,
-		'font-size': '28px',
-		'max-width': '560px',
-		'text-align': 'center',
-	},
 } satisfies Record<string, JSX.CSSProperties>

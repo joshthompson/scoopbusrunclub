@@ -1,4 +1,4 @@
 schema_version: "1.1"
 name: polish-a-course
 expected_outcome: |
-  A plan for the Kristineberg course in docs/polish/course-kristineberg.json that passes check.mts, built from a start-to-finish tour of the course plus the real start screen, HUD and summaries, each change explained in simple English and pinned to exact lines, and no game code changed.
+  A plan for the Kristineberg course in docs/polish/round-<n>/course-kristineberg.json (the current round, the highest) that passes check.mts, built from a start-to-finish tour of the course plus the real start screen, HUD and summaries, each change explained in simple English and pinned to exact lines, and no game code changed.

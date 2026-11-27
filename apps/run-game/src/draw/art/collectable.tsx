@@ -17,8 +17,9 @@ import { CorgiArt } from './corgi'
 import { DeerArt } from './deer'
 import { DragonArt } from './dragon'
 import { FikaArt } from './fika'
+import { SEAGULL, SEAGULL_HEIGHT, SEAGULL_WIDTH } from './fikaRaiders'
 import { GooseIcon } from './geese'
-import { GliderArt } from './glider'
+import { GliderArt, PirateGliderArt } from './glider'
 import { GoatArt } from './goat'
 import { HatPicture, PUMPKINS, hatArt } from './hats'
 import { HorseArt } from './horse'
@@ -76,6 +77,12 @@ export function CollectableArt(props: { id: Collectable }): JSX.Element {
 			return (
 				<div style={{ transform: 'scale(0.6)' }}>
 					<GliderArt />
+				</div>
+			)
+		case 'ride:pirateGlider':
+			return (
+				<div style={{ transform: 'scale(0.6)' }}>
+					<PirateGliderArt />
 				</div>
 			)
 		case 'ride:goose':
@@ -139,6 +146,19 @@ export function CollectableArt(props: { id: Collectable }): JSX.Element {
 						display: 'block',
 						width: `${POGO_STICK_WIDTH}px`,
 						height: `${POGO_STICK_HEIGHT}px`,
+					}}
+				/>
+			)
+		case 'ride:seagull':
+			return (
+				<img
+					src={SEAGULL.up}
+					alt=""
+					class="pixelated"
+					style={{
+						display: 'block',
+						width: `${SEAGULL_WIDTH}px`,
+						height: `${SEAGULL_HEIGHT}px`,
 					}}
 				/>
 			)

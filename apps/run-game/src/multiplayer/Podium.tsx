@@ -1,9 +1,9 @@
 import { For, type JSX, Show, createSignal, onCleanup, onMount } from 'solid-js'
 import type { Controls } from '../input'
+import type { Playable } from '../runners/playable'
 import { play } from '../sfx'
 import { OUTLINED, OUTLINED_FLAT } from '../ui/Menu'
 import { RunStrip } from '../ui/RunStrip'
-import { onHover } from '../ui/hover'
 import { Medal, ordinal, pts } from './Medal'
 import { NameTag, hatRise, tagOver } from './NameTag'
 import { PodiumPlay } from './PodiumPlay'
@@ -17,7 +17,7 @@ import {
 	STEP_STAND,
 	podiumStep,
 } from './podiumArt'
-import { COLOURS, type Seat, seatPlayable } from './room'
+import { COLOURS, type Seat, seatName, seatPlayable } from './room'
 
 /** The order the steps stand in: 2nd, 1st, 3rd. */
 const STEP_ORDER = [1, 0, 2]
@@ -33,15 +33,13 @@ const RISE_END = RISE_FROM[1] + RISE_TICKS
 
 /**
  * How far below its place step `place` still is, `ticks` frames after the
- * Podium opened: at first sunk to its lit top, level with the podium's
- * foot, then rising, slowing as it comes, into place.
+ * Podium opened: at first all of it, hidden in the ground, then rising,
+ * slowing as it comes, into place.
  */
 function stepSunk(place: 1 | 2 | 3, ticks: number) {
 	const t = Math.max(0, Math.min(1, (ticks - RISE_FROM[place]) / RISE_TICKS))
 	const eased = 1 - (1 - t) ** 3
-	return Math.round(
-		(1 - eased) * (STEP_ROWS[place - 1] - STEP_STAND) * PODIUM_CELL,
-	)
+	return Math.round((1 - eased) * STEP_ROWS[place - 1] * PODIUM_CELL)
 }
 
 /** Confetti: where each bit starts across the screen, how it falls, and its colour. */
@@ -83,28 +81,51 @@ export function Podium(props: {
 }) {
 	const standings = () => standingsOf(props.seats, props.placings)
 	const top = () => standings().slice(0, 3)
+	/**
+	 * Who a seat's Player runs as, called what they go by: "Player 2", by
+	 * where they are in the Room, if they've not said (see `seatName`).
+	 */
+	const named = (seat: Seat) => {
+		const runner = seatPlayable(seat)
+		const number = props.seats.findIndex((s) => s.id === seat.id) + 1
+		return runner && { ...runner, name: seatName(seat, number) }
+	}
+	/** Whether the `i`th in the Standings is level on points with the one above or below. */
+	const level = (i: number) => {
+		const all = standings()
+		return [all[i - 1], all[i + 1]].some((s) => s?.points === all[i].points)
+	}
 
 	onMount(() => play('cheer'))
+	// A crunch of stone as each step starts up out of the ground.
+	onMount(() => {
+		const rumbles = ([3, 2, 1] as const).map((place) =>
+			setTimeout(() => play('rubble'), RISE_FROM[place] * TICK_MS),
+		)
+		onCleanup(() => {
+			for (const rumble of rumbles) clearTimeout(rumble)
+		})
+	})
 
-	/** The button the mouse is over, lit up: the first, till it's moved. */
-	const [picked, setPicked] = createSignal(0)
 	const lobby = props.onLobby && {
-		label: 'Back to the lobby',
+		label: 'Back to the lobby ↵',
 		choose: () => {
 			play('select')
 			props.onLobby?.()
 		},
 	}
-	const buttons = [
-		...(lobby ? [lobby] : []),
-		{
-			label: props.endLabel ?? 'End the Room',
-			choose: () => {
-				play('back')
-				props.onEnd()
-			},
+	/**
+	 * Just the one button, lit: back to the lobby, if there's one to go back
+	 * to (the Room's ended from there, after). Without one, a joined computer
+	 * that isn't the Starter's, leaving.
+	 */
+	const button = lobby ?? {
+		label: props.endLabel ?? 'End the Room',
+		choose: () => {
+			play('back')
+			props.onEnd()
 		},
-	]
+	}
 	let screen: HTMLDivElement | undefined
 	let podium: HTMLDivElement | undefined
 	/** The top three's steps, by seat, for them to stand on. */
@@ -130,11 +151,10 @@ export function Podium(props: {
 		onCleanup(() => cancelAnimationFrame(raf))
 	})
 	/**
-	 * The keys: the arrows are for running about, never for the buttons, and
-	 * Enter or Escape is back to the lobby. Ending the Room is the mouse's
-	 * alone, so no stray key ends it by surprise. Without a way back to the
-	 * lobby (a joined computer that isn't the Starter's), neither does
-	 * anything: they wait for the Starter.
+	 * The keys: the arrows are for running about, never for the button, and
+	 * Enter or Escape is back to the lobby. Without a way back to the lobby
+	 * (a joined computer that isn't the Starter's), neither does anything,
+	 * so no stray key leaves by surprise: they wait for the Starter.
 	 */
 	const onKey = (event: KeyboardEvent) => {
 		// Space is a jump, not a press of whichever button has the focus.
@@ -181,6 +201,7 @@ export function Podium(props: {
 					{(place) => (
 						<Step
 							seat={top()[place]}
+							named={named}
 							place={(place + 1) as 1 | 2 | 3}
 							loose={!!props.controlsFor}
 							sunk={stepSunk((place + 1) as 1 | 2 | 3, ticks())}
@@ -198,7 +219,7 @@ export function Podium(props: {
 				{(controlsFor) => (
 					<PodiumPlay
 						standings={standings()}
-						playableOf={seatPlayable}
+						playableOf={named}
 						controlsFor={controlsFor()}
 						steps={() => steps}
 						sunk={(id, now) => {
@@ -223,32 +244,25 @@ export function Podium(props: {
 								</Show>
 							</span>
 							<span style={{ ...styles.chip, background: seat.colour }} />
-							<span style={styles.rowName}>{seatPlayable(seat)?.name}</span>
-							<span style={styles.rowPoints}>{pts(seat.points)}</span>
+							<span style={styles.rowName}>{named(seat)?.name}</span>
+							<span style={styles.rowPoints}>
+								{pts(seat.points)}
+								<Show when={level(i())}>
+									<span title="Level on points: the last Round decided">*</span>
+								</Show>
+							</span>
 						</div>
 					)}
 				</For>
+				<Show when={standings().some((_, i) => level(i))}>
+					<div style={styles.footnote}>* Level: the last Round decides</div>
+				</Show>
 			</div>
 
 			<div style={styles.footer}>
-				<For each={buttons}>
-					{(button, i) => (
-						<button
-							type="button"
-							style={{
-								...styles.button,
-								...(i() === picked()
-									? { background: '#ffd23f', color: 'var(--ink)' }
-									: {}),
-							}}
-							onMouseEnter={onHover(() => setPicked(i()))}
-							onClick={button.choose}
-						>
-							{button.label}
-							{button === lobby ? ' ↵' : ''}
-						</button>
-					)}
-				</For>
+				<button type="button" style={styles.button} onClick={button.choose}>
+					{button.label}
+				</button>
 			</div>
 		</div>
 	)
@@ -260,6 +274,8 @@ export function Podium(props: {
  */
 function Step(props: {
 	seat: Seat | undefined
+	/** Who a seat's Player runs as, called what they go by. */
+	named: (seat: Seat) => Playable | undefined
 	place: 1 | 2 | 3
 	/** Their runner's loose, run about by them (see `PodiumPlay`): only room left for them here. */
 	loose?: boolean
@@ -267,7 +283,7 @@ function Step(props: {
 	sunk: number
 	onStep?: (step: HTMLElement) => void
 }) {
-	const runner = () => props.seat && seatPlayable(props.seat)
+	const runner = () => props.seat && props.named(props.seat)
 	const winner = () => props.place === 1
 	const scale = () => (winner() ? 3 : 2.5)
 	return (
@@ -357,12 +373,15 @@ const styles = {
 	title: {
 		...OUTLINED,
 		position: 'relative',
+		// In front of everyone running about (`PodiumPlay`'s at 1), tags and all.
+		'z-index': 2,
 		'font-size': '36px',
 		animation: 'title-in 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) both',
 	},
 	subtitle: {
 		...OUTLINED_FLAT,
 		position: 'relative',
+		'z-index': 2,
 		'font-size': '18px',
 		'margin-top': '4px',
 	},
@@ -435,6 +454,13 @@ const styles = {
 		'text-overflow': 'ellipsis',
 	},
 	rowPoints: { color: '#ffd23f' },
+	/** Under the Standings, if anyone's level on points: what put them in order. */
+	footnote: {
+		'font-size': '11px',
+		color: '#9fb0bd',
+		'text-align': 'center',
+		'margin-top': '2px',
+	},
 	// Along the grass in front of the path.
 	footer: {
 		position: 'absolute',
@@ -456,8 +482,8 @@ const styles = {
 	},
 	button: {
 		padding: '6px 14px',
-		background: 'rgba(15, 31, 41, 0.9)',
-		color: 'white',
+		background: '#ffd23f',
+		color: 'var(--ink)',
 		border: '3px solid white',
 		'font-family': 'var(--font-pixel)',
 		'font-size': '18px',

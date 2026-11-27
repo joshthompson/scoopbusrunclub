@@ -32,6 +32,8 @@ export interface BoardRow {
 	done: boolean
 	/** Their name's colour, a team's: white, if not said. */
 	nameColour?: string
+	/** The one playing, on your own against bots: shaded, and tagged YOU. */
+	isYou?: boolean
 }
 
 /** A team on a leaderboard, as it stands: see `MinigameRun['teams']`. */
@@ -48,18 +50,23 @@ export interface BoardTeam {
  * while it's played, and kept for the screens after it.
  */
 export interface Board {
-	title: string
+	/** Over it, its name: none, where everyone knows what was just played. */
+	title?: string
 	kicker?: string
 	rows: BoardRow[]
 	teams?: BoardTeam[]
 }
 
-/** `minigame`'s leaderboard, as it stands now, called `title`, with `kicker` over it. */
+/**
+ * `minigame`'s leaderboard, as it stands now, called `title`, with `kicker`
+ * over it, and `youId`'s row marked as yours.
+ */
 export function boardOf(
 	world: World,
 	minigame: MinigameRun,
-	title: string,
+	title?: string,
 	kicker?: string,
+	youId?: string,
 ): Board {
 	const row = (racer: Racer, chip?: string, place?: number): BoardRow => ({
 		name: racer.runner.name,
@@ -69,6 +76,7 @@ export function boardOf(
 		place,
 		done: minigame.done(racer),
 		nameColour: minigame.nameColour?.(racer),
+		isYou: youId !== undefined && racer.id === youId,
 	})
 	const teams = minigame.teams?.()
 	if (teams)
@@ -149,8 +157,8 @@ export function MinigameBoard(props: {
  * A leaderboard: its title, the Round over it, and everyone, best first, a
  * medal for the top three, their colour, their name and their chip
  * ("34%"); or each team and its score, and who's on it under it. Anyone
- * done all there is to do flashing yellow and white. As wide as its title,
- * and at least `220` px times `textScale`.
+ * done all there is to do flashing yellow and white. As wide as its title
+ * (or, with none, its longest name), and at least `220` px times `textScale`.
  */
 export function BoardView(props: {
 	board: Board
@@ -158,16 +166,28 @@ export function BoardView(props: {
 	textScale?: number
 	/** Whether winners are yellow just now, or white. */
 	yellow: boolean
+	/** A team game's teams side by side, not one over the other: half as tall. */
+	across?: boolean
 	style?: JSX.CSSProperties
 }) {
 	const size = (px: number) => `${px * (props.textScale ?? 1)}px`
 	/** A winner's colour just now; nothing, for anyone else. */
 	const flash = (row: BoardRow) =>
 		row.done ? FLASH[props.yellow ? 0 : 1] : undefined
+	/** A name's room: what's left beside a title, or, with none, its own width. */
+	const name = (): JSX.CSSProperties =>
+		props.board.title ? styles.name : { ...styles.name, width: 'auto' }
 
 	/** Someone's row: their place, if ranked, their colour, name and chip. */
 	const Row = (p: { row: BoardRow }) => (
-		<div style={{ ...styles.row, height: size(24), 'font-size': size(14) }}>
+		<div
+			style={{
+				...styles.row,
+				height: size(24),
+				'font-size': size(14),
+				...(p.row.isYou ? styles.you : {}),
+			}}
+		>
 			<span
 				style={{
 					...styles.rank,
@@ -187,12 +207,15 @@ export function BoardView(props: {
 				</Show>
 			</span>
 			<span style={{ ...styles.chip, background: p.row.colour }} />
-			<span style={{ ...styles.name, color: flash(p.row) ?? p.row.nameColour }}>
+			<span style={{ ...name(), color: flash(p.row) ?? p.row.nameColour }}>
 				<Show when={p.row.bot}>
 					<RobotIcon />
 				</Show>
 				{p.row.name}
 			</span>
+			<Show when={p.row.isYou}>
+				<span style={{ ...styles.youTag, 'font-size': size(10) }}>YOU</span>
+			</Show>
 			<span
 				style={{ ...styles.score, color: flash(p.row) ?? styles.score.color }}
 			>
@@ -215,9 +238,11 @@ export function BoardView(props: {
 					{props.board.kicker}
 				</div>
 			</Show>
-			<div style={{ ...styles.title, 'font-size': size(22) }}>
-				{props.board.title}
-			</div>
+			<Show when={props.board.title}>
+				<div style={{ ...styles.title, 'font-size': size(22) }}>
+					{props.board.title}
+				</div>
+			</Show>
 			<Show
 				when={props.board.teams}
 				fallback={
@@ -225,33 +250,44 @@ export function BoardView(props: {
 				}
 			>
 				{(teams) => (
-					<Index each={teams()}>
-						{(team) => (
-							<div style={styles.team}>
+					<div style={props.across ? styles.across : undefined}>
+						<Index each={teams()}>
+							{(team, i) => (
 								<div
-									style={{
-										...styles.teamRow,
-										height: size(30),
-										'font-size': size(20),
-									}}
+									style={
+										props.across
+											? {
+													...styles.acrossTeam,
+													...(i ? styles.acrossNext : {}),
+												}
+											: styles.team
+									}
 								>
-									<span
+									<div
 										style={{
-											...styles.teamChip,
-											width: size(14),
-											height: size(14),
-											background: team().colour,
+											...styles.teamRow,
+											height: size(30),
+											'font-size': size(20),
 										}}
-									/>
-									<span style={styles.name}>{team().name}</span>
-									<span style={styles.score}>{team().score}</span>
+									>
+										<span
+											style={{
+												...styles.teamChip,
+												width: size(14),
+												height: size(14),
+												background: team().colour,
+											}}
+										/>
+										<span style={name()}>{team().name}</span>
+										<span style={styles.score}>{team().score}</span>
+									</div>
+									<Index each={team().members}>
+										{(member) => <Row row={member()} />}
+									</Index>
 								</div>
-								<Index each={team().members}>
-									{(member) => <Row row={member()} />}
-								</Index>
-							</div>
-						)}
-					</Index>
+							)}
+						</Index>
+					</div>
 				)}
 			</Show>
 		</div>
@@ -304,6 +340,13 @@ const styles = {
 		'padding-top': '2px',
 		'margin-top': '2px',
 	},
+	/** Teams side by side, each as wide as its longest name, a line between them. */
+	across: { display: 'flex', gap: '12px' },
+	acrossTeam: { flex: '1 0 auto' },
+	acrossNext: {
+		'border-left': '2px solid rgba(255, 255, 255, 0.25)',
+		'padding-left': '12px',
+	},
 	teamRow: {
 		display: 'flex',
 		'align-items': 'center',
@@ -330,4 +373,7 @@ const styles = {
 		'text-overflow': 'ellipsis',
 	},
 	score: { color: '#ffd23f' },
+	/** Your own row, on your own against bots: shaded, so it's found among a tie. */
+	you: { background: 'rgba(255, 255, 255, 0.14)' },
+	youTag: { opacity: 0.8, 'flex-shrink': 0 },
 } satisfies Record<string, JSX.CSSProperties>

@@ -448,7 +448,7 @@ export const STARFISH = letterArt(
  * soft ripples left by the wind, and occasionally a bit of broken shell.
  * See-through, over `BEACH_SAND`: quieter than the desert's.
  */
-export const BEACH_SAND_TEXTURE = (() => {
+export const BEACH_SAND_TILE = (() => {
 	const random = seeded(5100)
 	const width = 200
 	const height = 80
@@ -487,5 +487,7 @@ export const BEACH_SAND_TEXTURE = (() => {
 		rect(x, y, 4, 2, 'rgba(255, 236, 228, 0.85)')
 		rect(x + 2, y, 2, 2, 'rgba(232, 180, 170, 0.8)')
 	}
-	return sand.pattern('beach-sand')
+	return sand
 })()
+/** `BEACH_SAND_TILE`, as the Ground's pattern. */
+export const BEACH_SAND_TEXTURE = BEACH_SAND_TILE.pattern('beach-sand')

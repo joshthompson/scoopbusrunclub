@@ -141,16 +141,14 @@ const FLAG_TOP = 4
 const FLAG_HEIGHT = 24
 
 /**
- * How a gate's flag flaps, `ms` into it: skewed and squashed, from its left
- * middle, a quarter of a second a flap, in three steps each half.
+ * How a gate's flag flaps, `ms` into it: squashed, about its middle, a
+ * quarter of a second a flap, in three steps each half. Never skewed.
  */
-function gateFlap(ms: number): { skew: number; squash: number } {
+function gateFlap(ms: number): number {
 	const at = (ms % 250) / 250
 	const second = at >= 0.5
 	const step = Math.floor(((at % 0.5) / 0.5) * 3) / 3
-	return second
-		? { skew: -14 + 22 * step, squash: 0.86 + 0.09 * step }
-		: { skew: -14 * step, squash: 1 - 0.14 * step }
+	return second ? 0.86 + 0.09 * step : 1 - 0.14 * step
 }
 
 /**
@@ -169,10 +167,9 @@ export function paintGate(
 	const width = GATE_WIDTH - GATE_POLE_WIDTH * 2
 	ctx.save()
 	if (flapping !== undefined) {
-		const { skew, squash } = gateFlap(flapping)
+		const squash = gateFlap(flapping)
 		const middle = FLAG_TOP + FLAG_HEIGHT / 2
 		ctx.translate(GATE_POLE_WIDTH, middle)
-		ctx.transform(1, 0, Math.tan((skew * Math.PI) / 180), 1, 0, 0)
 		ctx.scale(1, squash)
 		ctx.translate(-GATE_POLE_WIDTH, -middle)
 	}

@@ -112,6 +112,94 @@ export function GliderArt() {
 }
 
 /**
+ * Fish Beard's pirate glider, that he throws you back up into the air on,
+ * off his wreck: the same shape, but a black sail, ragged at the back and
+ * hemmed in red, a skull and crossbones on it, gilded along its front, on
+ * a ship's timbers rather than tubes, its bar bound in rope.
+ */
+const SAIL = ['#2b2633', '#1e1a25']
+const HEM = '#b3262d'
+const GILT = '#e8b93c'
+const BONE = '#f1e8d2'
+const TIMBER = '#8a5a2b'
+const TIMBER_DARK = '#5b3a1a'
+const ROPE = '#d2b277'
+/** Where its back edge is torn: a notch out of it, or a tatter hanging off it. */
+const NOTCHED = new Set([5, 12, 27, 33])
+const TATTERED = new Set([3, 9, 16, 30, 36])
+/** Its skull and crossbones, from its top left corner (`#` bone). */
+const JOLLY_ROGER = [
+	'#.###.#',
+	'.#####.',
+	'.#.#.#.',
+	'..###..',
+	'.#.#.#.',
+	'#.....#',
+]
+
+function pirateSail(): PixelRect[] {
+	const cells: PixelRect[] = []
+	for (let x = 0; x < COLUMNS; x++) {
+		const rows: number[] = []
+		for (let y = 0; y < 11; y++)
+			if (inside(WING, x + 0.5, y + 0.5)) rows.push(y)
+		const bottom = rows.at(-1)
+		if (bottom === undefined) continue
+		for (const y of rows) {
+			// Hemmed in red along its back; torn out of it, here and there.
+			if (y === bottom) {
+				if (!NOTCHED.has(x)) cells.push([x, y, 1, 1, HEM])
+				continue
+			}
+			// Panels across it, front to back.
+			const panel = Math.floor((x + y * 1.4) / 5) % SAIL.length
+			cells.push([x, y, 1, 1, SAIL[panel]])
+		}
+		if (TATTERED.has(x)) cells.push([x, bottom + 1, 1, 1, SAIL[0]])
+	}
+	JOLLY_ROGER.forEach((row, y) =>
+		[...row].forEach((cell, x) => {
+			if (cell === '#') cells.push([20 + x, 2 + y, 1, 1, BONE])
+		}),
+	)
+	return [
+		...cells,
+		// Gilded along its front.
+		...line([18, 1], [41, 4], GILT),
+		...line([1, 7], [18, 1], GILT),
+	]
+}
+
+const PIRATE_GLIDER = pixelArt(COLUMNS, ROWS, [
+	...pirateSail(),
+	// Its timbers: down from where it hangs to the bar, and the bar, roped.
+	...line([21, 8], [16, 20], TIMBER),
+	...line([22, 8], [17, 20], TIMBER_DARK),
+	...line([21, 8], [27, 20], TIMBER),
+	...line([21, 8], [21, 12], TIMBER_DARK),
+	[15, 20, 13, 2, TIMBER_DARK],
+	[17, 20, 2, 2, ROPE],
+	[24, 20, 2, 2, ROPE],
+	[14, 20, 1, 2, GILT],
+	[28, 20, 1, 2, GILT],
+])
+
+/** Its picture, for a Draw Hook to paint, shadowed as the glider is. */
+export const pirateGliderPicture = () => PIRATE_GLIDER
+
+export function PirateGliderArt() {
+	return (
+		<div style={OUTLINE}>
+			<PixelArt
+				src={PIRATE_GLIDER}
+				width={GLIDER_WIDTH}
+				height={GLIDER_HEIGHT}
+			/>
+		</div>
+	)
+}
+
+/**
  * The Scoop Bus's own glider, for going off a cliff after everyone: a great
  * wing in its own yellow and black, hazard stripes across it, a red keel,
  * and the club's roundel, on struts bolted to its roof. 150 by 34 cells.

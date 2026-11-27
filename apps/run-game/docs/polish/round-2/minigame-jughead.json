@@ -1,0 +1,165 @@
+{
+	"kind": "minigame",
+	"id": "jughead",
+	"name": "Jughead",
+	"reviewed": "2026-11-26",
+	"commit": "f93e7c1",
+	"summary": "Jughead has come a long way since round 1 and nearly everything round 1 asked for has landed well: the mishap banners fit on one line, the room is now split into a red side and a blue side by its wall band, scattered tiles, soap dispensers and tank caps, teams start in two tight bunches, spills splash, the name tags stack neatly under one stream, and the solo result card says just \"You Lost\". No errors were thrown in the page. What is left is small. The finale, \"Cistern's gone!\", is the biggest moment of the game and makes no sound. The start card never says where the water comes from. And the urinal mishap's banner (\"A valve blows!\") no longer matches what you see, a snapped pipe hanging off the wall.",
+	"overview": [
+		{
+			"file": "start-card.png",
+			"caption": "The start card on your own: the two bunches on their own sides, the red and blue wall band, tanks and scoreboard."
+		},
+		{
+			"file": "after-go.png",
+			"caption": "Just after Go!: a name tag over each runner, the first two streams running."
+		},
+		{
+			"file": "crowd-early.png",
+			"caption": "Four players under one stream: their name tags now stack in a staircase and all stay readable."
+		},
+		{
+			"file": "cistern-fountain.png",
+			"caption": "Fifty-two seconds in: the cistern goes, the toilet a great fountain, with a streaming arc from the broken urinal and the flood at their knees."
+		},
+		{
+			"file": "result-card.png",
+			"caption": "The result card: just \"You Lost\" above the two team scores."
+		}
+	],
+	"changes": [
+		{
+			"id": "minigame-jughead-1",
+			"title": "Give the cistern finale a sound",
+			"priority": "medium",
+			"area": "feel",
+			"effort": "small",
+			"status": "done",
+			"simple": "Near the end of every game the cistern goes: the toilet turns into a huge fountain for seven seconds, and a big banner announces it. It is the game's biggest moment, and it is silent. The smaller mishaps before it (a sink bursting, a pipe going) each get a splash, so the finale actually sounds quieter than they do. After the change a low rolling rumble plays as the cistern goes, so the end of the game has some weight to it.",
+			"shots": [
+				{
+					"file": "cistern-fountain.png",
+					"caption": "The cistern fountain, the biggest water in the game, silent.",
+					"box": [
+						650,
+						205,
+						175,
+						270
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/jughead.ts",
+					"line": 1329,
+					"match": "cistern(now)",
+					"note": "run.step(), the block that sets `cisternGone = true` and starts the finale fountain"
+				}
+			],
+			"steps": [
+				"In `run.step()`, in the block `if (!cisternGone && now >= CISTERN_AT) {`, add `play('rumble')` on the line after `cistern(now)`.",
+				"`play` is already imported from `'../sfx'`, and `'rumble'` already exists there (a low roar rolling on, `src/sfx.ts` line 430).",
+				"It plays once per game, at 52 seconds, and only on the Host's step, like the `play('splash')` in `mishap()`, so a phone doesn't get it twice. If it turns out too loud under the music, lower it with a quieter copy of the sound (as `splashOther` is to `splash`) rather than skipping it."
+			],
+			"check": "Play `minigame:jughead` with sound on and wait for the banner \"Cistern’s gone!\" (about 52 s in): a low rumble should start as the fountain does. In a shot (`play.mts shot jughead <s> --players 4 --at 3200`) nothing changes."
+		},
+		{
+			"id": "minigame-jughead-2",
+			"title": "Say where the water comes from on the start card",
+			"priority": "low",
+			"area": "text",
+			"effort": "small",
+			"status": "skipped",
+			"simple": "Round 1 trimmed the start card until it no longer says where the water in the jug comes from: it says \"Fill the jug on your head\" and never mentions the pipes, so a new player is left to work out that the blue streams falling from the ceiling are the water. After the change the first sentence says it: you catch water from the leaking pipes. It's no longer than the card is now.",
+			"shots": [
+				{
+					"file": "start-card.png",
+					"caption": "\"Fill the jug on your head\": from what? Nothing here mentions the pipes.",
+					"box": [
+						235,
+						235,
+						490,
+						115
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/jughead.ts",
+					"line": 515,
+					"match": "'Fill the jug on your head and empty it under your team’s sucker.",
+					"note": "jughead.blurb, shown on the start card"
+				}
+			],
+			"steps": [
+				"In `jughead.blurb`, change the whole string `'Fill the jug on your head and empty it under your team’s sucker. Run too fast or stop too hard and it sloshes out. Bounce on heads to spill theirs. First tank to the line wins!'` to `'Catch water from the leaky pipes in the jug on your head and empty it under your team’s sucker. Run too fast or stop too hard and it sloshes out. Bounce on heads to spill theirs. First tank to the line wins!'`.",
+				"That is about 25 letters longer, so the card gains at most a line (it is five lines now); the card grows by its text and nothing needs moving. If it is judged too long, the sentence about bouncing can be cut instead, since heads get bounced on by accident anyway: the card is also being looked at for being one long paragraph in `menu-minigame-solo`, so follow whatever it settles on."
+			],
+			"check": "Run `npx tsx .claude/skills/polish/app.mts minigame:jughead <s>/app` again: `start.png` should show the new first sentence, not clipped, above the \"press any key\" line.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "reject",
+					"text": "Nah, it's obvious enough once you start",
+					"at": "2026-11-27T10:56"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Closed it. I've noted this across the game, not just here: a minigame's start card is kept short and doesn't spell out what a player works out in the first few seconds of playing. Reviews won't raise \"the card doesn't say where the water comes from\" again.",
+					"at": "2026-11-27T11:36",
+					"status": "skipped"
+				}
+			]
+		},
+		{
+			"id": "minigame-jughead-3",
+			"title": "Make the urinal mishap's banner match what you see",
+			"priority": "low",
+			"area": "text",
+			"effort": "small",
+			"status": "done",
+			"simple": "Round 1's fix for the unpleasant \"The urinal's squirting!\" banner was \"A valve blows!\" (the owner's call). But the water in that mishap still comes from the broken urinal's snapped pipe, hanging off the wall, and there is no valve anywhere near it, so the words and the picture disagree for the second and a half the banner is up. After the change the banner reads \"Pipe snaps off!\", which is what you're looking at (the snapped flush pipe) and still keeps clear of the gross word. It is 15 letters, as long as the longest banner fits.",
+			"shots": [
+				{
+					"file": "valve-banner.png",
+					"caption": "\"A VALVE BLOWS!\" over a jet arcing out of the broken urinal's snapped pipe.",
+					"box": [
+						215,
+						370,
+						120,
+						125
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/jughead.ts",
+					"line": 323,
+					"match": "'A valve blows!',",
+					"note": "MISHAPS, third entry (index 2): the announcement for the `squirt` jet in `mishap()`, `says: 2`, which comes from `URINAL_PIPE`"
+				}
+			],
+			"steps": [
+				"In `MISHAPS`, change `'A valve blows!',` (line 323) to `'Pipe snaps off!',`.",
+				"Keep the order of the five strings: each jet's `says` is an index into this array (this is index 2, the broken urinal's `squirt`).",
+				"Keep it at 15 letters or fewer: the banner is 96 px in `src/multiplayer/Round.tsx`, shared by every minigame, and 15 letters is the most that fits on one line."
+			],
+			"check": "Run a one-off `--steps` file that sets `Math.random = () => 0.6` after pressing Enter and waits for the banner text, then screenshots: the banner should read \"PIPE SNAPS OFF!\" on one line, with the arc from the snapped urinal pipe under it. (The recipe in `menus.ts` waits for `/squirt/`, which no banner says any more, so it never shot a banner: change it to wait for `/valve|snaps/i`.)"
+		}
+	],
+	"fine": [
+		"Round 1's one-line mishap banners: all five now fit on one line (about 700 px for the longest), but they still sit over the top of the streams and the pipe row for a second and a half. The streams are visible below it, so it works.",
+		"Round 1's team look: red wall band on one side, blue on the other, scattered red and blue tiles, soap dispensers by the sinks, tank caps and jug straps. It reads clearly from the start card on. The coloured tiles are a little cleaner and brighter than the grubby tiles around them, which suits them standing out.",
+		"Round 1's teams starting in two tight bunches facing in, and the toilet standing on the floor.",
+		"Round 1's splash on a slop, and the name tags: four under one stream now stack in a staircase and stay readable. Name tags are in each player's own colour on purpose.",
+		"Round 1's solo result card: just \"You Lost\" above the two team scores and each player's share. (The missing medal, the pause button on the card and the one-long-paragraph start card are being raised in `menu-minigame-solo`.)",
+		"The room, jugs, tanks, suckers, streams, arcs, the rising flood with its reflections and the stroller dipping under it: all look finished.",
+		"The scoreboard top right: small text, but readable at 960 × 540, with each player's share under their team's.",
+		"The pause menu, the countdown and the \"Full!\" and \"Sploosh!\" pop-ups.",
+		"Phone: the touch buttons sit over the bottom corners where the tanks and floor are, which is the same problem raised in `minigame-fruit-kebab` and `minigame-potato-rain`.",
+		"Sounds already in: splash on a mishap, a quiet splash on a slop, stumble when bounced on, squelch and whoosh at the sucker, cheer on \"Full!\", finished on a win.",
+		"Full games: with `play.mts sim` and its restless bot, 1 and 2 players end with a clear winner; 4 and 8 players run to the 72 s timeout with small fills and the fuller side winning, which the restless bot explains (the game's own bots finish earlier). Nothing got stuck.",
+		"No errors were thrown in the page during any run."
+	]
+}

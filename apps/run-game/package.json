@@ -11,6 +11,7 @@
 		"prepare-web": "tsx ../web/scripts/gen-custom-runner-pixels.ts",
 		"extract-profile": "tsx scripts/extract-profile.ts",
 		"make-dances": "tsx scripts/make-dances.ts",
+		"make-crowd": "tsx scripts/make-crowd.ts",
 		"make-swims": "tsx scripts/make-swims.ts"
 	},
 	"dependencies": {

@@ -1,0 +1,306 @@
+{
+	"kind": "minigame",
+	"id": "hungry-goose",
+	"name": "Hungry Hungry Goose",
+	"reviewed": "2026-11-26",
+	"commit": "f93e7c1",
+	"summary": "Hungry Hungry Goose is in much better shape than it was in round 1: the eggs are outlined and bigger, each nest now shows the tops of its eggs, the phone buttons no longer sit on a nest, and the frenzy has its own sound. What's left is mostly about telling things apart and about the new space. The bottom fifth of the screen, added by the round 1 fix that lifted the field, is now a flat block of empty green. The name tags and the little squares on the result card are in each player's own colour, so a Red team player wears a blue tag and a Blue team player a red one, which fights the team boards and hats. A nest's score changes with no flash, sound or popup at all, even when an egg just rolls in. And the eggs, the whole point of the game, are still only about 9 pixels across on a desktop screen and 6 on a phone.",
+	"overview": [
+		{
+			"file": "start-screen.png",
+			"caption": "The start card over the field"
+		},
+		{
+			"file": "go-start-of-play.png",
+			"caption": "Just after Go: tags in player colours, the field lifted, and a big empty band below it"
+		},
+		{
+			"file": "frenzy-banner.png",
+			"caption": "The egg frenzy banner, in the last ten seconds"
+		},
+		{
+			"file": "frenzy-nests.png",
+			"caption": "Late on: Red 31, Blue 21, eggs now visible in each nest"
+		},
+		{
+			"file": "result-card.png",
+			"caption": "The result card, both teams listed"
+		}
+	],
+	"changes": [
+		{
+			"id": "minigame-hungry-goose-1",
+			"title": "Fill the empty green band under the field",
+			"priority": "medium",
+			"area": "art",
+			"effort": "small",
+			"status": "done",
+			"simple": "Since round 1 lifted the field off the bottom edge, the bottom fifth of the screen is one flat block of green with nothing in it, with a hard wavy line above it. It looks unfinished, like the level ran out. After the change that strip has tufts of long grass, a few flowers and some darker patches of turf, so it reads as the front of the field. The space stays, so the phone buttons still have room, and it just looks lived in.",
+			"shots": [
+				{
+					"file": "go-start-of-play.png",
+					"caption": "About 110 px of plain green under the path",
+					"box": [
+						0,
+						432,
+						960,
+						108
+					]
+				},
+				{
+					"file": "frenzy-nests.png",
+					"caption": "Same in the busiest moment: all the action is above it",
+					"box": [
+						0,
+						432,
+						960,
+						108
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/draw/hungryGoose.ts",
+					"line": 351,
+					"match": "return [sky, behind, carriedEggs]",
+					"note": "createHungryGoose: the list of layers; add the new one first so it is behind everything"
+				},
+				{
+					"file": "src/draw/hungryGoose.ts",
+					"line": 168,
+					"match": "const sky = layer('goose-sky', 'scenery'",
+					"note": "an example of a whole-field layer to copy"
+				},
+				{
+					"file": "src/minigames/hungryGoose.ts",
+					"line": 87,
+					"match": "export const LOOK_DOWN = 180",
+					"note": "LOOK_DOWN decides how tall the band is"
+				}
+			],
+			"steps": [
+				"In `src/draw/hungryGoose.ts`, after the `sky` layer, add `const turf = layer('goose-turf', 'scenery', (ctx) => { ... })` using `cellBatch(ctx)` the same way `sky` does. Import `FARM_GRASS` and `FARM_GRASS_SHADE` from `'../courses/kit/farmScenery'` (they are `#6aa84a` and `#568f3c`).",
+				"The band is world y 540 to 720 (the screen's bottom is `FIELD_TOP + SEEN_HEIGHT` = 720). Loop `x` from `FIELD_LEFT` to `FIELD_LEFT + SEEN_WIDTH` in steps of 24, and for each of 4 rows `y = 560 + row * 40`. Use `hash(x, y)` (already in the file) to jitter each by up to 12 px in x and 8 px in y, and to choose what goes there.",
+				"Where `hash < 0.55`, a grass tuft in `FARM_GRASS_SHADE`: three 2 by 8 px blades side by side (x, x+4, x+8), the middle one 4 px taller. Where `hash` is 0.55 to 0.62, a flower: a 2 by 6 px `FARM_GRASS_SHADE` stalk with a 6 by 6 px head, plus-shaped, alternating `#f6f1e6`, `#ffd23f` and `#e8707a` by `hash`. Everything snapped with `snap()` so it sits on the 2 px grid. Also two or three 60 to 100 px wide, 12 px tall flat patches of `#5d9a41` for depth.",
+				"Return `[turf, sky, behind, carriedEggs]` so the turf is drawn first. Nothing else in the file changes.",
+				"Alternative if you would rather have less space: lower `LOOK_DOWN` from `180` to `120`, which cuts the band to about 85 px. The owner asked for more space at the bottom in round 1, so prefer filling it."
+			],
+			"check": "Run `npx tsx .claude/skills/minigame/play.mts shot hungry-goose <s> --players 4 --at 600 1800`: the strip under the path should have grass tufts and a few flowers, none of it on or over the path, nests or runners. Then run `app.mts minigame:hungry-goose` and look at the phone shot: the buttons should sit over the new turf and read clearly."
+		},
+		{
+			"id": "minigame-hungry-goose-2",
+			"title": "Name tags and result chips in team colours",
+			"priority": "medium",
+			"area": "consistency",
+			"effort": "small",
+			"status": "skipped",
+			"simple": "Players' name tags are in their own lobby colour, which has nothing to do with teams. So on the Red team Keith has a blue tag and Mia a green one, while on the Blue team Adam has a red tag. The tags fight the red and blue boards and hats, and on the result card the little squares beside each name do the same. After the change every tag and every square on the card is the colour of the player's team: red tags for Red, blue tags for Blue, so you can tell who's on whose side at a glance.",
+			"shots": [
+				{
+					"file": "go-start-of-play.png",
+					"caption": "Keith and Mia are Red but wear blue and green tags",
+					"box": [
+						282,
+						342,
+						172,
+						32
+					]
+				},
+				{
+					"file": "go-start-of-play.png",
+					"caption": "Adam is Blue but wears a red tag",
+					"box": [
+						784,
+						352,
+						56,
+						26
+					]
+				},
+				{
+					"file": "result-card.png",
+					"caption": "The chips beside the names: blue and green under Red, red and yellow under Blue",
+					"box": [
+						384,
+						272,
+						100,
+						140
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/types.ts",
+					"line": 108,
+					"match": "nameColour?(racer: Racer): string | undefined",
+					"note": "MinigameRun: add a sibling hook next to this one"
+				},
+				{
+					"file": "src/multiplayer/Round.tsx",
+					"line": 475,
+					"match": "colour={racer.colour ?? 'var(--ink)'}",
+					"note": "the NameTag over each runner"
+				},
+				{
+					"file": "src/multiplayer/MinigameBoard.tsx",
+					"line": 66,
+					"match": "colour: racer.colour ?? 'var(--ink)'",
+					"note": "row(): the chip colour on the leaderboard and result card"
+				},
+				{
+					"file": "src/minigames/hungryGoose.ts",
+					"line": 644,
+					"match": "chip: (racer) =>",
+					"note": "the MinigameRun that startHungryGoose returns: add the hook beside chip and teams"
+				}
+			],
+			"steps": [
+				"In `src/minigames/types.ts`, under `nameColour?`, add `/** The colour of `racer`'s name tag over their head, and their chip on the leaderboard: their team's, in a team game. Their own colour, if not said. */ teamColour?(racer: Racer): string | undefined`.",
+				"In `src/minigames/hungryGoose.ts`, in the `run` object next to `chip`, add `teamColour: (racer) => TEAM_COLOURS[teamOf(racer)], nameColour: (racer) => TEAM_COLOURS[teamOf(racer)]`. The first drives the tags and chips; the second makes the leaderboard names match, as Jughead does.",
+				"In `src/multiplayer/Round.tsx` line 475 change `colour={racer.colour ?? 'var(--ink)'}` to `colour={world.minigame?.teamColour?.(racer) ?? racer.colour ?? 'var(--ink)'}`.",
+				"In `src/multiplayer/MinigameBoard.tsx` `row()` change `colour: racer.colour ?? 'var(--ink)'` to `colour: minigame.teamColour?.(racer) ?? racer.colour ?? 'var(--ink)'`.",
+				"Shared code: only a game that defines `teamColour` is affected, so nothing changes elsewhere. Beach Volleyball, Fika Defence and Jughead have the same mismatch (their racers keep lobby colours too): they can add the same one-line hook later; leave them for now. Check the tag text is still readable: `TEAM_COLOURS` are `#d23a3a` and `#3a62d2`, dark enough for the white letters.",
+				"On Hungry Goose a bot added to even up a team has no lobby colour (`#8a96a0`): its tag becomes the team colour too, which is right."
+			],
+			"check": "Run `app.mts minigame:hungry-goose <s>/app`: in `go.png` every tag on the left is red and on the right blue, and `result.png`'s chips match the team they sit under.",
+			"thread": [
+				{
+					"by": "claude",
+					"kind": "proposal",
+					"action": "close",
+					"from": "minigame-beach-volleyball-1",
+					"text": "This colours name tags by team. In round 1 you turned that down for Beach Volleyball: \"it should be by player as when theres lots of players colour is the main thing to help you find yourself\". That reason holds here too, so I suggest closing this. (That change is in round 1, so its link here goes nowhere.) The bigger score flash and the other changes in this plan stand on their own.",
+					"at": "2026-11-26T14:02"
+				},
+				{
+					"by": "owner",
+					"kind": "accept",
+					"text": "Yes, close it.",
+					"at": "2026-11-26T14:44",
+					"status": "skipped"
+				}
+			]
+		},
+		{
+			"id": "minigame-hungry-goose-3",
+			"title": "Give the nest scores a bump when they change",
+			"priority": "medium",
+			"area": "feedback",
+			"effort": "small",
+			"status": "done",
+			"simple": "A team's score on its board just changes number. Nothing flashes, nothing plays and no popup shows when an egg is dropped in, rolls in on its own from the goose's mound, or gets knocked or stolen out. So a team can lose or gain several points without anyone noticing, and a steal does not feel like a win for the other side. After the change the board number briefly turns yellow and jumps up a size when it goes up, and goes a darker red or blue and shrinks a touch when it goes down.",
+			"shots": [
+				{
+					"file": "mid-game-score-4-1.png",
+					"caption": "Red 4, Blue 1: the boards show the numbers and nothing more",
+					"box": [
+						74,
+						300,
+						72,
+						52
+					]
+				},
+				{
+					"file": "frenzy-nests.png",
+					"caption": "Red 31, Blue 21: no sign which one just changed",
+					"box": [
+						815,
+						300,
+						72,
+						52
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/draw/hungryGoose.ts",
+					"line": 269,
+					"match": "const score = `${show.nests[team]}`",
+					"note": "the behind layer: the board score"
+				},
+				{
+					"file": "src/draw/hungryGoose.ts",
+					"line": 272,
+					"match": "mid - (textCells(score) * SCORE_CELL) / 2 + x * SCORE_CELL",
+					"note": "the score number drawn in cells of SCORE_CELL"
+				},
+				{
+					"file": "src/draw/hungryGoose.ts",
+					"line": 64,
+					"match": "const SCORE_CELL = 7",
+					"note": "how big the score is"
+				}
+			],
+			"steps": [
+				"Beside `SCORE_CELL` (line 64) add `const BUMP_FOR = 14`, how many ticks a change shows for.",
+				"Just before `const behind = layer(...)` add `const seen: [number, number] = [0, 0]`, `const changed: [number, number] = [0, 0]` and `const rose: [boolean, boolean] = [true, true]`. At the start of the `behind` paint function, for `team` 0 and 1: if `show.nests[team] !== seen[team]`, set `rose[team] = show.nests[team] > seen[team]`, `changed[team] = now`, and `seen[team] = show.nests[team]`.",
+				"Where the score is drawn (line 269 on), compute `const since = now - changed[team]` and `const bump = since >= 0 && since < BUMP_FOR`. Use a cell of `bump && rose[team] ? SCORE_CELL + 2 : SCORE_CELL` (so `7` becomes `9`, staying on the 2 px grid), centred the same way (the `mid - textCells * cell / 2` maths already centres it), and check the 9-cell number still fits the `BOARD_W` 132 by `BOARD_H` 92 board for a three-digit score: 3 digits are about 3 x 4 x 9 = 108 px, so it fits.",
+				"Colour: draw the number `'#ffd23f'` (the game's yellow) while `bump && rose[team]`, `'#ffb0a8'` for a drop on Red's board and `'#a8c0ff'` on Blue's, and `'#ffffff'` otherwise (the current colour).",
+				"Do not change what the scores are, only how they look. The first frame sets `seen` to `[0, 0]`, which equals the starting scores, so nothing flashes at the start."
+			],
+			"check": "Run `play.mts shot hungry-goose <s> --players 4 --at 1790 1800 1810` and look at the boards: a number that changes between the shots should be yellow and a size bigger for about a quarter of a second."
+		},
+		{
+			"id": "minigame-hungry-goose-4",
+			"title": "Make the eggs bigger still, on a phone especially",
+			"priority": "low",
+			"area": "art",
+			"effort": "medium",
+			"status": "done",
+			"simple": "The eggs are the whole game, and they are better since round 1 but still small: about 9 by 10 pixels on a desktop screen, roughly the size of a sheep's head, and about 6 on a phone, where loose eggs on the path are just specks. After the change they are about a quarter bigger, so a pile on the path or a carried egg reads at once, and a phone player can pick them out. They still look the same, just bigger.",
+			"shots": [
+				{
+					"file": "phone-playing.png",
+					"caption": "On a phone the loose eggs are 6 px specks on the path",
+					"box": [
+						315,
+						288,
+						195,
+						24
+					]
+				},
+				{
+					"file": "mid-game-score-4-1.png",
+					"caption": "On a desktop they are about the size of a sheep head",
+					"box": [
+						330,
+						396,
+						80,
+						30
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/kit/farmScenery.ts",
+					"line": 238,
+					"match": "const EGG_ROWS = [",
+					"note": "the egg picture, 8 cells wide, 10 tall"
+				},
+				{
+					"file": "src/minigames/hungryGoose.ts",
+					"line": 138,
+					"match": "export const EGG_R = 9",
+					"note": "EGG_R: physics radius and drawn half size"
+				}
+			],
+			"steps": [
+				"Redraw `EGG_ROWS` with the `pixel-art` skill 10 cells wide and 12 tall (20 by 24 px), the same shape, outline `o`, pointy end up and shading rows as now. `EGG_WIDTH` and `EGG_HEIGHT` follow from the rows.",
+				"Change `EGG_R` in `src/minigames/hungryGoose.ts` from `9` to `11`: the picture is placed with its bottom at `y + EGG_R` in `egg()` in `src/draw/hungryGoose.ts` (`-EGG_HEIGHT / 2 - 1` gives a bottom at `y + 11` for a height of 24), so nothing there changes.",
+				"Effects: a nest holds 10 across instead of 13 (`settle` pushes eggs 22 apart), so the front of a bowl hides a little less of each row; `FRONT` (8 px) can stay. `LOOSE_MOST` (24) still works. Play a few `sim` games (`--players 4 8`) to check scores stay about as they are.",
+				"Shared code: `EGG_ROWS` is only used by this game's drawing. The gold sparkle follows `EGG_R`: leave it."
+			],
+			"check": "Run `play.mts shot hungry-goose <s> --players 4 --at 1800 3000` and the phone run (`app.mts`): a loose egg should be clearly bigger than a daisy or sheep's head, and still sit on the ground."
+		}
+	],
+	"fine": [
+		"The goose snapping round to a random side on every egg: on purpose, the owner called it chaotic and meant it.",
+		"Round 1's fixes that landed well: the nests show the tops of their eggs over the lower front, eggs are outlined, and the egg frenzy plays a sound as its banner goes up.",
+		"The start card not explaining how to pick eggs up or steal: the owner closed that in round 1, the card is meant to be short. (Its length as one paragraph is raised in menu-minigame-solo.)",
+		"Name tags overlapping each other in play: the owner has a general fix coming and closed the per-minigame change.",
+		"The phone touch buttons now sit under both nests, clear of the action (round 1's fix landed). The 2D start card on a phone is tall but fits.",
+		"The result card layout, both teams listed with scores and members; its missing medal is raised in menu-minigame-solo.",
+		"The farm scenery: barn, silo, sheep, hay bales, hills, clouds and the flock of geese flying over.",
+		"The goose art and poses, and the Egg frenzy banner.",
+		"Whole games finish at 1, 4 and 8 players and always decide a winner (sim shows lopsided scores only because the sim's restless bots are not the real bots)."
+	]
+}

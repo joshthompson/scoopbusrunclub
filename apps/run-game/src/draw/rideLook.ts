@@ -45,6 +45,7 @@ import {
 	GLIDER_WIDTH,
 	GliderArt,
 	gliderPicture,
+	pirateGliderPicture,
 } from './art/glider'
 import {
 	GOAT_BACK,
@@ -178,12 +179,13 @@ export interface RideLook {
 	rolls?: boolean
 	/**
 	 * A rarer one, occasionally one of them, `share` of the time: its own
-	 * look, and its own Collectable, ridden the same.
+	 * look, and its own Collectable, ridden the same. Never, by chance, at
+	 * a `share` of 0: only given (Fish Beard's pirate glider).
 	 */
 	rare?: {
 		picture: (pose: CorgiPose) => string
 		shadow: PictureShadow
-		kind: 'bactrian'
+		kind: 'bactrian' | 'pirateGlider'
 		share: number
 	}
 }
@@ -332,6 +334,13 @@ const GLIDER: RideLook = {
 	call: '',
 	sound: 'whoosh',
 	rides: 'Glider rides',
+	// Fish Beard's, black-sailed: only ever thrown up on it, off his wreck.
+	rare: {
+		picture: pirateGliderPicture,
+		shadow: GLIDER_SHADOW,
+		kind: 'pirateGlider',
+		share: 0,
+	},
 }
 
 /**

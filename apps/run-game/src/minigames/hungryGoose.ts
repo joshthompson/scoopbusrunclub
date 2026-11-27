@@ -135,7 +135,7 @@ export const GOOSE_STANDS = groundY(GOOSE_X)
 
 // --- Eggs ----------------------------------------------------------------------
 /** How big an egg is, as the physics has it: round, this far across from its middle. */
-export const EGG_R = 9
+export const EGG_R = 11
 /** How eggs fall, bounce off the ground, and roll (what they keep of their speed along it, a tick). */
 const FALL = 0.4
 const GROUND_BOUNCE = 0.3
@@ -213,7 +213,7 @@ export const hungryGoose: Minigame = {
 	name: 'Hungry Hungry Goose',
 	tagline: 'Egg heist, team against team',
 	blurb:
-		'A giant goose is laying eggs! Carry them home to your team’s nest, or steal them from theirs. Bounce on a carrier to make them drop it. Golden eggs are worth 3. Most eggs in your nest after a minute wins!',
+		'A giant goose is laying eggs! Carry them to your team’s nest, or steal them from theirs. Bounce on a carrier to make them drop it. Golden eggs are worth 3. Most eggs wins!',
 	tune: 'haga',
 	collectables: ['hat:redTeamHat', 'hat:blueTeamHat'],
 	course: {

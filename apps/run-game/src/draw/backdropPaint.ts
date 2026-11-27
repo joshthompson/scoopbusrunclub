@@ -29,12 +29,14 @@ import {
 	SPIRES_HEIGHT,
 	type Scattering,
 	farOf,
+	flowAt,
 	nearOf,
 	quaySlantRows,
 	rippleTile,
 	scatteredItems,
 	skyFlyerItems,
 	voyageFadeIn,
+	voyageSkyShown,
 	wrap,
 } from './Backdrop'
 import { paintStadiumBackdrop } from './Stadium'
@@ -84,6 +86,8 @@ export function createBackdropPainter(world: World, resolve: Resolve) {
 		image: ImageOf,
 		width: number,
 		height: number,
+		/** Where its sky's gradient ends, if short of its foot: room under it for rising with the camera (`liftRoom`). */
+		skyHeight = height,
 	) => {
 		const camera = world.camera()
 		const scroll = (parallax: number) => Math.round(-camera * parallax)
@@ -115,16 +119,20 @@ export function createBackdropPainter(world: World, resolve: Resolve) {
 		}
 
 		// The sky, on up over the top of the screen too.
-		const sky = ctx.createLinearGradient(0, -HORIZON_SKY_OVER, 0, height)
+		const sky = ctx.createLinearGradient(0, -HORIZON_SKY_OVER, 0, skyHeight)
 		sky.addColorStop(0, skyTop)
-		sky.addColorStop(HORIZON_SKY_OVER / (height + HORIZON_SKY_OVER), skyTop)
+		sky.addColorStop(HORIZON_SKY_OVER / (skyHeight + HORIZON_SKY_OVER), skyTop)
 		sky.addColorStop(1, skyBottom)
 		fillDown(-HORIZON_SKY_OVER, sky)
 
-		// The sun, from the top right, or a moon.
+		// The sun, from the top right, or a moon, and the clouds: gone, on
+		// a voyage that leaves them behind.
+		const skyShown = voyageSkyShown(world)
+		ctx.save()
+		ctx.globalAlpha *= skyShown
 		const sunUrl = look.sunAsset ?? sunAsset
 		const sun = image(sunUrl)
-		if (sun) {
+		if (sun && skyShown > 0) {
 			const scale = look.sunScale ?? 1
 			const art = filtered(sunUrl, sun, look.sun, scale)
 			ctx.drawImage(
@@ -135,6 +143,7 @@ export function createBackdropPainter(world: World, resolve: Resolve) {
 				art.height + art.pad * 2,
 			)
 		}
+		ctx.restore()
 
 		if (look.lightning) paintLightning(ctx, image, world, height, width)
 
@@ -180,9 +189,11 @@ export function createBackdropPainter(world: World, resolve: Resolve) {
 		}
 
 		// Drifting by slowly, and back round from the right once off the left.
+		ctx.save()
+		ctx.globalAlpha *= skyShown
 		for (const cloud of CLOUDS) {
 			const loaded = image(cloud.asset)
-			if (!loaded) continue
+			if (!loaded || skyShown <= 0) continue
 			const art = filtered(cloud.asset, loaded, look.clouds)
 			ctx.drawImage(
 				art.art,
@@ -192,6 +203,7 @@ export function createBackdropPainter(world: World, resolve: Resolve) {
 				art.height + art.pad * 2,
 			)
 		}
+		ctx.restore()
 
 		// On a voyage, one horizon after another, each fading in as the last
 		// fades out: each as one, so what's behind its bands doesn't show
@@ -210,6 +222,7 @@ export function createBackdropPainter(world: World, resolve: Resolve) {
 					scroll,
 					width,
 					height,
+					skyHeight,
 					grass,
 					seconds,
 				)
@@ -249,6 +262,7 @@ function paintHorizon(
 	scroll: (parallax: number) => number,
 	width: number,
 	height: number,
+	skyHeight: number,
 	grass: string,
 	seconds: number,
 ) {
@@ -257,13 +271,14 @@ function paintHorizon(
 		top: number,
 		bandHeight: number,
 		parallax: number,
+		by = 0,
 	) =>
 		paintTiled(
 			ctx,
 			image,
 			asset,
 			{ left: 0, top, width, height: bandHeight },
-			{ x: scroll(parallax) },
+			{ x: scroll(parallax) + by },
 		)
 	const fillDown = (top: number, fill: string | CanvasGradient) => {
 		ctx.fillStyle = fill
@@ -271,8 +286,8 @@ function paintHorizon(
 	}
 	// Its own sky, solid on up over the top of the screen.
 	if (horizon.sky) {
-		const sky = ctx.createLinearGradient(0, -HORIZON_SKY_OVER, 0, height)
-		const span = height + HORIZON_SKY_OVER
+		const sky = ctx.createLinearGradient(0, -HORIZON_SKY_OVER, 0, skyHeight)
+		const span = skyHeight + HORIZON_SKY_OVER
 		sky.addColorStop(0, horizon.sky[0])
 		sky.addColorStop(HORIZON_SKY_OVER / span, horizon.sky[0])
 		sky.addColorStop(
@@ -316,7 +331,17 @@ function paintHorizon(
 		)
 	;(horizon.nearer ?? []).forEach((nearer, i) => {
 		const top = nearer.top ?? HORIZON + NEARER_TOP + i * NEARER_STEP
-		band(nearer.asset, top, nearer.height, NEARER_PARALLAX + i * NEARER_FASTER)
+		const parallax = NEARER_PARALLAX + i * NEARER_FASTER
+		band(nearer.asset, top, nearer.height, parallax)
+		// What moves on it: the rapids drifting across it, the foam on its
+		// boulders churning over them.
+		if (nearer.flow) {
+			const flow = flowAt(nearer.flow, seconds)
+			nearer.flow.drifting.forEach((d, j) =>
+				band(d.asset, top, nearer.height, parallax, flow.drifted[j]),
+			)
+			band(flow.front, top, nearer.height, parallax)
+		}
 		fillDown(top + nearer.height - 1, nearer.fill)
 	})
 }

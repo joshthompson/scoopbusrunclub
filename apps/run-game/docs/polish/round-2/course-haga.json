@@ -1,0 +1,231 @@
+{
+	"kind": "course",
+	"id": "haga",
+	"name": "Haga",
+	"reviewed": "2026-11-26",
+	"commit": "f93e7c1",
+	"summary": "Haga looks much better than it did in round 1: the lower screen now has shrubs and flowers, and a Brunnsviken pond with a jetty marks the run-in. Two things are still rough. The finish line is the one landmark with nothing cleared round it, so a tree, a lamp and a bench stand right behind the finish arch, where the start gate is clean. And the strip of grass in front of the path is still mostly bare, because the new foreground plants are small and far apart.",
+	"overview": [
+		{
+			"file": "running.png",
+			"caption": "Five seconds in, near the gate: the start area reads well."
+		},
+		{
+			"file": "x6500-copper-tents.png",
+			"caption": "The Copper Tents: the path is clear, the bottom third is bare grass."
+		},
+		{
+			"file": "x15680-echo-temple.png",
+			"caption": "The Echo Temple, standing clear of the trees."
+		},
+		{
+			"file": "x18400-brunnsviken.png",
+			"caption": "The Brunnsviken pond and jetty on the run-in."
+		},
+		{
+			"file": "x20100-finish-line.png",
+			"caption": "The finish arch, with a tree, lamp and bench behind it."
+		}
+	],
+	"changes": [
+		{
+			"id": "course-haga-1",
+			"title": "Clear the scenery round the finish arch",
+			"priority": "medium",
+			"area": "art",
+			"effort": "small",
+			"status": "done",
+			"simple": "Everyone who finishes Haga runs under the finish arch, and a big oak, a lamp post and a bench stand right behind it, so the arch is cluttered and half hidden. The start gate has its surroundings cleared, so it stands out; the finish should too. After this, the grass behind the finish arch is clear and the arch stands against the open field and the red houses.",
+			"shots": [
+				{
+					"file": "x20100-finish-line.png",
+					"caption": "The oak, lamp and bench sit directly behind the finish arch.",
+					"box": [
+						395,
+						270,
+						130,
+						240
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/haga.ts",
+					"line": 88,
+					"match": "// Haga's gate, just off the start, clear of what's around it.",
+					"note": "layOut: where each landmark clears the scenery round it; add the finish here"
+				},
+				{
+					"file": "src/courses/haga.ts",
+					"line": 116,
+					"match": "const GATE_ROOM = 134 + 30",
+					"note": "constants beside it: add the finish room here"
+				},
+				{
+					"file": "src/courses/haga.ts",
+					"line": 185,
+					"match": "if (Math.abs(x - GATE_MIDDLE) < GATE_ROOM) continue",
+					"note": "parkScenery loop: also skip the finish"
+				},
+				{
+					"file": "src/courses/haga.ts",
+					"line": 228,
+					"match": "if (Math.abs(x - GATE_MIDDLE) < GATE_ROOM) continue",
+					"note": "foreground loop: also skip the finish"
+				}
+			],
+			"steps": [
+				"In `src/courses/haga.ts`, after `const GATE_ROOM = 134 + 30` (line 116) add `/** Nothing stands behind the finish arch. */ const FINISH_ROOM = 90`. The arch is about 110 px wide, so 90 each side clears it.",
+				"In `layOut`, after the loop that clears round `GATE_MIDDLE` (lines 89 to 90) add the same loop for the finish: `for (let i = scenery.length - 1; i >= 0; i--) if (Math.abs(scenery[i].x - terrain.finishX) < FINISH_ROOM) scenery.splice(i, 1)`. It must come before `scenery.push(...parkScenery())` (line 100) and the foreground push, so those two skip it themselves.",
+				"In `parkScenery` (line 185), add `if (Math.abs(x - terrain.finishX) < FINISH_ROOM) continue` under the `GATE_MIDDLE` line, and the same line in `foreground` (line 228). The finish banner stays where it is, drawn by `createBanner(world, world.terrain.finishX, 'FINISH')` in `src/draw/RaceView.tsx`.",
+				"Only Haga changes. The random numbers of the three passes advance as before, so nothing else on the course moves."
+			],
+			"check": "Tour again with `npx tsx .claude/skills/course-art-pass/tour.mts haga <s> --as after 20100`: the finish arch should stand with open grass and houses behind it, no oak, lamp or bench."
+		},
+		{
+			"id": "course-haga-2",
+			"title": "Fill the grass in front of the path more",
+			"priority": "medium",
+			"area": "art",
+			"effort": "small",
+			"status": "done",
+			"simple": "Round 1 added shrubs and flowers in front of the path, but they are small and 300 to 800 px apart, so on most screens the bottom third is still plain grass (see the Copper Tents frame). After this, there are about twice as many, and the lilacs, the biggest, come up more often, so there is nearly always something in the lower screen, without covering the path or any rock, branch or pickup.",
+			"shots": [
+				{
+					"file": "x6500-copper-tents.png",
+					"caption": "Nothing at all in the lower third of this screen.",
+					"box": [
+						0,
+						370,
+						960,
+						170
+					]
+				},
+				{
+					"file": "x10500-mid-course.png",
+					"caption": "Same here: one small bush near the left, otherwise bare.",
+					"box": [
+						0,
+						370,
+						960,
+						170
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/haga.ts",
+					"line": 222,
+					"match": "for (let at = 100; at < terrain.finishX + 600; at += 300 + random() * 500) {",
+					"note": "foreground: the spacing between plants"
+				},
+				{
+					"file": "src/courses/haga.ts",
+					"line": 214,
+					"match": "const kinds = [",
+					"note": "foreground: the list of plants to pick from"
+				}
+			],
+			"steps": [
+				"In `foreground` (line 222) change the step `300 + random() * 500` to `180 + random() * 280`, so one lands every 320 px on average, about three per screen.",
+				"In `kinds` (line 214), double the chance of the lilac, the biggest, by adding `{ asset: lilacBush, scale: 2, height: 18 * 2 }` a second time to the list. Leave the shrubs and flowers at `scale: 1`: their PNGs already have their cells baked in at 2 by 2, as the comment above `kinds` says.",
+				"Change `const down = Math.round(random() * 60)` to `Math.round(random() * 90)` so some plants sit nearer the bottom edge, filling the lowest strip.",
+				"Keep the `FOREGROUND_ROOM` skip and the landmark skips as they are, so nothing hides a rock, branch or fika.",
+				"Only Haga changes."
+			],
+			"check": "Tour `haga --as after` at 6500 and 10500 and 17500: each should show at least two plants in the lower third, the path and its hazards still clear, and the football at x4300 still visible.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "Add the new buffalo statues and a picnic blanket somewhere \nhttps://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRz9fMf4XW_NAPC3xAF-thrlmYKnlfkUMKn13f11iOqlg&s=10\nhttps://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQlPUnGSfFe_LbCf_KR5hqR66Hlcp4BcHnFLhpis7sNEt2c306T8ucNr4TZ&s=10",
+					"at": "2026-11-26T12:37"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "I've written the buffalo statues and the picnic blanket up as their own change, course-haga-3, because they need new art drawn for Haga rather than more of the small plants this change already repeats, so this one stays about filling the grass. The new change draws a pair of weathered-bronze buffalo on a low stone base as a landmark out on the open lawn mid-course, clear of the trees in front of it like the Echo Temple, and spreads a tartan picnic blanket with a basket and some fika in the grass in front of the path just before them, so the two read as one scene. I kept your two reference photos in this thread for whoever draws them. You said 'somewhere', so I picked the mid-course lawn myself; say the word if you'd rather have them by the Copper Tents or the finish.",
+					"at": "2026-11-26T12:45"
+				}
+			]
+		},
+		{
+			"id": "course-haga-3",
+			"title": "Add the buffalo statues and a picnic blanket",
+			"priority": "medium",
+			"area": "art",
+			"effort": "medium",
+			"status": "done",
+			"simple": "The owner wants two things made for Haga and added to it: the park's new buffalo statues, and a picnic blanket. Their two reference photos are in the course-haga-2 thread (the two image links on the owner's comment). After this, a pair of weathered-bronze buffalo stand on a low stone base out on the open lawn mid-course, back from the path and clear of the trees in front of them, the way the Echo Temple is; and a red tartan picnic blanket, with a basket and some fika on it, lies in the grass in front of the path just before them, so the buffalo behind and the picnic in front read as one scene. Both are drawn in code, at scale 2, like Haga's other made-for-it scenery.",
+			"shots": [
+				{
+					"file": "x10500-mid-course.png",
+					"caption": "The open mid-course lawn, bare: where the buffalo statues would stand back from the path, and the picnic blanket lie in the grass in front.",
+					"box": [
+						560,
+						250,
+						400,
+						230
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/kit/hagaScenery.ts",
+					"line": 195,
+					"match": "export const echoTemple = (() => {",
+					"note": "the model for a made-for-Haga landmark drawn in code at scale 2; add the two new exports in this file"
+				},
+				{
+					"file": "src/courses/haga.ts",
+					"line": 95,
+					"match": "scenery.push({ x: TEMPLE_X, asset: echoTemple, scale: 2 })",
+					"note": "how a landmark is cleared of trees and placed; the buffalo go in the same way"
+				},
+				{
+					"file": "src/courses/haga.ts",
+					"line": 169,
+					"match": "const WATER_ROOM = 300 + 40",
+					"note": "the landmark constants block; add BUFFALO_X/ROOM and BLANKET_X/ROOM beside it"
+				},
+				{
+					"file": "src/courses/haga.ts",
+					"line": 185,
+					"match": "if (Math.abs(x - GATE_MIDDLE) < GATE_ROOM) continue",
+					"note": "parkScenery loop: also skip the buffalo"
+				},
+				{
+					"file": "src/courses/haga.ts",
+					"line": 228,
+					"match": "if (Math.abs(x - GATE_MIDDLE) < GATE_ROOM) continue",
+					"note": "foreground loop: also skip the buffalo and the blanket"
+				},
+				{
+					"file": "src/courses/haga.ts",
+					"line": 210,
+					"match": "function foreground(onPath: { x: number }[]): Course['scenery'] {",
+					"note": "how a front-of-path item sits below the path edge (front: true, setBack); the blanket is placed the same way"
+				}
+			],
+			"steps": [
+				"In `src/courses/kit/hagaScenery.ts`, add two new `pixelArt` exports, drawn in code and lit from the top left like `echoTemple` (line 195) and `lilacBush` (line 108). Draw from the owner's two reference photos linked in the course-haga-2 thread. `buffaloStatues`: a pair of American bison in weathered bronze, side by side on a low pale-stone plinth like the temple's steps, with the heavy humped shoulders, low shaggy head and short curved horns a buffalo reads by; verdigris-green highlights on the lit side, a dark underside. About 70 by 34 cells. `picnicBlanket`: a red tartan blanket spread flat on the grass, seen from the front, a woven basket and a little fika on it (a kanelbulle and a thermos). About 30 by 14 cells. Export both.",
+				"In `src/courses/haga.ts`, add imports for `buffaloStatues` and `picnicBlanket` from `./kit/hagaScenery` to the existing import block (lines 14 to 26).",
+				"After the Brunnsviken constants (`WATER_X`/`WATER_ROOM`, lines 166 to 169) add: `/** Where the pair of buffalo statues stand: out on the open lawn mid-course. */ const BUFFALO_X = START_X + 2400 * PX_PER_M`, `/** Half the statues' width, and a little more: no trees in front of them. */ const BUFFALO_ROOM = 70 + 40`, `/** Where the picnic blanket lies: in the grass in front of the path, just before the buffalo. */ const BLANKET_X = START_X + 2300 * PX_PER_M`, and `/** Half the blanket's width, and a little more: no foreground plant on it. */ const BLANKET_ROOM = 30 + 30`. Match the `+ 40` and `+ 30` margins to the real sprite widths once they are drawn. 2400 m sits in the bare mid stretch; check it does not land on the Copper Tents (`TENTS_X`, near the hill top) and nudge it if it does.",
+				"In `layOut`, after the Brunnsviken block (line 99) and before `scenery.push(...parkScenery())` (line 100), clear and place the buffalo the same way the temple is: `for (let i = scenery.length - 1; i >= 0; i--) if (Math.abs(scenery[i].x - BUFFALO_X) < BUFFALO_ROOM) scenery.splice(i, 1)` then `scenery.push({ x: BUFFALO_X, asset: buffaloStatues, scale: 2 })`. It must come before the parkScenery and foreground pushes so those skip it.",
+				"After `scenery.push(...foreground(...))` (line 101), place the blanket as a one-off front-of-path item below the path edge, like a foreground plant: `scenery.push({ x: BLANKET_X, asset: picnicBlanket, scale: 2, front: true, setBack: -(PATH_BACK + PATH_FRONT + 14) })`. The `14` is about half the blanket's drawn height; match it to the real sprite.",
+				"Add the room skips beside the existing landmark skips so nothing stands on either: in `parkScenery` under the `GATE_MIDDLE` line (line 185) add `if (Math.abs(x - BUFFALO_X) < BUFFALO_ROOM) continue`; in `foreground` under its `GATE_MIDDLE` line (line 228) add `if (Math.abs(x - BUFFALO_X) < BUFFALO_ROOM) continue` and `if (Math.abs(x - BLANKET_X) < BLANKET_ROOM) continue`.",
+				"The buffalo and the blanket draw no random numbers, so the course's rocks, branches, fika, cheerers and geese stay exactly where they are. The park's trees just after the buffalo shift by one, the same way they do around the Echo Temple and Brunnsviken. Only Haga changes."
+			],
+			"check": "Tour `haga --as after` at 9400 and 9800 (`npx tsx .claude/skills/course-art-pass/tour.mts haga <s> --as after 9800`): the pair of buffalo statues stand on the open grass back from the path with no tree in front of them, and the tartan picnic blanket lies in the grass in front of the path just before them, the two reading as one scene; the path and its rocks, branches and fika stay clear, and no other landmark is covered."
+		}
+	],
+	"fine": [
+		"Start screen, countdown, HUD, pause menu, summary card, scooped card and phone shots: shared UI, copy and layout are fine, and no errors were thrown in the page.",
+		"The gate, gatehouses and first runners at the start look good.",
+		"Round 1's change 2 (front-of-path plants) landed and sits below the path edge without hiding hazards; it only needs more of them (change 2 here).",
+		"Round 1's change 3 (Brunnsviken) landed: a pond with a jetty, boat and reeds, clear of trees and readable as water.",
+		"The Copper Tents and the Echo Temple stand clear of the trees.",
+		"The football and the fallen-tree branches read clearly; the football is small but is a level secret, left alone.",
+		"The tour's frame past the finish (x20300 and beyond) shows the start again: a tour tool quirk, not the game. The phone shot's 'BUS 25187 M' is from `busOff()` in the recipe, not the game."
+	]
+}

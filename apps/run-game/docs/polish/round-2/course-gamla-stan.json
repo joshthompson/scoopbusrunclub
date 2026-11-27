@@ -1,0 +1,308 @@
+{
+	"kind": "course",
+	"id": "gamla-stan",
+	"name": "Gamla Stan",
+	"reviewed": "2026-11-26",
+	"commit": "f93e7c1",
+	"summary": "Round 1's two fixes both landed well: the manhole now sits on clear cobbles, and Stortorget opens into a real square with the Stock Exchange (Borshuset) behind the well. The new square is what's still rough. Its back is a bare grey slab with nothing in it, the well sits on the Stock Exchange's front door so the two blur into one beige lump, and a runner who sprints over the open manhole (everyone, since it only takes a slow walk) gets no sign it was ever a way in. Nothing else regressed: the start, bridges, Riksdag, old town, Guldbron and the summary screens are as clean as before, and no errors were thrown in the page.",
+	"overview": [
+		{
+			"file": "start-screen.png",
+			"caption": "The start screen: gantry, crowd, bus and the instructions card"
+		},
+		{
+			"file": "x1500-riksdag.png",
+			"caption": "Helgeandsholmen: the Riksdag, Stallbron and the first old-town houses"
+		},
+		{
+			"file": "x6900-square.png",
+			"caption": "Stortorget as it is now: a square with the Stock Exchange and the well"
+		},
+		{
+			"file": "x14500-old-town.png",
+			"caption": "Skeppsbron: the house row, as the lanes before it"
+		},
+		{
+			"file": "x18500-guldbron.png",
+			"caption": "Guldbron near the end: gold bridge, water and cyclists"
+		}
+	],
+	"changes": [
+		{
+			"id": "course-gamla-stan-1",
+			"title": "Put market stalls in Stortorget's bare square",
+			"priority": "medium",
+			"area": "art",
+			"effort": "medium",
+			"status": "done",
+			"simple": "Round 1 opened Stortorget into a square, but between the Stock Exchange and the houses on its far side there is only a flat grey wall of paving with nothing on it, about 250 px wide, so the square reads as a gap in the houses rather than a place. After this, three small market stalls with striped awnings and crates of fruit stand along the back of the square, so it looks like Stortorget on a market day and the middle of the run has something lively to run past.",
+			"shots": [
+				{
+					"file": "x6900-square.png",
+					"caption": "The back of the square, right of the Stock Exchange, is bare grey from the skyline down to the street",
+					"box": [
+						430,
+						335,
+						265,
+						80
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/kit/gamlaStanStreet.ts",
+					"line": 71,
+					"match": "export const cafeTable = pixelArt(26, 14, [",
+					"note": "where the street props are drawn and exported; add marketStall after flowerTub"
+				},
+				{
+					"file": "src/courses/gamlaStan.ts",
+					"line": 284,
+					"match": "function streetLife(): Course['scenery'] {",
+					"note": "streetLife: starts with the well, then scatters tables, tubs and bikes; add the stalls after the well"
+				},
+				{
+					"file": "src/courses/gamlaStan.ts",
+					"line": 295,
+					"match": "if (Math.abs(at - WELL) < 80) continue",
+					"note": "the scatter loop's skip round the well; also skip round each stall"
+				},
+				{
+					"file": "src/courses/gamlaStan.ts",
+					"line": 631,
+					"match": "![cafeTable, flowerTub, leaningBike].includes(piece.asset) ||",
+					"note": "the manhole's clear-pavement filter in the gamlaStan definition; add marketStall to its list"
+				},
+				{
+					"file": "src/courses/gamlaStan.ts",
+					"line": 36,
+					"match": "cafeTable,",
+					"note": "the import from ./kit/gamlaStanStreet: add marketStall"
+				}
+			],
+			"steps": [
+				"In `src/courses/kit/gamlaStanStreet.ts`, add and export `marketStall = pixelArt(34, 30, [...])` after `flowerTub`, with a doc comment like the others (`/** A market stall: a striped awning over a counter of fruit crates. 34 by 30. */`). Draw it with the `pixel-art` skill, in the same flat palette as `cafeTable` and `flowerTub`: two thin wooden poles (`#6b4a2b`, 2 cells wide, rows 4 to 30, at columns 2 and 30), a scalloped awning across the top (rows 0 to 7, 34 wide) in alternating 4-cell stripes of `#c8483c` and `#f4f1ea` with a darker `#9e362d` lower edge, and under it a counter (rows 18 to 30, columns 3 to 31) in `#8a6238` with a lighter `#a77b49` top, holding two crates (rows 14 to 18) of apples (`#d8443a`) and oranges (`#e8902e`) with a few `#ffffff` highlight cells.",
+				"In `src/courses/gamlaStan.ts`, import `marketStall` with `cafeTable`, `flowerTub`, `leaningBike` and `stortorgetWell` (lines 35 to 40).",
+				"Add after `SQUARE_HALF` (line 276): `/** Where the market stalls stand in the square, from the centre: along the back, right of the Stock Exchange. */` then `const STALLS = [170, 260, 340].map((along) => WELL + along)`. They stand to the right of the square's centre (`WELL`). The Stock Exchange stays at `WELL` (about 110 px each side), so the first stall at `WELL + 170` clears it; the square's houses start 380 px from the centre, so the last stall at `WELL + 340` is clear of them too. (Change 2 moves the well itself onto the tavern's mouth, left of centre, so nothing stands at `WELL` but the Stock Exchange.)",
+				"In `streetLife`'s scenery list, add `...STALLS.map((x) => ({ x, asset: marketStall, scale: 2 })),` (its order in the list doesn't matter, so this is unaffected by change 2 moving the well entry). Do not add a `footing` field: like the tables, tubs and bikes, they stand on the street.",
+				"In the loop at line 295, under `if (Math.abs(at - WELL) < 80) continue`, add `if (STALLS.some((x) => Math.abs(at - x) < 60)) continue`. The `random()` calls before it still run, so no later prop moves.",
+				"In the filter in the gamlaStan definition (lines 629 to 632), change `[cafeTable, flowerTub, leaningBike]` to `[cafeTable, flowerTub, leaningBike, marketStall]` so a stall can't stand on the manhole if the numbers are ever moved.",
+				"Only Stortorget changes. No obstacle, boost or other scenery moves."
+			],
+			"check": "Run the tour at x6700, x6900 and x7300: three striped market stalls stand along the back of the square, right of the well, with no table, tub or bike overlapping them, and the manhole and its ladder are as clear as before.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "Sure, also we could add the famous water pump/fountain from the centre of the square",
+					"at": "2026-11-26T12:56"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "The famous fountain is already in the square: it's Stortorgsbrunnen, the octagonal sandstone well that stands dead-centre of Stortorget — the same thing changes 2 and 3 call 'the well'. So the square has it, and I've kept this change to the market stalls alone, rather than put a second water feature next to it. The 'make it a proper, raised fountain you can fall into' that you describe on the next change is folded into change 2. If you'd also like the well to read more as a working fountain — flowing water, a spout running — tell me and I'll add that to change 2 too.",
+					"at": "2026-11-26T13:21"
+				},
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "okay, then market square",
+					"at": "2026-11-27T12:18"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Kept as the market stalls, then — three striped stalls along the back of Stortorget to make it a market square. One small tidy-up so it stays consistent with your well decision on change 2: since that change moves the well off the square's centre and leaves the Stock Exchange where it is (rather than nudging it left), I rewrote the stalls' note so they clear the Stock Exchange at the centre on their own, not on the strength of the building moving.",
+					"at": "2026-11-27T12:30"
+				}
+			]
+		},
+		{
+			"id": "course-gamla-stan-2",
+			"title": "Turn the well into a raised one you jump over, and drop the slow-walk manhole",
+			"priority": "medium",
+			"area": "gameplay",
+			"effort": "large",
+			"status": "done",
+			"simple": "This replaces round 1's flat manhole way into the tavern. Today you get down to the tavern by slowing to a walk over a flat manhole in the cobbles, which is easy to miss and feels odd. After this there is no flat manhole and no slow-walk: instead the square's well stands where the manhole was, lifted a little proud of the cobbles like a real Gamla Stan wellhead. You jump over it to carry on; land on top of it and you drop straight down into the tavern below. The tavern itself — the shaft, ladder, Viking and the duct that throws you back out — is unchanged; only the way in, and its look, change. It's a plain old-town wellhead and doesn't touch any other course's wells.",
+			"shots": [
+				{
+					"file": "x6900-square.png",
+					"caption": "The flat manhole in the cobbles today: easy to miss, and entered only by slowing to a walk over it",
+					"box": [
+						205,
+						270,
+						225,
+						170
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/gamlaStan.ts",
+					"line": 288,
+					"match": "{ x: WELL, asset: stortorgetWell, scale: 2 }",
+					"note": "streetLife: the decorative well at the square's centre; move it to the manhole and raise it (TAVERN_AT.manhole is module-level, so streetLife can read it)"
+				},
+				{
+					"file": "src/courses/gamlaStan.ts",
+					"line": 460,
+					"match": "manhole: true,",
+					"note": "the tavern's Secret flag. It drives three things: the street hole art, the underground shaft art, and the slow-walk drop. Keep the shaft; swap the street art and the trigger"
+				},
+				{
+					"file": "src/courses/kit/gamlaStanStreet.ts",
+					"line": 21,
+					"match": "export const stortorgetWell",
+					"note": "stortorgetWell: 34 by 40 flat sandstone wellhead; raise it so its basin stands proud of the cobbles with the shaft open in its middle"
+				},
+				{
+					"file": "src/game/secret.ts",
+					"line": 112,
+					"match": "export function dropsIn(world: World, b: Body) {",
+					"note": "dropsIn: the slow-walk trigger (|vx| <= MANHOLE_SLOW, feet at ground in the gap). Replace with a land-on-top trigger"
+				},
+				{
+					"file": "src/game/step.ts",
+					"line": 1111,
+					"match": "else if (racing && dropsIn(world, b)) {",
+					"note": "the drop-in branch (sets b.secret = 'in', the 'Down the manhole!' popup); keep its body, feed it from the new land-on-top test"
+				},
+				{
+					"file": "src/game/step.ts",
+					"line": 2729,
+					"match": "if (b.vy > 0 && b.feetY - b.vy <= head + GERM_GIVE) {",
+					"note": "the germ's land-on-top check in collide() (the spider's is the same, lines 2782 on): the model for 'landed on the well's rim'"
+				},
+				{
+					"file": "src/draw/secret.tsx",
+					"line": 793,
+					"match": "A Secret's manhole, if that's its way in: open in the street",
+					"note": "drawManhole: the flat open-hole street art; becomes the raised wellhead (or is turned off and the well scenery drawn over the shaft)"
+				}
+			],
+			"steps": [
+				"Keep the whole tavern below untouched: the shaft, ladder, floor, Viking, launch, duct and land in the `TAVERN_AT` Secret (`src/courses/gamlaStan.ts`, around lines 440 to 462) stay exactly as they are. Only the street-level entrance — its look and its trigger — changes.",
+				"The well's spot: move the decorative well off the square's centre and onto the shaft. In `streetLife` (line 288), drop `{ x: WELL, asset: stortorgetWell, scale: 2 }` from its place at `WELL` and draw the raised well at the tavern's mouth instead, `{ x: TAVERN_AT.manhole, asset: <raised well>, scale: 2 }` (`TAVERN_AT` and `WELL` are both module-level, so `streetLife` can read `TAVERN_AT.manhole`). There is then one well in the square, standing over the way down, not two things (a centre well and a separate manhole).",
+				"The well's look: raise `stortorgetWell` (`src/courses/kit/gamlaStanStreet.ts` line 21) so its basin stands about 14 px proud of the cobbles — a low stone ring — with the dark shaft open in its middle. Keep it in the plain sandstone palette it has now (this is a generic old-town wellhead; don't restyle it to match wells elsewhere). Swap the flat open-hole street art (`drawManhole`, `src/draw/secret.tsx` line 793) for this: either render the raised ring there, or turn `drawManhole` off and let the well scenery cover the shaft's top, keeping the shaft art below (secret.tsx line 599) as it is so the drop down still reads.",
+				"The trigger: replace the slow-walk with a land-on-top. In `src/game/secret.ts`, change `dropsIn` (line 112) to fire when the runner is falling onto the well's rim, not walking slowly over a flat hole: drop the `Math.abs(b.vx) > MANHOLE_SLOW` test and the feet-at-ground test, and instead require `b.vy > 0` and the feet crossing the rim's top this tick within the well's mouth, modelled on the germ's and spider's land-on-top checks in `collide` (`src/game/step.ts` line 2729, and 2782 on: falling, `b.vy > 0`, with the feet crossing the top this tick — `b.feetY - b.vy <= top + GIVE`), where `top` is the well's raised rim height. The drop-in branch in `step.ts` (line 1111) keeps its body (`b.secret = 'in'`, the whoosh, the popup).",
+				"Jumping over vs landing in: clear the well (jump over its rim) and you carry on. Land on top of it and you drop in. Running into its side at street level without jumping trips you like the course's other low obstacles — you do not fall in from the side, since the opening is on top (see the answer: this is the sensible default; say if you'd rather it stop you dead or fall you in). Give the well a solid low body so a runner trips into its side and can land on its rim.",
+				"The popups: the slow-walk popups go with the slow-walk. Keep one short popup on a land-in — change `'Down the manhole!'` (step.ts line 1118) to `'Into the well!'`, at `b.x, b.feetY - 80`. Change 3's 'Too fast to drop in!' hint falls away entirely (closed).",
+				"The Stock Exchange no longer needs moving. Round 1's change 2 wanted it off the well because both sat at `WELL` and blurred; now the well has moved away to the tavern's mouth, so `borshuset` stays at `WELL` and reads clear. The market stalls (change 1) are unaffected."
+			],
+			"check": "Run the course and tour the tavern's mouth (around the `TAVERN_AT.manhole` x, about x6500 on). A raised stone wellhead stands proud of the cobbles where the flat manhole was, the dark shaft open in its middle, and no second well stands at the square's centre. Jumping clears it; landing on top drops the runner into the tavern, and the shaft, ladder, Viking and duct below are exactly as before. Slowing to a walk over it does nothing, and no flat manhole or 'Down the manhole!' slow-walk popup remains.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "Lets also make it a proper well, slightly lifted above the ground. You must jump over it but if you jump onto it, you fall in",
+					"at": "2026-11-26T12:56"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "This grows the change from a small art nudge into the raised well you want, so I'd like one decision from you before I write the exact steps. The shape I have in mind: the Stortorgsbrunnen well moves to stand directly over the tavern's shaft (where the flat manhole is today) and sits a little proud of the cobbles, so it's a low thing in the running lane — clear it and you sail over, land on top of it and you drop straight down into the tavern. The Stock Exchange still moves left so the well stands clear and central. The whole tavern below (shaft, ladder, Viking, the duct that throws you back out) is reused untouched; only the entrance's look and trigger change.\n\nToday you drop in by slowing to a walk over the flat manhole. 'Jump over it or fall in' replaces that with a landing trigger, so: do you want the slow-walk way in gone entirely, with the well the only way down? And should running into the well at street level stop you dead like a wall (so you really must jump it), or just trip and carry on the way the course's other obstacles do? Once you say, I'll finish the steps and the check.",
+					"at": "2026-11-26T13:21",
+					"asks": true
+				},
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "slow walk in should be gone (it was weird). now just a well in the same place as the manhole was before. It is just a generic gamla stan style well so it doesn't need to impact other wells",
+					"at": "2026-11-27T12:18"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Rewritten as the raised well. The flat slow-walk manhole goes entirely; in its place the square's well moves onto the shaft, stands a little proud of the cobbles as a plain old-town wellhead, and you enter by landing on top of it — jump over it and you carry on, drop onto it and you fall into the tavern. The tavern below (shaft, ladder, Viking, duct) is kept untouched, and the well is a generic Gamla Stan one that doesn't change wells anywhere else, as you said. Two knock-on things I settled rather than hold you up on: the Stock Exchange no longer needs moving — the well has moved away from it, so the two no longer blur, which was round 1's whole point — so I dropped that from this change. And for running into the well's side without jumping, I've gone with tripping on it like the course's other low obstacles (the opening is on top), rather than stopping you dead like a wall or falling you in from the side; tell me if you'd rather one of those and I'll switch it. Change 3's 'too fast' popup falls away with the slow-walk and is closed.",
+					"at": "2026-11-27T12:30"
+				}
+			]
+		},
+		{
+			"id": "course-gamla-stan-3",
+			"title": "Say so when a runner sprints over the manhole",
+			"priority": "low",
+			"area": "feedback",
+			"effort": "small",
+			"status": "skipped",
+			"simple": "This follows up round 1's change 1 (the clear manhole). The manhole only takes you down if you cross it slowly, but a runner at full speed goes over it with nothing at all happening, so even a player who spots it now has no way to learn what it wants. After this, crossing it too fast pops up 'Too fast to drop in!' above the runner, the same way slowing onto it pops up 'Down the manhole!'. It is a hint, so the owner may decide it gives the secret away.",
+			"shots": [
+				{
+					"file": "x6800-manhole-passed.png",
+					"caption": "A runner jogs on past the open manhole at running pace; nothing says why they did not go down",
+					"box": [
+						95,
+						440,
+						50,
+						50
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/game/secret.ts",
+					"line": 112,
+					"match": "export function dropsIn(world: World, b: Body) {",
+					"note": "dropsIn: the conditions for dropping down an open manhole; add skipsManhole after it"
+				},
+				{
+					"file": "src/game/step.ts",
+					"line": 1111,
+					"match": "else if (racing && dropsIn(world, b)) {",
+					"note": "the body's move: the branch for running onto an open manhole; add a branch after it"
+				},
+				{
+					"file": "src/game/step.ts",
+					"line": 1099,
+					"match": "const from = b.x",
+					"note": "`from`: where the body was before this tick's move, used to tell the tick it crosses the rim"
+				}
+			],
+			"steps": [
+				"In `src/game/secret.ts` after `dropsIn`, add and export `skipsManhole(world: World, b: Body, from: number)`: the same conditions as `dropsIn`, except fast, and only on the tick it crosses the rim: `const secret = world.course.secret; if (!secret?.manhole || b.secret) return false; if (b.mount > 0 || b.carried > 0 || b.cart !== undefined) return false; if (b.on !== undefined || b.bed) return false; if (Math.abs(b.vx) <= MANHOLE_SLOW) return false; const rim = secret.gap.from + RIM; return from <= rim && b.x > rim && b.feetY >= world.terrain.groundY(b.x) - 2`. Give it a doc comment: `/** Ran over an open manhole this tick too fast to drop in: told so, once, as they cross it. */`.",
+				"In `src/game/step.ts`, import `skipsManhole` beside `dropsIn`, and after the `dropsIn` branch (the one ending `world.popup('Down the manhole!', b.x, b.feetY - 80)` and its closing brace) add `else if (racing && skipsManhole(world, b, from)) world.popup('Too fast to drop in!', b.x, b.feetY - 80)`. It must stay inside the same if / else-if chain, before the `if (b.secret) keepIn(...)` line.",
+				"The popup shows for every racer who crosses, as `Down the manhole!` does, so on a busy start it can show several times: it is once per crossing, not per tick. Only courses with a manhole Secret (Gamla Stan today) are affected."
+			],
+			"check": "Play the course holding right (`npx tsx .claude/skills/polish/app.mts --steps` with a file that holds ArrowRight for about 21 s and shoots every 300 ms, after `busOff`): a 'Too fast to drop in!' popup shows above a runner as they cross the manhole, and a runner who walks onto it still goes down.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "I'm adding this comment to issue 2 also:\n\nLets also make it a proper well, slightly lifted above the ground. You must jump over it but if you jump onto it, you fall in",
+					"at": "2026-11-26T12:56"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "This popup is a hint for the flat slow-walk manhole: it fires when a runner crosses too fast to drop in. If the well becomes the jump-over / fall-in entrance you describe on change 2, there's no 'too fast' any more — you either clear the well or land in it, and the sign has nothing left to say. So this change most likely falls away with that redesign. I've left it open and tied to change 2: once you settle whether the raised well replaces the slow-walk way in, I'll close this if it does, or keep it if the slow-walk stays.",
+					"at": "2026-11-26T13:21",
+					"asks": true
+				},
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "replied above",
+					"at": "2026-11-27T12:18"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Closed, as this falls away with the well redesign on change 2. The slow-walk manhole is gone: you now either clear the well or land on top of it and drop in, so there is no 'crossed it too fast to drop in' state left for a sign to warn about. Noted on the course's reviewed list so a later pass doesn't ask for a manhole hint again.",
+					"at": "2026-11-27T12:30",
+					"status": "skipped"
+				}
+			]
+		}
+	],
+	"fine": [
+		"The start screen, countdown, running, pause, finished and scooped screens, and the phone start and run, read cleanly with nothing clipped",
+		"Round 1's change 1 (the manhole clear of street props) landed: the open hole and its ladder stand on clear cobbles",
+		"Round 1's change 2 (the square) landed as meant: houses open into a 760 px square, Borshuset's art is in the game's style, and the houses either side pick up cleanly, with no gap in lamps or props at its edges",
+		"Riksbron, the Riksdag, Stallbron, the old town's houses, lamps, tables and tubs, the churches' spires, Guldbron and the Katarinahissen end",
+		"The lanes and Skeppsbron still look much like the first stretch. Left alone: the square is now the course's landmark, and a second opening would only repeat the bare backdrop until change 1 is made",
+		"Tourists, pigeons, steam vents and horses have clear room; the goal text 'Find the viking' matches the other courses' goals",
+		"The tavern's files have not changed since round 1, so it was not played down again; no errors were thrown in the page",
+		"The way into the tavern is becoming a raised well you jump over or land in (change 2), replacing the flat slow-walk manhole. With the slow-walk gone there is no 'too fast to drop in' state, so a manhole hint (closed change 3) is no longer wanted. The well is a generic old-town wellhead and is not meant to match wells in other courses (owner, round 2)"
+	]
+}

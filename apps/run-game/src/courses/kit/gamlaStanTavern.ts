@@ -9,7 +9,7 @@ import {
 
 /**
  * The tavern under Gamla Stan, and the way down to it and up out of it:
- * an open manhole in the street, a ladder down it; the cellar's things,
+ * an old well in the street, a ladder down it; the cellar's things,
  * barrels, a long table, the bar, a hearth, lanterns, a shield on the
  * wall and the tavern's sign; and at its far end, the air duct that blows
  * you back up, out of a grate in the street. Each a cell to a pixel, drawn
@@ -26,20 +26,16 @@ const picture = (w: number, h: number, rects: PixelRect[]): Picture => ({
 	height: h * CELL,
 })
 
-// --- The manhole --------------------------------------------------------------
+// --- The well's shaft ----------------------------------------------------------
 
-/** Cast iron: the grate in the street, and the ladder down the manhole. */
+/** Cast iron: the grate in the street. */
 const IRON = '#3d3a37'
 const IRON_LIT = '#5f5a54'
 const IRON_SHADE = '#2a2725'
-const IRON_RIDGE = '#77706a'
-/** The dark down it, and the stones round its rim. */
+/** The dark down the duct's grate. */
 const HOLE = '#0e0c0b'
-const HOLE_SHADE = '#1f1b18'
-const RIM = '#8f8880'
-const RIM_SHADE = '#6f6962'
 
-/** The manhole's shaft: old brick, its mortar, the dark down it, and its ladder's iron. */
+/** The well's shaft: old brick, its mortar, the dark down it, and its ladder's iron. */
 export const SHAFT = {
 	brick: '#6e3a2a',
 	mortar: '#4a2a1f',
@@ -47,49 +43,8 @@ export const SHAFT = {
 	rung: '#7a736d',
 }
 
-const HOLE_W = 24
-const HOLE_H = 5
-
-/**
- * The manhole, open, its cover gone: a dark oval in the street, seen side
- * on, the shaft going down out of sight, the street's stones round its rim.
- */
-export const MANHOLE = picture(HOLE_W, HOLE_H, [
-	[4, 0, 16, 1, RIM],
-	[1, 1, 22, 1, RIM_SHADE],
-	[2, 1, 20, 1, HOLE_SHADE],
-	[0, 2, 24, 1, RIM_SHADE],
-	[2, 2, 20, 1, HOLE],
-	[1, 3, 22, 1, HOLE],
-	[4, 4, 16, 1, HOLE],
-])
-
-const LADDER_W = 8
-const LADDER_H = 15
-
-/**
- * The top of the iron ladder down the manhole, poking up out of it: its
- * two rails, bent over at the top into handholds, lit down their left,
- * two rungs between them, and its foot down in the dark of the hole.
- */
-export const LADDER = picture(LADDER_W, LADDER_H, [
-	// Its handholds, bent over the top.
-	[0, 0, 3, 1, IRON_LIT],
-	[5, 0, 3, 1, IRON_LIT],
-	[0, 1, 1, 2, IRON_RIDGE],
-	[7, 1, 1, 2, IRON_SHADE],
-	// Its rails.
-	[2, 0, 1, LADDER_H, IRON_RIDGE],
-	[1, 0, 1, LADDER_H, IRON_LIT],
-	[5, 0, 1, LADDER_H, IRON_RIDGE],
-	[6, 0, 1, LADDER_H, IRON_SHADE],
-	// Its rungs.
-	...[4, 9, 14].map((y): PixelRect => [3, y, 2, 1, IRON_SHADE]),
-	...[3, 8, 13].map((y): PixelRect => [3, y, 2, 1, IRON_RIDGE]),
-])
-
-/** How far in from the hole's left the ladder stands, on its far side, in world pixels. */
-export const LADDER_AT = (HOLE_W - LADDER_W - 3) * CELL
+/** How far in from the shaft's left the ladder down its far side stands, in world pixels. */
+export const LADDER_AT = 26
 
 // --- The duct ------------------------------------------------------------------
 

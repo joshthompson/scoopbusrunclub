@@ -1,0 +1,288 @@
+{
+ "kind": "course",
+ "id": "everest",
+ "name": "Everest",
+ "reviewed": "2026-11-26",
+ "commit": "f93e7c1",
+ "summary": "Round 1's fixes all landed and mostly work: the snow below the path now darkens into depth, the Yellow Band is gone, and camp heights are easy to read, with no errors in the page. What's new is mostly fallout. Round 1's extra rock shapes now put grey ledges all over the green trek, which is the first thing everyone sees. The camp tents are smaller than a runner, the Icefall's seracs are small and few, the Yetis' den has a pale block under its entrance, and a few rocks stand behind the finish arch. The course is otherwise in good shape.",
+ "overview": [
+  {
+   "file": "start-screen.png",
+   "caption": "The start card, over the terraced trek"
+  },
+  {
+   "file": "x2700-namche.png",
+   "caption": "Namche: the trek, with the grey ledge stamps on the grass"
+  },
+  {
+   "file": "x5000-moraine.png",
+   "caption": "The moraine, which suits the ledges"
+  },
+  {
+   "file": "x9050-crevasse.png",
+   "caption": "The Icefall: a crevasse and a serac"
+  },
+  {
+   "file": "x12300-yeti.png",
+   "caption": "The Yetis' den, Yeti at its far end"
+  },
+  {
+   "file": "x20150-summit.png",
+   "caption": "The finish on the summit"
+  }
+ ],
+ "changes": [
+  {
+   "id": "course-everest-1",
+   "title": "Stop the grey rock stamps lying on the trek's grass",
+   "priority": "high",
+   "area": "art",
+   "effort": "medium",
+   "status": "done",
+   "simple": "Follow-up to round 1's change 2 (more rock shapes on the ground). It made the ground busier, but on the green trek the same grey stacked-ledge shape now sits all over the grass, as if grey bricks had been dropped on the hillside, and it's the first thing a player sees for the first two kilometres. Grey ledges belong on the bare moraine, not on grass. After this the trek's grass gets its own little marks (dark tufts and a few pale flowers) and the grey rock shapes start only where the mountain turns to rock, so the lower half of the screen still isn't blank, but it looks like a hillside.",
+   "shots": [
+    {
+     "file": "x2700-namche.png",
+     "caption": "Namche: grey stepped ledges scattered over the green slope",
+     "box": [
+      0,
+      240,
+      960,
+      300
+     ]
+    },
+    {
+     "file": "x7300-base-camp.png",
+     "caption": "On the moraine they fit; the same few shapes repeat in rows",
+     "box": [
+      0,
+      250,
+      960,
+      290
+     ]
+    }
+   ],
+   "where": [
+    {
+     "file": "src/courses/everest.ts",
+     "line": 656,
+     "match": "[PATH_FRONT + 14, 'url(#everest-face)', false, only(belowSnow)],",
+     "note": "look.ground: the rock-stamp layer, laid on the trek as well as the moraine"
+    },
+    {
+     "file": "src/courses/everest.ts",
+     "line": 676,
+     "match": "groundDefs:",
+     "note": "look.groundDefs: add the new grass pattern to the string"
+    },
+    {
+     "file": "src/courses/kit/everestGround.ts",
+     "line": 184,
+     "match": "export const EVEREST_TRAIL = (() => {",
+     "note": "model for the new pattern: seeded `tile()`, 2 px cells, `.pattern(id)`"
+    }
+   ],
+   "steps": [
+    "In `src/courses/kit/everestGround.ts`, after `EVEREST_TRAIL`, add `export const EVEREST_GRASS = (() => { ... })()` built like it: `seeded(8203)`, a `tile(480, 360)`, and `return grass.pattern('everest-grass')`.",
+    "Add two colour constants beside `GRIT`: `const TUFT = 'rgba(30,60,20,0.3)'` and `const TUFT_LIT = 'rgba(190,225,130,0.28)'`.",
+    "In it, 70 tufts: at a random even `x()`/`y()`, `grass.rect(px, py + 2, 6, 2, TUFT)`, then two spikes `grass.rect(px, py, 2, 2, TUFT)` and `grass.rect(px + 4, py, 2, 2, TUFT)`, and on every third one a lit blade `grass.rect(px + 2, py, 2, 2, TUFT_LIT)`.",
+    "Then 16 flowers: `grass.rect(x(), y(), 2, 2, random() < 0.5 ? 'rgba(255,255,255,0.5)' : 'rgba(255,225,120,0.5)')`.",
+    "In `src/courses/everest.ts`, import `EVEREST_GRASS` from `./kit/everestGround` and add `EVEREST_GRASS +` to the `groundDefs` string (line 676).",
+    "In `look.ground`, change line 656 from `only(belowSnow)` to `only(within([MORAINE - 300, SNOW_LINE]))` (`within` is defined at line 602), and add a layer straight above it: `[PATH_FRONT + 14, 'url(#everest-grass)', false, only(within([0, MORAINE + 300]))],`. The two overlap for 600 px at the trek's end on purpose, so the change from grass to scree isn't a line.",
+    "This changes only Everest's ground: nothing shared. The moraine (x4500 on) keeps the ledges it has."
+   ],
+   "check": "Tour `everest` at 1500, 2700, 4000 and 5000 (`npx tsx .claude/skills/course-art-pass/tour.mts everest <s> --as after 1500 2700 4000 5000`): the grass below the path should show small dark tufts and a few flowers and no grey ledges; at 5000 the moraine still has its ledges."
+  },
+  {
+   "id": "course-everest-2",
+   "title": "Make the camp tents bigger than a runner's knee",
+   "priority": "medium",
+   "area": "art",
+   "effort": "small",
+   "status": "done",
+   "simple": "Every camp (Base Camp, Camp 2, Camp 3, the South Col) is a row of tiny tents, each lower than the runner is tall, standing a long way off. They are what the camps are for, and they read as toys beside the big camp sign. Making the tents half as big again, so they come up to about a runner's height, makes a camp look like a place people live in. Namche's lodges are unchanged.",
+   "shots": [
+    {
+     "file": "x7300-base-camp.png",
+     "caption": "Base Camp: the tents come up to the runner's waist",
+     "box": [
+      285,
+      170,
+      570,
+      45
+     ]
+    },
+    {
+     "file": "x12380-camp-2.png",
+     "caption": "Camp 2: five small tents behind the sign",
+     "box": [
+      100,
+      180,
+      600,
+      42
+     ]
+    }
+   ],
+   "where": [
+    {
+     "file": "src/courses/everest.ts",
+     "line": 485,
+     "match": "asset: campPiece(camp.name, fly, shade),",
+     "note": "scenery(): the camp loop that lays each tent; its `scale: 2` is the next line"
+    }
+   ],
+   "steps": [
+    "In `scenery()` in `src/courses/everest.ts`, change the `scale: 2,` on the line after `asset: campPiece(camp.name, fly, shade),` (line 486) to `scale: camp.name === 'Namche' ? 2 : 3,`. Tents are 20 by 12 cells, so they go from 40 by 24 px to 60 by 36 px; the South Col's wrecked tent (`southColTent`) grows with them.",
+    "The tents are laid every 90 to 160 px (`x += 90 + random() * 70`), so 60 px wide still leaves a gap between them; no spacing change needed.",
+    "Check Camp 3 (a short flat, 350 px, x14750 to 15100): its one or two tents mustn't cover the camp sign at `from + 60`."
+   ],
+   "check": "Tour `everest` at 7300, 12380, 14900 and 17000: the tents should reach about the runner's chest, with gaps between, and not overlap the sign or the flag string."
+  },
+  {
+   "id": "course-everest-3",
+   "title": "Make the Icefall's seracs tall, and more of them",
+   "priority": "medium",
+   "area": "art",
+   "effort": "small",
+   "status": "done",
+   "simple": "The Icefall is meant to be a wall of leaning ice towers, but its seracs are small, about as tall as the runner, and there is about one a screen, so they look like stray ice lumps and the boulders beside them are bigger. A few of them should be big, two or three times the runner, standing back from the path, so the player feels they're running through a broken glacier. After this the Icefall has a clear skyline of ice towers, big ones behind and the small ones near the path.",
+   "shots": [
+    {
+     "file": "x10000-icefall.png",
+     "caption": "One small serac, shorter than the boulder beside it",
+     "box": [
+      470,
+      180,
+      50,
+      55
+     ]
+    },
+    {
+     "file": "x9050-crevasse.png",
+     "caption": "Again, one serac to a screen",
+     "box": [
+      685,
+      185,
+      50,
+      55
+     ]
+    }
+   ],
+   "where": [
+    {
+     "file": "src/courses/everest.ts",
+     "line": 549,
+     "match": "? { x, asset: serac, scale: 2, onFloor: true }",
+     "note": "scenery(): the Icefall branch, which lays one size of serac"
+    },
+    {
+     "file": "src/courses/everest.ts",
+     "line": 547,
+     "match": "if (roll < (icefall ? 0.5 : 0.18))",
+     "note": "the chance of a serac in the Icefall"
+    }
+   ],
+   "steps": [
+    "In `scenery()`, change line 549 to `? { x, asset: serac, scale: random() < 0.35 ? 5 : 2, setBack: random() < 0.5 ? 0 : 6, onFloor: true }`. Scale 5 makes 80 by 120 px, a bit over twice a runner.",
+    "To keep the later random numbers where they were, draw those two `random()` calls from `variety` instead (`variety() < 0.35`, `variety() < 0.5`): `variety` is the stream the file already uses for sprite choices.",
+    "Line 547: raise the Icefall's chance from `0.5` to `0.6`, so the stretch is a little denser; the rest of the zone's pieces (boulders, slabs) still follow it.",
+    "A big serac mustn't hide a crevasse: `scenery` is only drawn behind the path, so it can't, but check that none stands over the first crevasse's lip at 8250 and 9050 on the screen."
+   ],
+   "check": "Tour `everest` at 8650, 9050, 10000 and 11000: each frame should have at least one tall serac in the back as well as the small ones, and none covering the path or a crevasse."
+  },
+  {
+   "id": "course-everest-4",
+   "title": "Fix the pale block under the Yetis' den entrance",
+   "priority": "medium",
+   "area": "bug",
+   "effort": "small",
+   "status": "done",
+   "simple": "Follow-up to round 1's change 1 (darkening the snow below the path). Dropping into the Yetis' den, the ground under the floor just below where you land has a pale rectangular block cut into it, much lighter than the grey rock all round. It was drawn to match the snow back when the snow was one pale colour; now the rock is darker, it looks like a hole in the wall. After this it is the same grey as the rest.",
+   "shots": [
+    {
+     "file": "x11300-den-entry.png",
+     "caption": "A pale grey block under the den's floor, below the crevasse",
+     "box": [
+      332,
+      392,
+      112,
+      148
+     ]
+    },
+    {
+     "file": "x12300-yeti.png",
+     "caption": "For comparison: the same rock further in, an even grey",
+     "box": [
+      0,
+      392,
+      740,
+      148
+     ]
+    }
+   ],
+   "where": [
+    {
+     "file": "src/draw/secret.tsx",
+     "line": 49,
+     "match": "const FACE = '#c7cdd6'",
+     "note": "colour of the mountain's face painted under the den's floor"
+    },
+    {
+     "file": "src/draw/secret.tsx",
+     "line": 536,
+     "match": "rect(gap.from - 4, floor, gap.to - gap.from + 8, DEEP, FACE)",
+     "note": "paintIce: the block it's used for (its only use)"
+    }
+   ],
+   "steps": [
+    "In `src/draw/secret.tsx` change line 49 from `const FACE = '#c7cdd6'` to `const FACE = '#98a0af'`, the grey of the rock either side of it at that depth.",
+    "`FACE` is used only on line 536, for Everest's den, so no other course changes."
+   ],
+   "check": "Run the den view (a tour stood in the Secret, see `course-art-pass`) at x11300 and x11500: the ground under the entrance should be the same grey as to its left and right, with no visible block."
+  },
+  {
+   "id": "course-everest-5",
+   "title": "Clear the small rocks standing behind the finish arch",
+   "priority": "low",
+   "area": "art",
+   "effort": "small",
+   "status": "done",
+   "simple": "The summit's flag mound and flag strings behind the finish arch are meant to be there. But a few ordinary rocks stand right behind the arch's posts, as at Haga, Huddinge and Halloween Town, so the arch is cluttered where the start gate has clear ground. It's the same fix as Haga's, Huddinge's and Halloween Town's: after it the arch stands against open snow, with only the summit mound beyond.",
+   "shots": [
+    {
+     "file": "x20150-summit.png",
+     "caption": "A rock sits against the arch's right post, another just past the flags",
+     "box": [
+      490,
+      170,
+      60,
+      40
+     ]
+    }
+   ],
+   "where": [
+    {
+     "file": "src/courses/everest.ts",
+     "line": 502,
+     "match": "taken(x, 70) ||",
+     "note": "scenery(): the 'along the way' loop's list of reasons to skip a spot"
+    }
+   ],
+   "steps": [
+    "In `scenery()`, add to the condition on lines 502 to 508 (before `nearStep`): `Math.abs(x - FINISH) < 90 ||`. It skips a spot before any `random()` is drawn in that iteration, apart from the loop's own step, so nothing else moves much.",
+    "The summit mound (`top`, FINISH + 190), its flag strings and the Summit sign are pushed afterwards and are not affected."
+   ],
+   "check": "Tour `everest` at 20150: the arch's posts should have clear snow behind, the flag strings and mound still beyond."
+  }
+ ],
+ "fine": [
+  "Start card, countdown, pause menu, scooped card and phone shots: shared UI and copy are right, and no errors were thrown in the page",
+  "Round 1's snow darkening (change 1) landed well: the lower half of the snow now falls away into shadow in three bands",
+  "The Yellow Band's gone cleanly: x15350 to 16450 is plain snow face, with no leftover edge",
+  "Camp signs: the heights are now clearly readable (8849 on the summit sign)",
+  "The summit's flag mound reads as a landmark, and its flags and sign are well placed",
+  "The Yetis' den: its lamps, sofas, tellies, portrait, fairy lights and the Yeti all read well, and the walkway to the Yeti is clear",
+  "Crevasses, the Hillary Step ladder and the Camp 3 step are easy to see coming",
+  "The horizon from green hills to the frozen valley to cloud tops reads well all the way up"
+ ]
+}

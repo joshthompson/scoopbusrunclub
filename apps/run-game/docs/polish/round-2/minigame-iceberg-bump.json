@@ -1,0 +1,118 @@
+{
+	"kind": "minigame",
+	"id": "iceberg-bump",
+	"name": "Iceberg Bump",
+	"reviewed": "2026-11-26",
+	"commit": "f93e7c1",
+	"summary": "Iceberg Bump still looks and plays well, and round 1's fixes all landed: the penguins arrive at 8 seconds, the emperors are properly big, the start card says 'slippery', and the ice under the water shows through the sea. Games with bots run 13 to 50 seconds and end cleanly. What's left is small. The 'Splash!' pop-up that shows when someone goes in sits exactly where the name tags float, so it's half hidden (the same trouble round 1 fixed for 'Tripped!' and 'Whack!', but not for this one), and every penguin leaping in or diving off plays the same loud splash a player falling in does, which makes the sound of the player's own fall easy to lose.",
+	"overview": [
+		{
+			"file": "start-card.png",
+			"caption": "The start card over the iceberg: four runners standing on the flat berg, three-line blurb"
+		},
+		{
+			"file": "go-on-the-iceberg.png",
+			"caption": "Just after the countdown: everyone spread along the berg, name tags stacking above them"
+		},
+		{
+			"file": "penguins-banner-and-splash.png",
+			"caption": "The 'Penguins!' banner at 8 seconds, with the berg already tipped and two players in the sea"
+		},
+		{
+			"file": "emperors-diving.png",
+			"caption": "Emperors, a normal one and a 1.5 times one (staged in a one-off run), seen leaving the far end of the berg"
+		},
+		{
+			"file": "result-card.png",
+			"caption": "The result card after losing"
+		}
+	],
+	"changes": [
+		{
+			"id": "minigame-iceberg-bump-1",
+			"title": "Lift 'Splash!' and 'Lasted' pop-ups clear of the name tags",
+			"priority": "medium",
+			"area": "feedback",
+			"effort": "small",
+			"status": "done",
+			"simple": "When someone falls into the sea, a 'Splash!' pop-up appears over them, but it appears at exactly the height of the name tags that float above swimmers, so it's half hidden behind a tag and you can't read it. (On your own, the 'Lasted 0:12' pop-up does the same.) This follows up round 1's fix for 'Tripped!' and 'Whack!', which lifted those clear of the tags but left this one. After the change it floats well above the tags and can be read.",
+			"shots": [
+				{
+					"file": "penguins-banner-and-splash.png",
+					"caption": "'Splash!' behind Alisa's name tag, unreadable",
+					"box": [680, 394, 100, 50]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/icebergBump.ts",
+					"line": 275,
+					"match": "WATERLINE - 70,",
+					"note": "swim(): the popup's y when someone first goes in, as 'Splash!' or, solo, 'Lasted ...'"
+				}
+			],
+			"steps": [
+				"In `swim()`, change the `world.popup(...)` y argument from `WATERLINE - 70` to `WATERLINE - 130`. The swimmers' name tags are at about `WATERLINE - 80` and, with two swimmers close together, stack to about `WATERLINE - 105`; 130 clears both.",
+				"Nothing else uses this constant: the 'wins!' popup in `decide()` is placed from the winner's own feet and is left as it is."
+			],
+			"check": "Run `npx tsx .claude/skills/polish/app.mts minigame:iceberg-bump <s>` and look at the `penguins-2`-style shots: 'Splash!' should sit clearly above Alisa's and Adam's name tags with none of it hidden."
+		},
+		{
+			"id": "minigame-iceberg-bump-2",
+			"title": "Quieter splash for penguins than for players",
+			"priority": "low",
+			"area": "feel",
+			"effort": "small",
+			"status": "done",
+			"simple": "Every penguin that leaps up out of the sea, and every penguin that dives off the far end, makes exactly the same loud splash as a player falling in, then the leap adds a honk on top. In a busy late game that's a splash every second or two, so the one that matters, someone going out, gets lost among them. The game already has a quieter 'something else went in the water' splash. After the change penguins use it, and players going in keep the full one.",
+			"shots": [
+				{
+					"file": "penguin-splash-at-the-end.png",
+					"caption": "A penguin's splash as it dives off the end: it's the same splash a player makes",
+					"box": [840, 440, 90, 70]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/icebergBump.ts",
+					"line": 218,
+					"match": "const splash = (x: number) => {",
+					"note": "startIcebergBump(): the splash helper that always plays 'splash'"
+				},
+				{
+					"file": "src/minigames/icebergBump.ts",
+					"line": 346,
+					"match": "splash(x)",
+					"note": "stepPenguins(): leap(), a penguin leaping up out of the sea"
+				},
+				{
+					"file": "src/minigames/icebergBump.ts",
+					"line": 421,
+					"match": "splash(p.x)",
+					"note": "stepPenguins(): a penguin gone off the end, down into the sea"
+				}
+			],
+			"steps": [
+				"Give the `splash` helper a second parameter: `const splash = (x: number, sound: 'splash' | 'splashOther' = 'splash') => {` and change its `play('splash')` to `play(sound)`.",
+				"In `leap()` change `splash(x)` to `splash(x, 'splashOther')`.",
+				"In the 'Gone' loop change `splash(p.x)` to `splash(p.x, 'splashOther')`.",
+				"Leave `swim()`'s `splash(b.x)` as it is, so a player going in keeps the full 'splash'. `splashOther` already exists in `src/sfx.ts` (volume 0.08)."
+			],
+			"check": "Can't be heard in a muted browser: read the diff. Play a game with penguins and a player falling in: the player's splash should be clearly the loudest."
+		}
+	],
+	"fine": [
+		"The start card and countdown: the 'slippery' wording is in, and the penguins are still left a surprise on purpose. The card being one paragraph and the pause button over start and result cards are raised in menu-minigame-solo",
+		"The result card and the 'Lasted' time (it counts up from the start while the clock counts down, which reads fine next to 'Nth of N'); its missing medal is raised in menu-minigame-solo",
+		"Penguins at 8 seconds and emperors at 30 seconds: the owner set both. Bot games run 13 to 50 seconds, so emperors are seen in about a third of them and the final-15-seconds growth in fewer, which is as intended",
+		"Emperor size and the final-15-seconds growth, seen at 1.0 and 1.5 times: big, readable against the ice and the sea, and the dive off the end looks right",
+		"The ice under the water now shows through the sea, so the berg reads as an iceberg",
+		"Tripped! and Whack!: staggered and above the tags in the code, as round 1 asked",
+		"The tipping berg and bob, how everyone slides with it, and the splash columns, drops and foam rings",
+		"The arctic backdrop: far icebergs, floes with a seal and a polar bear, waves and sky",
+		"The standings board and the countdown clock: readable over the sky (the board's small type is shared with every minigame)",
+		"Bots: they stay near their spots and jump penguins, and games with 2, 4 and 8 bots all end properly with no ties left unresolved",
+		"Name tags stacking when runners stand close together at the start: the same shared tag layout as every minigame (raised for jump-rope)",
+		"No errors thrown in the page"
+	]
+}

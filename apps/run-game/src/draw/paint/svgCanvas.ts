@@ -42,6 +42,8 @@ interface Shape {
 		width: number
 		height: number
 		stretch: boolean
+		/** Its `image-rendering: pixelated`: its cells kept hard edged, stretched. */
+		pixelated: boolean
 	}
 }
 
@@ -515,6 +517,7 @@ export function compileSvg(
 						width,
 						height,
 						stretch: element.getAttribute('preserveAspectRatio') === 'none',
+						pixelated: own('image-rendering') === 'pixelated',
 					},
 				}
 				const [from, to] = chunksOver(box[0], box[2])
@@ -644,9 +647,11 @@ export function compileSvg(
 					)
 				ctx.globalAlpha *= shape.alpha
 				if (shape.kind === 'image' && shape.image) {
-					const { href, x, y, width, height, stretch } = shape.image
+					const { href, x, y, width, height, stretch, pixelated } = shape.image
 					const loaded = image(href)
 					if (loaded) {
+						// Put back by the `restore` after.
+						if (pixelated) ctx.imageSmoothingEnabled = false
 						if (stretch) ctx.drawImage(loaded.image, x, y, width, height)
 						else {
 							// Fitted in, its own shape, in the middle, as SVG's default.

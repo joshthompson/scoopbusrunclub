@@ -98,6 +98,14 @@ const BONUS_LABELS: Record<BonusKind, string> = {
 }
 
 const number = (n: number) => n.toLocaleString('en')
+
+/** In Endless, the next medal up from `cleared` courses, and how many more it takes: none after gold. */
+const nextEndlessMedal = (cleared: number) => {
+	const medal = (['bronze', 'silver', 'gold'] as const).find(
+		(m) => cleared < ENDLESS_MEDAL_COURSES[m],
+	)
+	return medal && { medal, toGo: ENDLESS_MEDAL_COURSES[medal] - cleared }
+}
 const MEDAL_NAMES: Record<Medal, string> = {
 	bronze: 'Bronze',
 	silver: 'Silver',
@@ -278,7 +286,12 @@ export function Summary(props: {
 										? `${MEDAL_NAMES[props.placing.medal]} medal!${props.placing.newMedal ? ' New best' : ''}`
 										: 'No medal'}
 								</span>
-								<span style={styles.medalTargets}>
+								<span
+									style={{
+										...styles.medalTargets,
+										...(touchScreen() ? styles.touchTargets : {}),
+									}}
+								>
 									Bronze {number(targets.bronze)} · Silver{' '}
 									{number(targets.silver)} · Gold {number(targets.gold)}
 								</span>
@@ -297,7 +310,20 @@ export function Summary(props: {
 											? `${MEDAL_NAMES[run().medal as Medal]} medal!${run().newMedal ? ' New best' : ''}`
 											: 'No medal'}
 									</span>
-									<span style={styles.medalTargets}>
+									{/* The courses still to go for the next medal up: none after gold. */}
+									<Show when={nextEndlessMedal(run().cleared)}>
+										{(next) => (
+											<span style={styles.medalNext}>
+												{`${next().toGo} More ${next().toGo === 1 ? 'Course' : 'Courses'} for ${MEDAL_NAMES[next().medal]}`}
+											</span>
+										)}
+									</Show>
+									<span
+										style={{
+											...styles.medalTargets,
+											...(touchScreen() ? styles.touchTargets : {}),
+										}}
+									>
 										{`Bronze ${ENDLESS_MEDAL_COURSES.bronze} · Silver ${ENDLESS_MEDAL_COURSES.silver} · Gold ${ENDLESS_MEDAL_COURSES.gold} courses`}
 									</span>
 								</div>
@@ -316,6 +342,7 @@ export function Summary(props: {
 								<span
 									style={{
 										...styles.medalTargets,
+										...(touchScreen() ? styles.touchTargets : {}),
 										'font-size': '14px',
 										...(props.placing?.special
 											? { color: '#ffd23f', opacity: 1 }
@@ -339,6 +366,7 @@ export function Summary(props: {
 					<div
 						style={{
 							...styles.points,
+							...(touchScreen() ? styles.touchSmall : {}),
 							// Just the distance: across the whole width, not half of it.
 							...(lines().length === 1
 								? { 'grid-template-columns': '1fr' }
@@ -579,6 +607,7 @@ const styles = {
 		gap: '2px',
 	},
 	medalName: { 'font-size': '18px', color: '#ffd23f' },
+	medalNext: { 'font-size': '14px', color: '#ffd23f' },
 	medalTargets: { 'font-size': '12px', opacity: 0.75 },
 	/** The points, in two columns. */
 	points: {
@@ -773,6 +802,9 @@ const styles = {
 	/** On a touch screen, the small buttons a thumb's height: only just, as nothing here may scroll. */
 	touchTarget: { 'min-height': '48px', padding: '3px 14px' },
 	touchTargetBig: { 'min-height': '56px' },
+	/** On a touch screen, the small print a size bigger: still nothing may scroll. */
+	touchSmall: { 'font-size': '15px' },
+	touchTargets: { 'font-size': '14px', opacity: 0.85 },
 	linkOn: {
 		background: '#ffd23f',
 		color: 'var(--ink)',

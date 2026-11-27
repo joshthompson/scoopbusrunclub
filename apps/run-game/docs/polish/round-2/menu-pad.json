@@ -1,0 +1,385 @@
+{
+  "kind": "menu",
+  "id": "pad",
+  "name": "Phone pad",
+  "reviewed": "2026-11-26",
+  "commit": "f93e7c1",
+  "summary": "Round 1's fixes all landed and hold up: the lobby scrolls with a \"more below\" strip, the Ready card keeps its colours, the arrows sit at the bottom, Join fades until the code is complete, and the results screen is no longer said twice. What is left is smaller. The room-code form cannot scroll, so on a sideways phone or with the keyboard up the Join button is out of reach. A Starter in a long game has Finish here, which ends everything, as big as Next Round Now. A minigame leaves the phone as empty sky with no name or hint, \"How far?\" still counts courses in a minigame room, and the sideways lobby and results screens spend most of the screen on bars and titles. No errors were thrown in the page.",
+  "overview": [
+    {
+      "file": "starter-lobby.png",
+      "caption": "The Starter's lobby: runner, where to watch, what to play, Start always in reach"
+    },
+    {
+      "file": "running-pad.png",
+      "caption": "Racing: the arrow pad at the bottom, the red bar above, empty sky between"
+    },
+    {
+      "file": "finish-here.png",
+      "caption": "After a round, for the Starter: reactions, Next Round Now and Finish Here"
+    },
+    {
+      "file": "runner-picker.png",
+      "caption": "Picking a runner, with the one someone else has stamped Taken"
+    }
+  ],
+  "changes": [
+    {
+      "id": "menu-pad-1",
+      "title": "Let the join form scroll when the screen is short",
+      "priority": "medium",
+      "area": "bug",
+      "effort": "small",
+      "status": "done",
+      "simple": "On the form where you type the room code, everything is squeezed into the middle of the screen with no way to scroll. Turn the phone sideways, or open the keyboard on a phone, and the bottom of the form falls off the screen: the Room Code box is cut in half and the Join button cannot be reached at all. After the fix the form scrolls like the lobby does, so Join is always reachable.",
+      "shots": [
+        {
+          "file": "join-landscape.png",
+          "caption": "The join form on a phone held sideways: the Room Code box is cut off and Join is below the edge (it sits at 434 px on a 390 px screen)",
+          "box": [
+            292,
+            318,
+            262,
+            72
+          ]
+        }
+      ],
+      "where": [
+        {
+          "file": "src/multiplayer/Pad.tsx",
+          "line": 1665,
+          "match": "centre: {",
+          "note": "styles.centre: the middle-of-the-screen layout. `flex: 1`, centred, and no overflow rule, so a tall form is clipped top and bottom."
+        },
+        {
+          "file": "src/multiplayer/Pad.tsx",
+          "line": 177,
+          "match": "<div style={styles.centre}>",
+          "note": "CodeEntry: the Join Game form, 568 px tall"
+        }
+      ],
+      "steps": [
+        "In `styles.centre` (`Pad.tsx`, line 1665) change `'justify-content': 'center'` to `'justify-content': 'safe center'` and add `'overflow-y': 'auto'` and `'min-height': 0` after it.",
+        "That is shared by `CodeEntry` (line 177), `NameAsk` (line 292) and `Message` (line 1644): it changes nothing for them while they fit, and lets them scroll when they do not.",
+        "Leave the `padding: '20px'` as it is so the scrolled form keeps its gap at the bottom."
+      ],
+      "check": "Run the `pad` recipe with `size(844, 390, true)` on `?pad` (or a one-off `--steps` file): the Join button can be reached by scrolling the form. At 390 x 844 the form still sits in the middle."
+    },
+    {
+      "id": "menu-pad-2",
+      "title": "Make Finish here smaller than Next Round now",
+      "priority": "medium",
+      "area": "feedback",
+      "effort": "small",
+      "status": "done",
+      "simple": "Between rounds in the long modes the Starter sees two identical big black buttons stacked: Next Round Now, and Finish Here, which ends the whole game for everyone. They look equally important and sit right next to each other, so one slip of a thumb stops the room. After the change Next Round Now stays big and Finish Here becomes a small, quieter button below it, with its line about the next round starting by itself under that.",
+      "shots": [
+        {
+          "file": "finish-here.png",
+          "caption": "The Starter's results: Next Round Now and Finish Here are the same size and style, one thumb apart",
+          "box": [
+            58,
+            488,
+            276,
+            162
+          ]
+        }
+      ],
+      "where": [
+        {
+          "file": "src/multiplayer/Pad.tsx",
+          "line": 860,
+          "match": "Finish here",
+          "note": "The second bigButton in the between-rounds block, `send({ type: 'finish' })`"
+        },
+        {
+          "file": "src/multiplayer/Pad.tsx",
+          "line": 2012,
+          "match": "smallButton: {",
+          "note": "the smaller button style (used by Leave the Room, Cancel the start)"
+        }
+      ],
+      "steps": [
+        "At `Pad.tsx` line 857 change `style={styles.bigButton}` on the Finish here button to `style={styles.smallButton}`.",
+        "Leave Next Round Now (line ~842) as `styles.bigButton`.",
+        "Optionally make Finish here take a second tap, like the pause sheet's End the Room: keep a `confirming` signal, show `Tap again to finish` on the first tap, and send `{ type: 'finish' }` on the second. Use the same pattern as `PauseSheet` (line 1370)."
+      ],
+      "check": "Run the `pad` recipe to a result in Backyard Ultra (the default) and look at the Starter's phone: Finish here is a small button under a big Next Round Now."
+    },
+    {
+      "id": "menu-pad-3",
+      "title": "Say what the minigame is, on the phone",
+      "priority": "medium",
+      "area": "feedback",
+      "effort": "medium",
+      "status": "done",
+      "simple": "When a minigame starts, a player's phone shows an empty blue screen with four arrows and \"Go go go!\" in the corner. It does not say which game it is or what to do, so anyone looking down at the phone does not know whether to run, jump or dodge. After the change the empty space shows the game's name in big letters with a one-line hint (for Potato Rain, \"Dodge the potatoes!\").",
+      "shots": [
+        {
+          "file": "minigame-phone.png",
+          "caption": "Potato Rain on a phone: arrows and a lot of empty sky, no name or hint",
+          "box": [
+            0,
+            68,
+            390,
+            490
+          ]
+        }
+      ],
+      "where": [
+        {
+          "file": "src/multiplayer/Pad.tsx",
+          "line": 882,
+          "match": "fallback={<ArrowPad press={press} bottom />}",
+          "note": "the pad shown while a Round is on: nothing above the arrows"
+        },
+        {
+          "file": "src/multiplayer/protocol.ts",
+          "line": 307,
+          "match": "minigame?: string",
+          "note": "PadView.minigame: the minigame's name, set during a minigame"
+        }
+      ],
+      "steps": [
+        "In `Pad.tsx`, around line 882, above `<ArrowPad press={press} bottom />`, add a `Show when={v().minigame}` that renders a centred block: the name (`styles.heading`) and a hint line (`styles.text`), taking the free space (`flex: 1`, centred).",
+        "Get the hint from the minigame's own data: look in `src/minigames/` for a one-line description. If none exists, add a `hint: string` to the minigame's definition (`src/minigames/types.ts`) and fill it in for each minigame, then pass it along in `PadView` beside `minigame` (`protocol.ts` line 307, `room.ts` line 546).",
+        "Only show it for minigames, not races."
+      ],
+      "check": "Run a Minigames room (click Minigames, then Start) and shoot the phone at 3 s: the name and a hint sit above the arrows."
+    },
+    {
+      "id": "menu-pad-4",
+      "title": "Stop \"How far?\" talking about courses in a minigame room",
+      "priority": "medium",
+      "area": "text",
+      "effort": "small",
+      "status": "done",
+      "simple": "When the Starter picks Minigames, \"How far?\" still says \"5 courses\", \"10 courses\", \"Every course, once each\" and \"Every course, round and round\", though no courses are used. It is only the number of rounds. After the change these lines say rounds when the room is minigames only.",
+      "shots": [
+        {
+          "file": "minigames-how-far.png",
+          "caption": "Minigames picked, and \"How far?\" still counts courses (scroll down in the lobby: parkrun is \"5 courses\")",
+          "box": [
+            14,
+            262,
+            336,
+            160
+          ]
+        }
+      ],
+      "where": [
+        {
+          "file": "src/multiplayer/roomModes.ts",
+          "line": 31,
+          "match": "about: '5 courses · a quick one'",
+          "note": "ROOM_MODES: the `about` lines say courses"
+        },
+        {
+          "file": "src/multiplayer/Pad.tsx",
+          "line": 1325,
+          "match": "<div style={styles.sectionTitle}>How far?</div>",
+          "note": "Starter: the list of ROOM_MODES"
+        }
+      ],
+      "steps": [
+        "In `Pad.tsx`, where each mode card prints `{m.about}` (line ~1340), use a helper for minigame rooms: when `props.starter.roundKind === 'minigames'`, show `minigameAbout(m)` instead.",
+        "Add `minigameAbout` in `roomModes.ts`: `parkrun` -> `5 Rounds · a quick one`, `half` -> `10 Rounds · a good long go`, `marathon` -> `As many Rounds as there are courses`, `backyard` -> `Round and round, till you call it`, `pick` -> keep as it is.",
+        "Mixup keeps the course wording: it has races in it."
+      ],
+      "check": "Pick Minigames in the Starter's lobby and scroll to How far?: no card says \"courses\"."
+    },
+    {
+      "id": "menu-pad-5",
+      "title": "Keep \"Waiting for P1 to start\" off the watch view's words",
+      "priority": "low",
+      "area": "layout",
+      "effort": "small",
+      "status": "done",
+      "simple": "A player who chose to watch on their phone sees a small copy of the race, with \"Round 1 - The Cliff\" and \"2 of 2\" in its corner. While the room waits for the Starter, a black banner (\"Waiting for P1 to start\") is laid over exactly that corner and hides \"2 of 2\". After the change the banner sits below the small race, in the empty space above the arrows.",
+      "shots": [
+        {
+          "file": "watch-banner.png",
+          "caption": "Watching on this phone: the banner covers the \"2 of\" of the corner words",
+          "box": [
+            8,
+            84,
+            320,
+            56
+          ]
+        }
+      ],
+      "where": [
+        {
+          "file": "src/multiplayer/Pad.tsx",
+          "line": 2120,
+          "match": "starting: {",
+          "note": "the banner style: `top: 84px`, over the top of the watch view"
+        },
+        {
+          "file": "src/multiplayer/Pad.tsx",
+          "line": 911,
+          "match": "<Show when={v().waitingForStarter}>",
+          "note": "where the banner is drawn"
+        }
+      ],
+      "steps": [
+        "In `styles.starting` (`Pad.tsx`, line 2120) leave `top: '84px'` for the plain pad, and for a phone that is watching make it sit under the mirror.",
+        "At line 911 pass an inline style: `style={watching() ? { ...styles.starting, top: `${Math.round(screen().width * 9 / 16) + 100}px` } : styles.starting}` (the mirror is 16:9 of the phone's width, under the 66 px red bar)."
+      ],
+      "check": "Join a phone that chose This phone, start a room, and shoot before the Starter presses: the banner is under the small race, the corner words are readable."
+    },
+    {
+      "id": "menu-pad-6",
+      "title": "Show less of the heading on a phone held sideways between rounds",
+      "priority": "low",
+      "area": "layout",
+      "effort": "small",
+      "status": "done",
+      "simple": "After a round on a sideways phone, the title and points take the top half of the screen, so only the top of the reaction buttons shows and the rest (and the Starter's Next Round button) is a scroll away. After the change, on a short screen the title and the points share one line and the reactions come up higher.",
+      "shots": [
+        {
+          "file": "results-landscape.png",
+          "caption": "Results on a sideways phone: heading and points use 120 px, and the reactions are cut off at the bottom",
+          "box": [
+            0,
+            68,
+            844,
+            110
+          ]
+        }
+      ],
+      "where": [
+        {
+          "file": "src/multiplayer/Pad.tsx",
+          "line": 2062,
+          "match": "lobby: {",
+          "note": "styles.lobby: the between-rounds container, with a 16 px gap"
+        },
+        {
+          "file": "src/multiplayer/Pad.tsx",
+          "line": 807,
+          "match": "{betweenHeading(v())}",
+          "note": "the heading and, under it, the points line"
+        }
+      ],
+      "steps": [
+        "In the between-rounds block (`Pad.tsx` line ~806) wrap the heading and `betweenText` in a `div` with `display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 4px 16px`, so they sit side by side when there is room and stack when there is not.",
+        "Give the wrapper `padding-inline: 16px`. Nothing else changes upright."
+      ],
+      "check": "Run the `pad` recipe: the `pad-results-landscape` shot shows title and points on one line and more of the reaction buttons."
+    },
+    {
+      "id": "menu-pad-7",
+      "title": "Slim the footer on a phone held sideways in the lobby",
+      "priority": "low",
+      "area": "phone",
+      "effort": "small",
+      "status": "done",
+      "simple": "A Starter who turns their phone sideways in the lobby sees only about a fifth of the screen of settings: the red bar at the top and the big Start button with its note at the bottom use the rest. After the change the footer is thinner on a short screen, and the note beside it is hidden, so more of the lobby shows.",
+      "shots": [
+        {
+          "file": "lobby-landscape.png",
+          "caption": "The Starter's lobby sideways: the settings window is 210 px of 390",
+          "box": [
+            0,
+            278,
+            844,
+            112
+          ]
+        }
+      ],
+      "where": [
+        {
+          "file": "src/multiplayer/Pad.tsx",
+          "line": 1852,
+          "match": "footer: {",
+          "note": "styles.footer: 12 px / 10 px padding, with a 4 px border"
+        },
+        {
+          "file": "src/multiplayer/Pad.tsx",
+          "line": 1867,
+          "match": "'min-height': '60px'",
+          "note": "styles.footerButton: the Start button's height"
+        },
+        {
+          "file": "src/multiplayer/Pad.tsx",
+          "line": 1876,
+          "match": "footerNote: {",
+          "note": "the note under it"
+        }
+      ],
+      "steps": [
+        "Add a media query where the pad's CSS lives (`index.css`, near `.pad-name`), or an inline check on `screen().height < 500`, that sets: footer padding `6px 16px`, footerButton `min-height` `44px`, and hides `footerNote`.",
+        "If using an inline check, change `styles.footer`/`styles.footerButton` into functions of the screen height as `NameField` does.",
+        "Check the Ready button (the other lobby footer button) gets the same treatment, since it shares `footerButton`."
+      ],
+      "check": "Run the pad lobby with `size(844, 390, true)`: the settings show for at least 260 px, and Start is still easy to tap."
+    },
+    {
+      "id": "menu-pad-8",
+      "title": "Tell a phone when the next round starts",
+      "priority": "low",
+      "area": "feedback",
+      "effort": "medium",
+      "status": "done",
+      "simple": "Between rounds the big screen counts down (\"Next: Dino Island in 12...\"). A phone says only \"1 pt - Round 1 done\", and the Starter's phone says \"Or the next Round starts by itself\", never when. A player who is not the Starter just sits looking at the reaction buttons with no idea how long. After the change the phone's line says what is next and in how many seconds, counting down.",
+      "shots": [
+        {
+          "file": "results-waiting.png",
+          "caption": "A non-Starter's phone after round one: points, and nothing about what comes next or when",
+          "box": [
+            60,
+            372,
+            270,
+            40
+          ]
+        }
+      ],
+      "where": [
+        {
+          "file": "src/multiplayer/Pad.tsx",
+          "line": 809,
+          "match": "<div style={styles.text}>{betweenText(v())}</div>",
+          "note": "the line under the heading"
+        },
+        {
+          "file": "src/multiplayer/Pad.tsx",
+          "line": 1502,
+          "match": "function betweenText(view: PadView)",
+          "note": "its text"
+        },
+        {
+          "file": "src/multiplayer/protocol.ts",
+          "line": 313,
+          "match": "waitingForStarter?: number",
+          "note": "PadView: needs `nextIn?: number` and `next?: string` beside it"
+        },
+        {
+          "file": "src/multiplayer/room.ts",
+          "line": 546,
+          "match": "waitingForStarter: waitingForStarter(),",
+          "note": "where PadView is built from the Room"
+        }
+      ],
+      "steps": [
+        "In `protocol.ts` (PadView, near line 313) add `nextIn?: number` and `next?: string` (the Host already has both: `Party.tsx` line 388 sends them to its own results as `nextIn` and `next`).",
+        "In `room.ts` (line 546) fill them from the Party's `nextIn()` signal and its next-course name, only while the stage is `results`.",
+        "In `betweenText` (line 1502) return `` `${pts(view.points)} · ${view.next} in ${view.nextIn}…` `` while `view.nextIn` is set, and `Round ${view.round} done` otherwise.",
+        "Change the Starter's note (line 869) to `Or in ${nextIn} seconds, by itself`.",
+        "This sends a number to every phone each second: send only when `nextIn` changes, which it does once a second already."
+      ],
+      "check": "Run the `pad` recipe to its results: the phone's line counts down each second and matches the big screen."
+    }
+  ],
+  "fine": [
+    "The name entry after scanning: centred, one clear box and button (the Join form's first step is fine upright)",
+    "The runner picker: sections, \"Taken\" stamp over a runner someone has, Make your own first",
+    "The lobby for a player who is not the Starter: the ready switch, the footer note, the Starter's name in it, and the card keeping its runner in colour once Ready",
+    "The Starter's Start button: faded with the reason (\"Waiting for P2 to be ready...\"), then yellow, and \"More below\" gone once scrolled to the end",
+    "The join form upright: Join faded until four letters, faint ABCD in the box, and the \"Can't find ZZZZ\" screen with Try again",
+    "The pause sheet and the paused state seen from another phone",
+    "Race, countdown and results upright: pause button at 48 px, the arrow pad at the bottom, Cancel the start, the place only once in the red bar",
+    "The reaction buttons and the big screen showing a reaction with its name",
+    "Watching on this phone: the small race, its words large enough to read (apart from the banner, in change 5)"
+  ]
+}

@@ -64,6 +64,19 @@ export const ROOM_MODES: RoomModeInfo[] = [
 export const roomModeInfo = (mode: RoomMode) =>
 	ROOM_MODES.find((m) => m.mode === mode) ?? ROOM_MODES[0]
 
+/** How long a go of only minigames is, for the Starter: in Rounds, there being no courses in it. */
+const MINIGAME_ABOUT: Partial<Record<RoomMode, string>> = {
+	parkrun: '5 Rounds · a quick one',
+	half: '10 Rounds · a good long go',
+	marathon: 'Every minigame, once each',
+	backyard: 'Round and round, till you call it',
+	pick: 'Someone at random picks each Round, as long as you like',
+}
+
+/** What's said of `mode` to the Starter, choosing: in Rounds, if they're all minigames. */
+export const roomModeAbout = (mode: RoomModeInfo, kind: RoundKind) =>
+	(kind === 'minigames' && MINIGAME_ABOUT[mode.mode]) || mode.about
+
 /** One way a Room's Rounds can be raced, as the lobby and the Starter's phone offer it. */
 export interface GameModeInfo {
 	mode: GameMode

@@ -23,9 +23,17 @@ const PEG_HALF = 7
 const SHADOW_ROWS = [16, 24, 16]
 const SHADOW = 'rgba(0,0,0,0.28)'
 const SHADOW_HIGH = 'rgba(0,0,0,0.18)'
-/** Nearly off: a red `!` over them, flashing, past this share of the way over. */
+/** Nearly off: a red `!` outlined dark, at their head's height, flashing, past this share of the way over. */
 const WARN = '#ff3b30'
+const WARN_EDGE = '#1d1d1d'
 const WARN_AT = 0.65
+/**
+ * How far out from their middle it is, in px, on the side they're leaning
+ * away from: clear of their arrow, which stays upright over their middle
+ * (about 9 px either side), and of their head and handlebar, leaning the
+ * other way.
+ */
+const WARN_BESIDE = 20
 
 /**
  * Pogo Sticks, drawn: each of them on their stick, in front of them, tipped
@@ -115,24 +123,33 @@ export function createPogoSticks(world: World) {
 						cell(-CELL, down, FOOT)
 						cell(0, down, FOOT)
 					}
-					// Nearly off: a red `!` over their head, flashing, upright, so
-					// they know to lean back now.
+					// Nearly off: a red `!`, outlined dark, flashing, upright, at
+					// their head's height on the side they're leaning away from, so
+					// they know to lean back now. Out from their middle, not their
+					// head: their head's swung out from under their arrow, which
+					// hasn't, and a `!` beside their head would be under it.
 					if (
 						p.fellAt === undefined &&
 						!world.order() &&
 						Math.abs(p.lean) > FALLS_AT * WARN_AT &&
 						world.ticks() % 12 < 7
 					) {
-						const x = Math.round(cx / CELL) * CELL - CELL
-						const bottom = Math.round((b.feetY - tall - 12) / CELL) * CELL
+						const headY = cy - (Math.cos(turn) * tall) / 2
+						const side = p.lean > 0 ? -1 : 1
+						const x = Math.round((cx + side * WARN_BESIDE) / CELL) * CELL
+						const top = Math.round((headY - 14) / CELL) * CELL
+						const bar = { x: x - CELL, y: top, w: CELL * 3, h: CELL * 7 }
+						const dot = {
+							x: bar.x,
+							y: top + bar.h + 4,
+							w: CELL * 3,
+							h: CELL * 3,
+						}
+						ctx.fillStyle = WARN_EDGE
+						for (const r of [bar, dot])
+							ctx.fillRect(r.x - 2, r.y - 2, r.w + 4, r.h + 4)
 						ctx.fillStyle = WARN
-						ctx.fillRect(x, bottom - CELL * 2, CELL * 2, CELL * 2)
-						ctx.fillRect(
-							x,
-							bottom - CELL * 2 - 4 - CELL * 5,
-							CELL * 2,
-							CELL * 5,
-						)
+						for (const r of [bar, dot]) ctx.fillRect(r.x, r.y, r.w, r.h)
 					}
 				}
 			},

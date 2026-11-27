@@ -24,7 +24,7 @@ import { createSludge, paintSewer, sewerBounds } from './sewerUnder'
  * what's in it: on Everest, the Yetis' den, hollowed out of the ice, their
  * sofas, tellies and lamps, the family portrait on the wall, and the Yeti
  * at its far end, waiting to throw you back up out of it. Under Gamla
- * Stan, a tavern in an old cellar's brick vaults, down an open manhole,
+ * Stan, a tavern in an old cellar's brick vaults, down an old well,
  * and an air duct at its far end to blow you back up.
  */
 
@@ -46,7 +46,7 @@ const SNOW_SHADE = '#c5d6ea'
 const SHAFT = '#090f1b'
 const SHAFT_WARM = ['#0f1626', '#161f33', '#1f2a42']
 /** The mountain's face under the den's floor, as deep down it as that: over the crevasse's pit, which goes on down. */
-const FACE = '#c7cdd6'
+const FACE = '#98a0af'
 /** Rugs, on the floor in front of the sofas. */
 const RUGS = [
 	['#c2453a', '#e07a4a'],
@@ -404,7 +404,7 @@ export function createSecret(world: World) {
 		...things,
 		...(thrower ? [thrower] : []),
 		...(caller ? createGreeting(world, secret, caller) : []),
-		...createManhole(world, secret, art),
+		...createWell(world, secret, art),
 		...createDuct(world, secret, art),
 		...createEngineDoor(world, secret, art),
 		...createCryptCover(world, secret, art),
@@ -575,7 +575,7 @@ function brickwork(
  * A cellar under an old town: hollowed out of the bedrock, its back wall
  * whitewashed, the brick showing through where it's come away, under brick
  * vaults sprung from piers along it, a bay between each two; the shaft
- * down from its manhole coming in through its vault, and its duct going
+ * down from its well coming in through its vault, and its duct going
  * up through it; and its floor, old stone flags.
  */
 function paintVaults(painting: Painting, art: SecretLook) {
@@ -594,10 +594,10 @@ function paintVaults(painting: Painting, art: SecretLook) {
 		const w = 6 + Math.round(random() * 4) * 2
 		rect(x, yy, w, 4, EARTH_STONE)
 	}
-	// The manhole's shaft, down through the rock to the vault: the rest of
+	// The well's shaft, down through the rock to the vault: the rest of
 	// it's drawn while someone's in it.
-	if (secret.manhole) {
-		const shaft = art.manhole?.shaft
+	if (secret.well) {
+		const shaft = art.well?.shaft
 		rect(
 			gap.from - 6,
 			roof - 60,
@@ -611,7 +611,7 @@ function paintVaults(painting: Painting, art: SecretLook) {
 	// The room: whitewashed wall, up to its vaults.
 	for (let x = secret.from; x < secret.to; x += 4) {
 		const ceiling = roof + vaultDrop(secret.from, x)
-		const under = secret.manhole && gap.from < x + 4 && x < gap.to
+		const under = secret.well && gap.from < x + 4 && x < gap.to
 		const from = under ? roof : ceiling
 		rect(x, from, 4, floor - from, LIME)
 		// Dim up in the vault, lit low down, by the candles.
@@ -790,21 +790,22 @@ function paintMine(painting: Painting) {
 }
 
 /**
- * A Secret's manhole, if that's its way in: open in the street, the top of
- * its ladder poking up out of it; and, while anyone's on their way down
- * it, its shaft, brick, the ladder on down its far side. What's drawn goes
- * by where everyone is, so it's the same on every screen.
+ * A Secret's well, if that's its way in: standing in the street, open on
+ * top, its near lip and face over whoever's at it, so whoever drops in goes
+ * down inside it; and, while anyone's on their way down it, its shaft,
+ * brick, a ladder down its far side. What's drawn goes by where everyone
+ * is, so it's the same on every screen.
  */
-function createManhole(world: World, secret: Secret, art: SecretLook) {
-	const manhole = art.manhole
-	if (!secret.manhole || !manhole) return []
+function createWell(world: World, secret: Secret, art: SecretLook) {
+	const well = art.well
+	if (!secret.well || !well) return []
 	const { groundY } = world.terrain
 	const { gap } = secret
 	const middle = (gap.from + gap.to) / 2
 	const street = Math.round(groundY(middle))
 	const roof = secretRoof(world)
-	const { hole, ladder, ladderAt, shaft } = manhole
-	const holeLeft = Math.round(middle - hole.width / 2)
+	const { back, front, sunk, ladderAt, shaft } = well
+	const left = Math.round(middle - back.width / 2)
 	/** Someone's on their way down it: between the street and the vault. */
 	const open = () =>
 		world.racers.some(
@@ -816,11 +817,11 @@ function createManhole(world: World, secret: Secret, art: SecretLook) {
 		)
 
 	const wide = gap.to - gap.from
-	/** Where the ladder's rails are, down the shaft, from its left: under the ones poking up. */
-	const rails = holeLeft + ladderAt - (gap.from - 6)
+	/** Where the ladder's rails are, down the shaft, from its brick's left. */
+	const rails = ladderAt + 6
 	const down = createController({
 		init: () => ({
-			id: 'manhole-shaft',
+			id: 'well-shaft',
 			type: 'secret',
 			x: () => gap.from - 6,
 			y: () => street + 2,
@@ -848,33 +849,32 @@ function createManhole(world: World, secret: Secret, art: SecretLook) {
 		},
 	})
 
-	/** Flat in the street, its middle on the line runners' feet are on. */
-	const lying = street - 4
-	const opening = createController({
-		frames: [hole.asset],
+	/** Its foot, sunk into the street, on the line runners' feet are on. */
+	const foot = street + sunk
+	const standing = createController({
+		frames: [back.asset],
 		init: () => ({
-			id: 'manhole',
+			id: 'well',
 			type: 'secret',
-			x: () => holeLeft,
-			y: () => lying,
-			width: () => hole.width,
-			height: () => hole.height,
+			x: () => left,
+			y: () => foot - back.height,
+			width: () => back.width,
+			height: () => back.height,
 		}),
 	})
-	const poking = createController({
-		frames: [ladder.asset],
+	const lip = createController({
+		frames: [front.asset],
 		init: () => ({
-			id: 'manhole-ladder',
-			type: 'secret-prop',
-			x: () => holeLeft + ladderAt,
-			// Its foot down in the hole.
-			y: () => lying + hole.height - 4 - ladder.height,
-			width: () => ladder.width,
-			height: () => ladder.height,
+			id: 'well-front',
+			type: 'hazard-front',
+			x: () => left,
+			y: () => foot - front.height,
+			width: () => front.width,
+			height: () => front.height,
 		}),
 	})
 
-	return [down, opening, poking]
+	return [down, standing, lip]
 }
 
 /**
@@ -936,6 +936,18 @@ function createDuct(world: World, secret: Secret, art: SecretLook) {
 				ctx.fillStyle = CABLE
 				fill(duct.width / 2 - 1, 0, 2, Math.max(0, cage - street - 4))
 			}
+			// A lift's shaft fades to dark the further down it goes, boards and
+			// cable lost in it: a hole, not a box. The cage is drawn over it.
+			if (duct.cage) {
+				const dark = ctx.createLinearGradient(0, 0, 0, LIFT_DARK_BY)
+				dark.addColorStop(0, 'rgba(14, 9, 6, 0)')
+				dark.addColorStop(1, LIFT_DARK)
+				ctx.fillStyle = dark
+				fill(0, 0, duct.width, Math.min(tall, LIFT_DARK_BY))
+				ctx.fillStyle = LIFT_DARK
+				if (tall > LIFT_DARK_BY)
+					fill(0, LIFT_DARK_BY, duct.width, tall - LIFT_DARK_BY)
+			}
 			if (!blown) return
 			// Air, streaming up it, by the tick.
 			ctx.fillStyle = duct.air
@@ -988,6 +1000,9 @@ function createDuct(world: World, secret: Secret, art: SecretLook) {
 /** A lift's cable, and how far up from the bottom of its cage its floor is. */
 const CABLE = '#9aa0a8'
 const CAGE_FLOOR = 4
+/** How dark a lift's shaft gets, and how far down its hatch it's that dark. */
+const LIFT_DARK = 'rgba(14, 9, 6, 0.85)'
+const LIFT_DARK_BY = 40
 
 /** The Secret, painted from `left` to `right` along it. */
 function paint(

@@ -1,0 +1,381 @@
+{
+	"kind": "menu",
+	"id": "lobby",
+	"name": "Multi Player lobby",
+	"reviewed": "2026-11-26",
+	"commit": "f93e7c1",
+	"summary": "Round 1's five fixes all landed and hold: the first empty box says how to join, Pick and Choose fits, the status line names who is holding things up, the help is bigger, and the countdown text stays centred beside Cancel. The lobby reads well with two, five or phone players. What's left is small: a hint in the name box that stops mid-sentence, Esc closing a whole Room in one press, choices that look usable during the countdown, empty-seat labels that get lost over the scenery, and join keys that don't look like the key caps used right below. Nothing threw errors in the page.",
+	"overview": [
+		{
+			"file": "empty-room.png",
+			"caption": "A new Room"
+		},
+		{
+			"file": "two-players.png",
+			"caption": "Two players, one ready"
+		},
+		{
+			"file": "five-players.png",
+			"caption": "Five players, three of them phones"
+		},
+		{
+			"file": "countdown.png",
+			"caption": "Counting down, with Cancel"
+		}
+	],
+	"changes": [
+		{
+			"id": "menu-lobby-1",
+			"title": "Default an unnamed player to “Player 1”, “Player 2”…",
+			"priority": "medium",
+			"area": "text",
+			"effort": "large",
+			"status": "done",
+			"simple": "Today, if you don't type a name you're shown by the name of the runner you picked — so someone who picks Keith but types nothing shows as 'Keith', in the lobby, over their head in a race, and on the podium. After this an unnamed player is simply 'Player 1', 'Player 2', and so on: the same name everywhere, so the default is clear and doesn't change when they switch runner. (The old 'leave it blank to go by your runner's name' hint has already been removed.)",
+			"shots": [
+				{
+					"file": "name-dialog.png",
+					"caption": "The name box: a blank name goes by the runner today"
+				}
+			],
+			"where": [
+				{
+					"file": "src/multiplayer/room.ts",
+					"line": 116,
+					"match": "return runner && seat.name ? { ...runner, name: seat.name } : runner",
+					"note": "`seatPlayable`, the shared name resolver: with a blank name it falls back to the runner's own name. It has no Player number to hand, so the default is set at each display site, not here."
+				},
+				{
+					"file": "src/multiplayer/Lobby.tsx",
+					"line": 613,
+					"match": "<span style={styles.cardNameText}>{runner()?.name ?? ' '}</span>",
+					"note": "the name on a lobby card (also fed to `nameSize` on the line above); `SeatCard` has the Player number as `props.number`"
+				},
+				{
+					"file": "src/multiplayer/Lobby.tsx",
+					"line": 417,
+					"match": "placeholder={runnerName(seat())}",
+					"note": "the faint placeholder in the name dialog, from `runnerName` (line 288)"
+				},
+				{
+					"file": "src/multiplayer/Party.tsx",
+					"line": 639,
+					"match": "runner,",
+					"note": "the over-head name in a race (RacerEntry.runner.name), built in `lineUpInSeatOrder`; `i + 1` is the Player number right there"
+				},
+				{
+					"file": "src/multiplayer/Party.tsx",
+					"line": 240,
+					"match": "seatPlayable(seat)?.name || `P${room.seats.indexOf(seat) + 1}`",
+					"note": "who picks next, in Pick and Choose"
+				},
+				{
+					"file": "src/multiplayer/Party.tsx",
+					"line": 420,
+					"match": "name: seatPlayable(seat)?.name ?? ''",
+					"note": "the 'picking the next course' banner (its `number` is on the next line)"
+				},
+				{
+					"file": "src/multiplayer/Party.tsx",
+					"line": 481,
+					"match": "name: seat.name || seatPlayable(seat)?.name || ''",
+					"note": "the name on a reaction floating up the big screen"
+				},
+				{
+					"file": "src/multiplayer/Podium.tsx",
+					"line": 226,
+					"match": "<span style={styles.rowName}>{seatPlayable(seat)?.name}</span>",
+					"note": "a standings row on the Podium"
+				},
+				{
+					"file": "src/multiplayer/Results.tsx",
+					"line": 261,
+					"match": "<span style={styles.name}>{runner()?.name}</span>",
+					"note": "a standings row in the between-Rounds Results (`Row` only has the seat)"
+				}
+			],
+			"steps": [
+				"Add a helper beside `seatPlayable` in `room.ts`: `export const seatName = (seat: Seat, number: number) => seat.name?.trim() || `Player ${number}`` — the name a seat goes by, defaulting to its Player number instead of its runner's name.",
+				"Leave `seatPlayable` as it is: runners (the sprites) still come from it; only the name *shown* changes. At each label site below, pass the Player number that's already to hand.",
+				"Lobby card (`Lobby.tsx:613`): show `seatName(seat(), props.number)` instead of `runner()?.name`, and feed the same into `nameSize` on the line above so a long default still fits.",
+				"Race over-head (`Party.tsx:639`): build the entry's runner as `{ ...runner, name: seatName(seat, i + 1) }`.",
+				"The other big-screen labels: who-picks-next (`Party.tsx:240`, `seatName(seat, room.seats.indexOf(seat) + 1)`), the picking banner (`:420`, the `number` is right there), the reaction name (`:481`), the Podium row (`Podium.tsx:226`) and the Results row (`Results.tsx:261`).",
+				"`Results.tsx`'s `Row` only receives the seat: give it a `number` prop and pass each seat's Player number from the callers. The standings are sorted by points, so the number is the seat's lobby position, not the row's rank.",
+				"Name dialog placeholder (`Lobby.tsx:417`): pass `placeholder={`Player ${props.seats.indexOf(seat()) + 1}`}` and drop the now-unused `runnerName` helper (288).",
+				"Grep for any other `seatPlayable(…)?.name` (or `.name` used as a visible label) and switch those to `seatName` too."
+			],
+			"check": "Run `app.mts lobby` with a player joined but unnamed: the card reads 'Player 1' and the name box's faint placeholder is 'Player 1' too. Carry that seat into a race and the Podium (the `party` recipe): the over-head tag and the standings row both say 'Player 1', never the runner's name.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "I just removed the sentence entirely - let's have the default name be Player 1, 2, etc.",
+					"at": "2026-11-26T20:36"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Dropped the finish-the-sentence fix. Rewrote this to make an unnamed player 'Player 1', 'Player 2'… by default instead of their runner's name. One small helper (`seatName`) sets the name, and the plan lists every place it's shown — the lobby card and name box, the over-head tag in a race, the picking banner and reactions, and the Podium and Results rows — so the default is the same name everywhere. I took it game-wide on purpose: a player shown as 'Player 1' in the lobby but 'Keith' in the race would clash. If you only wanted it in the lobby, say and I'll narrow it. Bumped the effort to large.",
+					"at": "2026-11-26T20:41"
+				}
+			]
+		},
+		{
+			"id": "menu-lobby-2",
+			"title": "Ask before closing a Room full of people",
+			"priority": "medium",
+			"area": "feedback",
+			"effort": "medium",
+			"status": "done",
+			"simple": "Pressing Esc, or clicking '← Menu', in the lobby shuts the whole Room straight away and everyone on a phone is dropped, even with five players in and the code handed out. After this, with other people in the Room, it asks first in a small dialog — 'Close the Room? Everyone playing will be dropped.' — with Cancel and Close Room; only Close Room (or Enter) leaves. An empty or one-player Room still leaves at once.",
+			"shots": [
+				{
+					"file": "five-players.png",
+					"caption": "← Menu (and Esc) close a five-player Room with no question",
+					"box": [
+						20,
+						15,
+						84,
+						40
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/multiplayer/Lobby.tsx",
+					"line": 104,
+					"match": "if (event.key === 'Escape') {",
+					"note": "`onKey` in Lobby: Esc cancels a countdown, else `props.onLeave()` (line 109)"
+				},
+				{
+					"file": "src/multiplayer/Lobby.tsx",
+					"line": 300,
+					"match": "style={styles.back}",
+					"note": "the `← Menu` button in LobbyView, whose onClick calls `props.onLeave()`"
+				},
+				{
+					"file": "src/multiplayer/NameDialog.tsx",
+					"line": 48,
+					"match": "style={styles.back}",
+					"note": "the pattern to copy: a centred `Panel` over a dimmed backdrop (`styles.back`), with its keys (Enter/Esc) kept to itself by `stopPropagation`"
+				}
+			],
+			"steps": [
+				"In `Lobby` (not `LobbyView`, which a joined computer also uses and which only leaves its own seat) add `const [confirming, setConfirming] = createSignal(false)` and a `leave()`: if `room.seats.length < 2`, call `props.onLeave()` as now; otherwise `play('back')` and `setConfirming(true)`.",
+				"Call `leave()` from the Esc branch that isn't cancelling a countdown (line 109), and pass `onLeave={leave}` to `LobbyView` (line 146) so '← Menu' opens the question too. Leave `leaveLabel` as '← Menu'.",
+				"Render a confirmation dialog when `confirming()`, modelled on `NameDialog` (a `Panel` centred over a dimmed backdrop, keys kept to itself with `stopPropagation`): a title 'Close the Room?', a line 'Everyone playing will be dropped.', and two buttons — Cancel (`play('back')`, `setConfirming(false)`) and 'Close Room' (`props.onLeave()`). Esc or clicking the backdrop cancels; Enter closes. Put it in `Lobby`, beside `<LobbyView>`.",
+				"A small reusable `ConfirmDialog` (a `NameDialog` without the name field) is worth pulling out so other 'are you sure' spots can share it; if that's more than you want here, inline it in `Lobby`.",
+				"`end()` in `Party.tsx` (about line 851) is what `onLeave` calls: don't change it."
+			],
+			"check": "Join two players in `lobby`, press Esc or click '← Menu': the dialog asks and the Room is still there. Cancel keeps it; Close Room (or Enter) goes back to the title. With one player, '← Menu' leaves at once.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "Lets have a confirmation dialog",
+					"at": "2026-11-26T20:36"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Swapped the inline 'press again' approach for a proper confirmation dialog, as you asked. Esc or '← Menu' on a Room with other people now opens a small 'Close the Room?' question (modelled on the name dialog) with Cancel and Close Room; an empty or one-player Room still leaves straight away. Updated the steps and check to match, and suggested pulling the dialog out as a reusable `ConfirmDialog`.",
+					"at": "2026-11-26T20:41"
+				}
+			]
+		},
+		{
+			"id": "menu-lobby-3",
+			"title": "Show the three choices as locked once the countdown starts",
+			"priority": "low",
+			"area": "feedback",
+			"effort": "small",
+			"status": "done",
+			"simple": "When the countdown starts, the three choices under the cards ('What to play', 'How far', 'How to race') still show bright red arrows as if you could change them, but the keys no longer change anything. After this they dim and lose their arrows, like they already do for someone who isn't the Starter.",
+			"shots": [
+				{
+					"file": "countdown-pickers.png",
+					"caption": "Arrows look live during \"Starting in 1…\"",
+					"box": [
+						247,
+						437,
+						695,
+						55
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/multiplayer/Lobby.tsx",
+					"line": 456,
+					"match": "function OptionPicker<M extends string>(props: {",
+					"note": "the picker; its `chosenBy` prop already hides the arrows and dims it"
+				},
+				{
+					"file": "src/multiplayer/Lobby.tsx",
+					"line": 361,
+					"match": "<div style={styles.options}>",
+					"note": "the three `OptionPicker`s in LobbyView"
+				}
+			],
+			"steps": [
+				"Add `locked?: boolean` to `OptionPicker`'s props, and pass `locked={props.startingIn !== undefined}` to each of the three pickers.",
+				"In `OptionPicker`: the arrows' `<Show when={!props.chosenBy}>` (line 478) becomes `when={!props.chosenBy && !props.locked}`, and the wrapper's style spreads `styles.optionLocked` when `props.chosenBy || props.locked`.",
+				"Leave the caption as is. `OptionPicker` is only used in `Lobby.tsx`, so nothing elsewhere changes."
+			],
+			"check": "Take the lobby with W pressed once and the shot 0.4 s later: the picker boxes are dim with no arrows; after Esc they come back."
+		},
+		{
+			"id": "menu-lobby-4",
+			"title": "Make the empty-seat labels readable over the scenery",
+			"priority": "low",
+			"area": "layout",
+			"effort": "small",
+			"status": "done",
+			"simple": "The empty boxes' labels ('P4' over the sun, 'P6' and 'P7' over trees and columns) are a dim see-through white, so they wash out against bright scenery as the backdrop scrolls past. After this the labels are solid white, so they read wherever the scenery is. The boxes themselves are left as they are.",
+			"shots": [
+				{
+					"file": "empty-room.png",
+					"caption": "\"P4\" lost against the sun",
+					"box": [
+						776,
+						67,
+						164,
+						170
+					]
+				},
+				{
+					"file": "empty-room.png",
+					"caption": "P6 and P7 over a tree and columns",
+					"box": [
+						425,
+						248,
+						320,
+						170
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/multiplayer/Lobby.tsx",
+					"line": 878,
+					"match": "color: 'rgba(255, 255, 255, 0.7)',",
+					"note": "`styles.emptySlot`: the 0.7 see-through white label text"
+				}
+			],
+			"steps": [
+				"In `emptySlot` change `color: 'rgba(255, 255, 255, 0.7)'` to `color: 'white'`.",
+				"Leave the dashed border and the see-through fill as they are — the brighter text alone carries it."
+			],
+			"check": "Run `app.mts lobby`, shot `lobby-empty`: 'P4' over the sun and 'P6'/'P7' read clearly, and the scenery still shows through the boxes.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "instead lets make the text a little brighter... or even just white",
+					"at": "2026-11-26T20:36"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Simplified this to just make the labels solid white, as you preferred, and left the box fill and dashed border alone. Updated the steps and check.",
+					"at": "2026-11-26T20:41"
+				}
+			]
+		},
+		{
+			"id": "menu-lobby-5",
+			"title": "One standard keyboard-key look, used everywhere",
+			"priority": "medium",
+			"area": "consistency",
+			"effort": "medium",
+			"status": "done",
+			"simple": "Keys are drawn four different ways across the game: plain bold letters in the lobby's join help, bright yellow caps under the lobby cards, and near-identical white keyboard caps on the How-to-play and race-start screens (each with its own copy of the style). After this there is one shared keyboard-key piece, used everywhere a key is shown, so a key always looks the same.",
+			"shots": [
+				{
+					"file": "empty-room.png",
+					"caption": "Keys are plain text in the left panel",
+					"box": [
+						18,
+						425,
+						214,
+						60
+					]
+				},
+				{
+					"file": "two-players.png",
+					"caption": "The R, M, G key caps for comparison",
+					"box": [
+						260,
+						427,
+						690,
+						18
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/InstructionsScreen.tsx",
+					"line": 192,
+					"match": "key: {",
+					"note": "the white keycap style (white, 4px #9aa3a8 bottom border), used at line 119; this is the look to make shared"
+				},
+				{
+					"file": "src/ui/RaceStart.tsx",
+					"line": 261,
+					"match": "key: {",
+					"note": "a second, near-identical white keycap style (+ `wideKey`, 272), used at lines 177-195"
+				},
+				{
+					"file": "src/multiplayer/Lobby.tsx",
+					"line": 184,
+					"match": "Join here: <b>W</b> or <b>↑</b>",
+					"note": "the `side` panel's join help, keys as plain `<b>` (lines 183-189)"
+				},
+				{
+					"file": "src/multiplayer/Lobby.tsx",
+					"line": 273,
+					"match": "const joinKeys = () => {",
+					"note": "`joinKeys` in LobbyView: the keys in the first empty box's hint, also plain `<b>`"
+				},
+				{
+					"file": "src/multiplayer/Lobby.tsx",
+					"line": 724,
+					"match": "optionKey: {",
+					"note": "the yellow option-row key cap (used at line 499) — yellow on purpose, to tie each key to its coloured control row"
+				}
+			],
+			"steps": [
+				"Add a shared `Key` component in `src/ui/` (new `Key.tsx`, exported), rendering a `<span>` in the white keyboard-cap look that `InstructionsScreen` and `RaceStart` already share: `min-width`, `padding`, `background: white`, `color: var(--ink)`, `border-bottom: 4px solid #9aa3a8`, `font-family: var(--font-pixel)`, centred. Give it a `size?: 'sm' | 'md'` prop (sm ≈ the instructions' 15px, md ≈ race-start's 20px / 34px tall) and let children be the key's letter or glyph; multi-character keys ('Space', 'Esc') shrink their font like `wideKey` does today.",
+				"InstructionsScreen (`:119`): replace `<span style={styles.key}>{key}</span>` with `<Key>{key}</Key>` and delete `styles.key`.",
+				"RaceStart (`:184`): replace the key span (and its `wideKey` branch) with `<Key size=\"md\">{key}</Key>`; delete `styles.key` and `styles.wideKey`.",
+				"Lobby `side` panel (`:184-188`) and `joinKeys` (`:273-285`): replace each `<b>X</b>` with `<Key>X</Key>` (W, ↑, A, S, ↓). Raise that block's `line-height` from 1.4 to about 1.7 so the caps don't touch, and check 'Join here: [W] or [↑]' still fits on one line in the 210 px panel.",
+				"Lobby option keys (`:499`, style `optionKey` at `:724`): this is the one spot that is yellow on purpose, to tie each key to its coloured control row. Fold it into `Key` with a `tone=\"accent\"` prop (yellow background, dark text) so it still shares the one component — or leave `optionKey` as the single deliberate exception. The plan assumes the `tone` prop so there is genuinely one piece; say if you'd rather the option keys went white too.",
+				"Grep for any other ad-hoc key rendering (single letters in a styled box) and switch those to `Key` as well."
+			],
+			"check": "Run `app.mts lobby` (shot `lobby-empty`), and open How-to-play and a race start screen: the keys look the same in all three — same cap, same border — and the lobby's left-panel lines don't wrap.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "Lets make a standard keyboard key class that is used for all of these everywhere",
+					"at": "2026-11-26T20:36"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Rewrote this from a lobby-only tweak into one shared keyboard-key piece used everywhere, as you asked. Keys are drawn four ways today — plain bold in the lobby help, yellow caps under the cards, and two separate copies of a white keycap on How-to-play and the race-start screen. The plan now adds a shared `Key` component in `src/ui/`, in the white keycap look those two screens already share, and swaps every spot over to it. The one deliberate exception is the yellow option-row caps; I kept those yellow via a `tone` prop on the same component so there's still one piece — say if you'd rather they went white too. Bumped effort and priority to medium, since the race-start keys show every race.",
+					"at": "2026-11-26T20:41"
+				}
+			]
+		}
+	],
+	"fine": [
+		"Round 1's fixes: join hint in the first box, Pick and Choose caption, 'Waiting for P2, P3 and P5 to be ready…', the readable help, the centred countdown (empty-room, five-players, countdown)",
+		"Cards: Starter and You badges, key labels (WASD, arrows), the pencil, gold border on Ready, the disabled Jump: start until everyone's ready (two-players, countdown)",
+		"Long names are cut to fit their card",
+		"Phone seats: 'On their own screen' and 'Picking…' (five-players)",
+		"Pressing Down un-readies you first and only then leaves your seat; the Starter badge moves to the next player when the Starter leaves",
+		"The three choices row with pips and key caps; Pick and Choose now fits",
+		"The name dialog's layout, Cancel and Save buttons (name-dialog)"
+	]
+}

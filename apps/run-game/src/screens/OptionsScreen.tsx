@@ -65,8 +65,8 @@ export function OptionsScreen(props: { onBack: () => void }) {
 									choose: () => setTuning(true),
 								},
 								{
-									label: 'Bus',
-									value: busArtwork() === 'classic' ? 'Classic Bus' : 'New Bus',
+									label: 'Bus style',
+									value: busArtwork() === 'classic' ? 'Classic' : 'New',
 									choose: () =>
 										setBusArtwork(
 											busArtwork() === 'classic' ? 'new' : 'classic',
@@ -97,8 +97,10 @@ export function OptionsScreen(props: { onBack: () => void }) {
 					<Panel title="Clear local data?" style={{ width: '540px' }}>
 						<p style={styles.warning}>
 							This forgets every runner you've made, your options, how far
-							you've got in Endless, your high scores and your high score name,
-							in this browser. It can't be undone.
+							you've got in Endless, the courses you've finished, your medals
+							and special goals, what you've collected, the bonus runners you've
+							unlocked, your high scores and your high score name, in this
+							browser. It can't be undone.
 						</p>
 						<Menu
 							items={[
@@ -131,7 +133,9 @@ function MenuMusic(props: { onDone: () => void }) {
 		{ id: RANDOM_TUNE, name: 'Random', from: 'A new one each time' },
 		...PLAYLIST,
 	]
-	const current = options.findIndex((t) => t.id === (menuTune() ?? 'menu'))
+	/** What's saved, as it was when the picker opened: what Back keeps. */
+	const saved = menuTune() ?? 'menu'
+	const current = options.findIndex((t) => t.id === saved)
 	let list: HTMLDivElement | undefined
 	const back = () => {
 		untryTune()
@@ -162,6 +166,12 @@ function MenuMusic(props: { onDone: () => void }) {
 					onBack={back}
 				/>
 			</div>
+			<div style={styles.tuneHint}>
+				{musicOn()
+					? 'Enter picks the tune you are on. Back keeps '
+					: 'Music is off, so you will not hear the tunes. Back keeps '}
+				{tuneName(saved)}.
+			</div>
 			<Menu items={[{ label: 'Back', choose: back }]} active={false} />
 		</Panel>
 	)
@@ -173,6 +183,14 @@ const styles = {
 		'max-height': '330px',
 		'overflow-y': 'auto',
 		'scrollbar-width': 'thin',
+	},
+	/** Under the tunes: what Enter does, and which tune Back keeps. */
+	tuneHint: {
+		'text-align': 'center',
+		'font-family': '"Cabin", sans-serif',
+		'font-size': '16px',
+		opacity: 0.8,
+		margin: '4px 0',
 	},
 	screen: {
 		position: 'absolute',
@@ -187,12 +205,12 @@ const styles = {
 		'line-height': 1.35,
 		'text-align': 'center',
 	},
-	/** Holds one line of the 16px note, shown or not (its line pinned to fit). */
-	noteSlot: { 'min-height': '20px', 'line-height': '20px' },
+	/** Holds one line of the 20px note, shown or not (its line pinned to fit). */
+	noteSlot: { 'min-height': '26px', 'line-height': '26px' },
 	note: {
 		'text-align': 'center',
 		color: '#ffd23f',
-		'font-size': '16px',
+		'font-size': '20px',
 		animation: 'blink 1s steps(2) 3',
 	},
 } satisfies Record<string, JSX.CSSProperties>

@@ -1,0 +1,370 @@
+{
+	"kind": "course",
+	"id": "machu-picchu",
+	"name": "Machu Picchu",
+	"reviewed": "2026-11-26",
+	"commit": "f93e7c1",
+	"summary": "Machu Picchu is still one of the richest courses, and round 1's five changes all landed (the bridge-sign was closed by the owner). The trouble is that three of the fixes only went part of the way. The gorges are still black from the middle of the screen down, because a shared darkening layer ignores the new 'darkness' setting at its bottom end; the cloud-forest lawn under the trail is darker and bushier but now plainly repeats every screen's width; and the sea of cloud under the citadel is a little bluer but still the same pale empty slab for the bottom 40 per cent of the screen. Two smaller things: scenery crowds both arches (a house touches the finish arch's right post and a thin tree stands in the start arch), the same fix as Haga's, Huddinge's and Halloween Town's; and the river's boulders at Aguas Calientes read as black spiky mines. Nothing threw an error in the page, and this course has no Secret.",
+	"overview": [
+		{
+			"file": "start-screen.png",
+			"caption": "The start: forest, mountains, KM 82 sign, bus and gate."
+		},
+		{
+			"file": "x3500-gorge.png",
+			"caption": "The rope bridge over the gorge, black from halfway down."
+		},
+		{
+			"file": "x13500-sun-gate.png",
+			"caption": "The Sun Gate and the first ruins in the fog, over the lawn."
+		},
+		{
+			"file": "x17500-terraces.png",
+			"caption": "The citadel's terraces above the cloud."
+		},
+		{
+			"file": "x20000-finish.png",
+			"caption": "The finish at Aguas Calientes: river, rail, train and arch."
+		}
+	],
+	"changes": [
+		{
+			"id": "course-machu-picchu-1",
+			"status": "done",
+			"title": "Let the gorge show its rock and river all the way down, not go black",
+			"priority": "high",
+			"area": "art",
+			"effort": "small",
+			"simple": "Round 1 made the top of the gorges grey granite, and that works. But from about halfway down the screen the gorge is still a flat black slab: the river that was meant to glint at the bottom is never seen. This is because the dark layer laid over every pit is only softened for its middle, not its bottom end, so Machu Picchu's new 'darkness' setting stops short. This follows up round 1's gorge change. After the fix the gorge fades from granite to a deep blue-green shadow with a hint of river, so it reads as a real canyon under the rope bridge and the cliff-path gap.",
+			"shots": [
+				{
+					"file": "x3500-gorge.png",
+					"caption": "Under the rope bridge: granite for the top 150 px, then pure black to the bottom of the screen (#0c1115 at y 450).",
+					"box": [
+						78,
+						400,
+						380,
+						140
+					]
+				},
+				{
+					"file": "x12000-cliff-gap.png",
+					"caption": "The cliff-path gaps: the same black bottom half.",
+					"box": [
+						600,
+						180,
+						180,
+						360
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/draw/Backdrop.tsx",
+					"line": 2592,
+					"match": "rgba(4, 6, 12, 0.94) ${rim + PIT_WALLS}px)`",
+					"note": "`pitDarkening`: its last stop is a fixed 0.94, not scaled by `darkness` like the two stops before it"
+				},
+				{
+					"file": "src/courses/machuPicchu.ts",
+					"line": 967,
+					"match": "gap: 'linear-gradient(to bottom, #8d8774, #6a6556 60px, #3c4638 150px, #2f4a4c 260px)',",
+					"note": "the colour of the drop, which should show once the dark layer lets it"
+				}
+			],
+			"steps": [
+				"In `pitDarkening` (Backdrop.tsx line 2592) change the last stop from `rgba(4, 6, 12, 0.94) ${rim + PIT_WALLS}px` to `rgba(4, 6, 12, ${0.94 * darkness}) ${rim + PIT_WALLS}px`, so the bottom of the pit is as dark as its `darkness` says and not always 0.94.",
+				"This is shared: every course with a `look.pit` that leaves `darkness` out is unchanged (the default is 1, so 0.94 * 1). Only Machu Picchu sets `darkness` (0.55), so only its gorges change.",
+				"With 0.55 the last stop is 0.52 black over `#2f4a4c`, so the bottom should be a deep teal. If it now looks too light, raise `darkness` in machuPicchu.ts line 973 from `0.55` to `0.7`, rather than changing the code again.",
+				"If a hard line shows where the walls end (`PIT_WALLS`, 240 px under the rim), change the last colour stop of `look.gap` (machuPicchu.ts line 967) from `#2f4a4c 260px` to `#243c3e 260px`."
+			],
+			"check": "Run the tour at x 3500 and x 12000 (`tour.mts machu-picchu <s> --as polish 3500 12000`). The gorge should go from granite through shadow to a dark teal at the bottom of the frame, not black, with no hard line where the walls stop."
+		},
+		{
+			"id": "course-machu-picchu-2",
+			"status": "done",
+			"title": "Stop the cloud-forest lawn repeating, and give it depth",
+			"priority": "high",
+			"area": "art",
+			"effort": "medium",
+			"simple": "Round 1 made the forest below the trail visible, and it helps, but now the same few bushes and stones come round again every screen's width, so you can see the wallpaper, and every bush is the same size from the path to the bottom of the screen, so the slope has no feel of dropping away. This follows up round 1's lawn change. After the change the pattern is twice as wide so it takes far longer to notice it repeating, and the bushes grow a little bigger the further down they are, as if the forest is falling away from you.",
+			"shots": [
+				{
+					"file": "x6000-lawn.png",
+					"caption": "Under the path: bushes and stone steps in the same size everywhere, in a tile you can pick out.",
+					"box": [
+						0,
+						260,
+						960,
+						280
+					]
+				},
+				{
+					"file": "x6500-lawn.png",
+					"caption": "Half a screen on, the same clumps again.",
+					"box": [
+						0,
+						280,
+						960,
+						260
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/kit/machuPicchuGround.ts",
+					"line": 104,
+					"match": "const width = 640",
+					"note": "`MACHU_CLOUD_FOREST`: the tile is 640 wide, narrower than the 960 screen"
+				},
+				{
+					"file": "src/courses/kit/machuPicchuGround.ts",
+					"line": 133,
+					"match": "for (let i = 0; i < 8; i++) {",
+					"note": "the granite outcrops loop"
+				},
+				{
+					"file": "src/courses/kit/machuPicchuGround.ts",
+					"line": 140,
+					"match": "for (let i = 0; i < 24; i++) {",
+					"note": "the treetop clumps loop, where the radius `r` is set"
+				}
+			],
+			"steps": [
+				"In `MACHU_CLOUD_FOREST` change `const width = 640` to `1280` (the tile is then 1280 by 480). Update the doc comment's `640 by 480` to `1280 by 480`.",
+				"Double the counts to fill it: outcrops `i < 8` to `i < 14`, treetop clumps `i < 24` to `i < 44`, tree ferns `i < 14` to `i < 26`, bromeliads `i < 9` to `i < 16`.",
+				"Keep the room kept for mist, and add a third mist: after `mist(face.rect, 408, 332, 136)` add `mist(face.rect, 880, 150, 120)` and put `[920, 150, 56]` in the `placed.push` line above.",
+				"For depth, in the clump loop make the dome radius grow with how far down the tile it is: change `const r = snap(8 + random() * 14, 4)` to `const r = snap((8 + random() * 14) * (0.75 + 0.5 * (y / height)), 4)`.",
+				"The pattern is only used by the `machu-cloud-forest` layer (machuPicchu.ts line 938), so no other course changes. The pattern's seed (`seeded(311)`) will place everything differently, which is expected."
+			],
+			"check": "Run the tour at x 6000 and x 6500 (and x 13500). The lawn should have no clump visibly coming round again between the two frames, and the bushes near the bottom edge should be larger than the ones just under the path. Also `app.mts course:machu-picchu` and check `running.png` still lets the runners stand out.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "The repeat is fine if it's more performant... if not, then sure lets break it up",
+					"at": "2026-11-26T14:36"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Breaking it up costs nothing worth worrying about, so let's do it. The cloud forest is a repeating pattern (`url(#machu-cloud-forest)`): the browser tiles it across the slope in one fill every frame, and that fill is the same speed whether the tile is 640 or 1280 wide. The only difference is the one-time pattern image — about twice the little shapes in its definition, a few KB built once when the course loads — which won't be felt on screen. So there's no real performance reason to keep the narrow repeat. I've left the change as planned: widen the tile to 1280 and fill it so it stops obviously repeating.",
+					"at": "2026-11-26T14:52"
+				}
+			]
+		},
+		{
+			"id": "course-machu-picchu-3",
+			"status": "done",
+			"title": "Fill the cloud sea under the citadel with some depth",
+			"priority": "medium",
+			"area": "art",
+			"effort": "small",
+			"simple": "Round 1 made the cloud a bit bluer, but through the citadel the bottom 40 per cent of the screen is still one pale slab, with only a thin row of puffs hanging off the terraces. It's meant to be a sea of cloud far below you, but nothing in it says how far. This follows up round 1's cloud change. After the change the cloud darkens clearly to a blue-grey at the bottom of the screen, so you look down into it.",
+			"shots": [
+				{
+					"file": "x16500-cloud.png",
+					"caption": "The bottom 200 px is a nearly flat #cdd8e1 slab.",
+					"box": [
+						0,
+						340,
+						960,
+						200
+					]
+				},
+				{
+					"file": "x18500-cloud.png",
+					"caption": "At the edge, two rows of puffs with an empty pale band between and under them.",
+					"box": [
+						37,
+						280,
+						923,
+						170
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/draw/Fog.tsx",
+					"line": 197,
+					"match": "const DEEP_SHADE = '#b4c6d4'",
+					"note": "the colour the deep cloud darkens to"
+				},
+				{
+					"file": "src/draw/Fog.tsx",
+					"line": 198,
+					"match": "const DEEP_SHADING = 450",
+					"note": "how far under the deck it takes to get there"
+				}
+			],
+			"steps": [
+				"Change `DEEP_SHADE` from `'#b4c6d4'` to `'#8aa4b8'` and `DEEP_SHADING` from `450` to `300`. Measured now: y 340 is `#edf1f4`, y 530 only `#cdd8e1`, so the cloud barely changes down the screen.",
+				"Only courses whose fog deck has a `deep` range use it, which is just Machu Picchu (machuPicchu.ts line 983), so nothing else changes.",
+				"If the cloud's top row of puffs then looks too bright against the new colour, change `CLOUD_SHADE` (Fog.tsx line 79) from `'#d3dde5'` to `'#c3d1dc'`."
+			],
+			"check": "Run the tour at x 16500 and x 18500. The bottom of the frame should be a clear blue-grey (about #8aa4b8 to #aab9c8), steadily darker than the cloud tops."
+		},
+		{
+			"id": "course-machu-picchu-4",
+			"status": "done",
+			"title": "Clear the scenery out from behind the start and finish arches",
+			"priority": "medium",
+			"area": "art",
+			"effort": "small",
+			"simple": "A red town house stands pressed against the finish arch's right post, with the train behind it, and at the start a thin tree stands in the start arch beside its left post. Whoever crosses the line has a house in the way of the one thing they are running at. After the change nothing stands within a few steps of either arch. It's the same fix as Haga's, Huddinge's and Halloween Town's.",
+			"shots": [
+				{
+					"file": "x20000-finish.png",
+					"caption": "The red house touches the finish arch's right post.",
+					"box": [
+						470,
+						270,
+						200,
+						240
+					]
+				},
+				{
+					"file": "start-arch.png",
+					"caption": "A thin tree stands beside the start arch's left post.",
+					"box": [
+						690,
+						270,
+						150,
+						240
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/machuPicchu.ts",
+					"line": 810,
+					"match": "for (let x = -300; x < FINISH + 900; x += 90 + random() * 170) {",
+					"note": "`scenery()`: the loop that scatters the trail, citadel and town houses; nothing in it keeps the arches clear"
+				}
+			],
+			"steps": [
+				"Just after `const along = x - START_X` (line 811) add `if (Math.abs(along) < 200 || Math.abs(along - LENGTH) < 200) continue`. The loop's step is random, so the pieces after it still land where they like, but the seed stream is unchanged because the skip is before the roll.",
+				"Not the signs: the KM 82 sign is placed at along -360 outside the loop, and the AGUAS CALIENTES sign at 19760, so they stay.",
+				"Pieces after it change place a little, because the `taken` check sees fewer pieces. Look at the tour at x 19800 to 20150 to check the town still reads."
+			],
+			"check": "Run the tour at x 20000 and the course recipe `countdown.png`. Neither arch should have a house, tree or plant touching its posts, and the train should still stand behind the platform."
+		},
+		{
+			"id": "course-machu-picchu-5",
+			"status": "done",
+			"title": "Make the river boulders read as rocks, not black mines",
+			"priority": "low",
+			"area": "art",
+			"effort": "small",
+			"simple": "In the valley the river by the finish has big boulders, but they are near-black with ragged edges, and look like sea mines floating in the water. After the change they are a mid grey with a light top, the same kind of stone as the rocks on the bank.",
+			"shots": [
+				{
+					"file": "x19500-river.png",
+					"caption": "Round black boulders in the river, with no highlight.",
+					"box": [
+						0,
+						335,
+						960,
+						50
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/kit/machuPicchuBackdrop.ts",
+					"line": 438,
+					"match": "const BOULDER = '#3a403d'",
+					"note": "boulder body colour"
+				},
+				{
+					"file": "src/courses/kit/machuPicchuBackdrop.ts",
+					"line": 439,
+					"match": "const BOULDER_LIT = '#5a625e'",
+					"note": "the lit top, drawn offset up and left"
+				}
+			],
+			"steps": [
+				"Change `BOULDER` from `'#3a403d'` to `'#59625e'` and `BOULDER_LIT` from `'#5a625e'` to `'#97a29d'`, so the lit top is clearly lighter than the body.",
+				"These are only used by Machu Picchu's valley backdrop (the river in `machuPicchuBackdrop.ts`), so nothing else changes."
+			],
+			"check": "Run the tour at x 19500 and x 20000. The boulders should read as grey stones with a lighter top, standing in the water with foam on their left.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "sure, but also lets add some subtle movement to the river",
+					"at": "2026-11-26T14:36"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "The boulder recolour stays as planned here — grey stones with a lighter top. The subtle river movement is a bigger, separate job: the river at the finish is drawn as a still background picture, so giving it motion means drawing its white water live on a tick rather than baking it in. I've filed that as its own change, machu-picchu-6, so this one stays a quick recolour and the movement can be weighed on its own.",
+					"at": "2026-11-26T14:52"
+				}
+			]
+		},
+		{
+			"id": "course-machu-picchu-6",
+			"status": "done",
+			"title": "Give the valley river some subtle movement",
+			"priority": "low",
+			"area": "animation",
+			"effort": "large",
+			"simple": "The Urubamba river at the finish is a still picture: the white water, the rapids streaks and the foam piling against the boulders never move, so the one thing on the course that should flow sits frozen. After this change the rapids and foam drift slowly downstream, so the river reads as moving water, while the boulders and banks stay put and the runners stay the busiest thing on screen.",
+			"shots": [
+				{
+					"file": "x19500-river.png",
+					"caption": "The river's white water and rapids: a still picture that never moves",
+					"box": [
+						0,
+						335,
+						960,
+						50
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/kit/machuPicchuBackdrop.ts",
+					"line": 487,
+					"match": "export const URUBAMBA: Band = (() => {",
+					"note": "URUBAMBA: the static river band; its water rows (about 92 to 130 of the 240-tall band) are what should move"
+				},
+				{
+					"file": "src/draw/river.tsx",
+					"line": 173,
+					"match": "function ripples(",
+					"note": "the drift model: pale dashes sliding downstream by `world.ticks()`, nearer rows quicker"
+				},
+				{
+					"file": "src/draw/backdropPaint.ts",
+					"line": 419,
+					"match": "function paintBridgeWater(",
+					"note": "the existing pattern for a tick-driven water strip in the backdrop: a still fill plus a scrolling ripple tile, matched in the canvas renderer"
+				},
+				{
+					"file": "src/draw/Backdrop.tsx",
+					"line": 50,
+					"match": "export type View = Pick<World, 'camera' | 'course' | 'terrain'> &",
+					"note": "the View the backdrop gets: it has no tick count to animate from yet (shared need with course-kristineberg-3)"
+				}
+			],
+			"steps": [
+				"Pull the moving part of the river out of the baked `URUBAMBA` band (`src/courses/kit/machuPicchuBackdrop.ts` line 487): the rapids streaks across the water (rows about 92 to 130) and the foam piling on the boulders' upstream side. Leave the far bank, the still grey-green water bands, the boulders and the near bank with the railway baked in as they are.",
+				"Draw that moving part live over the still water, modelled on `ripples()` (`src/draw/river.tsx` line 173) and `paintBridgeWater` (`src/draw/backdropPaint.ts` line 419): a few pale streaks per row sliding slowly downstream at `world.ticks() * RIPPLE_DRIFT`, wrapping each row's gap, nearer rows a touch quicker. Keep it subtle — one or two cells, low contrast — so it whispers rather than shouts.",
+				"The backdrop's `View` has no tick count today (`src/draw/Backdrop.tsx` line 50, the same gap `course-kristineberg-3` hits), so add `ticks` to it, or pass the tick only to this valley overlay. Draw the overlay in both the CSS and the canvas backdrop renderers so the river moves the same in each, as every other backdrop element does.",
+				"Keep it to the Urubamba at the finish (x past `EDGE`); only Machu Picchu's valley `look` uses this band, so nothing else moves."
+			],
+			"check": "Run the tour at x 19500 and x 20000 over two frames a few ticks apart, or watch a run to the line: the rapids and foam should creep downstream, slowly and subtly, while the boulders and the banks stay put. The runners should still be the busiest thing on screen."
+		}
+	],
+	"fine": [
+		"The start: forest, mountains, the bus, the KM 82 sign and the runners at the gate are well set out.",
+		"The rope bridge's art and sag, and the broken bridge's ladders on each side, look good.",
+		"The Sun Gate, the ruins and the fog coming in look good.",
+		"The citadel's houses, doorways and terraces read clearly and are well layered; the terraces at x 17500 are a real improvement.",
+		"The finish: river, rail, train and finish banner look good.",
+		"Round 1's comment fix says three jumps, and matches the code.",
+		"The pause menu, summary and scooped card, and the phone shots, are the game's standard ones and sit fine over the scenery."
+	]
+}

@@ -2,11 +2,12 @@
  * A polish plan: one part of the game (a course, a minigame or a menu) gone
  * over for whatever would make it feel finished, written up as changes
  * precise enough to make without looking again. Written by the polish skill
- * (`.claude/skills/polish`) to `docs/polish/<kind>-<id>.json`, checked by its
- * `check.mts`, and shown at /run/dev/polish.
+ * (`.claude/skills/polish`) to `docs/polish/round-<n>/<kind>-<id>.json`, a
+ * round at a time (`polish-rounds.ts`), checked by its `check.mts`, and shown
+ * at /run/dev/polish.
  *
- * Screenshots live in `docs/polish/shots/<kind>-<id>/` (kept out of git),
- * and a shot's `file` is its name in there.
+ * Screenshots live in `docs/polish/round-<n>/shots/<kind>-<id>/` (kept out of
+ * git), and a shot's `file` is its name in there.
  */
 
 export type PolishKind = 'course' | 'minigame' | 'menu'
@@ -58,7 +59,7 @@ export interface PolishPlan {
 }
 
 export interface Shot {
-	/** The PNG's name in `docs/polish/shots/<kind>-<id>/`. */
+	/** The PNG's name in `docs/polish/round-<n>/shots/<kind>-<id>/`. */
 	file: string
 	caption: string
 	/** What to look at, in the image's own pixels: `[x, y, width, height]`. */
@@ -66,7 +67,7 @@ export interface Shot {
 }
 
 export interface Change {
-	/** `<kind>-<id>-<n>`, numbered from 1 in the order written, never reused. */
+	/** `<kind>-<id>-<n>`, numbered from 1 in the order written, never reused in the round. Each round starts again from 1. */
 	id: string
 	/** A few words: what changes. */
 	title: string
@@ -100,7 +101,8 @@ export interface Change {
  * What a thread entry is.
  *
  * The owner's: a `comment`; a `reject`, saying the change is wrong because
- * the thing is that way on purpose, and why; or an `accept` or `decline` of
+ * the thing is that way on purpose, and why; a `fine`, closing it as fine as
+ * it is, with nothing for Claude to answer; or an `accept` or `decline` of
  * Claude's `proposal`.
  *
  * Claude's: an `answer` to the owner, or a `proposal` to close or update
@@ -109,6 +111,7 @@ export interface Change {
 export const ENTRY_KINDS = [
 	'comment',
 	'reject',
+	'fine',
 	'accept',
 	'decline',
 	'answer',

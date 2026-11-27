@@ -3,7 +3,7 @@ import { type Medal, better } from '../game/medals'
 
 /**
  * The best medal got on each course, by its id, kept in this browser: in
- * practice or in Endless.
+ * practice or in Endless. A minigame's too, by `minigameMedalId`.
  */
 const STORAGE_KEY = 'scoopbus-run:medals'
 
@@ -25,6 +25,12 @@ function load(): Medals {
 }
 
 const [medals, setMedals] = createSignal<Medals>(load())
+
+/**
+ * Where a minigame's medal is kept, beside the courses': its best place
+ * on your own against bots, as a medal (see `placeMedal`).
+ */
+export const minigameMedalId = (minigameId: string) => `minigame:${minigameId}`
 
 /** The best medal got on a course, if any's been got. */
 export const bestMedal = (courseId: string): Medal | undefined =>

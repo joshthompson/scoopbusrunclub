@@ -39,8 +39,8 @@ import {
  * Down's Guard: claws crossed, no Pinch gets you, but each one shoves you
  * back a step; and it wears out, the crab fading to grey, coming back
  * slowly once you let go. Two Pinches at once Clash, and shove both apart. Grabbed,
- * mash to Struggle free: easier the longer you're held. In the last half
- * minute the edges crumble away, a slice at a time. The last one on top
+ * mash to Struggle free: easier the longer you're held. In the last
+ * three-quarters of a minute the edges crumble away, a slice at a time. The last one on top
  * wins; or after a minute, whoever's still on top, by how many they've
  * sent into the Sea.
  */
@@ -69,7 +69,7 @@ const EDGE_GIVE = 12
  * every `SLICE_EVERY`, the outermost first, each wobbling for
  * `WOBBLE_TICKS` before it goes.
  */
-export const CRUMBLE_LEFT = Math.round(30_000 / TICK_MS)
+export const CRUMBLE_LEFT = Math.round(45_000 / TICK_MS)
 const SLICE_EVERY = Math.round(6_000 / TICK_MS)
 export const WOBBLE_TICKS = 90
 /** How long "Crumbling!" is up on the screen, as it starts. */
@@ -794,7 +794,14 @@ function startMrClaws(world: World): MinigameRun {
 			up: false,
 			down: held.down && canGuard(racer),
 		}),
-		tagRise: (racer) => (clawOf(racer).carrying ? 74 : 16),
+		// In the Sea, lying along it, swimming, a lot lower than stood up (or
+		// treading water, or hopping): the name comes down to just over them.
+		tagRise: (racer) =>
+			inSea(racer)
+				? 16 - Math.round((racer.body.lie ?? 0) * 120)
+				: clawOf(racer).carrying
+					? 74
+					: 16,
 		// While it's played, Drops, or Out; once it's over, how long each lasted on top.
 		chip: (racer) => {
 			const c = clawOf(racer)

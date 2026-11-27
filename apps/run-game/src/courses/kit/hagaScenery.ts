@@ -1,3 +1,4 @@
+import { DEPTH_SLANT, PATH_BACK, PATH_FRONT } from '../../game/constants'
 import { type PixelRect, pixelArt } from './pixelArt'
 import { seeded } from './seeded'
 
@@ -238,80 +239,278 @@ export const echoTemple = (() => {
 const BRICK = '#c26a4a'
 const BRICK_LIT = '#d4805e'
 const BRICK_LINE = '#a85638'
+const BRICK_SHADE = '#a2553a'
+const BRICK_SHADE_LINE = '#8a462f'
 const ROOF = '#3a3d42'
 const ROOF_LIT = '#55595f'
+const ROOF_LINE = '#33363b'
+const ROOF_SHADE = '#2a2c30'
 const STONE = '#b9b4a8'
+const STONE_LIT = '#d2cec4'
+const STONE_SHADE = '#9a9588'
 const SHUTTER = '#3c4a3e'
+const SHUTTER_DARK = '#2a352c'
 const IRONWORK = '#e8ecef'
 const IRONWORK_SHADE = '#b7bec4'
+const IRONWORK_DARK = '#9aa2a9'
 const GOLD = '#e0b228'
 const GOLD_DARK = '#a87e14'
 
-/** A gatehouse: brick-red walls in courses, a dark hipped roof, an arched shutter, on stone. 30 by 34. */
-function gatehouse(x0: number, chimneyRight: boolean): PixelRect[] {
-	const rects: PixelRect[] = [
-		// Its roof, wider than it, sloping both ways.
-		[x0 + 4, 4, 22, 2, ROOF],
-		[x0 + 2, 6, 26, 2, ROOF],
-		[x0, 8, 30, 2, ROOF],
-		[x0 + 4, 4, 22, 1, ROOF_LIT],
-		[x0, 10, 30, 1, '#2a2c30'],
-		// Its gable, a pediment of lighter brick.
-		[x0 + 9, 11, 12, 1, BRICK_LIT],
-		[x0 + 6, 12, 18, 1, BRICK_LIT],
-		[x0 + 3, 13, 24, 1, STONE],
-		// Its chimney.
-		[x0 + (chimneyRight ? 22 : 5), 0, 4, 5, ROOF],
-		// Its walls.
-		[x0 + 2, 14, 26, 16, BRICK],
-		[x0 + 2, 14, 2, 16, BRICK_LIT],
-	]
-	// Courses of brick.
-	for (let y = 17; y < 30; y += 3) rects.push([x0 + 2, y, 26, 1, BRICK_LINE])
-	// The arched window, shuttered green.
-	rects.push(
-		[x0 + 11, 17, 8, 1, BRICK_LINE],
-		[x0 + 10, 18, 10, 10, BRICK_LINE],
-		[x0 + 12, 18, 6, 1, SHUTTER],
-		[x0 + 11, 19, 8, 8, SHUTTER],
-		[x0 + 15, 19, 1, 8, '#2a352c'],
-	)
-	// On stone.
-	rects.push([x0 + 1, 30, 28, 4, STONE], [x0 + 1, 30, 28, 1, '#d2cec4'])
+/**
+ * How far along a cell going back across the path leans, as everything
+ * going back into the scene does: `DEPTH_SLANT` along for the path's
+ * depth up.
+ */
+const LEAN = DEPTH_SLANT / (PATH_BACK + PATH_FRONT)
+
+/** A point on something solid, in cells: `a` along the path, `h` up, `d` back across it. */
+type Point = { a: number; h: number; d: number }
+type Paint = string | ((p: Point) => string | undefined)
+
+/**
+ * A flat face of something solid: the parallelogram from `at`, along `u`
+ * and `v`, painted wherever a cell's middle lands on it. A `paint` that
+ * leaves a point undefined cuts it out, for faces of other shapes.
+ */
+type Face = { at: Point; u: Point; v: Point; paint: Paint }
+
+const point = (a: number, h: number, d: number): Point => ({ a, h, d })
+
+/**
+ * Something solid, as its faces, drawn the way the game draws depth: a
+ * cell back goes up a cell and along `LEAN`. Rects, a cell tall, with the
+ * point (0, 0, 0) at `x0`, `y0` in the picture, `width` by `height`. Faces
+ * are painted in order, so a later one goes over an earlier one.
+ */
+function solid(
+	width: number,
+	height: number,
+	x0: number,
+	y0: number,
+	faces: Face[],
+): PixelRect[] {
+	const onScreen = (p: Point) => [p.a + p.d * LEAN, -p.h - p.d]
+	const flat = faces.map((face) => {
+		const [sx, sy] = onScreen(face.at)
+		const [ux, uy] = onScreen(face.u)
+		const [vx, vy] = onScreen(face.v)
+		return {
+			face,
+			sx: x0 + sx,
+			sy: y0 + sy,
+			ux,
+			uy,
+			vx,
+			vy,
+			det: ux * vy - uy * vx,
+		}
+	})
+	const colourAt = (x: number, y: number) => {
+		let colour: string | undefined
+		for (const { face, sx, sy, ux, uy, vx, vy, det } of flat) {
+			// Edge on: a line, nothing to paint.
+			if (Math.abs(det) < 1e-9) continue
+			const dx = x - sx
+			const dy = y - sy
+			const s = (dx * vy - dy * vx) / det
+			const t = (ux * dy - uy * dx) / det
+			if (s < -1e-9 || s > 1 + 1e-9 || t < -1e-9 || t > 1 + 1e-9) continue
+			const { at, u, v, paint } = face
+			const here =
+				typeof paint === 'string'
+					? paint
+					: paint(
+							point(
+								at.a + s * u.a + t * v.a,
+								at.h + s * u.h + t * v.h,
+								at.d + s * u.d + t * v.d,
+							),
+						)
+			if (here) colour = here
+		}
+		return colour
+	}
+	const rects: PixelRect[] = []
+	for (let y = 0; y < height; y++) {
+		let from = 0
+		let colour: string | undefined
+		for (let x = 0; x <= width; x++) {
+			const here = x < width ? colourAt(x + 0.5, y + 0.5) : undefined
+			if (here !== colour) {
+				if (colour) rects.push([from, y, x - from, 1, colour])
+				from = x
+				colour = here
+			}
+		}
+	}
 	return rects
 }
 
-/** `rects` drawn `k` times the size, each still on whole cells. */
-function enlarged(rects: PixelRect[], k: number): PixelRect[] {
-	return rects.map(([x, y, w, h, c]) => {
-		const x0 = Math.round(x * k)
-		const y0 = Math.round(y * k)
-		return [
-			x0,
-			y0,
-			Math.round((x + w) * k) - x0,
-			Math.round((y + h) * k) - y0,
-			c,
-		]
-	})
+/** The faces of a box that show, its front, its right side and its top, from its near bottom left `from` to its far top right `to`. */
+function box(
+	from: Point,
+	to: Point,
+	front: Paint,
+	side: Paint,
+	top: Paint,
+): Face[] {
+	const wide = to.a - from.a
+	const tall = to.h - from.h
+	const deep = to.d - from.d
+	return [
+		{ at: from, u: point(wide, 0, 0), v: point(0, tall, 0), paint: front },
+		{
+			at: point(to.a, from.h, from.d),
+			u: point(0, 0, deep),
+			v: point(0, tall, 0),
+			paint: side,
+		},
+		{
+			at: point(from.a, to.h, from.d),
+			u: point(wide, 0, 0),
+			v: point(0, 0, deep),
+			paint: top,
+		},
+	]
+}
+
+/** A gatehouse's walls, in cells: how wide, how deep, and how tall over its plinth. */
+const HOUSE_WIDTH = 38
+const HOUSE_DEPTH = 10
+const HOUSE_WALL = 26
+const HOUSE_PLINTH = 6
+/** How far its eaves stand out from its walls, and how high its roof's ridge is over them. */
+const EAVES = 2
+const RIDGE = 9
+/** Where its picture's point (0, 0, 0) is, its walls' near bottom left corner, in cells. */
+const HOUSE_X0 = 6
+const HOUSE_Y0 = 53
+const HOUSE_SIZE = { width: 65, height: 54 }
+
+/**
+ * A gatehouse, solid, going back from the path at its slant: brick-red
+ * walls in courses on a stone plinth, an arched shuttered window in its
+ * front and a narrower one in its side in shade, a stone pediment under a
+ * dark hipped roof, and a brick chimney on its ridge, at its left or its
+ * right end.
+ */
+function gatehouse(chimneyRight: boolean): PixelRect[] {
+	const W = HOUSE_WIDTH
+	const D = HOUSE_DEPTH
+	const wallTop = HOUSE_PLINTH + HOUSE_WALL
+	/** How far the roof runs in, from its eaves to its ridge, back and along. */
+	const run = D / 2 + EAVES
+	const ridgeD = D / 2
+	const roofAt = (d: number) =>
+		wallTop + (RIDGE * (run - Math.abs(d - ridgeD))) / run
+	const course = (h: number) => Math.floor(h - HOUSE_PLINTH) % 4 === 3
+	const frontWall = ({ a, h }: Point) => {
+		const x = Math.abs(a - W / 2)
+		const y = h - HOUSE_PLINTH
+		// The arched window, in a frame of darker brick, shuttered green.
+		const corner = x > 5 ? 2 : x > 4 ? 1 : 0
+		if (x < 6 && y >= 3 && y < 19 - corner)
+			return x < 0.6 ? SHUTTER_DARK : SHUTTER
+		if (x < 7 && y >= 2 && y < 20 - corner) return BRICK_LINE
+		// Its stone cornice under the eaves, and its corner catching the light.
+		if (h >= wallTop - 2) return STONE
+		if (a < 2) return BRICK_LIT
+		return course(h) ? BRICK_LINE : BRICK
+	}
+	const sideWall = ({ h, d }: Point) => {
+		const z = Math.abs(d - D / 2)
+		const y = h - HOUSE_PLINTH
+		const corner = z > 1.6 ? 1 : 0
+		if (z < 2.2 && y >= 5 && y < 17 - corner) return SHUTTER_DARK
+		if (z < 3 && y >= 4 && y < 18 - corner) return BRICK_SHADE_LINE
+		if (h >= wallTop - 2) return STONE_SHADE
+		return course(h) ? BRICK_SHADE_LINE : BRICK_SHADE
+	}
+	const chimney = chimneyRight ? W - 11 : 7
+	return solid(HOUSE_SIZE.width, HOUSE_SIZE.height, HOUSE_X0, HOUSE_Y0, [
+		// Its stone plinth, a little wider and deeper than its walls.
+		...box(
+			point(-1, 0, -1),
+			point(W + 1, HOUSE_PLINTH, D + 1),
+			({ h }) => (h > HOUSE_PLINTH - 1 ? STONE_LIT : STONE),
+			STONE_SHADE,
+			STONE_LIT,
+		),
+		// Its walls.
+		...box(
+			point(0, HOUSE_PLINTH, 0),
+			point(W, wallTop, D),
+			frontWall,
+			sideWall,
+			ROOF_SHADE,
+		),
+		// Its roof's right end, sloping up from its eaves to its ridge, in shade.
+		{
+			at: point(W + EAVES, wallTop, -EAVES),
+			u: point(0, 0, D + EAVES * 2),
+			v: point(-run, RIDGE, 0),
+			paint: ({ a, d }) => {
+				const inset = W + EAVES - a
+				return d >= inset - EAVES && d <= D + EAVES - inset
+					? ROOF_SHADE
+					: undefined
+			},
+		},
+		// Its front slope, lit along its ridge, in courses of slate.
+		{
+			at: point(-EAVES, wallTop, -EAVES),
+			u: point(W + EAVES * 2, 0, 0),
+			v: point(0, RIDGE, run),
+			paint: ({ a, h, d }) => {
+				const inset = d + EAVES
+				if (a < inset - EAVES || a > W + EAVES - inset) return undefined
+				if (h > wallTop + RIDGE - 1.2) return ROOF_LIT
+				if (h < wallTop + 0.8) return ROOF_SHADE
+				return Math.floor(h - wallTop) % 3 === 2 ? ROOF_LINE : ROOF
+			},
+		},
+		// Its pediment, out over the eaves: lighter brick in a stone frame.
+		{
+			at: point(W / 2 - 11, wallTop, -EAVES),
+			u: point(22, 0, 0),
+			v: point(0, 7, 0),
+			paint: ({ a, h }) => {
+				const reach = 11 * (1 - (h - wallTop) / 7)
+				const x = Math.abs(a - W / 2)
+				if (x > reach) return undefined
+				return h < wallTop + 1 || x > reach - 1.6 ? STONE : BRICK_LIT
+			},
+		},
+		// Its chimney, up through the ridge, in brick, only where it's above the roof.
+		...box(
+			point(chimney, wallTop, ridgeD - 1.5),
+			point(chimney + 4, wallTop + RIDGE + 5, ridgeD + 1.5),
+			({ h, d }) =>
+				h < roofAt(d) ? undefined : h > wallTop + RIDGE + 4 ? BRICK_LIT : BRICK,
+			({ h, d }) => (h < roofAt(d) ? undefined : BRICK_SHADE),
+			ROOF_SHADE,
+		),
+	])
 }
 
 /**
- * One of Haga's gatehouses, either side of the way in: brick-red, a
- * pediment, a shuttered arched window, under a slate roof. Drawn half as
- * big again as `gatehouse`, to stand by a gate the bus fits through. 45
- * by 51.
+ * Haga's gatehouses, either side of the way in, solid, going back from the
+ * path at its slant: brick-red, a pediment, a shuttered arched window,
+ * under a hipped slate roof, big enough to stand by a gate the bus fits
+ * through. One with its chimney at its left end, one at its right. Drawn
+ * a pixel a cell, for scale 2.
  */
-export const gatehouseLeft = pixelArt(
-	45,
-	51,
-	enlarged(gatehouse(0, false), 1.5),
-)
-export const gatehouseRight = pixelArt(
-	45,
-	51,
-	enlarged(gatehouse(0, true), 1.5),
-)
+export const HAGA_GATEHOUSE = {
+	left: pixelArt(HOUSE_SIZE.width, HOUSE_SIZE.height, gatehouse(false)),
+	right: pixelArt(HOUSE_SIZE.width, HOUSE_SIZE.height, gatehouse(true)),
+	/** How wide its picture is, in px. */
+	width: HOUSE_SIZE.width * 2,
+	/** How far in from its picture's left its plinth's near corners are, in px: its picture's foot. */
+	nearLeft: (HOUSE_X0 - 1 - LEAN) * 2,
+	nearRight: (HOUSE_X0 + HOUSE_WIDTH + 1 - LEAN) * 2,
+	/** How far back it goes, plinth and all, in px. */
+	depth: (HOUSE_DEPTH + 2) * 2,
+}
 
 /**
  * How Haga's gateway goes back across the path, in cells: its far post this
@@ -321,40 +520,58 @@ export const gatehouseRight = pixelArt(
  */
 const GATE_SLANT = 28
 const GATE_DEPTH = 18
-/** Its posts: how tall, to where the arch springs, and how thick. Tall enough for the bus. */
+/** Its posts: how tall, to where the arch springs, how thick, and how deep. Tall enough for the bus. */
 const POST_HEIGHT = 80
 const POST = 4
+const POST_DEPTH = 3
+/** How tall a post's stone plinth is. */
+const POST_PLINTH = 10
+/** How far in from its picture's left a post's front stands, in cells, its plinth going out past it. */
+const POST_X0 = 3
 /** How much higher the arch is in its middle than where it springs from the posts. */
 const ARCH_RISE = 8
 /** A gate leaf, swung open along the path's edge: how long and how tall. */
 const LEAF_LENGTH = 16
 const LEAF_HEIGHT = 20
 
-/** A white wrought-iron post, on a stone plinth, a gold ball on top: its foot at `bottom`. */
-function gatePost(bottom: number): PixelRect[] {
-	const top = bottom - POST_HEIGHT
-	return [
-		[1, top, POST, POST_HEIGHT, IRONWORK],
-		[1 + POST - 1, top, 1, POST_HEIGHT, IRONWORK_SHADE],
-		// Rings round it, every so often.
-		...[0.25, 0.5, 0.75].map(
-			(t): PixelRect => [
-				0,
-				Math.round(top + POST_HEIGHT * t),
-				POST + 2,
-				1,
-				IRONWORK_SHADE,
-			],
-		),
+/**
+ * A white wrought-iron post, square, on a stone plinth, a gold ball on top,
+ * solid, its side going back at the path's slant: its plinth's front at
+ * `bottom`.
+ */
+function gatePost(width: number, bottom: number): PixelRect[] {
+	const ring = ({ h }: Point) =>
+		[0.25, 0.5, 0.75].some(
+			(t) =>
+				Math.abs(h - (POST_HEIGHT - (POST_HEIGHT - POST_PLINTH) * t)) < 0.5,
+		)
+	const rects = solid(width, bottom, POST_X0, bottom - 1, [
 		// Its plinth.
-		[0, bottom - 10, POST + 2, 10, STONE],
-		[0, bottom - 10, POST + 2, 1, '#d2cec4'],
-		[POST + 1, bottom - 9, 1, 9, '#9a9588'],
-		// Its gold ball.
-		[2, top - 3, 2, 1, GOLD],
-		[1, top - 2, 4, 2, GOLD],
-		[3, top - 2, 2, 2, GOLD_DARK],
-	]
+		...box(
+			point(-1, 0, -1),
+			point(POST + 1, POST_PLINTH, POST_DEPTH + 1),
+			({ h }) => (h > POST_PLINTH - 1 ? STONE_LIT : STONE),
+			STONE_SHADE,
+			STONE_LIT,
+		),
+		// The post, ringed every so often.
+		...box(
+			point(0, POST_PLINTH, 0),
+			point(POST, POST_HEIGHT, POST_DEPTH),
+			(p) => (ring(p) ? IRONWORK_SHADE : IRONWORK),
+			(p) => (ring(p) ? IRONWORK_DARK : IRONWORK_SHADE),
+			IRONWORK,
+		),
+	])
+	// Its gold ball, on the middle of its top.
+	const x = Math.round(POST_X0 + POST / 2 + (LEAN * POST_DEPTH) / 2)
+	const y = Math.round(bottom - 1 - POST_HEIGHT - POST_DEPTH / 2)
+	rects.push(
+		[x - 1, y - 3, 2, 1, GOLD],
+		[x - 2, y - 2, 4, 2, GOLD],
+		[x, y - 2, 2, 2, GOLD_DARK],
+	)
+	return rects
 }
 
 /** A gate leaf, swung open flat along the path's edge from a post at `x`, foot at `bottom`. */
@@ -377,34 +594,43 @@ function gateLeaf(x: number, bottom: number): PixelRect[] {
 /**
  * Haga's gate, the way in off the road near the start, going back across
  * the path, the bus and all through it: in two pictures, as a gateway is.
- * `front`, over whoever's going through: its near post, its gate leaf
- * swung open along the path's near edge, and the arch of white scrollwork
+ * `front`, over whoever's going through: its near post and the arch of white scrollwork
  * going back from it over the path to the far post, the gold crown and
  * Gustav III's monogram at its top. `back`, behind the path: the far post,
  * its gate leaf swung open along the path's back edge, and a barrel of
- * flowers. Each post's middle `POST_X` cells in from its picture's left.
+ * flowers. Its posts are square and solid, going back at the path's slant,
+ * each one's front's middle `post` px in from its picture's left.
  */
 export const HAGA_GATE = (() => {
-	const fw = GATE_SLANT + POST + 2
-	const fh = POST_HEIGHT + GATE_DEPTH / 2 + ARCH_RISE + 24
-	const middle = 3
-	const front: PixelRect[] = [...gatePost(fh), ...gateLeaf(POST + 1, fh)]
-	// The arch: two curves of scrollwork going back across the path,
-	// rising as they go over it, with curls between them.
+	const middle = POST_X0 + POST / 2
+	/** Where on a post its top's middle is, along from its front's middle and up from its foot. */
+	const topAlong = Math.round((LEAN * POST_DEPTH) / 2)
+	const topUp = POST_HEIGHT + 1 + Math.round(POST_DEPTH / 2)
+	/** Where a gate leaf hangs from its post's side, along, and up from the picture's foot. */
+	const leafX = POST_X0 + POST + topAlong
+	const leafUp = 1 + Math.round(POST_DEPTH / 2)
+	const fw = middle + topAlong + GATE_SLANT + 2
+	const fh = POST_HEIGHT + GATE_DEPTH / 2 + ARCH_RISE + 26
+	// Its near gate leaf's behind the near gatehouse, so it's left out.
+	const front: PixelRect[] = gatePost(fw, fh)
+	// The arch: two curves of scrollwork going back across the path from
+	// one post's top to the other's, rising as they go over it, with
+	// curls between them.
+	const springs = fh - topUp
 	const steps = GATE_SLANT * 3
 	for (let i = 0; i <= steps; i++) {
 		const t = i / steps
-		const x = Math.round(middle + t * GATE_SLANT)
+		const x = Math.round(middle + topAlong + t * GATE_SLANT)
 		const y = Math.round(
-			fh - POST_HEIGHT - t * GATE_DEPTH - ARCH_RISE * Math.sin(Math.PI * t),
+			springs - t * GATE_DEPTH - ARCH_RISE * Math.sin(Math.PI * t),
 		)
 		front.push([x - 1, y - 1, 2, 2, IRONWORK], [x - 1, y - 6, 2, 2, IRONWORK])
 		if (i % 6 === 0) front.push([x - 1, y - 4, 2, 3, IRONWORK_SHADE])
 		else if (i % 6 === 3) front.push([x, y - 3, 1, 1, IRONWORK_SHADE])
 	}
 	// The crown, and the monogram's medallion under it, at the arch's top.
-	const cx = middle + GATE_SLANT / 2
-	const cy = Math.round(fh - POST_HEIGHT - GATE_DEPTH / 2 - ARCH_RISE) - 7
+	const cx = middle + topAlong + GATE_SLANT / 2
+	const cy = Math.round(springs - GATE_DEPTH / 2 - ARCH_RISE) - 7
 	const crown: PixelRect[] = [
 		[0, 0, 8, 1, GOLD],
 		[0, 1, 1, 2, GOLD],
@@ -420,24 +646,29 @@ export const HAGA_GATE = (() => {
 	for (const [x, y, w, h, c] of crown)
 		front.push([x + cx - 4, y + cy - 11, w, h, c])
 
-	const bw = POST + 2 + LEAF_LENGTH + 8
-	const bh = POST_HEIGHT + 3
-	const back: PixelRect[] = [...gatePost(bh), ...gateLeaf(POST + 1, bh)]
-	// A barrel of flowers, inside the gate.
-	const bx = POST + 2 + LEAF_LENGTH + 1
-	back.push([bx, bh - 6, 5, 6, '#7a5a3a'], [bx, bh - 4, 5, 1, '#4e3a26'])
+	const bx = leafX + LEAF_LENGTH + 1
+	const bw = bx + 7
+	const bh = POST_HEIGHT + 8
+	const back: PixelRect[] = [
+		...gateLeaf(leafX, bh - leafUp),
+		...gatePost(bw, bh),
+	]
+	// A barrel of flowers, inside the gate, along the leaf's foot.
+	const foot = bh - leafUp
+	back.push([bx, foot - 6, 5, 6, '#7a5a3a'], [bx, foot - 4, 5, 1, '#4e3a26'])
+	back.push([bx + 4, foot - 6, 1, 6, '#5e4530'])
 	back.push(
-		[bx - 1, bh - 10, 7, 4, LEAF_DARK],
-		[bx, bh - 11, 2, 2, LEAF],
-		[bx + 2, bh - 10, 2, 1, '#f3f0f5'],
-		[bx + 4, bh - 11, 1, 1, LILAC],
+		[bx - 1, foot - 10, 7, 4, LEAF_DARK],
+		[bx, foot - 11, 2, 2, LEAF],
+		[bx + 2, foot - 10, 2, 1, '#f3f0f5'],
+		[bx + 4, foot - 11, 1, 1, LILAC],
 	)
 	return {
 		front: pixelArt(fw, fh, front),
 		back: pixelArt(bw, bh, back),
 		frontWidth: fw * 2,
 		backWidth: bw * 2,
-		/** How far in from each picture's left its post's middle is, in px. */
+		/** How far in from each picture's left its post's front's middle is, in px. */
 		post: middle * 2,
 		/** How far along the far post is from the near one, in px. */
 		across: GATE_SLANT * 2,
@@ -623,4 +854,308 @@ export const brunnsviken = (() => {
 		H,
 		rects.filter(([x, y]) => x >= 0 && x < W && y >= 0 && y < H),
 	)
+})()
+
+const BRONZE = '#4b4e4d'
+const BRONZE_LIT = '#6c706e'
+const BRONZE_DARK = '#2f3231'
+const HORN = '#858a86'
+const SHADOW = '#61864a'
+
+/** A buffalo's outline, facing left: each row's runs of cells, `[from, to]`, the far legs' `[from, to, true]`. */
+type BuffaloRows = [number, number, boolean?][][]
+
+/** Its legs: each `[from, to, far]`, the near ones 3 wide, from `top` down, hooves a cell wider. */
+function legs(top: number, runs: [number, number, boolean?][]): BuffaloRows {
+	return [
+		...Array.from({ length: 22 - top + 1 }, () => runs),
+		runs.map(([from, to, isFar]) => [from - 1, to, isFar]),
+	]
+}
+
+/**
+ * Stood head up, as the one nearest the path at Haga is: a big low
+ * forehead pushed forward, a dip behind it, a shoulder over it, its back
+ * level to a round rump, its tail hanging. 34 by 24.
+ */
+const STANDING: BuffaloRows = [
+	[[10, 15]],
+	[[8, 18]],
+	[[7, 27]],
+	[[6, 31]],
+	[
+		[3, 6],
+		[8, 32],
+	],
+	[[2, 32]],
+	[
+		[2, 32],
+		[33, 33],
+	],
+	...Array.from({ length: 2 }, (): [number, number][] => [
+		[1, 32],
+		[33, 33],
+	]),
+	...Array.from({ length: 4 }, (): [number, number][] => [
+		[0, 32],
+		[33, 33],
+	]),
+	[
+		[0, 5],
+		[7, 33],
+	],
+	[
+		[0, 4],
+		[8, 31],
+	],
+	[
+		[1, 4],
+		[9, 30],
+	],
+	[
+		[9, 24],
+		[25, 28],
+		[29, 31, true],
+	],
+	...legs(17, [
+		[9, 11],
+		[13, 15, true],
+		[25, 27],
+		[29, 31, true],
+	]),
+]
+
+/**
+ * Grazing, head down to the grass, as the other one is: its back level, its
+ * neck going down in front, and its long horn sweeping out and up off the
+ * top of its head. 36 by 24.
+ */
+const GRAZING: BuffaloRows = [
+	[[11, 17]],
+	[[9, 30]],
+	[[7, 33]],
+	[[6, 34]],
+	...Array.from({ length: 5 }, (): [number, number][] => [
+		[6, 34],
+		[35, 35],
+	]),
+	[
+		[5, 34],
+		[35, 35],
+	],
+	[
+		[5, 34],
+		[35, 35],
+	],
+	[
+		[4, 34],
+		[35, 35],
+	],
+	[[3, 33]],
+	[[2, 32]],
+	[[2, 31]],
+	[
+		[2, 9],
+		[11, 30],
+	],
+	[
+		[2, 9],
+		[11, 29],
+	],
+	[
+		[3, 8],
+		[11, 13],
+		[15, 17, true],
+		[26, 28],
+		[30, 32, true],
+	],
+	...Array.from({ length: 3 }, (): [number, number, boolean?][] => [
+		[3, 8],
+		[11, 13],
+		[15, 17, true],
+		[26, 28],
+		[30, 32, true],
+	]),
+	[
+		[3, 7],
+		[11, 13],
+		[15, 17, true],
+		[26, 28],
+		[30, 32, true],
+	],
+	[
+		[4, 6],
+		[11, 13],
+		[15, 17, true],
+		[26, 28],
+		[30, 32, true],
+	],
+	[
+		[10, 13],
+		[14, 17, true],
+		[25, 28],
+		[29, 32, true],
+	],
+]
+
+/** The grazer's horn, out from the top of its head and up, curling in at its tip. */
+const GRAZING_HORN: [number, number][] = [
+	[4, 11],
+	[5, 11],
+	[3, 10],
+	[4, 10],
+	[2, 9],
+	[3, 9],
+	[2, 8],
+	[1, 7],
+	[1, 6],
+	[1, 5],
+	[2, 4],
+	[3, 3],
+]
+
+/**
+ * Haga's buffalo statues, out on the lawn: a pair of them in dark,
+ * roughly worked bronze, stood straight on the grass, no plinth. One
+ * grazing on the left, facing right, its head down and its long horn up;
+ * the other facing it, head up. Lit along their tops, in shade underneath
+ * and on their right, their far legs darker, a lump catching the light
+ * here and there, each with its shadow on the grass. 76 by 25.
+ */
+export const buffaloStatues = (() => {
+	const W = 76
+	const H = 25
+	const random = seeded(2025)
+	const solid = new Map<string, boolean>()
+	const key = (x: number, y: number) => `${x},${y}`
+	/** A buffalo's outline, `x0` in, turned to face right if `right`, `width` wide. */
+	const place = (
+		rows: BuffaloRows,
+		x0: number,
+		width: number,
+		right: boolean,
+	) => {
+		const at = (x: number) => (right ? x0 + width - 1 - x : x0 + x)
+		rows.forEach((runs, y) => {
+			for (const [from, to, isFar] of runs)
+				for (let x = from; x <= to; x++) solid.set(key(at(x), y), !!isFar)
+		})
+		return at
+	}
+	const grazer = place(GRAZING, 0, 36, true)
+	const stander = place(STANDING, 42, 34, false)
+
+	const has = (x: number, y: number) => solid.has(key(x, y))
+	const rects: PixelRect[] = [
+		// Their shadows on the grass.
+		[2, H - 1, 32, 1, SHADOW],
+		[44, H - 1, 31, 1, SHADOW],
+	]
+	for (const [k, isFar] of solid) {
+		const [x, y] = k.split(',').map(Number)
+		const lump = random()
+		const colour = isFar
+			? BRONZE_DARK
+			: !has(x, y - 1)
+				? BRONZE_LIT
+				: !has(x, y + 1) || !has(x + 1, y) || y > 16
+					? BRONZE_DARK
+					: lump < 0.07 && y < 10
+						? BRONZE_LIT
+						: lump > 0.94
+							? BRONZE_DARK
+							: BRONZE
+		rects.push([x, y, 1, 1, colour])
+	}
+	for (const [x, y] of GRAZING_HORN) rects.push([grazer(x), y, 1, 1, HORN])
+	// Their eyes, and the standing one's nostril and the stub of its horn.
+	rects.push([grazer(6), 16, 1, 1, '#1f2120'])
+	rects.push([stander(3), 7, 1, 1, '#1f2120'])
+	rects.push([stander(0), 13, 1, 1, '#1f2120'])
+	rects.push([stander(4), 4, 2, 1, HORN], [stander(4), 3, 1, 1, HORN])
+	return pixelArt(W, H, rects)
+})()
+
+const TARTAN = '#bf3d36'
+const TARTAN_DARK = '#8c2a27'
+const TARTAN_LINE = '#ecdcc0'
+const TARTAN_EDGE = '#6e211f'
+const WICKER = '#c08e50'
+const WICKER_LIT = '#d9ad6c'
+const WICKER_DARK = '#8f6436'
+const BUN = '#c4834a'
+const BUN_DARK = '#8a5530'
+const THERMOS = '#2f6b4f'
+const THERMOS_LIT = '#4b8f6c'
+const STEEL = '#cfd3d6'
+
+/**
+ * A picnic on the grass: a red tartan blanket spread out flat, going back
+ * across the grass and leaning right as it goes, as everything going back
+ * does, its fringe along its near edge; a wicker basket on it, and fika
+ * out of it, a kanelbulle and a green thermos with its steel cup. 31 by 14.
+ */
+export const picnicBlanket = (() => {
+	const W = 31
+	const H = 14
+	const rects: PixelRect[] = []
+	/** The blanket's rows, back to front, and each row's left edge. */
+	const back = 7
+	const front = 12
+	const across = 22
+	const leftOf = (y: number) => 1 + Math.round((front - y) * 1.5)
+	for (let y = back; y <= front; y++) {
+		const left = leftOf(y)
+		// Its stripes going back: a dark one across it every other row.
+		rects.push([
+			left,
+			y,
+			across,
+			1,
+			(y - back) % 3 === 1 ? TARTAN_DARK : TARTAN,
+		])
+		// Its stripes going along, leaning with it, a cream thread in each.
+		for (let s = 3; s < across; s += 6) {
+			rects.push([left + s, y, 2, 1, TARTAN_DARK])
+			if ((y - back) % 3 === 1) rects.push([left + s, y, 1, 1, TARTAN_LINE])
+		}
+	}
+	// Its near edge, the cloth's thickness, and its fringe under it.
+	rects.push([leftOf(front), front + 1, across, 1, TARTAN_EDGE])
+	for (let x = leftOf(front); x < leftOf(front) + across; x += 2)
+		rects.push([x, front + 1, 1, 1, TARTAN_LINE])
+
+	// The basket, at the back on the left: its lid lit, its weave, and
+	// its handle up over it.
+	const bx = 6
+	rects.push(
+		[bx, 4, 8, 1, WICKER_LIT],
+		[bx, 5, 8, 4, WICKER],
+		[bx + 7, 5, 1, 4, WICKER_DARK],
+		[bx, 9, 8, 1, WICKER_DARK],
+		[bx + 1, 1, 6, 1, WICKER_DARK],
+		[bx, 2, 1, 2, WICKER_DARK],
+		[bx + 7, 2, 1, 2, WICKER_DARK],
+	)
+	for (let x = bx + 1; x < bx + 7; x += 2)
+		rects.push([x, 6, 1, 1, WICKER_DARK], [x + 1, 7, 1, 1, WICKER_DARK])
+	// The thermos, at the back on the right, and its cup beside it.
+	rects.push(
+		[22, 3, 3, 1, STEEL],
+		[22, 4, 3, 5, THERMOS],
+		[22, 4, 1, 5, THERMOS_LIT],
+		[22, 9, 3, 1, TARTAN_EDGE],
+		[26, 7, 2, 2, STEEL],
+		[27, 7, 1, 2, '#a3a9ad'],
+	)
+	// A kanelbulle, in front, its swirl and its pearl sugar.
+	rects.push(
+		[14, 9, 4, 1, BUN],
+		[13, 10, 6, 1, BUN],
+		[14, 11, 4, 1, BUN_DARK],
+		[15, 9, 2, 1, BUN_DARK],
+		[14, 10, 1, 1, '#f6f1e4'],
+		[17, 9, 1, 1, '#f6f1e4'],
+	)
+	return pixelArt(W, H, rects)
 })()

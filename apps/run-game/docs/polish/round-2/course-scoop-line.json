@@ -1,0 +1,311 @@
+{
+	"kind": "course",
+	"id": "scoop-line",
+	"name": "Scoop Cruises",
+	"reviewed": "2026-11-26",
+	"commit": "f93e7c1",
+	"summary": "Scoop Cruises held up well since round 1. All five of its changes landed as meant: the finish arch is clear and Posankka stands clean beside it, the windows are lit and curtained, the info desk is a real desk, the corridor has a fire-hose cabinet and a CREW door among the cabin doors, and the 2 KM sign has its own space. Nothing is thrown in the page. What's left is mostly thin: the course plays light, with only 12 hazards in 5 km and nothing between the dance bar and the bow quay, nor on the last 400 m of Turku's quay, which is the one change worth making. The rest is small: the 3 KM sign standing in a dining table (the same kind of trouble as round 1's lifeboat), the ship's names running into the windows, the awning over the buffet stairs hanging on nothing, and a window pattern that still repeats every 192 px. There's no scenery standing behind the finish arch here; round 1's fix covered it.",
+	"overview": [
+		{
+			"file": "start-screen.png",
+			"caption": "The start screen on the quay at Slussen: the bus, the sign, the card with the controls"
+		},
+		{
+			"file": "x2300-car-deck.png",
+			"caption": "The car deck: the lorry, two cars and the cabins' door beyond"
+		},
+		{
+			"file": "x5900-tax-free-shop.png",
+			"caption": "The tax-free shop: shelves to hop along, with the hull below"
+		},
+		{
+			"file": "x8000-engine-hall-fire.png",
+			"caption": "Below decks: the burning engine hall, the hole in the hull and the lifeboat"
+		},
+		{
+			"file": "x13500-dance-bar.png",
+			"caption": "The dance bar: stage, disco ball, speakers and the skylight above"
+		},
+		{
+			"file": "x20000-finish.png",
+			"caption": "The finish on the Turku quay: the arch is clear, Posankka beside it"
+		}
+	],
+	"changes": [
+		{
+			"id": "course-scoop-line-1",
+			"title": "Put a few hazards in the empty last third of the ferry and Turku",
+			"priority": "medium",
+			"area": "gameplay",
+			"effort": "small",
+			"status": "done",
+			"simple": "Round 1 made the course look finished, but it plays thin: only 12 hazards in the whole 5 km, and nothing at all for the 700 m from the dance bar to the bow quay, nor for the last 400 m before the finish (the long walk on from the Aura). A runner just holds right and nothing asks anything of them. After the change there are six more: a spilt drink at the end of the dance bar, a group of passengers and a suitcase in the bow hall, a steam vent between the sun deck's lifeboats, and a suitcase and a flock of gulls on the Turku quay before the finish. Nothing else on the course moves.",
+			"shots": [
+				{
+					"file": "x14900-bow-hall-empty.png",
+					"caption": "The bow hall: floor clear from the dance bar to the quay, 700 m with no hazard",
+					"box": [
+						0,
+						300,
+						960,
+						150
+					]
+				},
+				{
+					"file": "x19000-turku-quay-empty.png",
+					"caption": "Turku's quay after the Aura: clear all the way to the finish",
+					"box": [
+						0,
+						410,
+						960,
+						110
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/scoopLine.ts",
+					"line": 978,
+					"match": "boosts.push(...extra)",
+					"note": "layOut(): the point after `scatter` and the extras, before `kept` filters the obstacles; the new hazards go in just above this line"
+				},
+				{
+					"file": "src/courses/scoopLine.ts",
+					"line": 987,
+					"match": "const kept = obstacles.filter(",
+					"note": "`kept` already drops hazards beside the Aura and on the run-up to the roof jump; the new ones stand clear of both"
+				}
+			],
+			"steps": [
+				"In `layOut()`, directly above `boosts.push(...extra)`, add hand-placed hazards (these use no `random()`, so nothing else on the course moves): `obstacles.push({ kind: 'mud', x: room('bar').from + 1150, width: 70 }, { kind: 'tourists', x: room('bowHall').from + 400, count: 3 }, { kind: 'rock', x: room('bowHall').from + 850 }, { kind: 'steam', x: room('sunDeck').from + 1750 }, { kind: 'rock', x: AURA.to + 680 }, { kind: 'geese', x: AURA.to + 1100, count: 3 })`.",
+				"Those land at about x 13950 (dance bar), 15000 and 15450 (bow hall), 9450 (sun deck, between the lifeboats at 9200 and 9600), 19200 and 19620 (Turku, the last 250 m). All are clear of the stairs, the room doorways, the Aura's 260 px margin and the sun deck's run-up (9620 to 10100), so `clear` and `kept` would keep them anyway.",
+				"Then sort them in with the rest: add `obstacles.sort((a, b) => a.x - b.x)` on the line after the `push`, since the scatter's list is in order and the glasses code and the checks below read it in order.",
+				"The spilt drink's tipped glass is made from `kept` by the code below, so it comes for free. The suitcases take their picture from `look.rocks`, the gulls from `look.geese`.",
+				"Check the fika near them still reads: the kladdkaka at 15385 (height 95) is above the new suitcase at 15450, which is fine: it's a jump to get it."
+			],
+			"check": "Tour x14900 and x19000 again: the bow hall shows a group of passengers and a suitcase; the quay shows a suitcase and gulls ahead. A bot holding right and jumping on a timer should still finish (run the course recipe and check the summary says Finished)."
+		},
+		{
+			"id": "course-scoop-line-2",
+			"title": "Move the last dining table off the 3 KM sign",
+			"priority": "low",
+			"area": "art",
+			"effort": "small",
+			"status": "done",
+			"simple": "In the buffet the yellow 3 KM sign stands right in the end of the last dining table, its post going down through the tablecloth. It's the same trouble round 1 fixed at the 2 KM sign and the lifeboat. After the change the four tables are shifted a little to the left so the sign stands in the open on its own, and the tables are still a row of hops.",
+			"shots": [
+				{
+					"file": "x12000-km-sign-on-table.png",
+					"caption": "The 3 KM sign's post stands inside the last table",
+					"box": [
+						450,
+						178,
+						125,
+						95
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/scoopLine.ts",
+					"line": 759,
+					"match": "for (const at of [800, 1040, 1280, 1520])",
+					"note": "PLATFORMS: the buffet's four tables, as offsets from the buffet's start (10600); the last is at 12120 to 12232, over the 3 km sign at 12200"
+				}
+			],
+			"steps": [
+				"Change `[800, 1040, 1280, 1520]` to `[760, 980, 1200, 1420]`. The tables then stand at 11360, 11580, 11800 and 12020 (each 112 wide), so the last ends at 12132 and the sign's board (about 12168 to 12232) is clear of it.",
+				"Nothing else moves: the roof lifeboats (11200 and 12100) and the counters (10860 and 12400) are above or beside them. The jump from the last table to the second counter grows from 168 px to 268 px, which is still a plain run-and-jump along the floor."
+			],
+			"check": "Tour x12000 again: the 3 KM sign should stand clear of the tables, with a gap of floor between it and the nearest table."
+		},
+		{
+			"id": "course-scoop-line-3",
+			"title": "Rename the ship Scoopy McScoopBoat, clear of the windows",
+			"priority": "low",
+			"area": "art",
+			"effort": "small",
+			"status": "done",
+			"simple": "The ferry's bow name, SCOOPELLA, is a thin pun the owner would rather drop; the ship is to be called Scoopy McScoopBoat instead. While renaming it, fix the placement too: the names are painted half over a row of windows, so their tops run into the glass and they're hard to read. After the change SCOOPY MCSCOOPBOAT reads along the bow, sitting in the plain white band between two rows of windows, with a little space above and below.",
+			"shots": [
+				{
+					"file": "x15700-ship-name.png",
+					"caption": "SCOOPELLA's letters run into the row of windows above it",
+					"box": [
+						215,
+						50,
+						125,
+						32
+					]
+				},
+				{
+					"file": "x1500-stern-name.png",
+					"caption": "MARIEHAMN's the same at the stern",
+					"box": [
+						715,
+						55,
+						125,
+						30
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/scoopLine.ts",
+					"line": 412,
+					"match": "const name = 'SCOOPELLA'",
+					"note": "features(): the ship's bow name, to be renamed; `shipName(name)` renders it and `name.length * 12 - 2` sets its width"
+				},
+				{
+					"file": "src/courses/scoopLine.ts",
+					"line": 414,
+					"match": "placed(shipName(name), BOW - 160, ROOF + 18, name.length * 12 - 2, 14),",
+					"note": "features(): the bow name, 18 px under the roof, where a window row (12 to 24 px down the hull tile) is"
+				},
+				{
+					"file": "src/courses/scoopLine.ts",
+					"line": 417,
+					"match": "placed(shipName('MARIEHAMN'), STERN + 140, ROOF + 22, 9 * 12 - 2, 14),",
+					"note": "features(): MARIEHAMN, the port of registry by the stern, touching the same row; stays as it is"
+				}
+			],
+			"steps": [
+				"On line 412 change `const name = 'SCOOPELLA'` to `const name = 'SCOOPY MCSCOOPBOAT'`. `shipName` renders uppercase pixel letters (a space is a blank char), and the width `name.length * 12 - 2` follows the new length on its own (18 chars → 214 px), so the `placed` box stays right.",
+				"The new name is about 214 px wide against SCOOPELLA's 106, so move it left to keep it on the flat of the hull and clear of the bow's curved visor: change `BOW - 160` (line 414) to about `BOW - 260`, and check in the tour that its last letters end before the bow starts to round. Nudge the offset if they run over.",
+				"Set both names clear of the windows: on line 414 change `ROOF + 18` to `ROOF + 29`, and on line 417 change `ROOF + 22` to `ROOF + 29`. The windows are 12 tall, every 40 px, starting 12 px below the roof's line, so the clear band is 64 to 92 px down: a 14 px name at 71 has 7 px above and below it. The hull tile's faint seam line (2 px, at 74 to 76) passes behind the letters in the same grey as the paint, so it won't show.",
+				"Leave MARIEHAMN at the stern: it's the ship's port of registry, a real ferry convention, not the pun being dropped. Only its height changes, with the line above."
+			],
+			"check": "Tour x15700 and x1500 again: the bow should read SCOOPY MCSCOOPBOAT, wholly within the white band between two window rows, clear of the glass and of the bow visor; MARIEHAMN at the stern sits in its band the same way.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "the name reference is kind week, lets just call it Scoopy McScoopBoat",
+					"at": "2026-11-27T09:31"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Done — rewrote the change to rename the bow to SCOOPY MCSCOOPBOAT, and kept the fix that sets the name clear of the windows so it reads cleanly. The new name is a good bit longer, so the plan also moves it left to stay on the flat of the hull and off the bow's visor, with a note to check it fits in the tour. I left MARIEHAMN on the stern as it is — that's the ship's port of registry, a real ferry touch rather than the pun you're dropping — but say the word if you'd like that gone or changed too.",
+					"at": "2026-11-27T09:39"
+				}
+			]
+		},
+		{
+			"id": "course-scoop-line-4",
+			"title": "Give the buffet's awning a proper bracket under it",
+			"priority": "low",
+			"area": "art",
+			"effort": "small",
+			"status": "done",
+			"simple": "The red and white awning over the stairs down to the buffet (where the jump from the sun deck to the roof route lands) has its struts drawn as a few separate grey dashes, so it hangs in the air like a striped ribbon attached to nothing. After the change a solid dark bracket runs from the buffet's wall out to the awning's end, so it's plainly a canopy on arms.",
+			"shots": [
+				{
+					"file": "x10500-awning.png",
+					"caption": "The awning hangs off the buffet roof with only grey dashes under it",
+					"box": [
+						310,
+						36,
+						140,
+						42
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/kit/ferryScenery.ts",
+					"line": 1084,
+					"match": "// Its struts, back to the wall.",
+					"note": "roofWalkway(): the awning's strut, a 2 px wide polygon from (6, 28) to (awning, 42) that comes out as dashes after the art is scaled up"
+				},
+				{
+					"file": "src/courses/kit/ferryScenery.ts",
+					"line": 1085,
+					"match": "pixelPolygon(",
+					"note": "the polygon itself, to be replaced"
+				}
+			],
+			"steps": [
+				"Replace the whole `pixelPolygon([...], STEEL_DARK)` under `// Its struts, back to the wall.` with a stepped bar that has no gaps: `...Array.from({ length: 7 }, (_, i) => rect(6 + i * Math.round((awning - 6) / 7), 28 + i * 2, Math.round((awning - 6) / 7) + 4, 4, STEEL_DARK))`. For the 120 px awning each piece is 16 wide (20 with its overlap), 4 tall, 2 lower than the last, so it runs from the awning's tip at y 28 to y 40 at the wall.",
+				"Only the awning at the start of the roof route uses this art (`roofWalkway` is made once, at line 758 of scoopLine.ts)."
+			],
+			"check": "Tour x10500 again: a solid dark bar should run under the awning from its tip to the buffet roof."
+		},
+		{
+			"id": "course-scoop-line-5",
+			"title": "Weather the hull with dirt to break up its repeating windows",
+			"priority": "low",
+			"area": "art",
+			"effort": "medium",
+			"status": "done",
+			"simple": "Round 1 varied the ferry's windows with lit and curtained ones, but they repeat every 192 px, so along the sun deck, where more than half the screen is hull, the same lit windows come round in columns every few steps. Rather than only reshuffle the windows, grime the hull: rust runs hanging from the portholes and the stripe, grey streaks weeping down the white, a soot smear up near the funnel. The dirt gives the ship a lived-in, salt-worn look and, spread irregularly, breaks the eye's lock on the window grid. So it doesn't just make its own columns, the hull tile is first stretched to three times as long, so none of it — windows, portholes or dirt — comes round within a screen.",
+			"shots": [
+				{
+					"file": "x9700-sun-deck-hull.png",
+					"caption": "The lit and curtained windows line up every 192 px along the hull",
+					"box": [
+						0,
+						250,
+						960,
+						290
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/kit/ferryScenery.ts",
+					"line": 51,
+					"match": "export const HULL_TILE = {",
+					"note": "HULL_TILE: the tile (192 by 600) and the code that draws it"
+				},
+				{
+					"file": "src/courses/kit/ferryScenery.ts",
+					"line": 75,
+					"match": "...Array.from({ length: 12 }, (_, k) => pane(k)),",
+					"note": "the 12 panes of a deck row"
+				},
+				{
+					"file": "src/courses/kit/ferryScenery.ts",
+					"line": 80,
+					"match": "...[12, 44, 76, 108, 140, 172].map(",
+					"note": "the six portholes"
+				}
+			],
+			"steps": [
+				"First stretch the tile to 576 wide, so nothing in it comes round within a screen: in `HULL_TILE` change `width: 192,` to `width: 576,`, `svgUrl(192,` to `svgUrl(576,`, and every full-width `rect(0, ..., 192, ...)` to 576 — the background `rect(0, 0, 192, 600, FERRY_WHITE)`, the window row's `rect(0, y + 12, 192, 12, GLASS)`, `rect(0, y + 12, 192, 2, GLASS_LIT)` and `rect(0, y + 34, 192, 2, WHITE_SHADE)`, the stripe's three rects (`STRIPE_Y`, `STRIPE_Y + 22`, `STRIPE_Y + 40`) and the two under the water (`WATERLINE - 8`). Change both `length: 12` (the window dividers and `pane(k)`) to `length: 36`, and the portholes `[12, 44, 76, 108, 140, 172]` to `Array.from({ length: 18 }, (_, k) => 12 + k * 32)`, so windows and portholes fill the wider tile.",
+				"Now add the dirt — this is what breaks the grid and what gives the ship its worn look. After the portholes, before the stripe, hand-place a set of weathering marks spread across the 576 width, each at a different x so none line up, using muted salt-worn tones (a rust `const RUST = '#8a6b3f'` and a paler `const RUST_PALE = '#a98a5c'`, and a grime wash `rgba(40, 44, 48, 0.12)` — keep them quieter than the windows and the runners).",
+				"Rust runs: a handful of thin vertical streaks, 2 px wide and 20 to 60 px long, weeping down from under portholes and from below the red stripe — e.g. `rect(40, 414, 2, 48, RUST)`, `rect(150, STRIPE_Y + 18, 2, 40, RUST)`, `rect(300, 410, 3, 56, RUST)`, `rect(470, STRIPE_Y + 18, 2, 30, RUST)`, `rect(540, 414, 2, 44, RUST)`, each with its lower half over-drawn 2 px narrower in `RUST_PALE` so it fades as it runs. Vary the lengths and the x's; don't make them even.",
+				"Grime weeps: two or three wider, faint vertical smudges, 10 to 18 px wide, in the grime wash, down the white between window rows at irregular x (say around 210 and 380), to dull a patch of the hull. Keep them soft — they're stains, not paint.",
+				"A soot smear near the top, under where the funnel stands: a soft dark patch of the grime wash, 40 to 60 px wide, a little down from the roofline.",
+				"Shared code: the engine room's hull cover (the `secret-hull` controller, `src/draw/engineRoom.tsx` around line 520) draws this same tile with an offset. 576 is a multiple of 64, so it still lines up; look at the hole's edge in the check."
+			],
+			"check": "Tour x8500, x9700 and x11500 again: no column of windows should repeat within a screen, and the hull should read as a weathered, lived-in ship — rust under the portholes and stripe, grime weeping down the white — not clean wallpaper. Then take a frame below decks at the hole (x8400): the hull around it should show no seam.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "add some dirt to the boat here to break it up",
+					"at": "2026-11-27T09:31"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Reworked it around the dirt — rust runs weeping from the portholes and the stripe, grey grime streaking down the white, and a soot smear up by the funnel, all spread unevenly so the eye stops reading a grid. One thing to flag: dirt baked into the current tile would just repeat every 192 px and make its own columns, so the plan first stretches the hull tile to three times as long (576 px); then nothing — windows, portholes or dirt — comes round within a screen, and the grime does the real work of breaking it up. New steps are in the plan.",
+					"at": "2026-11-27T09:39"
+				}
+			]
+		}
+	],
+	"fine": [
+		"The start screen, countdown, running, pause, scooped and phone screens read cleanly: nothing clipped, the card's key hints match the real controls",
+		"Round 1's finish-tree fix: the arch is clear of everything between its poles and for 140 px before it, and Posankka and her lawn stand to the right of it",
+		"Round 1's window variety, info desk, corridor cabinets and CREW door, and the moved lifeboat at 8260: each landed as its simple side said, and none crowds what's beside it",
+		"The stern ramp, car deck, lorry and cars, tax-free shop, both stairwells and the sun deck's stairs",
+		"The sun deck's lifeboats, funnel, loungers, lifebuoys and gulls against the archipelago and the open sea",
+		"The buffet's windows, counters and the dance bar's stage, lights and karaoke sign",
+		"Below decks: the passage, CREW ONLY door, generators, the engine hall, the fire, the hole and the lifeboat, and the captain, in the shots taken down there",
+		"Turku's quay, the Föri, the skyline and Posankka",
+		"The 56 px of hall that shows past the bow's hull edge once you're off the ship is the cave cover's usual way-out strip, the same at the stern, not this course's mistake",
+		"Sounds: nothing on this course lands, scores or ends in a way that is missing a sound"
+	]
+}

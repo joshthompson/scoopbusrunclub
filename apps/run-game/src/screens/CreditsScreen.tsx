@@ -23,42 +23,50 @@ export function CreditsScreen(props: { onBack: () => void }) {
 		<div style={styles.screen}>
 			<Panel
 				title="Credits"
-				style={{ 'max-width': 'calc(100vw - 32px)', 'align-items': 'center' }}
+				style={{
+					'max-width': 'calc(100% - 32px)',
+					'max-height': 'calc(100% - 32px)',
+					'align-items': 'center',
+				}}
 			>
-				<For each={CREDITS}>
-					{(credit) => (
-						<div style={styles.credit}>
-							<div style={styles.role}>{credit.role}</div>
-							<div
-								style={{
-									...styles.names,
-									// A long list goes in two columns, to fit the screen's height.
-									'grid-template-columns':
-										credit.names.length > 2 ? 'repeat(2, auto)' : 'auto',
-								}}
-							>
-								<For each={credit.names}>
-									{(name) => (
-										<div
-											style={{
-												...styles.name,
-												...(credit.big ? { 'font-size': '36px' } : {}),
-											}}
-										>
-											{name}
-										</div>
-									)}
-								</For>
+				{/* The names scroll within the panel if they ever outgrow it. */}
+				<div style={styles.list}>
+					<For each={CREDITS}>
+						{(credit) => (
+							<div style={styles.credit}>
+								<div style={styles.role}>{credit.role}</div>
+								<div
+									style={{
+										...styles.names,
+										// A long list goes in two columns, to fit the screen's height.
+										'grid-template-columns':
+											credit.names.length > 2 ? 'repeat(2, auto)' : 'auto',
+									}}
+								>
+									<For each={credit.names}>
+										{(name) => (
+											<div
+												style={{
+													...styles.name,
+													...(credit.big ? { 'font-size': '36px' } : {}),
+												}}
+											>
+												{name}
+											</div>
+										)}
+									</For>
+								</div>
 							</div>
-						</div>
-					)}
-				</For>
+						)}
+					</For>
+				</div>
 				{/* Coffee over Back. Starts on Back, so a quick Enter doesn't open a tab. */}
 				<div style={styles.buttons}>
 					<Menu
 						items={[
 							{
 								label: 'Buy me a coffee',
+								external: true,
 								icon: CUP,
 								choose: () =>
 									window.open(COFFEE_LINK, '_blank', 'noopener,noreferrer'),
@@ -79,7 +87,18 @@ const styles = {
 		position: 'absolute',
 		inset: 0,
 		display: 'grid',
+		// One fixed cell, so the panel's max-height is measured against the picture.
+		'grid-template': '100% / 100%',
 		'place-items': 'center',
+	},
+	list: {
+		display: 'flex',
+		'flex-direction': 'column',
+		'align-items': 'center',
+		'align-self': 'stretch',
+		gap: '10px',
+		'min-height': 0,
+		'overflow-y': 'auto',
 	},
 	buttons: {
 		'min-width': '260px',

@@ -1,0 +1,238 @@
+{
+	"kind": "minigame",
+	"id": "fruit-kebab",
+	"name": "Fruit Kebab",
+	"reviewed": "2026-11-26",
+	"commit": "f93e7c1",
+	"summary": "Round 1's fixes all landed well: landed fruit is now a flat coloured splat, the bots spread out more than before, and bots still finish whole games at one, four and eight players. Nothing is broken and no errors showed up in the page. What is left is small. On a phone the touch buttons sit right on top of both cannons and the runners at the edges, so fruit seems to come out of the buttons. Fruit in the air is tiny and there is nothing on the sand to say where it will come down, so catching it is guesswork. And idle bots still stand in a clump, so their name tags stack again. Phone first, then the landing shadow, then the idle bots.",
+	"overview": [
+		{
+			"file": "start-card.png",
+			"caption": "The start card: the game's name, a short blurb and the press-any-key line, over the beach."
+		},
+		{
+			"file": "mid-fruit-in-air.png",
+			"caption": "Thirty seconds in: swords growing into kebabs, one pineapple high in the air and splats along the sand."
+		},
+		{
+			"file": "late-bunched-tags.png",
+			"caption": "Eighteen seconds left: two runners standing together with their name tags stacked."
+		},
+		{
+			"file": "phone-playing.png",
+			"caption": "Playing on a phone: the touch buttons cover both cannons."
+		},
+		{
+			"file": "result-card.png",
+			"caption": "The result card, 4th of 4 with 2 fruit, over the dancing winners."
+		}
+	],
+	"changes": [
+		{
+			"id": "minigame-fruit-kebab-1",
+			"title": "Raise the beach so the cannons and edge runners clear the phone buttons",
+			"priority": "medium",
+			"area": "phone",
+			"effort": "small",
+			"status": "done",
+			"simple": "On a phone the four touch buttons sit over the bottom corners of the beach, which is exactly where the two cannons stand and where runners at the far left and right run. The cannons are mostly hidden, so fruit seems to appear from behind a button, and a runner at the edge is half-covered. After the change the whole scene is raised a little — like Potato Rain — so the cannons, the edge runners and the splats sit just above the buttons, with only bare sand foreground running down behind them. The touch buttons themselves are left alone, so no other game or course changes.",
+			"shots": [
+				{
+					"file": "phone-playing.png",
+					"caption": "Both cannons are behind the buttons, and August at the right edge is half under the up button.",
+					"box": [
+						80,
+						318,
+						140,
+						64
+					]
+				},
+				{
+					"file": "phone-playing.png",
+					"caption": "The right-hand cannon is hidden behind the down and up buttons.",
+					"box": [
+						626,
+						318,
+						140,
+						64
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/fruitKebab.ts",
+					"line": 21,
+					"match": "import { ARENA_LEFT, ARENA_WALLS, arenaCourse, inRandomOrder } from './arena'",
+					"note": "the import from ./arena: add PLAIN_ARENA to it"
+				},
+				{
+					"file": "src/minigames/fruitKebab.ts",
+					"line": 156,
+					"match": "start: startFruitKebab,",
+					"note": "the fruitKebab minigame object: add an `arena` next to `start` (with no `arena`, a minigame uses PLAIN_ARENA, cameraY 0)"
+				},
+				{
+					"file": "src/game/world.ts",
+					"line": 1011,
+					"match": "const arena = minigame.arena ?? PLAIN_ARENA",
+					"note": "how a minigame's arena is used: its cameraY is the lever; a plain arena's is 0"
+				}
+			],
+			"steps": [
+				"In `src/minigames/fruitKebab.ts` add `PLAIN_ARENA` to the import on line 21: `import { ARENA_LEFT, ARENA_WALLS, PLAIN_ARENA, arenaCourse, inRandomOrder } from './arena'`.",
+				"In the `fruitKebab` minigame object, next to `start: startFruitKebab,`, add `arena: { ...PLAIN_ARENA, cameraY: 56 },`. The screen draws each thing at its world y minus `cameraY`, so a `cameraY` of 56 lifts the floor from world y 490 (`GROUND_Y`) to about 434 down the 540-tall view. The touch buttons' top edge is at 444 (`bottom: '16px'` plus `height: '80px'` in `styles.touchButton`, `src/screens/Game.tsx`), so the cannons, the edge runners' feet and the splats at y 434 and up sit clear of them; only bare sand foreground runs down behind the buttons.",
+				"This raises the scene for everyone, phone and desktop alike: the same clean beach, composed a touch higher, which reads fine. The landing-shadow change (change 2) is unaffected — it draws from the fruit's world y, not the camera.",
+				"Needs a try-and-look at 960 x 540 and on a phone (844 x 390): the sand foreground should still fill down to the bottom of the screen with no gap below it. If a runner at the very ends still catches a button, nudge `cameraY` up a few px."
+			],
+			"check": "Run `npx tsx .claude/skills/polish/app.mts minigame:fruit-kebab <s>/app` again on a phone: phone-playing.png should show both cannons and the far-left and far-right runners sitting above the touch buttons, with only bare sand behind them. Also check 960 x 540: the beach fills to the bottom with no gap.",
+			"thread": [
+				{
+					"by": "claude",
+					"kind": "proposal",
+					"action": "update",
+					"from": "minigame-potato-rain-1",
+					"text": "Potato Rain has the same trouble — the play area sitting under the corner buttons — and you chose to raise the level a little there so the content clears the buttons, rather than touch the buttons. The same would suit here: Fruit Kebab is a plain arena too, so raising it (an `arena: { ...PLAIN_ARENA, cameraY: 56 }` on the minigame, like Potato Rain's) would lift both cannons and the edge runners above the buttons. That beats the current fix, which fades the shared touch pad fainter for every game and course to solve one game's problem, and it leaves nothing important in the button danger zone. I can replan it that way if you'd like; say so and I'll do the precise write-up.",
+					"at": "2026-11-26T15:28"
+				},
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "Yes, update it as you suggest.",
+					"at": "2026-11-26T15:46"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Reworked it to raise the beach instead of fading the buttons, exactly as you accepted. The minigame now carries an arena that lifts the whole scene by 56 pixels, like Potato Rain, so both cannons, the far-left and far-right runners and the splats sit just above the four touch buttons, with only bare sand running down behind them. The shared touch pad keeps its look, so no other game or course changes. It raises the beach a touch on desktop too, which reads fine. The landing-shadow change is untouched, since it draws from the fruit's own position, not the camera.",
+					"at": "2026-11-26T16:07"
+				}
+			]
+		},
+		{
+			"id": "minigame-fruit-kebab-2",
+			"title": "Show a shadow on the sand where each fruit will land",
+			"priority": "medium",
+			"area": "feedback",
+			"effort": "small",
+			"status": "skipped",
+			"simple": "A piece of fruit is only about 14 pixels wide while it flies, and it is often over the sea, so it is hard to tell where on the beach it will come down. There is nothing on the ground to line up with. After the change each piece of fruit in the air casts a small dark shadow on the sand under it, smaller and fainter the higher the fruit is, so players can run to the shadow and wait under it.",
+			"shots": [
+				{
+					"file": "mid-fruit-in-air.png",
+					"caption": "A pineapple high above the beach: nothing on the sand says where it will land.",
+					"box": [
+						270,
+						120,
+						40,
+						40
+					]
+				},
+				{
+					"file": "early-bunched-tags.png",
+					"caption": "A strawberry over the sea and a pineapple in the sky, both small and with no sign of where they come down.",
+					"box": [
+						830,
+						280,
+						30,
+						30
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/draw/fruitKebab.ts",
+					"line": 139,
+					"match": "for (const list of [show.lying, show.fruit])",
+					"note": "the `splats` controller's draw: the place to add a loop before this one that paints the shadows, so they are behind the splats and everyone else"
+				},
+				{
+					"file": "src/draw/fruitKebab.ts",
+					"line": 31,
+					"match": "const ground = world.terrain.groundY(START_X)",
+					"note": "createFruitKebab: `ground` is the line everyone's feet are on"
+				}
+			],
+			"steps": [
+				"In the `splats` controller's `draw`, after the line `world.ticks()` and before `for (const list of [show.lying, show.fruit])`, add a loop over `show.fruit` that skips any piece with `f.splatAt !== undefined`.",
+				"For each, work out `high = Math.max(0, ground - f.y)`, then a width `w = 2 * Math.round(Math.max(3, 8 - high / 60))` (so 16 px close to the ground, 6 px high up) and a fixed height of 4. Set `ctx.fillStyle = 'rgba(15, 31, 41, 0.3)'` and `ctx.fillRect(Math.round(f.x - ARENA_LEFT) - w / 2, ground - 4, w, 4)`. A flat rectangle keeps it on the pixel grid, matching the rest of the art.",
+				"Wrap it in `ctx.save()` and `ctx.restore()` as the code below does. Nothing shared changes: this controller only exists for Fruit Kebab.",
+				"Leave the splats and the fruit's own painting as they are."
+			],
+			"check": "Run `npx tsx .claude/skills/minigame/play.mts shot fruit-kebab <s> --players 4 --at 600 1800`: every piece of fruit in the air should have a dark flat shadow on the sand straight below it, wider the lower it is, and it should vanish when the fruit splats.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "reject",
+					"text": "No, that is the game to predict where it will land",
+					"at": "2026-11-27T11:03"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Closed it. I've noted it as on purpose for this plan: reading a flying fruit's arc and getting under it is the skill the game is built on, so there's deliberately nothing on the sand marking where it'll come down. (This is particular to Fruit Kebab — Potato Rain does telegraph its landings, because dodging, not catching, is its game.)",
+					"at": "2026-11-27T11:36",
+					"status": "skipped"
+				}
+			]
+		},
+		{
+			"id": "minigame-fruit-kebab-3",
+			"title": "Send idle bots back to their own spot so they stop clumping",
+			"priority": "low",
+			"area": "gameplay",
+			"effort": "small",
+			"status": "done",
+			"simple": "This follows up round 1's change to stop the bots chasing the same fruit. Chasing is better, but when no fruit is coming down a bot just stands wherever it ended up, so two bots can end up side by side for a long time, with their name tags on top of each other and one tag hiding the other. After the change a bot with nothing to chase wanders back to the spot it started from, so the bots stay spread along the beach and every name can be read.",
+			"shots": [
+				{
+					"file": "late-bunched-tags.png",
+					"caption": "ADAM's tag sits on SOPHIE's: they stand together, neither can be read in full.",
+					"box": [
+						310,
+						305,
+						95,
+						55
+					]
+				},
+				{
+					"file": "early-bunched-tags.png",
+					"caption": "JOSH's and ALISA's tags overlap, with the two runners side by side.",
+					"box": [
+						235,
+						305,
+						90,
+						55
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/fruitKebab.ts",
+					"line": 322,
+					"match": "if (!best) return IDLE",
+					"note": "`bot`, when there is no fruit to go for"
+				},
+				{
+					"file": "src/minigames/fruitKebab.ts",
+					"line": 188,
+					"match": "b.floor = b.feetY",
+					"note": "startFruitKebab, where each racer is put in their starting spot"
+				}
+			],
+			"steps": [
+				"In `startFruitKebab`, just after the `inRandomOrder(racers).forEach(...)` block that places everyone, add `const homes = new Map(racers.map((r) => [r.id, r.body.x]))`.",
+				"In `bot`, change `if (!best) return IDLE` to: `if (!best) { const away = (homes.get(racer.id) ?? b.x) - b.x; return { left: away < -20, right: away > 20, up: false, down: false } }`.",
+				"Nothing shared changes. Run `sim` at 1, 4 and 8 players again: results should be as good as now (every game ends with winners)."
+			],
+			"check": "Run `npx tsx .claude/skills/minigame/play.mts shot fruit-kebab <s> --players 4 --at 600 1800` and `sim ... --players 1 4 8`: bots should be spread along the beach between catches, and the sim should still end with winners."
+		}
+	],
+	"fine": [
+		"Round 1's landed fruit fix: the splats are flat coloured juice, a little faded when old, and the bottom row no longer looks like whole fruit.",
+		"The start card's short blurb: kept short on purpose, as the owner decided in round 1.",
+		"No shadow or marker on the sand showing where a flying fruit will land: on purpose (round 2). Reading the arc and getting under it is the game's skill — unlike Potato Rain, which telegraphs its landings because dodging is its game.",
+		"The beach art, the cannons kicking and puffing, the kebab growing on the sword, and the dancing with a full kebab.",
+		"The countdown, pause and result cards match other minigames, and the result card's ranks and 4/4 tie order read correctly.",
+		"Sim at 1, 4 and 8 players ends correctly: every game finishes with a winner, at 38 to 62 seconds."
+	]
+}

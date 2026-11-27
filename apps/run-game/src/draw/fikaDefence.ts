@@ -54,6 +54,7 @@ import {
 	MOOSE_FED_UP,
 	MOOSE_MUNCHES,
 	type Raider,
+	SEAGULL_DIVES,
 	SPREAD,
 	TABLE_TOP,
 	defenceOf,
@@ -70,6 +71,9 @@ import {
 	MOOSE_HEIGHT,
 	MOOSE_MOUTH,
 	MOOSE_WIDTH,
+	SEAGULL,
+	SEAGULL_HEIGHT,
+	SEAGULL_WIDTH,
 	SQUIRREL,
 	SQUIRREL_HEIGHT,
 	SQUIRREL_MOUTH,
@@ -461,6 +465,14 @@ export function createFikaDefence(world: World) {
 	const BOARD_W = 84
 	const BOARD_H = 66
 	const BOARD_TOP = TABLE_TOP - 144
+	/** Each board's count as last drawn, and when it last changed (by the tick) and which way: it flashes, green up and yellow down. */
+	const shown = [-1, -1]
+	const changed = [
+		{ at: Number.NEGATIVE_INFINITY, up: false },
+		{ at: Number.NEGATIVE_INFINITY, up: false },
+	]
+	/** How long a count flashes, in ticks: about 0.4 s. */
+	const FLASH_FOR = 24
 	const behind = layer('fika-tables', 'boost', (ctx, now, image) => {
 		const cells = cellBatch(ctx)
 		const rect = (x: number, y: number, w: number, h: number, c: string) => {
@@ -470,6 +482,9 @@ export function createFikaDefence(world: World) {
 		for (const team of [0, 1]) {
 			const mid = tableMiddle(team)
 			const count = show.tables[team].filter((s) => s >= 0).length
+			if (shown[team] >= 0 && count !== shown[team])
+				changed[team] = { at: now, up: count > shown[team] }
+			shown[team] = count
 			rect(
 				mid - 4,
 				BOARD_TOP + BOARD_H,
@@ -509,7 +524,11 @@ export function createFikaDefence(world: World) {
 					BOARD_TOP + 34 + y * 4,
 					w * 4,
 					4,
-					'#ffffff',
+					now - changed[team].at < FLASH_FOR
+						? changed[team].up
+							? '#9be37a'
+							: '#ffd23f'
+						: '#ffffff',
 				)
 			// Each board on its own: its colour'd go over the other's lettering.
 			cells.flush()
@@ -526,6 +545,17 @@ export function createFikaDefence(world: World) {
 			ctx.fillStyle = seeThrough('#1d1d1d', 0.15 + near * 0.3)
 			ctx.fillRect(snap(r.x - w / 2), floor - 2, w, 4)
 			ctx.fillRect(snap(r.x - w / 2 + 4), floor - 4, w - 8, 2)
+		}
+
+		// The sneaky seagull's shadow, on the lawn under it, darker as it
+		// comes down: round and round whoever it's after.
+		const g = show.seagull
+		if (g && g.stage !== 'leaving' && g.stage !== 'carrying') {
+			const near = Math.max(0, Math.min(1, 1 - (GROUND_Y - g.y) / 260))
+			const w = snap(24 + near * 34)
+			ctx.fillStyle = seeThrough('#1d1d1d', 0.15 + near * 0.3)
+			ctx.fillRect(snap(g.x - w / 2), GROUND_Y - 2, w, 4)
+			ctx.fillRect(snap(g.x - w / 2 + 6), GROUND_Y - 4, w - 12, 2)
 		}
 
 		// The fika on each table, the back row first.
@@ -652,11 +682,11 @@ export function createFikaDefence(world: World) {
 						4,
 					)
 				}
-				// How fed up it is with being shoved: a bar over it, filling.
+				// How fed up it is with being shoved: a bar under it, filling.
 				if (r.shoo > 0 && r.stage !== 'leaving') {
 					const bar = 64
 					const x = snap(r.x - bar / 2)
-					const y = snap(r.y - MOOSE_HEIGHT - 18)
+					const y = snap(r.y + 10)
 					ctx.fillStyle = '#1d1c1f'
 					ctx.fillRect(x - 4, y - 4, bar + 8, 14)
 					ctx.fillStyle = '#ffd23f'
@@ -686,6 +716,26 @@ export function createFikaDefence(world: World) {
 		}
 		for (const l of show.loose)
 			if (l.carrier !== undefined) fika(ctx, image, l.item, l.x, l.y)
+		// The sneaky seagull: wings swept back, swooping; flapping hard,
+		// carrying someone off by the shoulders.
+		const g = show.seagull
+		if (g) {
+			const age = now - g.since
+			const carrying = g.stage === 'carrying'
+			const flap =
+				Math.floor(now / (carrying ? 4 : g.stage === 'circling' ? 8 : 6)) % 2
+			const src =
+				g.stage === 'swooping' && age <= SEAGULL_DIVES
+					? SEAGULL.dive
+					: carrying
+						? flap
+							? SEAGULL.carryUp
+							: SEAGULL.carryDown
+						: flap
+							? SEAGULL.up
+							: SEAGULL.down
+			sprite(ctx, image, src, g.x, g.y, SEAGULL_WIDTH, SEAGULL_HEIGHT, g.facing)
+		}
 	})
 
 	// Wildflowers along the front of the lawn, in front of the path.

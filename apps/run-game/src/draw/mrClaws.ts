@@ -116,7 +116,7 @@ function hash(n: number) {
 
 /**
  * Mr Claws, drawn: the sea stack, its edge slices wobbling and breaking
- * off into the Sea in the last half minute (everyone's Crab Hat is a hat,
+ * off into the Sea in the last three-quarters of a minute (everyone's Crab Hat is a hat,
  * drawn on their head, posed: see `hatArt`); the Sea in front, over the stack's foot and anyone in it;
  * splashes, Clashes' sparks, and the Struggle meter over anyone Grabbed.
  * Nothing, if the world's not a game of it.
@@ -244,16 +244,18 @@ export function createMrClaws(world: World) {
 		ctx.fillStyle = SEA_STACK_FOAM
 		// The column, up and falling back.
 		if (t < 14) {
-			ctx.globalAlpha = 0.9
 			const tall =
 				Math.round(((t < 6 ? t * 6 : (14 - t) * 4.5) * big) / CELL) * CELL
 			const wide = Math.round((12 * big) / CELL) * CELL
-			// Rows narrowing to the top, a cell wider here and there: spray, not a wall.
+			// Rows narrowing to the top, a cell wider here and there, some
+			// missing, and see-through higher up: spray, not a wall.
 			for (let row = 0; row < tall; row += CELL * 2) {
+				if (hash(row * 3 + t) < 0.25) continue
 				const taper = 1 - (row / Math.max(tall, 1)) * 0.6
 				const w =
 					Math.max(CELL * 2, Math.round((wide * taper) / CELL) * CELL) +
 					(hash(row + t) < 0.3 ? CELL : 0)
+				ctx.globalAlpha = 0.9 * (1 - (row / Math.max(tall, 1)) * 0.6)
 				ctx.fillRect(
 					Math.round(x / CELL) * CELL - w / 2,
 					WATERLINE - row - CELL * 2,

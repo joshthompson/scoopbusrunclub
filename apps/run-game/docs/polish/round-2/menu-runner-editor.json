@@ -1,0 +1,142 @@
+{
+	"kind": "menu",
+	"id": "runner-editor",
+	"name": "Runner editor",
+	"reviewed": "2026-11-26",
+	"commit": "f93e7c1",
+	"summary": "The editor has come through round 1 well: the discard question, the \"name first\" line, the red Delete, the preview hop and the wrapping two-line colour dots on a phone all landed as meant. Two rough edges remain, both from those fixes. While the \"leave without saving?\" question is up, the name box behind it is still live, so letters pressed meet the question and also get typed into the runner's name. And the new \"Give your runner a name first\" line takes its own row out of the list, so the list jumps shorter, to about three rows on a phone, the moment Save is pressed with no name.",
+	"overview": [
+		{
+			"file": "new-runner.png",
+			"caption": "A new runner as it opens"
+		},
+		{
+			"file": "discard-question.png",
+			"caption": "The \"Throw this away?\" question after a change"
+		},
+		{
+			"file": "empty-name.png",
+			"caption": "Save with no name: the yellow line, and a shorter list"
+		},
+		{
+			"file": "edit-delete-selected.png",
+			"caption": "Editing a saved runner, with the red Delete"
+		},
+		{
+			"file": "phone-socks.png",
+			"caption": "On a phone: the two-line colour rows, Socks picked"
+		}
+	],
+	"changes": [
+		{
+			"id": "menu-runner-editor-1",
+			"title": "Stop the name box typing while a question is up",
+			"priority": "medium",
+			"area": "bug",
+			"effort": "small",
+			"status": "done",
+			"simple": "This follows up menu-runner-editor-3 (the \"Throw this away?\" question). If you are typing a name and press Escape, the question appears, but the name box behind it keeps the cursor. Press a letter and it is typed into the name as well as reaching the question: pressing S, W, S turned \"Ab\" into \"Absws\" while the question sat there, and the name on the left changed to match. After the change the name box lets go of the keyboard while any question is showing, and takes it back when the question is dismissed, so nothing you press under a question can change your runner.",
+			"shots": [
+				{
+					"file": "question-typing-behind.png",
+					"caption": "The question is up, yet the name behind it now reads ABSWS after S, W, S were pressed",
+					"box": [
+						546,
+						102,
+						252,
+						32
+					]
+				},
+				{
+					"file": "question-typing-behind.png",
+					"caption": "The preview name changed too",
+					"box": [
+						70,
+						310,
+						160,
+						50
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/RunnerEditor.tsx",
+					"line": 134,
+					"match": "createEffect(() => {",
+					"note": "The effect that focuses the name box while the Name row is selected and blurs it otherwise (lines 134 to 137). It never looks at `confirming`."
+				}
+			],
+			"steps": [
+				"Replace the effect at lines 134-137 with: `createEffect(() => { if (confirming()) return nameInput?.blur(); if (selection() === ROWS[0]) setTimeout(() => nameInput?.focus()); else nameInput?.blur() })`. The early return makes it re-run when the question closes, which gives the name box focus back if Name is still the selected row.",
+				"Nothing else changes: `onKey` already ignores keys while `confirming()` is set (line 217), and the question's own Menu takes them."
+			],
+			"check": "Open the editor, type Ab, press Escape (question shows), press S, W, S, then Escape: the name still reads Ab and you can keep typing straight away. Same with the Delete question on an existing runner."
+		},
+		{
+			"id": "menu-runner-editor-2",
+			"title": "Show the \"name first\" line without shrinking the list",
+			"priority": "low",
+			"area": "layout",
+			"effort": "small",
+			"status": "done",
+			"simple": "This follows up menu-runner-editor-2 (the \"Give your runner a name first\" line). The line is a new row in the form, so the list above it shrinks by about 20 pixels the moment you press Save with no name: on a computer a row is chopped in half where it was whole, and on a phone only about three rows are left to look at. The line also stays after you move to other rows. After the change the line sits over the bottom of the list instead of pushing it, so nothing jumps, and it goes away when you start typing or move off the Name row.",
+			"shots": [
+				{
+					"file": "empty-name.png",
+					"caption": "The yellow line takes a row of its own: Top colour is chopped off above it",
+					"box": [
+						332,
+						340,
+						592,
+						70
+					]
+				},
+				{
+					"file": "phone-empty-name.png",
+					"caption": "On a phone the list is down to about three rows with the line showing",
+					"box": [
+						316,
+						0,
+						430,
+						230
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/RunnerEditor.tsx",
+					"line": 381,
+					"match": "<Show when={problem()}>",
+					"note": "The line, between the rows div and the actions div"
+				},
+				{
+					"file": "src/screens/RunnerEditor.tsx",
+					"line": 302,
+					"match": "<div style={styles.rows}>",
+					"note": "The list it should sit over"
+				},
+				{
+					"file": "src/screens/RunnerEditor.tsx",
+					"line": 144,
+					"match": "const select = (at: Row | 'actions') => {",
+					"note": "Where moving to another row can clear the line"
+				}
+			],
+			"steps": [
+				"Wrap the rows div (line 302 to its close at line 379) and the `<Show when={problem()}>` block in `<div style={{ position: 'relative', flex: 1, 'min-height': 0, display: 'flex', 'flex-direction': 'column' }}>`. Move the Show inside that wrapper, after the rows div. `styles.rows` keeps `flex: 1`.",
+				"In `styles.problem` (line 825) add `position: 'absolute'`, `left: 0`, `right: '6px'`, `bottom: 0`, `padding: '4px 0'` and `background: 'rgba(15, 31, 41, 0.97)'` (the panel's own colour, `styles.panel` in src/ui/Menu.tsx, but nearly opaque so rows underneath do not show through).",
+				"In `select` (line 144), after `setSelection(at)`, add `if (at !== ROWS[0]) setProblem(undefined)`, so the line goes when you leave the Name row.",
+				"Only RunnerEditor uses `styles.problem`."
+			],
+			"check": "Run the runner-editor recipe: `editor-empty-name` should show the whole list at its usual height with the yellow line laid over its bottom edge. Press ArrowDown: the line goes."
+		}
+	],
+	"fine": [
+		"The discard question reads clearly (\"Throw this away?\", \"No, keep going\" first), matches the Delete question, and Escape on it goes back to the editor.",
+		"The red Delete reads as the dangerous one when idle and turns into the yellow block when picked.",
+		"The wrapping two-line colour rows on a phone fit inside the form, Socks included, and the arrows are finger-sized.",
+		"The preview hop is small, does not fire on opening, and a 12-letter name fits the preview in its smallest size.",
+		"The scroll bar showing there are more rows, and the unchanged key hint and \"Enter to save!\" tag on a phone, are on purpose from round 1.",
+		"Hair, beard and accessory colour rows come and go as their choices change, and the selection stays on a sensible row."
+	]
+}

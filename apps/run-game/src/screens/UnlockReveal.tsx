@@ -1,21 +1,44 @@
 import { For, type JSX, Show, onMount } from 'solid-js'
+import { headTop } from '../draw/heads'
 import { touchScreen } from '../input'
 import type { Playable } from '../runners/playable'
 import { play } from '../sfx'
 import { RunStrip, tallWithHat } from '../ui/RunStrip'
 import { RunnerStage, nameSize } from '../ui/RunnerStage'
 
+/** How long one spark takes to fly out and fade, in seconds. */
+const SPARK_TIME = 1.2
+/** Sparks in each wave. */
+const PER_WAVE = 20
+/** How far the furthest go: to the stage's sides, and its top and bottom. */
+const REACH = 175
+const FLATTEN = 0.55
+/** The stage's height, and how far up it the runner's feet are. */
+const STAGE_HEIGHT = 180
+const FEET_UP = 22
+/** The tallest the runner's drawn, hat and all. */
+const TALLEST = 152
+
 /**
- * A burst of gold sparks out from behind the new runner as the card lands:
- * evenly round, alternately near and far, flattened to fit the stage. The
- * same every time.
+ * Gold twinkles bursting out from behind the new runner for as long as
+ * they're shown off: two waves, half a burst apart and turned half a step
+ * from each other, so there's always one going. Each goes a near, far or
+ * middling way, so they fill the stage rather than ring it, the far ones
+ * bigger; every other one a deeper gold, to show against the sky. The same
+ * every time.
  */
-const SPARKS = Array.from({ length: 12 }, (_, i) => {
-	const angle = (i / 12) * Math.PI * 2
-	const reach = i % 2 ? 90 : 60
+const SPARKS = Array.from({ length: PER_WAVE * 2 }, (_, n) => {
+	const wave = Math.floor(n / PER_WAVE)
+	const i = n % PER_WAVE
+	const angle = ((i + wave / 2) / PER_WAVE) * Math.PI * 2
+	const share = [0.45, 1, 0.75][i % 3]
 	return {
-		dx: Math.round(Math.cos(angle) * reach),
-		dy: Math.round(Math.sin(angle) * reach * 0.7),
+		dx: Math.round(Math.cos(angle) * REACH * share),
+		dy: Math.round(Math.sin(angle) * REACH * share * FLATTEN),
+		size: share === 1 ? 15 : 9,
+		color: i % 2 ? '#ffd23f' : '#ff9f1c',
+		// The first as the card finishes popping in.
+		delay: 0.3 + (wave * SPARK_TIME) / 2,
 	}
 })
 
@@ -33,6 +56,21 @@ export function UnlockReveal(props: {
 }) {
 	onMount(() => play('cheer'))
 	const last = () => props.number === props.count
+	/** As big as they fit, their own hat on too, if they've one. */
+	const scale = () =>
+		Math.min(5, Math.floor(TALLEST / tallWithHat(props.runner.sprite)))
+	/**
+	 * Their middle, down the stage: where the sparks come from. Halfway from
+	 * the top of their head, as found in their picture, to their feet, as
+	 * there's often room over them in it (Link's a dog, in a runner-sized
+	 * frame). The frame's middle, till their head's been found.
+	 */
+	const middle = () => {
+		const { run, width, height } = props.runner.sprite
+		const feet = STAGE_HEIGHT - FEET_UP
+		const head = headTop(run[0] ?? '', width, height)?.y ?? 0
+		return feet - ((height - head) * scale()) / 2
+	}
 	return (
 		<div style={styles.backdrop}>
 			<div style={styles.panel}>
@@ -42,31 +80,37 @@ export function UnlockReveal(props: {
 						{props.number} of {props.count}
 					</div>
 				</Show>
-				<RunnerStage height={180}>
-					<RunStrip
-						run={props.runner.sprite.run}
-						hat={props.runner.sprite.ownHat}
-						width={props.runner.sprite.width}
-						height={props.runner.sprite.height}
-						// As big as fits, their own hat on too, if they've one.
-						scale={Math.min(
-							5,
-							Math.floor(152 / tallWithHat(props.runner.sprite)),
-						)}
-						stride={0.4}
-						style={{ position: 'relative', 'margin-bottom': '22px' }}
-					/>
+				<RunnerStage height={STAGE_HEIGHT}>
+					{/* Before them, so behind them. */}
 					<For each={SPARKS}>
 						{(spark) => (
 							<div
 								style={{
 									...styles.spark,
+									width: `${spark.size}px`,
+									height: `${spark.size}px`,
+									background: spark.color,
+									top: `${middle() - spark.size / 2}px`,
+									'margin-left': `${-spark.size / 2}px`,
 									'--dx': `${spark.dx}px`,
 									'--dy': `${spark.dy}px`,
+									animation: `unlock-spark ${SPARK_TIME}s ease-out ${spark.delay}s infinite`,
 								}}
 							/>
 						)}
 					</For>
+					<RunStrip
+						run={props.runner.sprite.run}
+						hat={props.runner.sprite.ownHat}
+						width={props.runner.sprite.width}
+						height={props.runner.sprite.height}
+						scale={scale()}
+						stride={0.4}
+						style={{
+							position: 'relative',
+							'margin-bottom': `${FEET_UP}px`,
+						}}
+					/>
 				</RunnerStage>
 				<div
 					style={{
@@ -82,7 +126,7 @@ export function UnlockReveal(props: {
 				<Show when={props.runner.unlock}>
 					<div style={styles.why}>{props.runner.unlock}</div>
 				</Show>
-				<div style={styles.hint}>Pick them on the runner screen</div>
+				<div style={styles.hint}>Choose them next time you pick a runner</div>
 				<button type="button" style={styles.go} onClick={props.onContinue}>
 					{last() ? 'Continue' : 'Next unlock'}
 					{touchScreen() ? ' ▶' : ' ↵'}
@@ -140,16 +184,18 @@ const styles = {
 		'font-size': '15px',
 		opacity: 0.9,
 	},
-	/** One of `SPARKS`, starting as the card finishes popping in. */
+	/**
+	 * One of `SPARKS`, over and over (its animation's on it, with its
+	 * delay). Hidden till its first burst.
+	 */
 	spark: {
 		position: 'absolute',
 		left: '50%',
-		top: '55%',
-		width: '6px',
-		height: '6px',
-		background: '#ffd23f',
+		// A plus, three blocks across: a pixel twinkle.
+		'clip-path':
+			'polygon(33.3% 0, 66.7% 0, 66.7% 33.3%, 100% 33.3%, 100% 66.7%, 66.7% 66.7%, 66.7% 100%, 33.3% 100%, 33.3% 66.7%, 0 66.7%, 0 33.3%, 33.3% 33.3%)',
+		opacity: 0,
 		'pointer-events': 'none',
-		animation: 'unlock-spark 0.7s ease-out 0.3s both',
 	},
 	go: {
 		'margin-top': '6px',

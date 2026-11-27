@@ -1,0 +1,248 @@
+{
+	"kind": "menu",
+	"id": "multi-player",
+	"name": "Multi Player menu and joining from a computer",
+	"reviewed": "2026-11-26",
+	"commit": "f93e7c1",
+	"summary": "Round 1's fixes all landed well: the Join Game page now says the code is four letters, the phone line sits inside the panel, the dots on the Joining page cycle, and no errors were thrown in the page. What is left is one real bug and some roughness. Typing a digit or a letter that Room Codes never use (I, L, O) leaves it stuck in the code box, and because the box counts it, it blocks the real letters after it until you delete it. The hint under the menu came out three lines long with a one-word-pair last line, and on a phone the hint runs across the bus and the menu rows are still small to tap. The small print on Join Game is tiny, and the only answer to a short code is a shake of the box, with no words.",
+	"overview": [
+		{
+			"file": "multi-menu.png",
+			"caption": "The Multi Player menu on a computer"
+		},
+		{
+			"file": "join-empty.png",
+			"caption": "Join Game, before typing: four faint dots, the phone line inside the panel"
+		},
+		{
+			"file": "joining-waiting.png",
+			"caption": "Looking for the Room: the dots after the code now cycle"
+		},
+		{
+			"file": "joining-failed.png",
+			"caption": "Can't find the Room"
+		},
+		{
+			"file": "multi-phone.png",
+			"caption": "Multi Player on a phone held sideways"
+		}
+	],
+	"changes": [
+		{
+			"id": "menu-multi-player-1",
+			"status": "done",
+			"title": "Don't leave rejected characters stuck in the Room Code box",
+			"priority": "medium",
+			"area": "bug",
+			"effort": "small",
+			"simple": "On Join Game, typing a digit, a space, a symbol or a letter that Room Codes never use (I, L and O) leaves it showing in the box, with Join still greyed out. The box only holds four characters, so it then refuses the real letters you type next: in the shot the box says \"12 !\" and typing ABCD afterwards does nothing. You have to know to delete it. After the change a character a code can't contain simply doesn't appear, so the box only ever shows letters that count.",
+			"shots": [
+				{
+					"file": "digits-stuck.png",
+					"caption": "\"12 !\" typed: it stays in the box, Join stays grey, and the box is full so letters can't go in",
+					"box": [
+						366,
+						206,
+						228,
+						98
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/multiplayer/Joined.tsx",
+					"line": 159,
+					"match": "onInput={(event) => setTyped(cleanCode(event.currentTarget.value))}",
+					"note": "`CodeEntry`'s input handler: `typed` stays `''` when the cleaned text is unchanged, so Solid never rewrites the box's `value`"
+				},
+				{
+					"file": "src/multiplayer/Joined.tsx",
+					"line": 156,
+					"match": "maxLength={CODE_LENGTH}",
+					"note": "The raw text counts towards this, junk included"
+				}
+			],
+			"steps": [
+				"At line 159 replace the handler with one that writes the cleaned text back to the box: `onInput={(event) => { const clean = cleanCode(event.currentTarget.value); event.currentTarget.value = clean; setTyped(clean) }}`.",
+				"Leave `maxLength={CODE_LENGTH}` as it is: with the box rewritten after each key it only ever holds clean letters. (A pasted `AB CD` is cut to `AB C` by it before the handler runs; to allow that, remove `maxLength` and rely on `cleanCode`'s own `.slice(0, CODE_LENGTH)`. Prefer removing it.)"
+			],
+			"check": "Run a one-off steps file: click Multi Player, Join Game, `d.type('12 !')`, shoot (the box should be empty, dots showing), then `d.type('abcd')` and shoot (the box should read ABCD, Join yellow)."
+		},
+		{
+			"id": "menu-multi-player-2",
+			"status": "done",
+			"title": "Phone: bigger menu rows to tap, and start on Join Game",
+			"priority": "medium",
+			"area": "phone",
+			"effort": "small",
+			"simple": "On a phone the three Multi Player rows are only about as tall as a fingertip's half, small to tap, and a phone can only join a Room, yet the menu starts on Create Game. After the change the menu rows are taller on a phone and it starts on Join Game. (The over-the-bus hint this change also raised is gone: you removed it.)",
+			"shots": [
+				{
+					"file": "multi-phone.png",
+					"caption": "The menu rows are about 20 px tall on a phone",
+					"box": [
+						243,
+						140,
+						360,
+						90
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/MultiPlayerScreen.tsx",
+					"line": 20,
+					"match": "<Menu",
+					"note": "where `initial` and a row-padding prop go"
+				},
+				{
+					"file": "src/ui/Menu.tsx",
+					"line": 294,
+					"match": "padding: '4px 16px 4px 8px',",
+					"note": "`styles.item`: the rows' padding, 4 px top and bottom today"
+				}
+			],
+			"steps": [
+				"Give `Menu` (src/ui/Menu.tsx) an optional `rowPad?: string` prop, applied as the rows' vertical padding: in `styles.item` the padding is `'4px 16px 4px 8px'` today, so use ``${props.rowPad ?? '4px'} 16px ${props.rowPad ?? '4px'} 8px``. The default keeps today's 4 px, and nothing else in the game passes it, so no other menu changes.",
+				"In `MultiPlayerScreen` pass `rowPad={ON_COMPUTER ? undefined : '14px'}` (about triple today's 4 px: it should land the rows near 44 px tall on a 390 px-high phone) and `initial={ON_COMPUTER ? 0 : 1}` so a phone starts on Join Game."
+			],
+			"check": "Run a steps file with `await d.size(844, 390, true)`, `await d.goto('')`, click Multi Player and shoot: rows about twice as tall, Join Game picked. On a computer the menu is unchanged (4 px rows, starts on Create Game).",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "I just removed the whole thing myself. Al",
+					"at": "2026-11-26T16:02"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Thanks — with the hint gone, the over-the-bus part of this is settled; there's no hint there now to shorten or lift. I've narrowed this change to the two things your removal didn't touch: bigger menu rows to tap on a phone, and starting the menu on Join Game on a phone (a phone can only join a Room). Accept it to get those, or decline if you'd rather leave the phone menu as it is.",
+					"at": "2026-11-26T16:07"
+				}
+			]
+		},
+		{
+			"id": "menu-multi-player-3",
+			"status": "skipped",
+			"title": "Shorten the Multi Player hint so it stops at two lines",
+			"priority": "low",
+			"area": "text",
+			"effort": "small",
+			"simple": "Round 1's new hint sentence is long enough that it wraps to three lines on a computer, the last of them just \"their controller.\", and it sits tight under the menu over the busy scenery. After the change it is one short sentence on two even lines, with a little more air above it.",
+			"shots": [
+				{
+					"file": "multi-menu.png",
+					"caption": "Three lines, the last a short orphan",
+					"box": [
+						235,
+						358,
+						490,
+						75
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/MultiPlayerScreen.tsx",
+					"line": 37,
+					"match": "'Create Game starts a Room on this screen. Others join it from another computer, or use a phone as their controller.'",
+					"note": "The computer's hint text in `MultiPlayerScreen`"
+				}
+			],
+			"steps": [
+				"Change the text at line 37 to `Create Game starts a Room on this screen. Others join from their own computer or phone.`",
+				"In `styles.hint` change `'max-width': '520px'` to `'max-width': '440px'` so the two sentences each fall on a line of their own."
+			],
+			"check": "Run the `multi-player` recipe: `multi` shows the hint on two lines with no short last line.",
+			"thread": [
+				{
+					"by": "claude",
+					"kind": "answer",
+					"status": "skipped",
+					"text": "Closed this: you removed the Multi Player hint under the menu yourself, so there's no hint text left to shorten — the screen has no hint at all now. If you'd like a short hint back on the computer screen, I can write that up fresh instead; just say.",
+					"at": "2026-11-26T16:07"
+				}
+			]
+		},
+		{
+			"id": "menu-multi-player-4",
+			"status": "done",
+			"title": "Make the small print on Join Game big enough to read",
+			"priority": "low",
+			"area": "layout",
+			"effort": "small",
+			"simple": "The \"On a phone? Scan the QR code...\" line that round 1 moved into the panel is 14 px, dimmed, on a dark panel: about the smallest, faintest text in the menus, and hard to read on a projector or a TV. After the change it is a size up and a little brighter.",
+			"shots": [
+				{
+					"file": "join-empty.png",
+					"caption": "The phone line is tiny and dim",
+					"box": [
+						330,
+						372,
+						300,
+						40
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/multiplayer/Joined.tsx",
+					"line": 827,
+					"match": "panelHint: { 'font-size': '14px', opacity: 0.75, 'max-width': '320px' },",
+					"note": "`styles.panelHint`, used only by `CodeEntry`"
+				}
+			],
+			"steps": [
+				"Change `'font-size': '14px'` to `'font-size': '16px'`, `opacity: 0.75` to `0.9`, and `'max-width': '320px'` to `'360px'` (the panel is 420 px wide with 18 px padding)."
+			],
+			"check": "Run the `multi-player` recipe: `join` should show the line two lines at most, inside the panel."
+		},
+		{
+			"id": "menu-multi-player-5",
+			"status": "done",
+			"title": "Say why a short or odd code didn't work, in words",
+			"priority": "low",
+			"area": "feedback",
+			"effort": "small",
+			"simple": "A short code on Enter now shakes the box, but only for a third of a second, with nothing written, and a character the box won't take (like 0, 1, I, L or O, which Room Codes never use because they look alike) just doesn't appear, with no hint why. After the change a line under the box says \"Room Codes are 4 letters, never I, L or O\" in a warm colour when the code was too short or a rejected key was typed, and it clears when the code is complete.",
+			"shots": [
+				{
+					"file": "join-empty.png",
+					"caption": "Nowhere for a message under the box",
+					"box": [
+						366,
+						206,
+						228,
+						98
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/multiplayer/Joined.tsx",
+					"line": 121,
+					"match": "const join = () => {",
+					"note": "`join` in `CodeEntry`: the too-short case already sets `shaking`"
+				},
+				{
+					"file": "src/multiplayer/Joined.tsx",
+					"line": 159,
+					"match": "onInput={(event) => setTyped(cleanCode(event.currentTarget.value))}",
+					"note": "Where a rejected key can be told (raw text longer than the cleaned text). Follow change 1's handler."
+				}
+			],
+			"steps": [
+				"Add `const [note, setNote] = createSignal(false)` in `CodeEntry`. Set it `true` where `join` sets `shaking` and where the input handler sees `raw.length > clean.length`; set it `false` when `typed().length === CODE_LENGTH`.",
+				"Between the `<input>` and the Join `<button>` add `<Show when={note()}><div style={styles.panelWarn}>Room Codes are {CODE_LENGTH} letters, never I, L or O</div></Show>` with `panelWarn: { 'font-size': '16px', color: '#ffd23f' }` in `styles`. The panel grows by one line when it shows, so the stack re-centres; to avoid a jump, always render the div and toggle `visibility` instead."
+			],
+			"check": "Steps file: Join Game, type `ab`, press Enter and shoot after 100 ms (box mid-shake, line visible); then type `cd` and shoot (line gone)."
+		}
+	],
+	"fine": [
+		"Round 1's fixes: the four-letter copy, the faint placeholder dots, the phone line inside the panel, the cycling dots on Joining, `Join Game` on the phone page, and the phone's bigger hint all landed as asked and fit with what's around them.",
+		"The Joining and Can't find pages: clear copy, Try again lit, and the buttons sit clear of the bus.",
+		"Join Game's title, panel and Back: aligned, on the 2 px grid, in the game's colours.",
+		"Escape on Join Game goes back, and Cancel on the Joining page returns to Multi Player."
+	]
+}

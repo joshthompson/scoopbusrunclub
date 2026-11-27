@@ -1,0 +1,309 @@
+{
+	"kind": "menu",
+	"id": "collectables",
+	"name": "Collectables",
+	"reviewed": "2026-11-26",
+	"commit": "f93e7c1",
+	"summary": "The Collectables screen still works well, and round 1's two fixes landed cleanly: the group heading now stays pinned at the top of the grid, and the small text is a size bigger. Nothing threw in the page. The one real fault is new: the Sneaky seagull's details run 75 pixels past the box, so its last lines (and the only way to read them, a scroll bar the keys can't use) are cut off. Beyond that, the pinned heading leaves half-cut rows of cards showing under it, which look like glitches, the 69-card Items group takes twelve presses to get past, and a couple of bits of copy and layout are uneven. Numbers here are plain digits with no commas, so the pixel font's comma problem doesn't come up.",
+	"overview": [
+		{
+			"file": "none-found.png",
+			"caption": "As it opens, nothing found: shadows, ??? labels and a Somewhere hint"
+		},
+		{
+			"file": "all-found.png",
+			"caption": "Everything found (with big counts): the Items group and a found card beside it"
+		},
+		{
+			"file": "hats-pumpkin.png",
+			"caption": "Down in the Hats: the pinned Items heading, a cut row under it, then the Hats heading"
+		},
+		{
+			"file": "rides-heading.png",
+			"caption": "Into the Rides: the pinned Hats heading with half a row of cards under it"
+		},
+		{
+			"file": "phone-sideways.png",
+			"caption": "On a phone held sideways"
+		}
+	],
+	"changes": [
+		{
+			"id": "menu-collectables-1",
+			"title": "Make every collectable's details fit their box (seagull and pirate glider)",
+			"priority": "medium",
+			"area": "bug",
+			"effort": "small",
+			"status": "done",
+			"simple": "Two cards' descriptions run longer than the box beside the grid, so their last lines (and the 'Found in …' line) are pushed off the bottom. A scroll bar appears, but the arrow keys only move between cards, so a keyboard player can never read the rest. The Sneaky seagull overflows; so does the newer Pirate glider, which the owner flagged. After the change both are shortened so everything fits at once, and every card is re-checked so none overflows, like the rest.",
+			"shots": [
+				{
+					"file": "seagull-clipped.png",
+					"caption": "Sneaky seagull: the behaviour text is cut off at the bottom and a scroll bar has appeared",
+					"box": [
+						658,
+						128,
+						250,
+						320
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/game/collectables.ts",
+					"line": 559,
+					"match": "Circles you, then swoops",
+					"note": "the seagull entry of the ride lines (the object ending `satisfies Record<RideKind, string>`)"
+				},
+				{
+					"file": "src/game/collectables.ts",
+					"line": 474,
+					"match": "A big herring gull",
+					"note": "the `'ride:seagull'` entry of `COLLECTABLE_ABOUT`"
+				},
+				{
+					"file": "src/game/collectables.ts",
+					"line": 453,
+					"match": "Fish Beard's own, black-sailed",
+					"note": "the `'ride:pirateGlider'` entry of `COLLECTABLE_ABOUT`: the longest line, two sentences"
+				},
+				{
+					"file": "src/game/collectables.ts",
+					"line": 540,
+					"match": "Flown just like a glider",
+					"note": "the pirateGlider entry of the ride (behaviour) lines"
+				}
+			],
+			"steps": [
+				"Seagull line 559: change `'Circles you, then swoops and carries you off. Jump into it while it circles to send it after someone else; duck the swoop; jump to get out.'` to `'Circles, then swoops and carries you off. Jump into it to send it after someone else. Jump to get out.'`.",
+				"Seagull line 474: change `'A big herring gull, up to no good over the island. It doesn’t want your fika: it wants you.'` to `'A big herring gull, up to no good. It doesn’t want your fika: it wants you.'`.",
+				"Pirate glider line 453: change `\"Fish Beard's own, black-sailed under the skull and crossbones. Come down on his wreck and he'll throw you back up on it.\"` to `\"Fish Beard's own, black-sailed under the skull and crossbones.\"`. The 'come down on his wreck and he throws you back up' is flavour the player already meets on The Cliff, and the behaviour line covers how to fly it; dropping it saves about two 13 px lines.",
+				"That should bring both under the box (each overflows by about 75 px; each cut saves roughly that). Run the check below. If either still scrolls, shorten its about line further (seagull to `'A big herring gull. It doesn’t want your fika: it wants you.'`), or lower `BIG_ART_HEIGHT` (CollectablesScreen.tsx) from `92` to `84` (every art is scaled to fit it, so the card's own art just gets a little smaller).",
+				"Then re-check every card. Go through all of them found and not found (the recipe, or a --steps sweep pressing ArrowRight through the lot): any whose box shows a scroll bar gets its about or behaviour line trimmed the same way. The seagull and pirate glider are the known two; the sweep is to catch any other recent addition (new Rides, Hats or Items) before this closes."
+			],
+			"check": "Run the menu-collectables recipe with every collectable found (or a --steps file pressing ArrowRight through every card): the Sneaky seagull and the Pirate glider both show all their text and their 'Found in …' line with no scroll bar, and no other card gets a scroll bar either.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "Yes please make sure all collectables fit in their box. Also the new pirate glider has this issue",
+					"at": "2026-11-27T12:14"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Broadened to cover both. The change now shortens the Pirate glider's description too (its about line was the longest — I've dropped the 'come down on his wreck and he throws you back up' flavour, which you meet on The Cliff anyway), and adds a step to re-check every card and trim any other overflow before it closes, so all collectables fit their box as you asked. The Sneaky seagull fix stays.",
+					"at": "2026-11-27T12:30"
+				}
+			]
+		},
+		{
+			"id": "menu-collectables-2",
+			"title": "Stop half-cut rows of cards showing under the pinned heading",
+			"priority": "medium",
+			"area": "layout",
+			"effort": "small",
+			"status": "skipped",
+			"simple": "This follows up round 1's change 1 (the pinned heading). Scroll the grid and the strip under the heading often holds a slice of the row of cards that's scrolling away: sometimes just a thin line of card tops, sometimes half a card with its art and '???' sliced through. It reads as a glitch right under the heading. After the change the grid stops with a whole row just below the heading, so there are never slivers there (the bottom edge can still cut a row, as any list does).",
+			"shots": [
+				{
+					"file": "hats-pumpkin.png",
+					"caption": "A thin sliver of card tops just under the pinned ITEMS heading",
+					"box": [
+						52,
+						156,
+						572,
+						12
+					]
+				},
+				{
+					"file": "hats-cut-rows.png",
+					"caption": "Half a row, art and ??? sliced through, under the pinned HATS heading",
+					"box": [
+						52,
+						156,
+						572,
+						50
+					]
+				},
+				{
+					"file": "rides-heading.png",
+					"caption": "The same under the pinned HATS heading before Rides",
+					"box": [
+						52,
+						156,
+						572,
+						14
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/CollectablesScreen.tsx",
+					"line": 447,
+					"match": "grid: {",
+					"note": "styles.grid, the scrolling box"
+				},
+				{
+					"file": "src/screens/CollectablesScreen.tsx",
+					"line": 530,
+					"match": "card: {",
+					"note": "styles.card, each card"
+				}
+			],
+			"steps": [
+				"In `styles.grid` add `'scroll-snap-type': 'y proximity'`. The grid already has `'scroll-padding-top': 36px` (the `HEADING + GAP` in the grid's inline style), which is where a snapped row will stop.",
+				"In `styles.card` add `'scroll-snap-align': 'start'`. Cards in the same row snap together, so a snapped row sits 36 px down, just under the pinned strip, with that group's heading hidden behind the mask above it.",
+				"Don't snap the headings: a snapped card row already puts the heading it follows at the top.",
+				"The `scrollIntoView({ block: 'nearest' })` calls in the `createEffect` should still work with this. If proximity snapping fights the key scrolling (the grid jumps back a row), try `'y mandatory'` instead, or snap only for the mouse and touch."
+			],
+			"check": "Run the menu-collectables recipe, hold ArrowDown through Items and Hats, then wheel-scroll with the mouse: after each stop the first row below the heading is whole, and the pinned heading still switches over correctly at each group. Check the keyboard never leaves the selected card under the heading.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "reject",
+					"text": "It only shows as a glitch if you're not scrolling",
+					"at": "2026-11-27T12:14"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Closed — the half-row under the pinned heading only shows mid-scroll, as the row passes behind the heading, and settles whole once you stop, so it's not worth snapping the grid for. Noted on the reviewed list so a later pass won't raise it again.",
+					"at": "2026-11-27T12:30",
+					"status": "skipped"
+				}
+			]
+		},
+		{
+			"id": "menu-collectables-3",
+			"title": "Let the page keys jump from group to group",
+			"priority": "low",
+			"area": "gameplay",
+			"effort": "small",
+			"status": "done",
+			"simple": "The Items group is 69 cards, twelve rows, so getting from the top to the hats means twelve presses of Down, and from there to the rides ten more. After the change Page Down jumps to the first card of the next group and Page Up to the start of the one before (or the start of this one first), so a keyboard player can skip about.",
+			"shots": [
+				{
+					"file": "items-top.png",
+					"caption": "The top of Items: 69 cards, twelve rows of them, before the Hats start",
+					"box": [
+						52,
+						130,
+						572,
+						26
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/CollectablesScreen.tsx",
+					"line": 104,
+					"match": "const onKey",
+					"note": "the keydown handler; add the new keys beside `upDown`"
+				}
+			],
+			"steps": [
+				"In `onKey`, after the `else if (event.key in upDown) {...}` block and before `if (event.key === 'Escape')`, add: `else if (event.key === 'PageDown' || event.key === 'PageUp') { event.preventDefault(); const g = GROUPS.findIndex((_, k) => at < firstOf(k + 1)); const to = event.key === 'PageDown' ? g + 1 : at > firstOf(g) ? g : g - 1; if (to >= 0 && to < GROUPS.length) select(firstOf(to)) }`. Page Down in the last group does nothing; Page Up on the first card of the first group does nothing.",
+				"The `createEffect` already scrolls to the group's heading when the selection is on a group's first row, so nothing else is needed."
+			],
+			"check": "Run the menu-collectables recipe and press PageDown once, twice, then PageUp: the cursor lands on the first Hat, then the first Ride, then the first Hat again, the pinned heading follows, and the details box matches."
+		},
+		{
+			"id": "menu-collectables-4",
+			"title": "End the 'Found in ...' line with a full stop",
+			"priority": "low",
+			"area": "text",
+			"effort": "small",
+			"status": "done",
+			"simple": "A card you haven't found says 'Somewhere in Haga.' with a full stop, but once found the same spot says 'Found in Haga' with none, right below sentences that all end with one. After the change it ends with a full stop too, so the two read alike.",
+			"shots": [
+				{
+					"file": "all-found.png",
+					"caption": "'Found in Haga' with no full stop",
+					"box": [
+						670,
+						415,
+						110,
+						20
+					]
+				},
+				{
+					"file": "none-found.png",
+					"caption": "'Somewhere in Haga.' with one",
+					"box": [
+						670,
+						264,
+						140,
+						18
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/CollectablesScreen.tsx",
+					"line": 351,
+					"match": "Found {onCourses(places())}",
+					"note": "the `styles.from` line in `Details`"
+				}
+			],
+			"steps": [
+				"Change `Found {onCourses(places())}</div>` to `Found {onCourses(places())}.</div>`. (`onCourses` never adds its own full stop: the `Somewhere {onCourses(places())}.` line above adds one itself.)"
+			],
+			"check": "Run the menu-collectables recipe with some found: 'Found in Haga.' ends with a full stop, also on the longer ones such as the Beach Volleyball, Hungry Hungry Goose or Fika Defence minigames."
+		},
+		{
+			"id": "menu-collectables-5",
+			"title": "Centre the hint on cards not found yet",
+			"priority": "low",
+			"area": "layout",
+			"effort": "small",
+			"status": "done",
+			"simple": "A card you haven't found shows a big dark shape, a centred '???', and then its one hint line, small and left-aligned, with the rest of the box empty. Some hints run to four lines ('Somewhere in the Beach Volleyball, Hungry Hungry Goose or Fika Defence minigames.') and sit in a ragged block under a centred title. After the change the hint is centred and a notch bigger, so the empty box reads as a deliberate mystery rather than a half-filled one.",
+			"shots": [
+				{
+					"file": "none-found.png",
+					"caption": "One short hint, left-aligned under a centred ???, then empty space",
+					"box": [
+						658,
+						235,
+						250,
+						90
+					]
+				},
+				{
+					"file": "hats-cut-rows.png",
+					"caption": "A four-line hint, left-aligned",
+					"box": [
+						658,
+						235,
+						250,
+						100
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/CollectablesScreen.tsx",
+					"line": 339,
+					"match": "Somewhere {onCourses(places())}.",
+					"note": "the unfound `fallback` of `Details`"
+				}
+			],
+			"steps": [
+				"Change `<div style={styles.about}>Somewhere ...` to `<div style={{ ...styles.about, 'text-align': 'center', 'font-size': '15px' }}>Somewhere ...`. The found cards' about text stays left-aligned and 13 px, where it reads as a paragraph. A four-line hint at 15 px is about 80 px: well inside the box."
+			],
+			"check": "Run the menu-collectables recipe (nothing found) and move to a Bomb Hat or team hat (a four-line hint): the hint is centred under the ???, nothing scrolls."
+		}
+	],
+	"fine": [
+		"Round 1's pinned heading and bigger small text both landed as meant: the heading switches over cleanly at each group, the counts read at 13 px, and Red Team Hat's details still fit.",
+		"Numbers are plain digits with no thousands separators, even at 12345: they fit the card, and the pixel font's comma problem (filed in menu-course-select and menu-high-scores) doesn't arise here. If a count ever gets a separator, use the approach filed there.",
+		"The Sneaky seagull and the newer Pirate glider overflow their box; change 1 shortens both and sweeps every card for any other overflow. The rest fit without a scroll bar.",
+		"Every card not found has a 'Somewhere ...' hint; none was left empty.",
+		"Keys: arrows and WASD go row by row across groups, down off the last row to a lit Back, and up from Back to the last row; Escape goes back.",
+		"The tallies, 'N of 131 found' header and shadow cards read clearly, and big art in the details box is fitted to its room.",
+		"Phone held sideways: nothing clipped, Back reachable; the text there is the screen scaled down, as on every menu.",
+		"Name casing (Crab Hat, Red Team Hat against Pogo stick) looks mixed in the code, but the pixel font draws everything in capitals, so nothing shows.",
+		"A half-cut row of cards under the pinned heading mid-scroll is on purpose (owner, round 2): it only shows while scrolling and settles whole when you stop, so the grid isn't snapped for it."
+	]
+}

@@ -15,6 +15,10 @@ const BAND_SHADE = '#4a3418'
 const GOLD = '#e6c24a'
 const UNDER_GOLD = '#2e2013'
 const CARVED = '#7d5a2a'
+/** A pillar set into the wall: its face, its lit left edge, its shaded right one. */
+const PILLAR = '#4d3a22'
+const PILLAR_LIT = '#6b4c24'
+const PILLAR_SHADE = '#2e2013'
 
 /** The Sphinx's sandstone (the Pyramids' `look.cave`): its rock, seams and lit edges. */
 const ROCK = '#c99b55'
@@ -46,7 +50,8 @@ const BAND_AT = 52
  * Its back wall, 128 by 192 to tile (64 by 96 cells): a painted band along
  * the top of the tomb, a gold line under it, and under that a row of
  * hieroglyphs, a few at a time; and below, plain stone, its blocks' joints
- * just showing, so the Mummies and the sarcophagus stand out against it.
+ * just showing, and a pillar set into it, so the Mummies and the
+ * sarcophagus stand out against it.
  */
 function wallTile() {
 	const t = tile(128, 192)
@@ -89,6 +94,18 @@ function wallTile() {
 	cell(52, 33, 1, 11, WALL_JOINT)
 	cell(0, -20, 64, 1, WALL_JOINT)
 	cell(36, -19, 1, 18, WALL_JOINT)
+	// A pillar set into the wall, one a tile: its capital just under the
+	// hieroglyphs, its shaft on down to the floor (through the tile's seam).
+	for (const [from, rows] of [
+		[21, 96 - BAND_AT - 21],
+		[-BAND_AT, BAND_AT],
+	]) {
+		cell(28, from, 8, rows, PILLAR)
+		cell(28, from, 1, rows, PILLAR_LIT)
+		cell(35, from, 1, rows, PILLAR_SHADE)
+	}
+	cell(26, 18, 12, 2, PILLAR_LIT)
+	cell(26, 20, 12, 1, PILLAR_SHADE)
 	return t.url()
 }
 

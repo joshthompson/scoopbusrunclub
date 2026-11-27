@@ -57,6 +57,7 @@ import { createInterview } from './interview'
 import { createJughead } from './jughead'
 import { createJumpRope } from './jumpRope'
 import { createLava } from './lava'
+import { layerByPlace } from './layerByPlace'
 import { createLollapascoopza } from './lollapascoopza'
 import { createManBearPig } from './manBearPig'
 import { createMemoryDunk } from './memoryDunk'
@@ -334,7 +335,8 @@ export function createRaceScene(world: World, step?: (world: World) => void) {
 				...createSpaceFx(world),
 				// Its rocket: on its pad, taking off, and blowing up.
 				...createRocket(world),
-				// The first racer last, so they're drawn over everyone else racing.
+				// The first racer last, so they're drawn over everyone else; in a
+				// race, reordered as they're placed (see `layerByPlace`).
 				...[...world.racers]
 					.reverse()
 					.map((racer) => createPlayer(world, racer)),
@@ -361,6 +363,8 @@ export function createRaceScene(world: World, step?: (world: World) => void) {
 	const scroll = () => syncCamera(world, scene)
 	scroll()
 	scene.tickers.add(scroll)
+	// Whoever's ahead in a race drawn over whoever's behind.
+	layerByPlace(scene, world)
 	// A course's tune in other versions along it (see `tunes`): whichever's
 	// where the runner is, in the camera's view, in the menus, nothing.
 	if (world.course.tunes)

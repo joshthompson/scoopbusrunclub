@@ -1,0 +1,144 @@
+{
+	"kind": "menu",
+	"id": "high-scores",
+	"name": "High scores",
+	"reviewed": "2026-11-26",
+	"commit": "f93e7c1",
+	"summary": "Round 1's changes all landed well: the scroll lane, the shorter subtitles, the readable headings, gold/silver/bronze and the slide between tables all look right, and nothing is clipped on a computer or a phone. Two things are left. The big one is the same as Course select: every score and every distance uses the pixel font's comma, so '89,160' reads as '89.160' and '2,600 m' as '2.600 M'. The other is small: your own row below the ten sits straight under rank 10 with nothing to say places are missing. No errors were thrown in the page.",
+	"overview": [
+		{
+			"file": "endless.png",
+			"caption": "Endless, one score"
+		},
+		{
+			"file": "all-levels.png",
+			"caption": "All levels, with the scroll lane and top three coloured"
+		},
+		{
+			"file": "own-row-below-ten.png",
+			"caption": "A course table, your own row (26) below the ten"
+		},
+		{
+			"file": "phone.png",
+			"caption": "On a phone held sideways"
+		}
+	],
+	"changes": [
+		{
+			"id": "menu-high-scores-1",
+			"title": "Show thousands with a space, not a comma that looks like a full stop",
+			"priority": "medium",
+			"area": "text",
+			"effort": "small",
+			"status": "skipped",
+			"simple": "Every score in the table, and the metres in the 'Got to' column, are written with the pixel font's comma, which is so small it looks like a full stop: 89,160 reads as '89.160' (eighty-nine point one six) and 2,600 m as '2.600 M' (two and a half metres). In Sweden a dot is how you'd write a decimal, so most of this club will read them wrong. They'll be written with a gap instead ('89 160', '2 600 m'), the same way the Course select screen is being changed, so one number looks the same on both screens.",
+			"shots": [
+				{
+					"file": "all-levels.png",
+					"caption": "'89.160', '77.427', '76.883': thousands read as decimals",
+					"box": [
+						440,
+						248,
+						70,
+						164
+					]
+				},
+				{
+					"file": "own-row-below-ten.png",
+					"caption": "'2.600 M', '4.600 M': metres too",
+					"box": [
+						570,
+						248,
+						55,
+						164
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/HighScoresScreen.tsx",
+					"line": 234,
+					"match": "{entry.score.toLocaleString('en')}",
+					"note": "Each row's points"
+				},
+				{
+					"file": "src/screens/HighScoresScreen.tsx",
+					"line": 152,
+					"match": "`${(entry.metres ?? 0).toLocaleString('en')} m`",
+					"note": "extra(): the 'Got to' metres for an unfinished run"
+				}
+			],
+			"steps": [
+				"Use the same helper as the Course select plan (menu-course-select-3): `points = (n: number) => n.toLocaleString('en').replace(/,/g, '\\u00a0')`. If that change has been made already, import it from where it lives; if not, put it in a shared file such as `src/ui/format.ts` and import it into both screens, rather than copying it.",
+				"Line 234: change `{entry.score.toLocaleString('en')}` to `{points(entry.score)}`.",
+				"Line 152: change `` `${(entry.metres ?? 0).toLocaleString('en')} m` `` to `` `${points(entry.metres ?? 0)} m` ``.",
+				"Check the pixel font draws a no-break space as a gap about a letter wide (not a box). If it doesn't, use a plain space and add `'white-space': 'nowrap'` to `styles.score` and `styles.extra`.",
+				"Widths: `score` is 90px and `extra` is 110px; '190 300' and '5 000 m' fit in both, a wider gap costs about 4 px."
+			],
+			"check": "Run the high-scores recipe: scores read '89 160', '77 427' and a course table's 'Got to' reads '2 600 M' (the pixel font draws capitals).",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "reject",
+					"text": "It looks like a comma to me. This is the second time this has been brought up so please stop this.",
+					"at": "2026-11-26T14:28"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Closed, and I've stopped it coming back. You read the pixel font's thousands comma as a comma, and the scores and distances keep it. I've recorded it as on purpose game-wide — every screen, scores and distances alike — so no future review raises it again, and flagged the one matching open change, on Course select, to close for the same reason.",
+					"at": "2026-11-26T14:52",
+					"status": "skipped"
+				}
+			]
+		},
+		{
+			"id": "menu-high-scores-2",
+			"title": "Show that your own row, below the top ten, is not next in line",
+			"priority": "medium",
+			"area": "feedback",
+			"effort": "small",
+			"status": "done",
+			"simple": "When you're not in a table's top ten, your row is added under the tenth, in yellow, with your real place (26). It sits straight under rank 10 with nothing between, so it looks like the eleventh row and the 26 reads as a mistake. After the change a row of three dots sits between rank 10 and yours, so it's plain that places are missing between them.",
+			"shots": [
+				{
+					"file": "own-row-below-ten.png",
+					"caption": "Rank 10, then 26 straight underneath",
+					"box": [
+						193,
+						366,
+						565,
+						48
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/HighScoresScreen.tsx",
+					"line": 97,
+					"match": "return fetched.mine ? [...top, { ...fetched.mine, mine: true }] : top",
+					"note": "rows(): your own row goes on the end"
+				},
+				{
+					"file": "src/screens/HighScoresScreen.tsx",
+					"line": 219,
+					"match": "<For each={rows()}>",
+					"note": "Where each row is drawn"
+				}
+			],
+			"steps": [
+				"Do not put a fake row in `rows()`: its rank is used for the colours. In the `For` on line 219, change the row's wrapper to a fragment: before the row `<div>`, add `<Show when={mine && rank > ONLINE_TABLE_SIZE}><div style={styles.gap}>···</div></Show>`. Import `ONLINE_TABLE_SIZE` from '../online/runScores' (it is exported there; the top ten is `fetched.entries.length`). A rank of 10 (the eleventh place) has no gap, since nothing is missing.",
+				"Add to `styles`: `gap: { height: '22px', 'flex-shrink': 0, 'text-align': 'center', opacity: 0.6, 'scroll-snap-align': 'start', 'line-height': '22px' }`, so the table scrolls by whole rows as before (it is `ROW_STEP` 24 with the 2 px gap).",
+				"Only this screen uses these rows, nothing else changes. The rows box is a fixed seven rows, so the table is the same height; there is one more row to scroll."
+			],
+			"check": "Run the high-scores recipe, or `testHighScores()` until your row is below the ten, then scroll to the bottom: a row of dots between rank 10 and your row."
+		}
+	],
+	"fine": [
+		"Round 1's fixes held: the scroll bar sits in its own lane, the hint's gone and Back is alone at the bottom right, All levels says each runner's best, course tables say 'best score in one run', headings are readable, and the table slides in when you turn to the next.",
+		"Gold, silver and bronze on the top three, with your own row solid yellow over them (it reads clearly even when you are third).",
+		"Names without a face keep the gap a face would fill, so long names and faceless ones line up with the rest; long names are cut with an ellipsis.",
+		"The row of dots under the table's name stays as it is (owner's choice in round 1).",
+		"The Loading line and the column headings showing while a table loads, and cached tables showing straight away if a later fetch fails."
+	]
+}

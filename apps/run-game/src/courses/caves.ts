@@ -1149,6 +1149,12 @@ function layOut(): Pick<Course, 'obstacles' | 'boosts' | 'scenery'> {
 	take(MOUTH + 30, 34)
 	scenery.push(onFloor(MOUTH + 110, lampPost))
 	take(MOUTH + 110, 16)
+	// The way out the same, seen from the other side: timbers round it, and
+	// a lamp just inside.
+	scenery.push(onFloor(EXIT - 30, timberFrame))
+	take(EXIT - 30, 34)
+	scenery.push(onFloor(EXIT - 110, lampPost))
+	take(EXIT - 110, 16)
 	// Toadstools, stalagmites and crystals, all along the floor; and the
 	// odd thing left lying about, or living down here: the mine's things
 	// in the mine, the low ones in the tunnels.
@@ -1215,6 +1221,47 @@ function layOut(): Pick<Course, 'obstacles' | 'boosts' | 'scenery'> {
 			frameTicks: piece.frameTicks,
 		})
 		take(x, half)
+	}
+	// More lamps in the big chambers, one a screen or so, so none is a dark
+	// field: from their own numbers, so nothing placed before or after moves.
+	// Their terraces and shelves run nearly wall to wall, drawn over the
+	// scenery, so a lamp stands where it shows: on open floor, behind a low
+	// terrace with its lamp over the top, or up on a terrace or shelf.
+	const lampRandom = seeded(1879)
+	const LAMP_HALF = 16
+	/** How high up a lamp at `x` stands: 0 on the floor; or nowhere it'd be hidden. */
+	const lampStand = (x: number) => {
+		const over = PLATFORMS.filter(
+			(p) => x + LAMP_HALF > p.x && x - LAMP_HALF < p.x + p.width,
+		)
+		if (over.every((p) => !p.solid && p.height <= 60))
+			return room(x) && free(x, LAMP_HALF) && (headroom(x) ?? 0) >= 90
+				? 0
+				: undefined
+		// On the top one, all of it on it, with room over it.
+		const top = over.reduce((a, p) => (p.height > a.height ? p : a))
+		const on =
+			x - LAMP_HALF >= top.x &&
+			x + LAMP_HALF <= top.x + top.width &&
+			(headroom(x) ?? 0) - top.height >= 90
+		return on ? top.height : undefined
+	}
+	for (const section of SECTIONS) {
+		if (section.kind !== 'chamber' && section.kind !== 'stack') continue
+		let next = section.from + 200
+		for (let x = next; x < section.to - 200; x += 10) {
+			if (x < next) continue
+			const lit = scenery.some(
+				(s) => s.asset === lampPost && Math.abs(s.x - x) < 200,
+			)
+			const up = lit ? undefined : lampStand(x)
+			if (up === undefined) continue
+			// Up top, its foot just into the terrace's, from the path's back edge.
+			const setBack = up ? up - PATH_BACK - 2 : -2
+			scenery.push({ ...onFloor(x, lampPost), setBack })
+			take(x, LAMP_HALF)
+			next = x + Math.round(330 + lampRandom() * 60)
+		}
 	}
 	for (let at = -400; at < terrain.finishX + 900; at += 120 + random() * 260) {
 		const x = Math.round(at)

@@ -151,6 +151,8 @@ function keyInfo(key: string) {
 		ArrowDown: ['ArrowDown', 40],
 		ArrowLeft: ['ArrowLeft', 37],
 		ArrowRight: ['ArrowRight', 39],
+		PageUp: ['PageUp', 33],
+		PageDown: ['PageDown', 34],
 		Backspace: ['Backspace', 8],
 		Tab: ['Tab', 9],
 		' ': ['Space', 32, ' '],

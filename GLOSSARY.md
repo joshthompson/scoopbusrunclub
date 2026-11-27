@@ -131,6 +131,14 @@ _Avoid_: Hazard
 A bandaged mummy in the Sphinx's tomb on the Pyramids, shuffling to and fro, arms out: an Obstacle. The Scoop Bus Scoops any it reaches.
 _Avoid_: Zombie (Zombies walk Halloween Town)
 
+**Boulder**:
+A boulder rolling down the passage up through the Pyramids' last pyramid, out of a hole at its top and smashing at its foot, one after another: an Obstacle. Jump it; into one and you're knocked down, sliding back down the passage into the pit at its foot.
+_Avoid_: Rock (a Rock stays put)
+
+**Sandfall**:
+Sand pouring down out of the roof of a room in the Pyramids' last pyramid, from when anyone racing comes near, onto a heap on the path that grows the longer it's left: an Obstacle. A heap raises the Ground, so you wade up and over it, bogged down, or jump it. The Scoop Bus clears it.
+_Avoid_: Quicksand (the Pyramids' mud, out on the sand)
+
 **Zombie**:
 A club member risen from the grave, occasionally just a skeleton, walking the wrong way along Halloween Town: an Obstacle. One that walks into an open grave is gone, and the Scoop Bus Scoops any it reaches. (Skeletons also run the right way, as Pacers.)
 _Avoid_: Pacer (Pacers race the right way)
@@ -260,7 +268,7 @@ A Round that isn't a race: everyone on one still screen at once, at something el
 _Avoid_: Party game, mini-game
 
 **Mr Claws**:
-A Minigame on top of a sea stack, sheer cliffs down to the Sea on both sides, its edges crumbling away in the last half minute, everyone in a Crab Hat. Grab someone and Drop them in; the last one still on top wins, or when time's up, whoever's still on top, by how many they've Dropped.
+A Minigame on top of a sea stack, sheer cliffs down to the Sea on both sides, its edges crumbling away in the last three-quarters of a minute, everyone in a Crab Hat. Grab someone and Drop them in; the last one still on top wins, or when time's up, whoever's still on top, by how many they've Dropped.
 
 **Crab Hat**:
 A crab worn on the head in Mr Claws, a claw out to each side. In place of jumping, it Pinches.

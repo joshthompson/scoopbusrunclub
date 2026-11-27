@@ -1,0 +1,569 @@
+{
+	"kind": "course",
+	"id": "sewers",
+	"name": "The Sewers",
+	"reviewed": "2026-11-26",
+	"commit": "f93e7c1",
+	"summary": "Round 1's fixes all landed well: the caverns have pipes, vents and lamps on their walls, the catwalks stand on legs and read as steel, the slab under the street has a main and cables in it, ROAD CLOSED fits its panel, and the secret tunnel under the channels is a proper place with ladders and a toilet waiting. Nothing threw an error. What's left is mostly the stretches round 1 did not look at hard enough. The tunnels between the caverns, about a fifth of the course, still show a dark wall with nothing on it and a ceiling that's plain brick across the top half of the screen. The town cavern's wall is the same as the building site's, so the two don't feel different. Down in the secret tunnel there is nothing to pick up. Two ladders have a shack and a burning drum stood right on top of them. And at the finish the arch has houses standing behind it. The rest is small: a gap in the skyline at the manhole and the vent, a few catwalk ends hanging without a leg, and a runnel that reads as dashes.",
+	"overview": [
+		{
+			"file": "street-start-x500.png",
+			"caption": "The start: the street, and the brick slab with its pipe and cables under it"
+		},
+		{
+			"file": "manhole-x1300.png",
+			"caption": "The manhole, and the road block (now fits its panel) beyond it"
+		},
+		{
+			"file": "slide-tunnel-x3500.png",
+			"caption": "A Tunnel: all brick, with the DUCK! sign"
+		},
+		{
+			"file": "cavern-a-x6500.png",
+			"caption": "The building site cavern: catwalks with legs, and a wall with pipes"
+		},
+		{
+			"file": "cavern-b-x14200.png",
+			"caption": "The town cavern: the same wall, girders on cables, a channel of sludge"
+		},
+		{
+			"file": "under-x12600.png",
+			"caption": "The proper sewers, under the channels: ladders up, a toilet waiting"
+		}
+	],
+	"changes": [
+		{
+			"id": "course-sewers-1",
+			"status": "done",
+			"title": "Give the tunnels' back wall something on it below the pipes",
+			"priority": "high",
+			"area": "art",
+			"effort": "medium",
+			"simple": "Round 1 put pipes, vents and lamps on the caverns' back wall, but only along its top. In the tunnels, where the roof comes down, all of that is hidden above the ceiling, and what's left to see is a dark brown wall with nothing on it except a drain and a pile of crates. The tunnels are about a fifth of the whole course and everyone runs through all of them. Putting a lower pipe run, a couple of pipes dropping to the floor and a damp line along the bottom of the wall means there's always something on it, in the tunnels and down at the caverns' feet too.",
+			"shots": [
+				{
+					"file": "tunnel-x9500.png",
+					"caption": "A tunnel: the dark wall under the roof is bare",
+					"box": [
+						0,
+						248,
+						680,
+						222
+					]
+				},
+				{
+					"file": "slide-mouth-x10200.png",
+					"caption": "Another tunnel: nothing on the wall past the arch",
+					"box": [
+						398,
+						248,
+						562,
+						222
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/kit/sewerTiles.ts",
+					"line": 123,
+					"match": "function wallTile() {",
+					"note": "wallTile(): the back wall tile, 768 by 800. Everything on it is above y 260, so it is all hidden behind a tunnel's roof."
+				},
+				{
+					"file": "src/courses/kit/sewerTiles.ts",
+					"line": 143,
+					"match": "// A pipe dropping down from the big one, a valve wheel on it, into the wall.",
+					"note": "where the last of the high detail ends; add the low block after the `rects.push(...)` that follows"
+				},
+				{
+					"file": "src/courses/kit/sewerTiles.ts",
+					"line": 194,
+					"match": "return brickTile(",
+					"note": "wallTile()'s return: `rects` is drawn through `rectsMarkup(rects)` in the first entry"
+				}
+			],
+			"steps": [
+				"In `wallTile()`, after the `rects.push(` for the dropping pipe and its valve wheel (it ends just above `// A vent, arched, dark inside`), add a second `rects.push(` for the low wall, all in tile y 300 to 480 (world y is the same as tile y, and the floor is at 490, so this is the strip a tunnel shows).",
+				"A low pipe run: `...pipe(0, 372, width, 8)`, with `...flange(x, 372, 8)` for `x` from `16` to `width` every `64`.",
+				"Two pipes dropping from it to the floor, at `x` `230` and `x` `560`: `[x, 380, 6, 100, PIPE]`, `[x, 380, 2, 100, PIPE_LIT]`, `[x + 4, 380, 2, 100, PIPE_SHADE]`, and a flange `...flange(x - 2, 440, 6)` on each. Different `x` from the valve pipe at 684, so the three drops do not line up.",
+				"A tide line of damp along the foot of the wall: `[0, 452, width, 16, DAMP]`, with a tuft of moss `[x, 448, 10, 4, MOSS]` and `[x + 2, 446, 4, 2, MOSS_LIT]` at `x` `70`, `300`, `520` and `700`.",
+				"Keep all of it in the tile's own muted colours (`PIPE`, `DAMP`, `MOSS`) and no brighter than the high pipes, so the wall still reads darker than the floor clutter and the catwalks in the caverns.",
+				"This changes the wall tile only, which the Sewers use for every wall: tunnels, the Tunnels' lintels and both caverns. In the caverns the new pipe runs behind the scaffolding, shacks and stalls (all on the floor), so check none of them gets lost against it."
+			],
+			"check": "Tour 9500, 10200, 2500 and 6500 again (`tour.mts sewers <s> --as polish 9500 10200 2500 6500`). The tunnels' wall should show a pipe run at about 100 px over the floor with two pipes dropping, and a damp line along its foot; the caverns' scaffolding and stalls should still stand out from it."
+		},
+		{
+			"id": "course-sewers-2",
+			"status": "done",
+			"title": "Make the town cavern's wall different from the building site's",
+			"priority": "medium",
+			"area": "art",
+			"effort": "large",
+			"simple": "The second cavern is meant to be a whole town gone underground, but its wall is the very same pipes, vent and lamp as the building site before it. Walking from one into the other, nothing changes except the clutter on the floor. Giving the town its own wall (shuttered windows, strings of lights, a washing line, a house number) makes it feel like a place you've arrived at. Round 1 listed this as an optional last step on its first change and it was not done.",
+			"shots": [
+				{
+					"file": "cavern-b-x12000.png",
+					"caption": "The town cavern: the same pipe run, vent and lamp as the building site",
+					"box": [
+						0,
+						30,
+						960,
+						200
+					]
+				},
+				{
+					"file": "cavern-a-x5500.png",
+					"caption": "The building site, for comparison: the same wall",
+					"box": [
+						0,
+						30,
+						960,
+						200
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/kit/sewerTiles.ts",
+					"line": 269,
+					"match": "export const SEWER_TILES: CaveTiles = {",
+					"note": "SEWER_TILES: add a TOWN_TILES beside it"
+				},
+				{
+					"file": "src/courses/sewers.ts",
+					"line": 837,
+					"match": "tiles: SEWER_TILES,",
+					"note": "look.cave.tiles: add `zones` after it, so the town's tiles take over at the second cavern"
+				}
+			],
+			"steps": [
+				"In `sewerTiles.ts`, add `function townWallTile()` beside `wallTile()`, with the same signature, size (768 by 800) and `brickTile(width, height, [WALL, 'rgba(0,0,0,0.4)', 'rgba(255,255,255,0.06)'], …)`, but no pipe run (the town is lived in). In its `over` markup draw, all in tile y 60 to 300:",
+				"Two shuttered windows, 24 by 32 px, at `x` 110, `y` 150 and `x` 470, `y` 130: a `#2c2f32` frame, a `#ffcf6a` pane lit from inside (as the lamp's glass in `wallTile`), shutters `#3b5a4a` 8 px wide either side, a sill `[x - 4, y + 32, 32, 2, PIPE_SHADE]`.",
+				"A string of lights from `x` 0 to 768 at `y` 70, sagging 12 px at the middle of each 192 px: dots 4 by 4, every 24 px, alternating `#ffcf6a`, `#ff8a5a` and `#8ad0ff`, with a faint `rgba(255, 215, 106, 0.04)` glow circle (the `glow` in `wallTile`, 28 px) round each.",
+				"A washing line at `y` 200 from `x` 250 to `x` 420: a 1 px `#262626` line, three cloths hung from it (14 by 20 px, `#d8d2c0`, `#c0504a`, `#4a6ea0`).",
+				"A painted house number, a plate 20 by 14 px at `x` 640, `y` 230, `#d8d2c0` with a `#2b1d16` bar for the 1 (use the `pixel-art` skill for a clean pair of digits).",
+				"Keep the damp streaks `damp(40, 126, 84)` and `damp(612, 134, 104)` from `wallTile`, and the low block from change 1 if it has been made.",
+				"Export `TOWN_TILES: CaveTiles = { ...SEWER_TILES, wall: { asset: townWallTile(), width: 768, height: 800 } }`.",
+				"In `sewers.ts`, import `TOWN_TILES` with `SEWER_TILES` and, after `tiles: SEWER_TILES,`, add `zones: [{ from: CAVERN_B.from - CAVERN_RAMP, tiles: TOWN_TILES }],`. The town's wall starts where the roof begins to rise (260 px before the cavern), so the change happens in the ramp, not in the middle of a screen.",
+				"Only the back wall changes: `rock` and `front` are the same as the default, so the street's slab and the ceiling are unaffected."
+			],
+			"check": "Tour 10600, 11000, 12000 and 14200 again. The wall should change from pipes to shuttered windows and string lights somewhere in the ramp into the town cavern, and the building site (5500, 6500) should be as it is now."
+		},
+		{
+			"id": "course-sewers-3",
+			"status": "done",
+			"title": "Put something to pick up in the proper sewers",
+			"priority": "medium",
+			"area": "gameplay",
+			"effort": "small",
+			"simple": "The secret tunnel under the channels is 3 500 steps of wading through sludge with nothing in it to pick up. It's meant to be a punishment for ending up down there, and the toilet ride out is the real reward, so it shouldn't turn into a reward trail. After this change just a couple of odd finds sit in the sludge, as if washed down from above: one near the start of the wade and one near the end. That gives the slog a small point without undoing the punishment.",
+			"shots": [
+				{
+					"file": "under-x12600.png",
+					"caption": "The secret tunnel: sludge, a toilet, a ladder, and nothing to collect",
+					"box": [
+						0,
+						300,
+						960,
+						90
+					]
+				},
+				{
+					"file": "under-end-x14800.png",
+					"caption": "Its far end: still nothing to pick up",
+					"box": [
+						0,
+						300,
+						600,
+						90
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/sewers.ts",
+					"line": 599,
+					"match": "for (const x of [3500, 3850].map((x) => CAVERN_B.from + x))",
+					"note": "layOut(): the boosts that are added by hand, after the cheerers; add the finds after the fika at CAVERN_B.from + 3600, before `boosts.sort`"
+				},
+				{
+					"file": "src/courses/sewers.ts",
+					"line": 387,
+					"match": "const UNDER_FLOOR = FLOOR + 230",
+					"note": "UNDER_FLOOR: how far under the cavern floor the tunnel is"
+				},
+				{
+					"file": "src/game/step.ts",
+					"line": 2916,
+					"match": "if (b.secret && (o.kind !== 'fika' || o.height >= 0)) continue",
+					"note": "down in a Secret only fika with a negative `height` can be picked up; Gamla Stan's ale (`ALE` in gamlaStan.ts) is the model"
+				}
+			],
+			"steps": [
+				"In `layOut()` in `sewers.ts`, after the `boosts.push({ kind: 'fika', x: CAVERN_B.from + 3600, … })` and before `boosts.sort(…)`, add:",
+				"`// Down in the proper sewers: a couple of odd bits washed down into the sludge. A punishment, not a reward trail.` then `for (const at of [1000, 2800]) boosts.push({ kind: 'fika', x: CAVERN_B.from + at, height: FLOOR - UNDER_FLOOR + 26, item: nextFika(), everyone: true })`.",
+				"`height` is `FLOOR - UNDER_FLOOR + 26` = -204: the tunnel's floor is 230 px under the cavern's, and the 26 lifts it to wading height. A negative height is what makes it pick-up-able only down in the Secret, and not seen up on the cavern's floor (as `ALE` in `gamlaStan.ts` does with `terrain.groundY(x) - TAVERN_SECRET.floor + over`). `everyone: true` so each player can get their own.",
+				"The two `x`s are clear of the three channels (`CAVERN_B.from + 700`, `1500` and `3000` start a channel) and a ladder (`1160`, `2240`, `3560`, `4020`), so there's no tempting fall past them.",
+				"Because `nextFika()` is called in order, this also moves which find the later pieces of fika are (the next in the cycle). Nothing else depends on that."
+			],
+			"check": "Tour the secret again (`under.mts sewers <s> --as under 12000 13800` with the driver from the scratchpad): one find should show on the tunnel floor near the start of the wade (about x 11960) and one near its end (about x 13760), with nothing in between and none up on the cavern's floor in the normal tour. Run the course through it once and check both can be got.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "Okay, put something here... but it's actually supposed to be a punishment to end up down here. I thought the toilet ride collectable was enough of a reward.",
+					"at": "2026-11-26T14:43"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Cut it right back. The tunnel stays a punishment: instead of four finds along the floor it now drops just two, one near the start of the wade and one near the end, as odd bits washed down into the sludge. The toilet ride out is still the real reward. I also noted on the Sewers' reviewed list that the bare wade and the single ride are on purpose, so a later pass won't call it under-rewarded.",
+					"at": "2026-11-26T14:52"
+				}
+			]
+		},
+		{
+			"id": "course-sewers-4",
+			"status": "done",
+			"title": "Keep scenery off the secret tunnel's ladders",
+			"priority": "medium",
+			"area": "bug",
+			"effort": "small",
+			"simple": "The ladders up out of the secret tunnel poke their top 30 steps up through the cavern's floor, but the scenery was laid out without knowing where they are. In two places a ladder comes up right in front of something: a burning drum sits on top of one, and a shack's door is hidden behind another. Both look like a mistake, and the drum looks as if it is burning on a ladder. Keeping the scenery 70 steps clear of every ladder, and the catwalk legs too, gives each ladder its own spot.",
+			"shots": [
+				{
+					"file": "cavern-b-x14200.png",
+					"caption": "A burning drum stood on the ladder's top",
+					"box": [
+						630,
+						420,
+						50,
+						120
+					]
+				},
+				{
+					"file": "under-ladder-x13200.png",
+					"caption": "A ladder up through a shack's front door",
+					"box": [
+						300,
+						92,
+						95,
+						50
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/sewers.ts",
+					"line": 401,
+					"match": "ladders: [1160, 2240, 3560, 4020].map((at) => CAVERN_B.from + at),",
+					"note": "UNDER.ladders: where each ladder comes up (12120, 13200, 14520, 14980); its comment says \"Clear of the Swamp Men and the Sewage Drains\", but not of the scenery"
+				},
+				{
+					"file": "src/courses/sewers.ts",
+					"line": 714,
+					"match": "if (hazards.some((h) => Math.abs(x - h) < 90)) continue",
+					"note": "scenery(): the loop that scatters the floor clutter; add the ladders here"
+				},
+				{
+					"file": "src/courses/sewers.ts",
+					"line": 736,
+					"match": "if (hazards.some((h) => Math.abs(x - h) < 50)) continue",
+					"note": "scenery(): a catwalk's legs on the floor; add the ladders here too"
+				}
+			],
+			"steps": [
+				"After the `// Nor where a Swamp Man or a Sewage Drain stands, drawn over it.` check (line 714) add: `// Nor where a ladder comes up out of the proper sewers.` and `if ((UNDER.ladders ?? []).some((l) => Math.abs(x - l) < 70)) continue`. `UNDER` is defined well above (line 388), so it's in scope.",
+				"In the legs loop, next to `if (hazards.some((h) => Math.abs(x - h) < 50)) continue` (line 736), add `if ((UNDER.ladders ?? []).some((l) => Math.abs(x - l) < 30)) continue`. The catwalk at CAVERN_B.from + 1150 has a leg 20 px from the ladder at +1160 now.",
+				"This skips a piece of clutter at each of four places and shifts the clutter's order after each (the `n` counter does not advance on a skip), as the Swamp Man check did in round 1. Look at the whole cavern again."
+			],
+			"check": "Tour 12000, 13000 and 14200 again. No shack, stall or drum should stand on a ladder's top (12120, 13200, 14520, 14980), and no leg right beside one."
+		},
+		{
+			"id": "course-sewers-5",
+			"status": "done",
+			"title": "Put something on the tunnels' ceilings",
+			"priority": "medium",
+			"area": "art",
+			"effort": "small",
+			"simple": "Through every tunnel, and down the Tunnels you slide through, the top of the screen is plain brick, from the top edge to the roof's lower edge: nearly half the screen with nothing on it. Under the street, the slab has a pipe and cables in it; the ceiling over the tunnels has none. Running a second pipe and a cable bundle through the brick of the roof says they are the same sewer, and ties the ceiling to the slab above it.",
+			"shots": [
+				{
+					"file": "slide-tunnel-x3500.png",
+					"caption": "A Tunnel: the whole top half is plain brick",
+					"box": [
+						0,
+						0,
+						960,
+						245
+					]
+				},
+				{
+					"file": "tunnel-x9500.png",
+					"caption": "A tunnel: the same",
+					"box": [
+						0,
+						0,
+						960,
+						245
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/kit/sewerTiles.ts",
+					"line": 217,
+					"match": "function frontTile(culvert: boolean) {",
+					"note": "frontTile(): the slab tile; `frontTile(false)` is `rock`, which is also the tunnels' ceiling"
+				},
+				{
+					"file": "src/courses/kit/sewerTiles.ts",
+					"line": 230,
+					"match": "[0, cable, width, 2, '#262626'],",
+					"note": "the cable bundle under the street, in frontTile(); add the roof beside it"
+				},
+				{
+					"file": "src/courses/kit/sewerTiles.ts",
+					"line": 270,
+					"match": "rock: { asset: frontTile(false), width: 768, height: 1000 },",
+					"note": "SEWER_TILES.rock: the tile the ceilings use"
+				}
+			],
+			"steps": [
+				"In `frontTile`, keep the street's main and cables as they are. Add a `roof` list of rects, used only when `!culvert` (that is, in `rock`, not `front`, so it does not show in the slab under the street or under the floor): `const roof: PixelRect[] = culvert ? [] : [ ...pipe(0, 150, width, 10), [0, 180, width, 2, '#262626'], [0, 182, width, 2, '#6b2a22'], [0, 184, width, 2, '#2a3a6b'] ]` and, in the same list, `...flange(x, 150, 10)` for `x` from `56` to `width` every `96` (offset from the main's flanges, which start at 40).",
+				"Add `...roof` to the `rects` that `frontTile` draws, before the culvert (`culvert ? [...rects, ...arched, ...joints] : rects` becomes `[...rects, ...roof]` for `!culvert`).",
+				"The tile's y is the world's, repeating every 1000, and a tunnel's roof is at y 250, so y 150 to 186 is the visible band just above it in a tunnel (a roof about 100 px thick, the pipe in the brick). Nothing else is in that band, so there is nothing to clash with.",
+				"This also shows in the roofs of the ramps up to the caverns (where the diagonal edge cuts through the pipe), and above the cavern roofs (off screen). That is wanted: the pipe running into the rock."
+			],
+			"check": "Tour 3500, 9500 and 10200 again. A pipe and a cable bundle should run across the top of the roof brick in each tunnel, level at both tile edges (no break every 768 px)."
+		},
+		{
+			"id": "course-sewers-6",
+			"status": "skipped",
+			"title": "Clear the houses from behind the finish arch",
+			"priority": "low",
+			"area": "art",
+			"effort": "small",
+			"simple": "At the finish line there's a row of houses standing right behind the arch, so the chequered banner and its lettering sit in front of windows and walls and are hard to pick out. It's the same fix as Haga's, Huddinge's and Halloween Town's: take the scenery away from behind the arch so it stands against the sky and the town in the distance. The start's banner has houses behind it too, which Haga's gate also cleared; clearing it the same way helps there.",
+			"shots": [
+				{
+					"file": "finish-x19800.png",
+					"caption": "The finish arch, houses and a lamp stood right behind it",
+					"box": [
+						820,
+						0,
+						70,
+						125
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/sewers.ts",
+					"line": 614,
+					"match": "return { obstacles, boosts, scenery: scenery(random, hazards) }",
+					"note": "layOut(): the scenery is returned as laid out; filter it here"
+				},
+				{
+					"file": "src/courses/haga.ts",
+					"line": 96,
+					"match": "if (Math.abs(scenery[i].x - terrain.finishX) < FINISH_ROOM)",
+					"note": "Haga's clearing, the model (its `FINISH_ROOM` is 90)"
+				}
+			],
+			"steps": [
+				"Above `layOut()` add `/** Half the finish arch's width and more: nothing stands behind it. */` and `const FINISH_ROOM = 150`.",
+				"Replace the `return` at the end of `layOut()` with `const dressed = scenery(random, hazards).filter((p) => Math.abs(p.x - FINISH) >= FINISH_ROOM)` and `return { obstacles, boosts, scenery: dressed }`. The houses are 100 to 140 px wide and their `x` is their middle, so 150 clears the ones whose middle is behind or just beside the arch, and the lamp.",
+				"The skyline behind then shows the old-town horizon, for about 300 px, as it does elsewhere in the course past the manhole."
+			],
+			"check": "Tour 19800 again. The arch should stand against the sky and the far town, with no house or lamp directly behind it. Compare the start (500): its banner can be left as is, or cleared by the same filter at `START_X + 380`.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "reject",
+					"text": "It's fine",
+					"at": "2026-11-26T14:43"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Closed. The houses behind the Sewers' finish arch stay. Unlike the open-field finishes (Haga, Huddinge, Halloween Town) where clearing the arch helped, this finish is in the old town, so the town carrying on behind the banner suits it. I noted it as on purpose for the Sewers, including the houses behind the start banner.",
+					"at": "2026-11-26T14:52",
+					"status": "skipped"
+				}
+			]
+		},
+		{
+			"id": "course-sewers-7",
+			"status": "done",
+			"title": "Don't leave a bare slab of street and open sky at the manhole and the vent",
+			"priority": "low",
+			"area": "art",
+			"effort": "small",
+			"simple": "On the street, the row of houses stops short of the manhole and starts late after the Giant Vent, because a house is left out if any of it would overhang. That leaves a stretch of up to 120 steps of empty sky over a plain grey pavement slab beside each hole. It looks like the town was cut off with a knife. Letting the houses on the edge stand, even if a corner hangs over the shaft, fills it.",
+			"shots": [
+				{
+					"file": "manhole-x1300.png",
+					"caption": "The manhole: sky and a bare pavement block between the last house and the shaft",
+					"box": [
+						350,
+						180,
+						90,
+						40
+					]
+				},
+				{
+					"file": "vent-exit-x18400.png",
+					"caption": "The Giant Vent: the same, before the first house",
+					"box": [
+						55,
+						180,
+						125,
+						40
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/sewers.ts",
+					"line": 650,
+					"match": "if (middle + width / 2 < MANHOLE - 10 || middle - width / 2 > EXIT + 10)",
+					"note": "scenery(): the street's houses, dropped if any of them overhangs the shaft"
+				}
+			],
+			"steps": [
+				"Line 650: replace the condition with `if (x < MANHOLE || x + width > EXIT)`. A house is kept if it starts before the manhole, or ends after the vent's far edge, so the straddling house on each side stays. Houses are contiguous, so nothing is doubled. Update the comment above (line 648) to: `// not over the manhole, nor the Giant Vent's shaft (a house at the edge may overhang it).`",
+				"The overhanging corner stands behind the road, over the shaft's open top, so it does not cover the hole."
+			],
+			"check": "Tour 1300 and 18400 again. A house should stand at the shaft edge on each side with no sky and bare slab between it and the shaft."
+		},
+		{
+			"id": "course-sewers-8",
+			"status": "done",
+			"title": "Move the catwalk legs that were skipped for a Swamp Man",
+			"priority": "low",
+			"area": "art",
+			"effort": "small",
+			"simple": "Round 1 gave the long catwalks legs, but a leg is skipped if a Swamp Man stands near where it would go. At the end of one long catwalk that was the end leg, so the last 370 steps of it hang with nothing under them, which is the look round 1 set out to remove. Instead of dropping the leg, moving it to the nearest clear spot nearer the middle keeps every catwalk held up at both ends.",
+			"shots": [
+				{
+					"file": "catwalk-end-x15000.png",
+					"caption": "The upper catwalk ends in mid-air, 370 px from its last leg, next to a Swamp Man",
+					"box": [
+						0,
+						245,
+						610,
+						230
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/sewers.ts",
+					"line": 736,
+					"match": "if (hazards.some((h) => Math.abs(x - h) < 50)) continue",
+					"note": "scenery(): a catwalk's legs on the floor; the leg's dropped when a Swamp Man or drain is within 50 px"
+				}
+			],
+			"steps": [
+				"In the legs loop `x` is a `const`; make it `let x`. Replace `if (hazards.some((h) => Math.abs(x - h) < 50)) continue` with: `const near = hazards.find((h) => Math.abs(x - h) < 50)` and `if (near !== undefined) x = near + (x > p.x + p.width / 2 ? -50 : 50)`. The leg moves 50 px the other side of the Swamp Man or drain, towards the catwalk's middle, so it never moves off the catwalk.",
+				"Keep the channel test above it (a leg is never put over sludge) and the `bulky` test below it: those still `continue`. The `bulky` check now sees the moved `x`.",
+				"Only the catwalk from `third.to + 160` to `third.to + 900` (ending at 15260) is affected now: its end leg goes from 15230 to 15160, clear of the Swamp Man at 15210."
+			],
+			"check": "Tour 15000 again. The upper catwalk should have a leg near its right end, beside the Swamp Man and clear of it."
+		},
+		{
+			"id": "course-sewers-9",
+			"status": "done",
+			"title": "Mark only where sewage drops, as a little warning",
+			"priority": "low",
+			"area": "art",
+			"effort": "small",
+			"simple": "Round 1's wet runnel is laid in short pieces along the back of the floor, which read as dashes of green paint rather than water. Instead of joining them into one channel, the owner wants them only under the places sewage actually drops — under the Sewage Drains overhead — as a little visual warning that it leaks there. After this a small sludge splat sits on the floor directly under each Sewage Drain and nowhere else, so the green marks mean 'sewage drops here' instead of being a stray dashed line along the whole floor.",
+			"shots": [
+				{
+					"file": "floor-x4700.png",
+					"caption": "The runnel: separate green dashes along the back of the floor, not under anything in particular",
+					"box": [
+						0,
+						462,
+						960,
+						20
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/sewers.ts",
+					"line": 763,
+					"match": "for (let x = MOUTH + 200; x < SEWER_END - 200; x += 300) {",
+					"note": "scenery(): the runnel loop; remove it, place a splat under each drain instead"
+				},
+				{
+					"file": "src/courses/sewers.ts",
+					"line": 416,
+					"match": "const DRAINS = [",
+					"note": "DRAINS: the Sewage Drains' x positions (module-level, so scenery() can read it); these are where sewage drops from above"
+				},
+				{
+					"file": "src/courses/sewers.ts",
+					"line": 582,
+					"match": "for (const x of DRAINS) obstacles.push({ kind: 'sewage', x })",
+					"note": "the Sewage Drains as obstacles; Swamp Men (kind 'swampman') rise from below and get no mark"
+				},
+				{
+					"file": "src/courses/kit/sewerScenery.ts",
+					"line": 498,
+					"match": "export const gutter = pixelArt(48, 3, [",
+					"note": "gutter: the runnel piece; add a small sewageSplat beside it, in the same greens"
+				}
+			],
+			"steps": [
+				"Remove the runnel loop (sewers.ts lines 763 to 774 — the `for (let x = MOUTH + 200 …)` block that splices `gutter` pieces along the floor), and its comment above it.",
+				"Add a `sewageSplat` to `src/courses/kit/sewerScenery.ts` beside `gutter`: a small puddle of sludge on the floor, about 24 by 4 cells, in the gutter's greens — a dark `#1f2c0e` pool with a `#6f9a2a` body and a couple of `#7fae34` glints, a drip or two off the back edge so it reads as freshly dripped, not painted. Give it a doc comment like `gutter`'s. Keep it no brighter than `gutter`.",
+				"In `scenery()`, where the runnel loop was, place one splat under each Sewage Drain: `for (const x of DRAINS) pieces.splice(under, 0, { x, asset: sewageSplat, scale: 2, setBack: -6, onFloor: true })`. `DRAINS` is module-level (line 415), so it's in scope. Same `setBack: -6, onFloor: true, scale: 2` as the old runnel, so the mark sits on the floor just behind the runners, under the drain's fall.",
+				"Only the DRAINS get a mark: they are the overhead Sewage Drains that pour sewage down. The Swamp Men rise from the sludge and drop nothing, so they get none. No skip filters are needed — the drains are already clear of the channels and the Tunnels.",
+				"The dashed runnel is gone from the open floor; the floor now reads plain between drains, with a warning splat only under each drain."
+			],
+			"check": "Tour the Sewage Drains (around CAVERN_A.from + 1100, 2400, 3200, 4200 and CAVERN_B.from + 2050, 3650, 4500) and the open floor at 4700 and 8000. A small green sludge splat should sit on the floor directly under each drain, and there should be no dashed runnel anywhere else along the floor.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "Is this not a warning that sewage leaks here?",
+					"at": "2026-11-26T14:43"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "In the code it isn't a warning — round 1 added it as a wet runnel, a trickle of water along the back of the floor, and it sits behind the runners with no hazard or leak attached to it. So the dashes aren't marking anything; they're just the pieces laid with a gap. That said, if you'd rather they read as a leak or a hazard stripe, that's an easy and nicer thing to lean into than a continuous channel. Which do you want: the runnel joined up into one strip of flowing water, or the dashes kept and restyled as a sewage-leak warning? I'll hold off until you say.",
+					"at": "2026-11-26T14:52",
+					"asks": true
+				},
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "Okay, lets only have them under places sewage will drop as a little visual warning.",
+					"at": "2026-11-27T12:09"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Rewritten to that. Instead of joining the runnel into one strip, the change now drops the dashed runnel from the open floor entirely and puts a small sludge splat on the floor directly under each Sewage Drain — the overhead ones that pour sewage down — as a little 'it drips here' warning, and nowhere else. The Swamp Men, which rise from the sludge rather than drop anything, get no mark. It uses a new small splat in the same greens as the old runnel pieces.",
+					"at": "2026-11-27T12:30"
+				}
+			]
+		}
+	],
+	"fine": [
+		"The recipe screens (start, countdown, pause, finished, scooped, phone) are clean and match the rest of the game. The scooped shot's bus drilling into the brick is the drill working, as meant.",
+		"Round 1's art landed as written: the caverns' pipes, vents and lamps, the catwalks' truss edge and legs, the pipe and cables in the slab under the street, the ROAD CLOSED panel, the Swamp Men clear of stalls.",
+		"The manhole drop and the Giant Vent shaft read clearly: the ladder, the arrows, the grate.",
+		"The Tunnels: the DUCK! sign and its hazard stripes warn clearly, and the lintel's step down reads as a low roof.",
+		"The proper sewers: the arched roof, the sludge with its glow, the ladders, the toilet and its FLUSH! speech bubble all fit together. The tunnel is dark on purpose.",
+		"The km signs, scaffolding, shacks, stalls and lanterns sit on the floor properly.",
+		"No errors in the page during the recipe, the tours or the secret tour.",
+		"The houses behind the finish arch (and the start banner): on purpose (owner, round 2). The finish is in the old town, so the town behind the banner fits, unlike the open-field finishes that were cleared.",
+		"The secret tunnel being a long, bare wade is on purpose (owner, round 2): it's meant as a punishment for ending up down there, and the toilet ride out is the reward. Change 3 adds only a couple of odd bits washed down, not a reward trail — don't raise it as under-rewarded again."
+	]
+}

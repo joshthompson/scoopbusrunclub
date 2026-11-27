@@ -1,4 +1,5 @@
 import type { Obstacle } from '../courses/types'
+import { BOULDER_SIZE } from '../draw/art/boulder'
 import { geeseWidth } from '../draw/art/geese'
 import { KIDS_REACH_UP, kidsWidth } from '../draw/art/kids'
 import { STALACTITE_HEIGHT } from '../draw/art/stalactite'
@@ -18,8 +19,9 @@ import {
 	onValve,
 	stepHeart,
 } from './body'
+import { bouldersAt } from './boulders'
 import { boardCarts, rideCart, stepCarts } from './carts'
-import { ceilingAt, inTunnel, rockOver } from './cave'
+import { alongCave, ceilingAt, inTunnel, rockOver } from './cave'
 import { cheats } from './cheats'
 import { intoCoffin, rideCoffin, stepCoffin } from './coffin'
 import { PICKUP_WORD, courseHat } from './collectables'
@@ -155,6 +157,7 @@ import {
 	wading,
 } from './river'
 import { brokenHalf, sagOf, stepRopeBridges } from './ropeBridge'
+import { sandHeap, sandOver, wakeSandfalls } from './sandfalls'
 import {
 	atLaunch,
 	climbLadder,
@@ -166,6 +169,7 @@ import {
 	goingIn,
 	inPit,
 	inSludge,
+	intoWell,
 	keepIn,
 	ontoLadder,
 	secretCeiling,
@@ -267,6 +271,11 @@ const DANCE_TICKS = 100
 const FINISHED_MOST_TICKS = 420
 /** How long the runner flies after being scooped before the result shows. */
 const SCOOPED_TICKS = 70
+/** How fast a boulder sends whoever it hits sliding back down its slope, and how long they sit at its foot. */
+const TUMBLE_SPEED = 6
+const TUMBLE_SAT = 24
+/** How high a heap of sand has to be under someone to bog them down. */
+const SAND_BOGS = 4
 /** How far down a Gap, below the Ground's line, a runner's Fallen. */
 const FALL_DEPTH = 160
 /** How long the runner falls before the result shows. */
@@ -333,6 +342,7 @@ export function stepWorld(world: World) {
 		wakeZombies(world)
 		wakeStalactites(world)
 		soundStalactites(world)
+		wakeSandfalls(world)
 		for (const racer of world.racers)
 			if (!isHeld(world, racer)) collide(world, racer)
 		// Huddinge's wild boar, out on the path; or ManBearPig, after someone.
@@ -899,6 +909,18 @@ function stepRunner(world: World, racer: Racer) {
 		const low = inTunnel(world, b.x, b.feetY)
 		if (!low) b.tunnelSpeed = undefined
 		else b.tunnelSpeed ??= Math.abs(b.vx)
+		// Knocked down by a boulder: sliding on back down the slope on their
+		// back, to its foot, and sat there a moment.
+		if (b.tumble !== undefined) {
+			if (b.x > b.tumble) {
+				b.knockedDown = Math.max(b.knockedDown, 2)
+				b.vx = Math.min(b.vx, -TUMBLE_SPEED)
+			} else {
+				b.tumble = undefined
+				b.vx = 0
+				b.knockedDown = TUMBLE_SAT
+			}
+		}
 		// Bounced on: sat down on the ground till they're up again.
 		const knockedDown = b.knockedDown > 0
 		if (knockedDown) b.knockedDown--
@@ -1107,14 +1129,14 @@ function stepRunner(world: World, racer: Racer) {
 			world.popup('Down you go!', b.x, b.feetY - 80)
 		}
 	}
-	// Or run onto an open manhole: down it, feet first.
+	// Or come down onto a well: down it, feet first.
 	else if (racing && dropsIn(world, b)) {
 		b.secret = 'in'
 		b.grounded = false
 		b.jumping = false
 		b.vy = Math.max(0, b.vy)
 		play('whoosh')
-		world.popup('Down the manhole!', b.x, b.feetY - 80)
+		world.popup('Into the well!', b.x, b.feetY - 80)
 	}
 	// And in it, kept in it: nothing on the course over it in the way.
 	if (b.secret) keepIn(world, b, bodyHeight(b))
@@ -1128,7 +1150,10 @@ function stepRunner(world: World, racer: Racer) {
 
 	// Down in a Secret, its floor's their Ground, with no Gap in it.
 	const secret = b.secret ? world.course.secret : undefined
-	const ground = secret ? secret.floor : terrain.groundY(b.x)
+	// Or up on a heap of sand, poured down onto it.
+	const ground = secret
+		? secret.floor
+		: terrain.groundY(b.x) - sandOver(world, b.x)
 	// Or a pit in its floor, under a coaster's leap.
 	const overGap = secret ? inPit(world, b.x) : terrain.inGap(b.x)
 	if (b.grounded) {
@@ -1413,7 +1438,7 @@ function hitRockFace(world: World, racer: Racer, from: number) {
 	const was = from + dir * HITBOX_HALF_WIDTH
 	const wasCeiling = cave.ceiling(was)
 	const wasUnder = wasCeiling !== undefined && wasCeiling <= b.feetY + 1
-	const wasOutside = was < cave.from || was >= cave.to
+	const wasOutside = !alongCave(cave, was)
 	// Or up on top of it: on the Sphinx's porch roof, say, its chest ahead.
 	const wasTop = cave.surface(was)
 	const wasOnTop = wasTop !== undefined && b.feetY <= wasTop + 1
@@ -1436,8 +1461,7 @@ function hitRockFace(world: World, racer: Racer, from: number) {
 		const top = cave.surface(front)
 		return (
 			(wasOutside || wasOnTop) &&
-			front >= cave.from &&
-			front < cave.to &&
+			alongCave(cave, front) &&
 			top !== undefined &&
 			feet > top + 1
 		)
@@ -2317,6 +2341,8 @@ function collide(world: World, racer: Racer) {
 	const freshFor = (state: ObstacleState) =>
 		!state.used && !state.hit.has(racer.id)
 	const hits = (state: ObstacleState | BoostState) => state.hit.add(racer.id)
+	// Into the side of a well, not up over it: tripped on it.
+	if (!riding && b.stumble === 0 && intoWell(world, b, wasAt)) stumble('Clonk!')
 	// Riding (a red blood cell, through an artery): any Germ it or its rider
 	// so much as touches bursts, as a Germ stomped on does, no bounce.
 	if (b.mount > 0) {
@@ -2881,6 +2907,49 @@ function collide(world: World, racer: Racer) {
 				// into: it's under the water, and they wade on past it.
 				bounceOnCrocodile(world, racer, state)
 				break
+			case 'boulder': {
+				// Into one rolling down at them: knocked down, and sliding back
+				// down the slope to its foot. Not while they're already going.
+				if (b.tumble !== undefined || b.knockedDown > 0) break
+				const half = BOULDER_SIZE / 2 - 4
+				const hit = bouldersAt(world, o).some(
+					(boulder) =>
+						boulder.phase === 'rolling' &&
+						overlaps(
+							boulder.x - half,
+							boulder.x + half,
+							boulder.y - half,
+							boulder.y + half + 4,
+						),
+				)
+				if (!hit || shielded(world, b)) break
+				play('stumble')
+				b.tumble = o.pit
+				b.vx = -TUMBLE_SPEED
+				b.vy = Math.max(b.vy, 0)
+				b.jumping = false
+				world.addBonus('hazards', -HAZARD_POINTS)
+				world.popup(scored(world, 'Boulder!', `-${HAZARD_POINTS}`), b.x, top)
+				break
+			}
+			case 'sandfall':
+				// Up on its heap: wading up and over it, bogged down, and costing
+				// each of them once.
+				if (
+					b.grounded &&
+					b.on === undefined &&
+					sandHeap(world, state).height > 0 &&
+					sandOver(world, b.x) > SAND_BOGS
+				) {
+					if (!b.muddy && freshFor(state)) {
+						hits(state)
+						world.addBonus('hazards', -HAZARD_POINTS)
+						world.popup(scored(world, 'Sand!', `-${HAZARD_POINTS}`), b.x, top)
+						play('squelch')
+					}
+					b.muddy = true
+				}
+				break
 			case 'mud':
 				// Bogging everyone down, and costing each of them once.
 				if (
@@ -3323,6 +3392,15 @@ function knockOver(world: World) {
 				vx: Math.max(bus.speed, 2) + 2 + Math.random() * 2,
 				x: cyclist.x,
 			}
+			bus.scooping = 10
+			continue
+		}
+		if (o.kind === 'sandfall') {
+			// Its heap, cleared as the bus gets to it.
+			if (state.scooped || state.flown === undefined) continue
+			const { half } = sandHeap(world, state)
+			if (bus.frontX < o.x - half) continue
+			state.scooped = { at: world.ticks(), vx: 0 }
 			bus.scooping = 10
 			continue
 		}

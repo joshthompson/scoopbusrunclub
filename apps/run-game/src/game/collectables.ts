@@ -17,6 +17,8 @@ export type RideKind =
 	| 'goose'
 	/** The Pyramids' rarer camel, with two humps, occasionally. */
 	| 'bactrian'
+	/** On The Cliff, Fish Beard's pirate glider, that he throws you back up on. */
+	| 'pirateGlider'
 	/** On The Slopes, a snowboard, rather than skis, out of the rack. */
 	| 'snowboard'
 	/** In The Caves, a mine cart, along its rails. */
@@ -27,6 +29,8 @@ export type RideKind =
 	| 'coffin'
 	/** Pogo Sticks' pogo stick, in the minigame: everyone's on one. */
 	| 'pogoStick'
+	/** Fika Defence's sneaky seagull: it rides you, rather, carrying you off. */
+	| 'seagull'
 
 /**
  * Bomb Hat's bombs, one for each papier-mache creature, in `BOMB_KINDS`'
@@ -143,6 +147,7 @@ export const COLLECTABLE_NAMES = {
 	'ride:unicorn': 'Unicorn',
 	'ride:horse': 'Royal Guard horse',
 	'ride:glider': 'Glider',
+	'ride:pirateGlider': 'Pirate glider',
 	'ride:goat': 'Mountain goat',
 	'ride:skis': 'Skis',
 	'ride:snowboard': 'Snowboard',
@@ -159,6 +164,7 @@ export const COLLECTABLE_NAMES = {
 	'ride:spaceBuggy': 'Space buggy',
 	'ride:toilet': 'Toilet on wheels',
 	'ride:pogoStick': 'Pogo stick',
+	'ride:seagull': 'Sneaky seagull',
 	pumpkin: 'Pumpkin',
 	'hat:miner': "Miner's helmet",
 	'hat:skiHelmet': 'Ski helmet',
@@ -281,6 +287,7 @@ export const PICKUP_WORD = {
 	'ride:unicorn': 'Giddy up!',
 	'ride:horse': 'Giddy up!',
 	'ride:glider': 'Wheee!',
+	'ride:pirateGlider': 'Yo ho ho!',
 	'ride:goose': 'Honk honk!',
 	'ride:dragon': 'Dragon ride!',
 	'ride:condor': 'Caught by a condor!',
@@ -294,6 +301,7 @@ export const PICKUP_WORD = {
 	'ride:spaceBuggy': 'Blast off!',
 	'ride:toilet': 'Flush!',
 	'ride:pogoStick': 'Boing!',
+	'ride:seagull': 'Squawk!',
 	'ride:goat': 'G.O.A.T.!',
 	'ride:skis': 'Skis on!',
 	'ride:snowboard': 'Shred!',
@@ -402,7 +410,7 @@ export const COLLECTABLE_ABOUT = {
 	'fika:pizzaSlice':
 		'A slice of pizza, from a kiosk on Södermalm, still open at midnight.',
 	'fika:ale':
-		'A tankard of ale, in a tavern under the old town. Mind the manholes.',
+		'A tankard of ale, in a tavern under the old town. Mind the wells.',
 	'fika:cakeInACan': 'A whole cake, in a tin: a picnic for deep in the forest.',
 	'fika:berries':
 		'Blueberries and a lingonberry, picked off the bushes along the path.',
@@ -441,6 +449,8 @@ export const COLLECTABLE_ABOUT = {
 	'ride:unicorn': 'A unicorn, sparkling.',
 	'ride:horse': "A Royal Guard's horse, saddled, in the old town.",
 	'ride:glider': 'A hang glider, parked along the top of the cliff.',
+	'ride:pirateGlider':
+		"Fish Beard's own, black-sailed under the skull and crossbones.",
 	'ride:goat': 'A mountain goat, sure-footed, for the climb.',
 	'ride:skis': 'A pair of skis, stood up in the snow at the top.',
 	'ride:snowboard': 'A snowboard, stood up in the snow at the top.',
@@ -460,6 +470,7 @@ export const COLLECTABLE_ABOUT = {
 	'ride:toilet': 'A toilet bolted to a go-kart, down in the sewers.',
 	pumpkin: 'A carved pumpkin, worn on your head.',
 	'ride:pogoStick': 'A red pogo stick, harder to stay on than it looks.',
+	'ride:seagull': 'A big herring gull. It wants you, not your fika.',
 	'hat:miner': 'Its lamp lit, in a secret gallery reached by mine cart.',
 	'hat:skiHelmet': 'Safety first, on the slopes.',
 	'hat:pharaoh': 'From the tomb under the Sphinx.',
@@ -524,6 +535,8 @@ const RIDE_BEHAVIOUR = {
 	horse: 'Jump on and ride. Jump to leap; duck to get off.',
 	glider:
 		"Run into it to fly out to sea. Steer up and down; don't touch the water.",
+	pirateGlider:
+		"Flown just like a glider. Steer up and down; don't touch the water.",
 	skis: 'Yours all the way down. Tuck to speed up, do tricks off kickers, grind rails.',
 	snowboard: 'Ridden just like skis, tricks and all.',
 	goose: 'Jump into it to be carried over everything for a while.',
@@ -541,6 +554,8 @@ const RIDE_BEHAVIOUR = {
 	spaceBuggy: 'Jump on and bound along. Duck to get off.',
 	toilet: 'Jump on and roll. Jump to hop; duck to get off.',
 	pogoStick: 'Lean to stay on; hold jump on landing to go high.',
+	seagull:
+		'Carries you off. Jump into it to send it after someone else. Jump to get out.',
 } satisfies Record<RideKind, string>
 
 /** What a hat does while it's on, from its rules: nothing, if it just looks good. */

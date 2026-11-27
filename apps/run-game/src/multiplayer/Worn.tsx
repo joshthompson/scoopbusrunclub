@@ -159,6 +159,9 @@ export function Worn(props: {
 										top: `${at.y - art().crown * k()}px`,
 										width: `${art().width * k()}px`,
 										height: `${art().height * k()}px`,
+										// Not squeezed into their box, as the reset has any img: a
+										// Crab Hat's claws are out wider than they are.
+										'max-width': 'none',
 										transform: props.flipped ? 'scaleX(-1)' : undefined,
 										'pointer-events': 'none',
 									}}

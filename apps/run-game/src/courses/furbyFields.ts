@@ -38,7 +38,12 @@ import {
 	GIANT_FUR,
 	GIANT_FUR_DARK,
 	GIANT_FUR_LIGHT,
+	HAUNCH_HEIGHT,
+	HAUNCH_WIDTH,
 	MOUNTAIN_FILL,
+	RUMP_BACK,
+	RUMP_HEIGHT,
+	RUMP_WIDTH,
 	batteries,
 	candyCane,
 	candyMountains,
@@ -46,7 +51,8 @@ import {
 	circuitBoard,
 	gear,
 	giantEar,
-	giantTail,
+	giantHaunch,
+	giantRump,
 	lollipopTree,
 	rainbowFlower,
 	speaker,
@@ -244,6 +250,35 @@ function head(x: number) {
 	return Math.round(GIANT_ROOM + 50 + 190 * Math.max(0, round))
 }
 
+/**
+ * Its back end: a round rump behind the path, its tail off the top, and
+ * its haunch in front of the path, each starting `RUMP_BACK` cells in
+ * from its head's end, over the back of its head, so it ends in a curve
+ * down to the field rather than a sheer edge. Their middles, and their
+ * fur lined up with its head's.
+ */
+const RUMP_X = GIANT_END - RUMP_BACK * 2 + RUMP_WIDTH
+/** How far past its head's end its rump reaches, and a little more: nothing stands behind it. */
+const RUMP_REACH = (RUMP_WIDTH - RUMP_BACK) * 2 + 30
+const HAUNCH_X = GIANT_END - RUMP_BACK * 2 + HAUNCH_WIDTH
+const rump = giantRump({
+	// Up to its Ceiling and the lit underside over it: the way out.
+	hole: (GIANT_ROOM + 4 - PATH_BACK) / 2,
+	head: (u) => (head(GIANT_END + u * 2) - PATH_BACK) / 2,
+	at: {
+		left: RUMP_X - RUMP_WIDTH,
+		top: Math.round(terrain.groundY(RUMP_X) - PATH_BACK - RUMP_HEIGHT * 2),
+	},
+})
+const haunch = giantHaunch({
+	// As deep as its near side, under the path (see `foot`).
+	deep: 44 / 2,
+	at: {
+		left: HAUNCH_X - HAUNCH_WIDTH,
+		top: Math.round(terrain.groundY(HAUNCH_X) + PATH_FRONT),
+	},
+})
+
 const giantFurby: Cave = {
 	from: GIANT,
 	to: GIANT_END,
@@ -258,16 +293,22 @@ const giantFurby: Cave = {
 			? terrain.groundY(x) + PATH_FRONT + 44
 			: undefined,
 	features: [
-		// Its ears, tall on its crown, and its tail, out the back.
+		// Its ears, tall on its crown, and its rump and tail, out the back.
 		{ asset: giantEar, x: GIANT + 360, width: 60, height: 132, sink: 24 },
 		{ asset: giantEar, x: GIANT + 520, width: 60, height: 132, sink: 30 },
 		{
-			asset: giantTail,
-			x: GIANT_END + 30,
-			width: 96,
-			height: 80,
-			sink: -6,
+			asset: rump,
+			x: RUMP_X,
+			width: RUMP_WIDTH * 2,
+			height: RUMP_HEIGHT * 2,
 			on: 'behind',
+		},
+		{
+			asset: haunch,
+			x: HAUNCH_X,
+			width: HAUNCH_WIDTH * 2,
+			height: HAUNCH_HEIGHT * 2,
+			on: 'in front',
 		},
 		// Inside: its workings, along the back of it, for whoever's in there.
 		{
@@ -406,6 +447,8 @@ const busy = (x: number) =>
 
 /** How far a unicorn waits from anything on the path. */
 const UNICORN_CLEAR = 90
+/** Half the finish arch's width, about 110 px, and a little more: nothing stands behind it. */
+const FINISH_ROOM = 90
 
 function layOut(): Pick<
 	Course,
@@ -483,9 +526,12 @@ function layOut(): Pick<
 	obstacles.sort((a, b) => a.x - b.x)
 	boosts.sort((a, b) => a.x - b.x)
 	// No bouncy toadstool under the Furby Queen's palace, to fire anyone up
-	// to it: it's for floating down to.
+	// to it: it's for floating down to. And nothing at all on her doorstep,
+	// from just before her palace to just past it: a mud puddle's `x` is its
+	// left end, so a wide one starting short of it is cleared too.
 	const underPalace = (o: Obstacle) =>
-		o.kind === 'steam' && o.x > PALACE_X - 300 && o.x < PALACE_END + 100
+		(o.kind === 'steam' && o.x > PALACE_X - 300 && o.x < PALACE_END + 100) ||
+		(o.x > PALACE_X - 120 && o.x < PALACE_END + 60)
 
 	// Furbies, hopping about between everything else, more of them the
 	// further round: not inside the Giant Furby, nor on the rainbow.
@@ -550,6 +596,8 @@ function scenery(random: () => number): Course['scenery'] {
 		// Nothing in the Giant Furby, nor under the rainbow.
 		if (x > GIANT - 60 && x < GIANT_END + 140) continue
 		if (x > RAINBOW - 40 && x < RAINBOW_END + 40) continue
+		// Nor round the finish arch, so it stands against the open field.
+		if (Math.abs(x - terrain.finishX) < FINISH_ROOM) continue
 		if (random() < 0.14)
 			pieces.push({
 				x: Math.round(x),
@@ -564,15 +612,20 @@ function scenery(random: () => number): Course['scenery'] {
 				scale: 2,
 			})
 	}
-	return pieces
+	// Nor behind its rump, out past its end: taken out after, so what's
+	// further on stays where it was.
+	return pieces.filter(
+		(p) => p.x <= GIANT_END + 140 || p.x >= GIANT_END + RUMP_REACH,
+	)
 }
 
 /**
  * Sweets lying about in the field in front of the path: gumdrops, wrapped
- * sweets, dropped lollipops, jelly beans, rock candy and sugar grass. Its
+ * sweets, dropped lollipops, jelly beans, rock candy and sugar grass, and
+ * candy canes, toadstools and candyfloss trees standing among them. Its
  * own random stream, so the rest of the course stays as it was. Bigger
  * ones lie further down the field, clear of the lane; none by the Giant
- * Furby, nor under the rainbow.
+ * Furby, under the rainbow, nor under the finish arch.
  */
 function nearField(): Course['scenery'] {
 	const random = seeded(7251)
@@ -590,6 +643,15 @@ function nearField(): Course['scenery'] {
 		() => ({ asset: sugarGrass, height: 20 }),
 		() => ({ asset: gumdrop(pick(SWEETS)), height: 40 }),
 		() => ({ asset: droppedLollipop(pick(SWEETS)), height: 40 }),
+		// And some taller: candy canes, toadstools and candyfloss trees, so
+		// the front of the field has some height, as the back has.
+		() => ({ asset: candyCane, height: 44 }),
+		() => ({ asset: candyCane, height: 44 }),
+		() => ({
+			asset: toadstool(pick(['#ff5f7e', '#b48bff', '#4fb3ff'])),
+			height: 28,
+		}),
+		() => ({ asset: candyflossTree, height: 64 }),
 	]
 	const pieces: Course['scenery'] = []
 	for (let x = 200; x < terrain.finishX + 600; x += 45 + random() * 120) {
@@ -597,6 +659,7 @@ function nearField(): Course['scenery'] {
 		const down = Math.round(random() * 100)
 		if (x > GIANT - 200 && x < GIANT_END + 200) continue
 		if (x > RAINBOW - 100 && x < RAINBOW_END + 100) continue
+		if (Math.abs(x - terrain.finishX) < FINISH_ROOM) continue
 		pieces.push({
 			x: Math.round(x),
 			asset,
