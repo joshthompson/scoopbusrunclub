@@ -6,12 +6,13 @@ import type { JSX } from 'solid-js'
  * smaller, to fit. `xs` sits in a line of small words (the lobby's help),
  * `sm` beside a list of what each does (How to play), `md` big (the start
  * screen). `accent` is yellow, for a key tied to something yellow: the
- * lobby's choices under the cards.
+ * lobby's choices under the cards. `off` is greyed, for a key that does
+ * nothing for now: kept, so what it's in doesn't change size.
  */
 export function Key(props: {
 	children: string
 	size?: 'xs' | 'sm' | 'md'
-	tone?: 'plain' | 'accent'
+	tone?: 'plain' | 'accent' | 'off'
 }) {
 	const size = () => props.size ?? 'sm'
 	const wide = () => props.children.length > 1
@@ -22,6 +23,7 @@ export function Key(props: {
 				...SIZES[size()],
 				...(wide() ? WIDE[size()] : {}),
 				...(props.tone === 'accent' ? styles.accent : {}),
+				...(props.tone === 'off' ? styles.off : {}),
 			}}
 		>
 			{props.children}
@@ -71,4 +73,9 @@ const styles = {
 		'white-space': 'nowrap',
 	},
 	accent: { background: '#ffd23f', 'border-bottom-color': '#c9971c' },
+	off: {
+		background: '#6b767c',
+		color: 'rgba(15, 31, 41, 0.75)',
+		'border-bottom-color': '#454f54',
+	},
 } satisfies Record<string, JSX.CSSProperties>

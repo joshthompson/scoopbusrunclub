@@ -566,22 +566,22 @@ function OptionPicker<M extends string>(props: {
 		>
 			<div style={styles.optionCaption}>
 				{props.caption}
-				<Show when={!props.off}>
-					{/* Who picks it, if not here; or its key, in yellow, like the choices' row. */}
-					<Show
-						when={props.chosenBy}
-						fallback={
-							<Show when={props.keyName}>
-								{(key) => (
-									<Key size="xs" tone="accent">
-										{key()}
-									</Key>
-								)}
-							</Show>
-						}
-					>
-						{(by) => <span style={styles.chosenBy}>{by()}</span>}
-					</Show>
+				{/* Who picks it, if not here; or its key, in yellow, like the
+				    choices' row: greyed, while it's off, but kept, so the
+				    caption's no shorter. */}
+				<Show
+					when={!props.off && props.chosenBy}
+					fallback={
+						<Show when={props.keyName}>
+							{(key) => (
+								<Key size="xs" tone={props.off ? 'off' : 'accent'}>
+									{key()}
+								</Key>
+							)}
+						</Show>
+					}
+				>
+					{(by) => <span style={styles.chosenBy}>{by()}</span>}
 				</Show>
 			</div>
 			<Show when={!props.off}>
@@ -930,7 +930,8 @@ const styles = {
 	/** What it is, sat on its top edge, and the key that changes it. */
 	optionCaption: {
 		position: 'absolute',
-		top: '-15px',
+		// Up off the box's top edge, clear of the words in it.
+		top: '-20px',
 		left: '10px',
 		display: 'flex',
 		'align-items': 'center',

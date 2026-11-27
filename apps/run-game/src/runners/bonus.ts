@@ -928,7 +928,7 @@ export const PANDA: Playable = {
  */
 export const INCA_KOLA: Playable = {
 	id: 'bonus:inca-kola',
-	name: 'Kola Llama',
+	name: 'Inca Kollama',
 	bonus: true,
 	unlock: 'For every Inca Kola at Machu Picchu',
 	tagline: 'The golden fizz of Peru',

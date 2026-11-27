@@ -12,6 +12,7 @@ import { type CustomRunner, customRunners } from '../runners/customRunners'
 import { CLUB, type Playable, customPlayable } from '../runners/playable'
 import { runnerUnlocked } from '../saved/unlocked'
 import { play } from '../sfx'
+import { Key } from '../ui/Key'
 import { OUTLINED, OUTLINED_FLAT, Panel } from '../ui/Menu'
 import { RunStrip, tallWithHat } from '../ui/RunStrip'
 import { RunnerStage, nameSize } from '../ui/RunnerStage'
@@ -336,7 +337,11 @@ export function CharacterSelect(props: {
 											? touchScreen()
 												? // The Edit button's by Run, to tap.
 													'Your runner'
-												: 'Your runner · Press E to edit'
+												: [
+														'Your runner · Press ',
+														<Key size="xs">E</Key>,
+														' to edit',
+													]
 											: 'Club member'}
 									</div>
 								</Show>

@@ -64,7 +64,6 @@ export function DebugMenu(props: {
 	onCleanup(() => setDebugMenuOpen(false))
 	const [metres, setMetres] = createSignal('')
 	const [busOff, setBusOff] = createSignal(cheats.busOff)
-	const [encore, setEncore] = createSignal(cheats.alwaysEncore)
 	/** Changed, to show it again: paused, the clock's not ticking to. */
 	const [poked, setPoked] = createSignal(0)
 	let panel: HTMLDivElement | undefined
@@ -246,18 +245,6 @@ export function DebugMenu(props: {
 					>
 						To the finish
 					</button>
-					<Show when={props.world.course.look?.bigScreen}>
-						<button
-							type="button"
-							style={styles.button}
-							onClick={() => {
-								cheats.alwaysEncore = !cheats.alwaysEncore
-								setEncore(cheats.alwaysEncore)
-							}}
-						>
-							Replay again: {encore() ? 'always' : 'sometimes'}
-						</button>
-					</Show>
 				</div>
 				<div style={styles.row}>
 					<span style={styles.hint}>Esc to close</span>

@@ -2,7 +2,7 @@ import { createController } from 'scoopjs'
 import { glyphRows, pixelTextWidth } from '../courses/kit/pixelArt'
 import { PATH_BACK, PX_PER_M, VERGE } from '../game/constants'
 import { type Drone, REPLAY_SLOW, droneOf, replayTimes } from '../game/drone'
-import { encoreTimes, interviewEnds, interviewOf } from '../game/interview'
+import { interviewOf, lapAt, loopReplayAt } from '../game/interview'
 import type { World } from '../game/world'
 
 /**
@@ -13,7 +13,9 @@ import type { World } from '../game/world'
  * them in, over the jump, over the line and dancing, and the screen shows
  * what it sees, live, as a broadcast: LIVE in its corner, a ticker along
  * its bottom, how far the long jump was, scanlines and all; and, a moment
- * after the long jump's landed, a slow-motion replay of it.
+ * after the long jump's landed, a slow-motion replay of it. Then the
+ * winner's interview (see `game/interview`), live, and the replay again
+ * between each of its questions, round and round.
  *
  * What it sees is what's behind it: the scene's own pixels, a box of them
  * round the drone, copied off the canvas as it's painted, after everything
@@ -151,10 +153,9 @@ const EXTRA_GLYPHS: Record<string, string[]> = {
 function replayAt(world: World, d: Drone, now: number) {
 	if (!d.jump) return undefined
 	const first = replayTimes(d.jump)
-	// After the interview, now and then, again (see `encoreTimes`).
-	const encore = encoreTimes(world)
-	const { from, start, end, landing } =
-		encore && now >= first.end ? encore : first
+	// Again, round the interview's loop, between its questions (see `lapAt`).
+	const again = now >= first.end ? loopReplayAt(world, now) : undefined
+	const { from, start, end, landing } = again ?? first
 	return {
 		start,
 		end,
@@ -162,8 +163,8 @@ function replayAt(world: World, d: Drone, now: number) {
 		showing: from + Math.floor((now - start) / REPLAY_SLOW),
 		playing: now >= start && now < end,
 		/** Every cut to a replay and back, for the wipes. */
-		cuts: encore
-			? [first.start, first.end, encore.start, encore.end]
+		cuts: again
+			? [first.start, first.end, again.start, again.end]
 			: [first.start, first.end],
 	}
 }
@@ -303,23 +304,20 @@ export function createBigScreen(world: World) {
 				if (d.state === 'falling') paintTearing(ctx, px, py)
 				// The long jump's caption: live, as they land; in the replay,
 				// as they land again, slowly; and on a while after.
-				// The interview: its caption, over everything else's.
+				// The interview: its caption, over everything else's, whenever
+				// it's live, sliding in again each time it's back from a replay.
 				const talk = interviewOf(world)
-				const talkFrom = talk?.arrivedAt
-				const talkEnds = talk && interviewEnds(talk)
-				const talking =
-					!replayed &&
-					talk?.winner &&
-					talkFrom !== undefined &&
-					talkEnds !== undefined &&
-					now >= talkFrom &&
-					now < talkEnds + CAPTION_AFTER
-				if (talking && talk?.winner)
+				const lap = talk && lapAt(talk, now)
+				const talking = !replayed && !!lap && !!talk?.winner
+				if (talking && lap && talk?.winner)
 					paintLowerThird(
 						ctx,
 						px,
 						tickerY,
-						now - (talkFrom as number),
+						now -
+							(lap.replay && now >= lap.replay.end
+								? lap.replay.end
+								: lap.liveFrom),
 						'WINNER',
 						talk.winner.runner.name.toUpperCase().slice(0, 11),
 					)

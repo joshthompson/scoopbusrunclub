@@ -41,6 +41,7 @@ import { play } from '../sfx'
 import { CoursePreview } from '../ui/CoursePreview'
 import { OUTLINED, OUTLINED_FLAT, Panel } from '../ui/Menu'
 import { MinigamePreview } from '../ui/MinigamePreview'
+import { type Tab, Tabs } from '../ui/Tabs'
 import { onHover } from '../ui/hover'
 
 /** What's picked: Endless, a course's id, to practise it, or `minigame:` a minigame's. */
@@ -60,12 +61,22 @@ const SHOW_BLURBS = false
 const PREVIEW_LEAST = 110
 const PREVIEW_BORDER = 6
 
-/** Everything in the list, top to bottom: Endless, every course, then every minigame. */
-const CHOICES: RunChoice[] = [
-	'endless',
-	...COURSES.map((course) => course.id),
-	...MINIGAMES.map((m) => `minigame:${m.id}`),
+/** The list's two tabs: the races, Endless and every course, and the minigames. */
+type RunTab = 'races' | 'minigames'
+const TABS: Tab<RunTab>[] = [
+	{ id: 'races', label: 'Races', key: 'R' },
+	{ id: 'minigames', label: 'Minigames', key: 'M' },
 ]
+
+/** What's in each tab's list, top to bottom. */
+const CHOICES: Record<RunTab, RunChoice[]> = {
+	races: ['endless', ...COURSES.map((course) => course.id)],
+	minigames: MINIGAMES.map((m) => `minigame:${m.id}`),
+}
+
+/** The tab a choice is in. */
+const tabOf = (choice: RunChoice): RunTab =>
+	minigameOf(choice) ? 'minigames' : 'races'
 
 /**
  * Endless, at the top of the list and picked to begin with, then every course
@@ -83,7 +94,24 @@ export function CourseSelect(props: {
 	onMinigame: (minigame: Minigame) => void
 	onBack: () => void
 }) {
-	const index = () => Math.max(0, CHOICES.indexOf(props.selected))
+	const tab = () => tabOf(props.selected)
+	/** The tab's list, and where in it what's picked is. */
+	const shown = () => CHOICES[tab()]
+	const index = () => Math.max(0, shown().indexOf(props.selected))
+	/**
+	 * What was last picked in each tab: back to it on going back to that tab,
+	 * or its first, if nothing's been picked in it yet.
+	 */
+	const last: Record<RunTab, RunChoice> = {
+		races: CHOICES.races[0],
+		minigames: CHOICES.minigames[0],
+	}
+	createEffect(() => {
+		last[tab()] = props.selected
+	})
+	const switchTab = (to: RunTab) => {
+		if (to !== tab()) select(last[to])
+	}
 	const picked = () => COURSES.find((course) => course.id === props.selected)
 	const pickedGame = () => minigameOf(props.selected)
 
@@ -176,6 +204,8 @@ export function CourseSelect(props: {
 	}
 
 	const rows: HTMLElement[] = []
+	/** Whether the list's scrolled down at all: rows going under the tabs. */
+	const [scrolled, setScrolled] = createSignal(false)
 	// Keep the picked row in view as the keyboard moves down a long list.
 	createEffect(() => rows[index()]?.scrollIntoView({ block: 'nearest' }))
 
@@ -190,9 +220,9 @@ export function CourseSelect(props: {
 		}
 		if (move) {
 			event.preventDefault()
-			// Round from the bottom to the top, and back.
-			const next = (index() + move + CHOICES.length) % CHOICES.length
-			select(CHOICES[next])
+			// Round from the bottom to the top, and back, in the tab's list.
+			const list = shown()
+			select(list[(index() + move + list.length) % list.length])
 		}
 		if (key === 'Enter' || key === ' ') {
 			event.preventDefault()
@@ -243,7 +273,22 @@ export function CourseSelect(props: {
 	/** The course before one, which has to be finished to unlock it. */
 	const before = (course: Course) => COURSES[course.number - 2]?.name
 
-	const row = (choice: RunChoice, i: number, content: JSX.Element) => (
+	/**
+	 * A row of the list: `mark` (its number, a star, the bus) in a box at its
+	 * top left, beside its name, with `detail` under both, and `end` (its
+	 * medal) at its right.
+	 */
+	const row = (
+		choice: RunChoice,
+		i: number,
+		row: {
+			mark: JSX.Element
+			name: string
+			/** Called in the row, so it keeps up: a best score, Locked. */
+			detail: () => string
+			end?: JSX.Element
+		},
+	) => (
 		<button
 			type="button"
 			ref={(el) => {
@@ -251,14 +296,22 @@ export function CourseSelect(props: {
 			}}
 			style={{
 				...styles.row,
-				...(choice === 'endless' ? styles.endlessRow : {}),
 				...(open(choice) ? {} : styles.locked),
 				...(props.selected === choice ? styles.rowSelected : {}),
 			}}
 			onMouseEnter={onHover(() => !touchScreen() && select(choice))}
 			onClick={() => tap(choice)}
 		>
-			{content}
+			<span style={styles.rowText}>
+				<span style={styles.rowTitle}>
+					{row.mark}
+					<span ref={(el) => fitRowName(el)} style={styles.rowName}>
+						{row.name}
+					</span>
+				</span>
+				<span style={styles.rowDetail}>{row.detail()}</span>
+			</span>
+			{row.end}
 		</button>
 	)
 
@@ -271,103 +324,111 @@ export function CourseSelect(props: {
 				<div style={styles.title}>Choose your run</div>
 			</div>
 
-			<div class="flush-scrollbar" style={styles.list}>
-				{row(
-					'endless',
-					0,
-					<>
-						<img
-							src={busEmoji}
-							alt=""
-							class="pixelated"
-							style={styles.busIcon}
-						/>
-						<span style={styles.rowText}>
-							<span style={{ ...styles.rowName, 'font-size': '24px' }}>
-								Endless
-							</span>
-							<span style={styles.rowDetail}>
-								{topScore('endless')
+			{/* The tabs over the list, in its frame: the races, or the minigames. */}
+			<div style={styles.browser}>
+				<Tabs
+					tabs={TABS}
+					selected={tab()}
+					onSelect={switchTab}
+					label="Run type"
+					controls="run-list"
+					keys={!touchScreen()}
+					style={styles.tabs}
+				/>
+				<div
+					id="run-list"
+					role="tabpanel"
+					class="flush-scrollbar"
+					style={{ ...styles.list, ...(scrolled() ? styles.listUnder : {}) }}
+					onScroll={(event) => setScrolled(event.currentTarget.scrollTop > 0)}
+				>
+					<Show
+						when={tab() === 'races'}
+						fallback={
+							<For each={MINIGAMES}>
+								{(game, i) =>
+									row(`minigame:${game.id}`, i(), {
+										mark: (
+											<span style={{ ...styles.mark, ...styles.markPicture }}>
+												<StarArt plain scale={1} />
+											</span>
+										),
+										name: game.name,
+										detail: () => game.tagline,
+										// Its best medal, as a course's is: a shadow of one till
+										// it's been got.
+										end: (
+											<span style={styles.rowMedal}>
+												<MedalArt
+													medal={bestMedal(minigameMedalId(game.id))}
+													scale={1.5}
+												/>
+											</span>
+										),
+									})
+								}
+							</For>
+						}
+					>
+						{row('endless', 0, {
+							mark: (
+								<span style={{ ...styles.mark, ...styles.busMark }}>
+									<img
+										src={busEmoji}
+										alt=""
+										class="pixelated"
+										style={styles.busIcon}
+									/>
+								</span>
+							),
+							name: 'Endless',
+							detail: () =>
+								topScore('endless')
 									? `Best ${topScore('endless').toLocaleString('en')} pts`
-									: 'Every course in turn'}
-							</span>
-						</span>
-						{/* Its best medal, as a course's is. */}
-						<span style={styles.rowMedal}>
-							<MedalArt medal={bestMedal(ENDLESS)} scale={1.5} />
-						</span>
-					</>,
-				)}
-				<div style={styles.section}>Courses</div>
-				<For each={COURSES}>
-					{(course, i) =>
-						row(
-							course.id,
-							i() + 1,
-							<>
-								<span style={styles.number}>{course.number}</span>
-								<span style={styles.rowText}>
-									<span
-										ref={(el) => fitRowName(el, rowNameSize(course.name))}
-										style={styles.rowName}
-									>
-										{course.name}
-									</span>
-									<span style={styles.rowDetail}>
-										{!open(course.id)
+									: 'Every course in turn',
+							// Its best medal, as a course's is.
+							end: (
+								<span style={styles.rowMedal}>
+									<MedalArt medal={bestMedal(ENDLESS)} scale={1.5} />
+								</span>
+							),
+						})}
+						<div style={styles.section}>Courses</div>
+						<For each={COURSES}>
+							{(course, i) =>
+								row(course.id, i() + 1, {
+									mark: <span style={styles.mark}>{course.number}</span>,
+									name: course.name,
+									detail: () =>
+										!open(course.id)
 											? 'Locked'
 											: topScore(course.id)
 												? `Best ${topScore(course.id).toLocaleString('en')} pts`
-												: 'No runs yet'}
-									</span>
-								</span>
-								{/* Its best medal, at the row's end: empty till there's
-								    one, and a star, once it's all done. */}
-								<Show when={open(course.id)}>
-									<span style={styles.rowMedal}>
-										<Show
-											when={allDone(course)}
-											fallback={
-												<MedalArt medal={bestMedal(course.id)} scale={1.5} />
-											}
-										>
-											<StarArt scale={1.5} />
+												: 'No runs yet',
+									// Its best medal, at the row's end: empty till there's
+									// one, and a star, once it's all done.
+									end: (
+										<Show when={open(course.id)}>
+											<span style={styles.rowMedal}>
+												<Show
+													when={allDone(course)}
+													fallback={
+														<MedalArt
+															medal={bestMedal(course.id)}
+															scale={1.5}
+														/>
+													}
+												>
+													<StarArt scale={1.5} />
+												</Show>
+											</span>
 										</Show>
-									</span>
-								</Show>
-							</>,
-						)
-					}
-				</For>
-				<div style={styles.section}>Minigames</div>
-				<For each={MINIGAMES}>
-					{(game, i) =>
-						row(
-							`minigame:${game.id}`,
-							COURSES.length + 1 + i(),
-							<>
-								<span style={styles.number}>★</span>
-								<span style={styles.rowText}>
-									<span
-										ref={(el) => fitRowName(el, rowNameSize(game.name))}
-										style={styles.rowName}
-									>
-										{game.name}
-									</span>
-									<span style={styles.rowDetail}>{game.tagline}</span>
-								</span>
-								{/* Its best medal, as a course's is: a shadow of one till
-								    it's been got. */}
-								<span style={styles.rowMedal}>
-									<MedalArt
-										medal={bestMedal(minigameMedalId(game.id))}
-										scale={1.5}
-									/>
-								</span>
-							</>,
-						)
-					}
-				</For>
+									),
+								})
+							}
+						</For>
+					</Show>
+				</div>
 			</div>
 
 			<Panel style={styles.preview}>
@@ -589,10 +650,10 @@ export function CourseSelect(props: {
 				{touchScreen()
 					? 'Tap one to see it · tap Run ▶ or Play ▶ to start'
 					: pickedGame()
-						? '↑ ↓ to pick · ← → bots · Enter to play · Esc to change runner'
+						? '↑ ↓ to pick · ← → bots · R for races · Enter to play · Esc to change runner'
 						: picked() && !open(props.selected)
 							? `↑ ↓ to pick · Locked: finish ${before(picked() as Course)} first · Esc to change runner`
-							: '↑ ↓ to pick · Enter to run · Esc to change runner'}
+							: '↑ ↓ to pick · M for minigames · Enter to run · Esc to change runner'}
 			</div>
 		</div>
 	)
@@ -643,24 +704,24 @@ function TopScores(props: { id: TableId }) {
 }
 
 /**
- * A course's name in the list, on its one line: smaller if it's long, so
- * it all fits ("Great Wall of China"), rather than being cut off.
+ * A name in the list, on its one line: every one the same size, as big as
+ * the Great Wall of China's fits; smaller only if it still doesn't fit.
  */
-const rowNameSize = (name: string) => (name.length > 13 ? 16 : 20)
+const ROW_NAME = 16
 
-/** The smallest a course's name goes in the list, to fit. */
+/** The smallest a name goes in the list, to fit. */
 const ROW_NAME_MIN = 12
 
 /**
- * A course's name, in the list, at `size`: and a pixel smaller at a time,
- * if that's too wide for its row, till it fits. Fitted again whenever its
+ * A name, in the list, at `ROW_NAME`: and a pixel smaller at a time, if
+ * that's too wide for its row, till it fits. Fitted again whenever its
  * row's room changes (a medal in at its end), and once the font's in, as
  * the font's own width is what counts: one browser's draws it a little
  * wider than another's.
  */
-function fitRowName(el: HTMLElement, size: number) {
+function fitRowName(el: HTMLElement) {
 	const fit = () => {
-		let px = size
+		let px = ROW_NAME
 		el.style.fontSize = `${px}px`
 		while (el.scrollWidth > el.clientWidth && px > ROW_NAME_MIN)
 			el.style.fontSize = `${--px}px`
@@ -675,8 +736,26 @@ function fitRowName(el: HTMLElement, size: number) {
 const got = (best: Medal | undefined, medal: Medal) =>
 	!!best && MEDALS.indexOf(best) >= MEDALS.indexOf(medal)
 
-/** How big a course's number square is, in the list: Endless's bus as wide. */
-const NUMBER_SIZE = 28
+/**
+ * The box at a row's top left, its number or a star in it: as tall as the
+ * name beside it, its 16 px digits, with a little room round them; wide
+ * enough for two of them. Its height even, as the digits' (14 px) and the
+ * star's (11 by 12) are, and its width odd, as the star's is, so each sits
+ * in its very middle, whole pixels each side; Endless's bus (24 by 16)
+ * very nearly.
+ */
+const MARK = { width: 27, height: 22 }
+/** Between the box and the name beside it. */
+const MARK_GAP = 8
+
+/** How wide the list's scrollbar is: `.flush-scrollbar`'s, in styles.css. */
+const SCROLLBAR = 18
+
+/** How far the list's rows fade, at its top, scrolled under the tabs: in three steps. */
+const FADE = 12
+
+/** How far a picked row's yellow outline reaches out round it (`rowSelected`). */
+const ROW_OUTLINE = 3
 
 /** How big each goal's picture is, at most, beside it. */
 const GOAL_ICON = 16
@@ -714,7 +793,12 @@ const styles = {
 		'white-space': 'nowrap',
 		animation: 'title-in 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) both',
 	},
-	list: {
+	/**
+	 * The tabs and the list under them, in one frame, as dark as the panel
+	 * beside it (`Panel`'s): the open tab and the list one block. Its background's the list's too, so that fades
+	 * only the rows, not it, as they scroll (`listUnder`).
+	 */
+	browser: {
 		position: 'absolute',
 		left: '24px',
 		top: '84px',
@@ -722,24 +806,48 @@ const styles = {
 		height: '398px',
 		display: 'flex',
 		'flex-direction': 'column',
-		gap: '6px',
-		padding: '8px',
-		// Scrolled to with the padding, so the first and last rows reach the ends.
-		'scroll-padding': '8px',
 		'box-sizing': 'border-box',
-		overflow: 'hidden auto',
-		background: 'rgba(15, 31, 41, 0.55)',
+		background: 'rgba(15, 31, 41, 0.92)',
 		border: '4px solid white',
 		'box-shadow': '0 0 0 4px var(--ink)',
 		animation: 'panel-in 0.35s cubic-bezier(0.2, 1.4, 0.4, 1) both',
+	},
+	/** Along the top of the frame, part of it: see `Tabs`. */
+	tabs: { flex: '0 0 auto' },
+	list: {
+		flex: '1 1 0',
+		'min-height': 0,
+		display: 'flex',
+		'flex-direction': 'column',
+		gap: '6px',
+		padding: '8px',
+		// Scrolled to with the padding, so the first and last rows reach the
+		// ends; at the top, clear of the fade under the tabs (`listUnder`),
+		// and of a picked row's outline over its top, so neither's faded.
+		'scroll-padding': `${FADE + ROW_OUTLINE + 1}px 8px 8px`,
+		'box-sizing': 'border-box',
+		overflow: 'hidden auto',
+	},
+	/**
+	 * Scrolled: the rows fade out in three hard steps as they go up under
+	 * the open tab, there being no rule under it to cut them off at. Not
+	 * the scrollbar, down the right (`.flush-scrollbar`'s 18 px): it's
+	 * left whole.
+	 */
+	listUnder: {
+		'mask-image': `linear-gradient(transparent ${FADE / 3}px, rgba(0, 0, 0, 0.25) ${FADE / 3}px ${(FADE * 2) / 3}px, rgba(0, 0, 0, 0.6) ${(FADE * 2) / 3}px ${FADE}px, black ${FADE}px), linear-gradient(black, black)`,
+		'mask-size': `calc(100% - ${SCROLLBAR}px) 100%, ${SCROLLBAR}px 100%`,
+		'mask-position': 'left top, right top',
+		'mask-repeat': 'no-repeat',
 	},
 	row: {
 		display: 'flex',
 		'align-items': 'center',
 		gap: '10px',
 		'flex-shrink': 0,
-		height: '52px',
-		padding: '6px 10px',
+		height: '54px',
+		// Less on the left: its box up in the top left corner.
+		padding: '4px 10px 4px 4px',
 		'box-sizing': 'border-box',
 		background: 'rgba(255, 255, 255, 0.75)',
 		color: 'var(--ink)',
@@ -747,53 +855,63 @@ const styles = {
 		'font-family': 'var(--font-pixel)',
 		'text-align': 'left',
 	},
-	endlessRow: {
-		height: '64px',
-	},
 	rowSelected: {
 		background: 'white',
 		border: '3px solid var(--ink)',
-		'box-shadow': '0 0 0 3px #ffd23f, 2px 2px 0 3px #b33a2a',
+		'box-shadow': `0 0 0 ${ROW_OUTLINE}px #ffd23f, 2px 2px 0 ${ROW_OUTLINE}px #b33a2a`,
 	},
 	locked: {
 		background: 'rgba(255, 255, 255, 0.35)',
 		color: 'rgba(15, 31, 41, 0.6)',
 	},
-	/** Pixel art, 24 by 16: twice its size exactly, or it blurs. */
-	/**
-	 * As wide as a course's number square under it (see `number`), so the
-	 * names line up; as tall as that makes it, its 24 by 16 kept.
-	 */
-	busIcon: {
-		width: `${NUMBER_SIZE}px`,
-		height: `${(NUMBER_SIZE * 16) / 24}px`,
-		'flex-shrink': 0,
-		transform: 'scaleX(-1)',
-	},
-	number: {
-		width: `${NUMBER_SIZE}px`,
-		height: `${NUMBER_SIZE}px`,
+	/** A row's box, its number or a star in its very middle. */
+	mark: {
+		width: `${MARK.width}px`,
+		height: `${MARK.height}px`,
 		display: 'grid',
 		'place-items': 'center',
-		// Its digits are drawn 2 px down their 16 px line, and none under
-		// it: up by half that, to sit in the middle.
+		// Its digits sit low in their 16 px line, and a pixel in from its
+		// right: lifted and nudged right, so they're 4 px from its top and
+		// its bottom, and as far from either side, give or take a pixel for
+		// how wide each is (measured, in a screenshot).
 		'line-height': 1,
-		'padding-bottom': '2px',
+		'padding-bottom': '1px',
+		'padding-left': '1px',
 		'box-sizing': 'border-box',
 		background: 'var(--ink)',
 		color: 'white',
-		'font-size': '16px',
+		'font-size': `${ROW_NAME}px`,
 		'flex-shrink': 0,
 	},
+	/** A picture in it, not digits: nothing to lift. */
+	markPicture: { padding: 0 },
+	/** Endless's: its bus, no box. */
+	busMark: { padding: 0, background: 'none' },
+	/** Pixel art, 24 by 16: at its own size, so as wide as the box near enough. */
+	busIcon: {
+		width: '24px',
+		height: '16px',
+		transform: 'scaleX(-1)',
+	},
+	/** Its name, and its detail under its box and name both. */
 	rowText: {
 		display: 'flex',
 		'flex-direction': 'column',
-		gap: '3px',
+		gap: '2px',
 		flex: 1,
 		'min-width': 0,
 	},
+	/** Its box, and its name beside it. */
+	rowTitle: {
+		display: 'flex',
+		'align-items': 'center',
+		gap: `${MARK_GAP}px`,
+		'min-width': 0,
+	},
 	rowName: {
-		'font-size': '20px',
+		flex: 1,
+		'min-width': 0,
+		'font-size': `${ROW_NAME}px`,
 		'line-height': 1,
 		overflow: 'hidden',
 		'text-overflow': 'ellipsis',
@@ -885,6 +1003,9 @@ const styles = {
 	rowDetail: {
 		'font-family': '"Cabin", sans-serif',
 		'font-size': '13px',
+		'line-height': 1.2,
+		// In line with the name, over it, not the box.
+		'padding-left': `${MARK.width + MARK_GAP}px`,
 		opacity: 0.85,
 		'white-space': 'nowrap',
 		overflow: 'hidden',
