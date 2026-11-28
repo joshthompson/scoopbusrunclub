@@ -1,6 +1,7 @@
 import { track } from '@/utils/analytics'
 import { css, cva } from '@style/css'
 import { For, type JSX, Show } from 'solid-js'
+import { Icon } from './Icon'
 import { Tooltip } from './Tooltip'
 
 export interface TableColumn {
@@ -53,9 +54,7 @@ export function Table(props: {
 										<Show when={column.info}>
 											{(info) => (
 												<Tooltip content={info()}>
-													<span class={styles.info} aria-label={info()}>
-														ℹ️
-													</span>
+													<Icon name="info" class={styles.info} alt={info()} />
 												</Tooltip>
 											)}
 										</Show>
@@ -136,7 +135,6 @@ const styles = {
 	/** The info icon — visible enough to invite a hover, quiet enough to ignore. */
 	info: css({
 		marginLeft: '0.3rem',
-		fontSize: '0.8rem',
 		opacity: 0.6,
 		cursor: 'help',
 		_hover: { opacity: 1 },

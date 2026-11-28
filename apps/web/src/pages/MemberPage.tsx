@@ -13,13 +13,15 @@ import { Icon } from '@/components/ui/Icon'
 import { LINK_PARKRUN_ID } from '@/data/link'
 import { type RunnerName, runners as runnerSignals } from '@/data/runners'
 import { track } from '@/utils/analytics'
+import { getEvent } from '@/utils/events'
 import { isHalloween } from '@/utils/halloween'
 import { getMemberRoute, getRunnerKeyFromRouteName } from '@/utils/memberRoute'
 import { formatDate, formatName, parseTimeToSeconds } from '@/utils/misc'
 import { snowyAsset } from '@/utils/snow'
+import { PARKRUN_EVENTS } from '@shared/parkrun-events'
 import { A, useParams } from '@solidjs/router'
 import { css } from '@style/css'
-import { For, Show, createMemo, createSignal } from 'solid-js'
+import { For, Show, createMemo, createSignal, onCleanup } from 'solid-js'
 import {
 	type CelebrationData,
 	CelebrationPill,
@@ -75,6 +77,81 @@ function shouldShowCelebrationTime(name: string) {
 		name === 'Palindrome!' ||
 		name.endsWith('Palindrome Pal')
 	)
+}
+
+/**
+ * A long stretch of time, e.g. "2d 10h 6m 5s", from the largest unit that
+ * isn't zero.
+ */
+function TotalTime(props: { seconds: number }) {
+	const parts = () => {
+		const all: [number, string][] = [
+			[Math.floor(props.seconds / 86400), 'd'],
+			[Math.floor((props.seconds % 86400) / 3600), 'h'],
+			[Math.floor((props.seconds % 3600) / 60), 'm'],
+			[Math.floor(props.seconds % 60), 's'],
+		]
+		const first = all.findIndex(([value]) => value > 0)
+		return first === -1 ? all.slice(-1) : all.slice(first)
+	}
+	// In pairs, so a narrow box breaks it as "2d 10h" over "6m 14s".
+	const lines = () => {
+		const all = parts()
+		const split = all.length > 2 ? all.length - 2 : all.length
+		return [all.slice(0, split), all.slice(split)].filter((p) => p.length)
+	}
+	return (
+		<div class={styles.totalTimeBox}>
+			<span class={styles.totalTime}>
+				<For each={lines()}>
+					{(line, lineIndex) => (
+						<>
+							{lineIndex() > 0 && ' '}
+							<span class={styles.totalTimeLine}>
+								<For each={line}>
+									{([value, unit], index) => (
+										<>
+											{index() > 0 && ' '}
+											{value}
+											<span class={styles.totalTimeUnit}>{unit}</span>
+										</>
+									)}
+								</For>
+							</span>
+						</>
+					)}
+				</For>
+			</span>
+		</div>
+	)
+}
+
+const STAT_MIN_WIDTH = 140
+const STAT_GAP = 8
+
+/**
+ * As many columns as fit, then as few as still need that many rows, so the
+ * rows come out even: eight stats that would go six and two go four and four.
+ */
+function balancedColumns(count: number, width: number) {
+	const fit = Math.max(
+		1,
+		Math.floor((width + STAT_GAP) / (STAT_MIN_WIDTH + STAT_GAP)),
+	)
+	const rows = Math.ceil(count / Math.min(fit, count))
+	return Math.ceil(count / rows)
+}
+
+/** Volunteering is only scraped from these parkruns' results pages. */
+function volunteerNote() {
+	const names = PARKRUN_EVENTS.map(
+		({ eventId }) => getEvent(eventId)?.name ?? eventId,
+	)
+	const list =
+		names.length > 1
+			? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
+			: names[0]
+	return `Only counts volunteering at the parkruns we track: ${list}`
 }
 
 function secondsToMMSS(seconds: number) {
@@ -196,6 +273,34 @@ export function MemberPage(props: MemberPageProps) {
 	)
 	const totalEvents = createMemo(
 		() => new Set(runnerResults().map((result) => result.event)).size,
+	)
+	const totalTimeRunning = createMemo(() => {
+		let seconds = 0
+		for (const result of runnerResults()) {
+			const time = parseTimeToSeconds(result.time)
+			if (Number.isFinite(time)) seconds += time
+		}
+		return seconds
+	})
+	const [statsWidth, setStatsWidth] = createSignal(0)
+	const watchStatsWidth = (el: HTMLDivElement) => {
+		const observer = new ResizeObserver(([entry]) =>
+			setStatsWidth(entry.contentRect.width),
+		)
+		observer.observe(el)
+		onCleanup(() => observer.disconnect())
+	}
+	// Total, Haga, Events, Time, Volunteers, Runs with, Finishes with, + juniors
+	const statCount = () => 7 + (totalJuniorRuns() > 0 ? 1 : 0)
+	const statBasis = () => {
+		if (!statsWidth()) return {}
+		const columns = balancedColumns(statCount(), statsWidth())
+		return {
+			'--stat-basis': `calc((100% - ${(columns - 1) * STAT_GAP}px) / ${columns} - 0.1px)`,
+		}
+	}
+	const totalVolunteers = createMemo(
+		() => props.volunteers.filter((v) => v.parkrunId === runnerId()).length,
 	)
 	const runnerNameById = createMemo(() => {
 		const map = new Map<string, string>()
@@ -478,7 +583,11 @@ export function MemberPage(props: MemberPageProps) {
 								zombie={isHalloween()}
 							/>
 
-							<div class={styles.runnerSummaryStats}>
+							<div
+								class={styles.runnerSummaryStats}
+								ref={watchStatsWidth}
+								style={statBasis()}
+							>
 								<RunnerSummaryStat label="Total runs">
 									{totalRuns()}
 								</RunnerSummaryStat>
@@ -493,14 +602,18 @@ export function MemberPage(props: MemberPageProps) {
 								<RunnerSummaryStat label="Events">
 									{totalEvents()}
 								</RunnerSummaryStat>
-								<div class={styles.pairedStats}>
-									<RunnerSummaryStat label="Runs with" type="text">
-										{oftenRunsWith(Number.POSITIVE_INFINITY)()}
-									</RunnerSummaryStat>
-									<RunnerSummaryStat label="Finishes with" type="text">
-										{oftenRunsWith(30)()}
-									</RunnerSummaryStat>
-								</div>
+								<RunnerSummaryStat label="Time running">
+									<TotalTime seconds={totalTimeRunning()} />
+								</RunnerSummaryStat>
+								<RunnerSummaryStat label="Volunteers" info={volunteerNote()}>
+									{totalVolunteers()}
+								</RunnerSummaryStat>
+								<RunnerSummaryStat label="Runs with" type="text">
+									{oftenRunsWith(Number.POSITIVE_INFINITY)()}
+								</RunnerSummaryStat>
+								<RunnerSummaryStat label="Finishes with" type="text">
+									{oftenRunsWith(30)()}
+								</RunnerSummaryStat>
 							</div>
 							{runner().id && (
 								<div class={styles.parkrunBlock}>
@@ -667,20 +780,48 @@ const styles = {
 		fontSize: '1rem',
 		fontWeight: 'normal',
 	}),
+	/**
+	 * Two 1.5rem lines in a narrow box, one 2rem line in a wide one: the same
+	 * 3rem as the stats beside it either way.
+	 */
+	totalTimeBox: css({
+		containerType: 'inline-size',
+	}),
+	// Both sizes sit in a query: a plain lineHeight here can come later in
+	// the stylesheet than the query's and win.
+	totalTime: css({
+		display: 'flex',
+		flexWrap: 'wrap',
+		justifyContent: 'center',
+		alignContent: 'center',
+		columnGap: '0.25em',
+		height: '3rem',
+		'@container (width < 170px)': {
+			fontSize: '1.5rem',
+			lineHeight: '1.5rem',
+		},
+		'@container (width >= 170px)': {
+			fontSize: '2rem',
+			lineHeight: '3rem',
+		},
+	}),
+	totalTimeLine: css({
+		whiteSpace: 'nowrap',
+		// Each pair on its own line in a narrow box, even when both would fit.
+		'@container (width < 170px)': {
+			flexBasis: '100%',
+		},
+	}),
+	totalTimeUnit: css({
+		fontSize: '0.6em',
+		lineHeight: '0',
+	}),
 	runnerSummaryStats: css({
 		display: 'flex',
-		gap: '0.5rem',
-		alignItems: 'center',
+		gap: `${STAT_GAP}px`,
+		alignItems: 'stretch',
 		width: '100%',
 		flexWrap: 'wrap',
-	}),
-	pairedStats: css({
-		display: 'flex',
-		gap: '0.5rem',
-		flex: '2',
-		minWidth: '280px',
-		flexWrap: 'wrap',
-		alignItems: 'center',
 	}),
 	twoColumnGrid: css({
 		display: 'grid',

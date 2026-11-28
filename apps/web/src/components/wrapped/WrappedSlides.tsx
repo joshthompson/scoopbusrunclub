@@ -13,6 +13,7 @@ import {
 	formatDateDisplay,
 	formatDateShort,
 	formatDuration,
+	formatLongDuration,
 	joinNames,
 	ordinalSuffix,
 	summariseList,
@@ -443,6 +444,22 @@ export function buildWrappedSlides(
 			together
 		</>
 	))
+
+	if (stats.totalRunSeconds > 0) {
+		const longest = stats.mostTimeRunning
+		card('run-time', '⏱️', 'var(--orange-600)', () => (
+			<>
+				We spent <strong>{formatLongDuration(stats.totalRunSeconds)}</strong>{' '}
+				running
+				{longest && (
+					<>
+						. <strong>{joinNames(longest.names)}</strong> ran the longest, at{' '}
+						{formatLongDuration(longest.seconds)}
+					</>
+				)}
+			</>
+		))
+	}
 
 	// However many waypoints the bus passed this year, they're one card — the
 	// story is the journey, not each crossing.

@@ -132,6 +132,10 @@ export interface WrappedStats {
 	totalRuns: number
 	totalJuniorRuns: number
 	totalDistanceKm: number
+	/** Every member's finish times this year added up, juniors included. */
+	totalRunSeconds: number
+	/** Member(s) whose finish times this year add up to the most — ties included. */
+	mostTimeRunning: { names: string[]; seconds: number } | null
 	uniqueEvents: number
 	uniqueCountries: number
 	volunteerSessions: number
@@ -315,6 +319,8 @@ function emptyStats(year: number): WrappedStats {
 		totalRuns: 0,
 		totalJuniorRuns: 0,
 		totalDistanceKm: 0,
+		totalRunSeconds: 0,
+		mostTimeRunning: null,
 		uniqueEvents: 0,
 		uniqueCountries: 0,
 		volunteerSessions: 0,
@@ -808,6 +814,19 @@ export function computeWrappedStats(input: WrappedInput): WrappedStats {
 		totalRuns * PARKRUN_DISTANCE_KM +
 		totalJuniorRuns * JUNIOR_PARKRUN_DISTANCE_KM
 
+	// Time spent running, for the club and per member
+	let totalRunSeconds = 0
+	const memberRunSeconds = new Map<string, number>()
+	for (const r of results) {
+		const seconds = parseTimeToSeconds(r.time)
+		if (!Number.isFinite(seconds)) continue
+		totalRunSeconds += seconds
+		memberRunSeconds.set(
+			r.parkrunId,
+			(memberRunSeconds.get(r.parkrunId) ?? 0) + seconds,
+		)
+	}
+
 	// Unique events and countries
 	const uniqueEventSet = new Set<string>()
 	for (const r of results) uniqueEventSet.add(r.event)
@@ -947,6 +966,17 @@ export function computeWrappedStats(input: WrappedInput): WrappedStats {
 			mostExploredMember = { names: [name], events: count }
 		} else if (count === mostExploredMember.events) {
 			mostExploredMember.names.push(name)
+		}
+	}
+
+	// Most time running — ties included
+	let mostTimeRunning: WrappedStats['mostTimeRunning'] = null
+	for (const [id, seconds] of memberRunSeconds) {
+		const name = parkrunIdToMeta.get(id)?.name ?? id
+		if (!mostTimeRunning || seconds > mostTimeRunning.seconds) {
+			mostTimeRunning = { names: [name], seconds }
+		} else if (seconds === mostTimeRunning.seconds) {
+			mostTimeRunning.names.push(name)
 		}
 	}
 
@@ -1243,6 +1273,8 @@ export function computeWrappedStats(input: WrappedInput): WrappedStats {
 		totalRuns,
 		totalJuniorRuns,
 		totalDistanceKm,
+		totalRunSeconds,
+		mostTimeRunning,
 		uniqueEvents: uniqueEventSet.size,
 		uniqueCountries: uniqueCountrySet.size,
 		volunteerSessions: volunteers.length,

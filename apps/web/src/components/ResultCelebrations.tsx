@@ -80,6 +80,12 @@ const TAG_COLORS = {
 	volunteerDebut: 'var(--green-emerald-dark)',
 	volunteerMilestone: 'var(--purple-violet)',
 	runDirector: 'var(--red-600)',
+	runTimeDay: 'var(--amber-600)',
+	runTimeWorkWeek: 'var(--blue-indigo)',
+	runTimeWeek: 'var(--purple-deep)',
+	runTimeTenDays: 'var(--green-teal-dark)',
+	runTimeFortnight: 'var(--blue-cyan)',
+	runTimeMonth: 'var(--pink-hot)',
 } as const
 
 const TAG_EMOJIS = {
@@ -115,6 +121,12 @@ const TAG_EMOJIS = {
 	runDirector: '🦺🟦',
 	runDirector10: '📢',
 	tailWalker10: '🦺🟠',
+	runTimeDay: '⏰',
+	runTimeWorkWeek: '💼',
+	runTimeWeek: '📆',
+	runTimeTenDays: '🔟',
+	runTimeFortnight: '🌗',
+	runTimeMonth: '🌕',
 } as const
 
 const EVENT_LIST_ACHIEVEMENTS: EventListAchievement[] = [
@@ -672,6 +684,88 @@ function buildHagaHundredsMap(results: RunResultItem[]): Map<string, number> {
 	return map
 }
 
+/** Total run times worth celebrating, by the hours that earn them. */
+const RUN_TIME_MILESTONES: (Omit<CelebrationTag, 'otherRunnerId'> & {
+	hours: number
+})[] = [
+	{
+		hours: 24,
+		label: '24 Hours',
+		description: 'Total run time just passed 24 hours',
+		emoji: TAG_EMOJIS.runTimeDay,
+		color: TAG_COLORS.runTimeDay,
+	},
+	{
+		hours: 40,
+		label: 'Running 9-5',
+		description: 'Total run time is now over a full 40-hour work week',
+		emoji: TAG_EMOJIS.runTimeWorkWeek,
+		color: TAG_COLORS.runTimeWorkWeek,
+	},
+	{
+		hours: 7 * 24,
+		label: 'All Week Long',
+		description: 'Total run time just passed a whole week',
+		emoji: TAG_EMOJIS.runTimeWeek,
+		color: TAG_COLORS.runTimeWeek,
+	},
+	{
+		hours: 10 * 24,
+		label: '10 Full Days',
+		description: 'Total run time just passed 10 whole days',
+		emoji: TAG_EMOJIS.runTimeTenDays,
+		color: TAG_COLORS.runTimeTenDays,
+	},
+	{
+		hours: 14 * 24,
+		label: 'Fortnight Of Running',
+		description: 'Total run time just passed two whole weeks',
+		emoji: TAG_EMOJIS.runTimeFortnight,
+		color: TAG_COLORS.runTimeFortnight,
+	},
+	{
+		hours: 30 * 24,
+		label: 'A Whole Month?!',
+		description: 'Total run time just passed 30 whole days',
+		emoji: TAG_EMOJIS.runTimeMonth,
+		color: TAG_COLORS.runTimeMonth,
+	},
+]
+const RUN_TIME_MILESTONE_HOURS = RUN_TIME_MILESTONES.map((m) => m.hours)
+
+/**
+ * The result that took each member's total run time, over every result we
+ * hold, past each of RUN_TIME_MILESTONE_HOURS, keyed to the hours it passed.
+ */
+function buildRunTimeMilestoneMap(
+	results: RunResultItem[],
+): Map<string, number[]> {
+	const byRunner = new Map<string, RunResultItem[]>()
+	for (const item of results) {
+		if (!byRunner.has(item.parkrunId)) byRunner.set(item.parkrunId, [])
+		byRunner.get(item.parkrunId)?.push(item)
+	}
+
+	const map = new Map<string, number[]>()
+	for (const runs of byRunner.values()) {
+		runs.sort(
+			(a, b) => a.date.localeCompare(b.date) || a.eventNumber - b.eventNumber,
+		)
+		let seconds = 0
+		for (const run of runs) {
+			const time = parseTimeToSeconds(run.time)
+			if (!Number.isFinite(time)) continue
+			const before = seconds
+			seconds += time
+			const passed = RUN_TIME_MILESTONE_HOURS.filter(
+				(hours) => before < hours * 3600 && seconds >= hours * 3600,
+			)
+			if (passed.length) map.set(resultKeyOf(run), passed)
+		}
+	}
+	return map
+}
+
 // ---------------------------------------------------------------------------
 // Palindrome Pal map
 // ---------------------------------------------------------------------------
@@ -950,6 +1044,8 @@ export interface CelebrationData {
 	hagaStreakMap: Set<string>
 	/** "parkrunId:date:event:eventNumber" → volunteer count (only for debuts/milestones) */
 	volunteerMilestoneMap: Map<string, number>
+	/** "parkrunId:date:event:eventNumber" → total run time hours it passed */
+	runTimeMilestoneMap: Map<string, number[]>
 }
 
 /** Call once per render cycle (inside a createMemo) to pre-compute all celebration lookups. */
@@ -980,6 +1076,7 @@ export function buildCelebrationData(
 		vikingMap: buildVikingMap(results),
 		hagaStreakMap: buildHagaStreakMap(results),
 		volunteerMilestoneMap: buildVolunteerMilestoneMap(volunteers ?? []),
+		runTimeMilestoneMap: buildRunTimeMilestoneMap(results),
 	}
 }
 
@@ -1043,7 +1140,7 @@ function deserializeCelebrationData(raw: string): CelebrationData {
 // Cached celebration data — compute once per fetch cycle
 // ---------------------------------------------------------------------------
 
-const CELEBRATION_CACHE_KEY = 'celebrations:v2'
+const CELEBRATION_CACHE_KEY = 'celebrations:v4'
 
 /**
  * Returns cached CelebrationData if available, otherwise builds it from
@@ -1404,6 +1501,15 @@ const celebrationRules: ((
 					color: TAG_COLORS.hagaStreak,
 				}
 			: null,
+
+	// 24 Hours, Running 9-5, All Week Long…: total run time milestones
+	({ data, resultKey }) =>
+		(data.runTimeMilestoneMap.get(resultKey) ?? []).flatMap((hours) => {
+			const milestone = RUN_TIME_MILESTONES.find((m) => m.hours === hours)
+			if (!milestone) return []
+			const { hours: _, ...tag } = milestone
+			return [tag]
+		}),
 ]
 
 export function getCelebrationTags(

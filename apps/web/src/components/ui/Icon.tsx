@@ -1,11 +1,13 @@
+import infoAsset from '@/assets/emoji/info.png'
 import extLinkAsset from '@/assets/misc/ext-link.png'
 import qrCodeAsset from '@/assets/misc/qr.png'
-import { cva } from '@style/css'
+import { cva, cx } from '@style/css'
 
-export type IconName = 'external' | 'qr-code'
+export type IconName = 'external' | 'info' | 'qr-code'
 
 const assets: Record<IconName, string> = {
 	external: extLinkAsset,
+	info: infoAsset,
 	'qr-code': qrCodeAsset,
 }
 
@@ -19,7 +21,7 @@ export function Icon(props: {
 		<img
 			src={assets[props.name]}
 			alt={props.alt}
-			class={styles.icon({ size: props.size })}
+			class={cx(styles.icon({ size: props.size }), props.class)}
 		/>
 	)
 }
@@ -31,6 +33,7 @@ const styles = {
 			height: 'var(--icon-size)',
 			display: 'inline-block',
 			verticalAlign: 'middle',
+			imageRendering: 'pixelated',
 		},
 		variants: {
 			size: {

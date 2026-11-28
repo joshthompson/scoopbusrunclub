@@ -78,7 +78,10 @@ const styles = {
 		borderRadius: '4px',
 		cornerShape: 'notch',
 		fontSize: '12px',
-		whiteSpace: 'nowrap',
+		// One line until it's too long for a phone, then it wraps.
+		width: 'max-content',
+		maxWidth: 'min(300px, calc(100vw - 8px))',
+		textAlign: 'center',
 		pointerEvents: 'none',
 		zIndex: 9999,
 	}),

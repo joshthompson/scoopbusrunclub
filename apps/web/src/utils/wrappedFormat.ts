@@ -47,6 +47,19 @@ export function formatDuration(seconds: number): string {
 	return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
 }
 
+/** 356_520 → "4 days, 3 hours and 2 minutes", leaving out whatever's zero. */
+export function formatLongDuration(seconds: number): string {
+	const units: [number, string][] = [
+		[Math.floor(seconds / 86400), 'day'],
+		[Math.floor((seconds % 86400) / 3600), 'hour'],
+		[Math.floor((seconds % 3600) / 60), 'minute'],
+	]
+	const parts = units
+		.filter(([value]) => value > 0)
+		.map(([value, unit]) => `${value} ${unit}${value === 1 ? '' : 's'}`)
+	return parts.length ? joinNames(parts) : '0 minutes'
+}
+
 export function ordinalSuffix(n: number): string {
 	const mod100 = n % 100
 	if (mod100 >= 11 && mod100 <= 13) return `${n}th`
