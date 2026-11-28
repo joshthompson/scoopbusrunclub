@@ -184,11 +184,15 @@ const styles = {
 		left: '6px',
 		// From inside the frame's 4 px border: 16 up is 12 over its outside.
 		top: '-16px',
-		padding: '2px 7px 1px',
+		display: 'flex',
+		'align-items': 'center',
+		'justify-content': 'center',
+		// Remi Pop sits a pixel low in its line: a pixel more under it than
+		// over it centres its capitals.
+		padding: '1px 7px 3px',
 		background: 'var(--ink)',
 		color: 'white',
 		border: '3px solid white',
-		'border-bottom': 'none',
 		'font-size': '12px',
 		'line-height': 1,
 		'white-space': 'nowrap',

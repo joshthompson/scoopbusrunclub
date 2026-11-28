@@ -1,5 +1,7 @@
 import { rideLook } from '../draw/rideLook'
+import { LINK_ID } from '../runners/playable'
 import { collect } from '../saved/collected'
+import { unlockRunner } from '../saved/unlocked'
 import { play } from '../sfx'
 import { PICKUP_WORD } from './collectables'
 import {
@@ -278,8 +280,18 @@ function mount(world: World, racer: Racer) {
 			back - 40,
 		)
 		play(ride.sound)
+		if (kind === 'corgi') rodeCorgi(world, racer)
 		return
 	}
+}
+
+/** The first corgi ever ridden: Link, the club's dog, is theirs to run as. */
+function rodeCorgi(world: World, racer: Racer) {
+	const b = racer.body
+	if (!unlockRunner(LINK_ID)) return
+	b.unlocked = LINK_ID
+	play('cheer')
+	world.popup('Link unlocked!', b.x, b.feetY - 110)
 }
 
 /** Whichever corgis the bus has caught up with go flying, the same as anyone. */

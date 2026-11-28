@@ -321,15 +321,20 @@ const MEMBER_GLIDE_LEANS: Partial<Record<RunnerName, number>> = {
  * Members locked at first, as bonus runners are, until something unlocks
  * them (`unlock`: what does, said when it does), and a line about any
  * member that has one. A locked member is still out on the courses with
- * the pack; just not yours to run as yet. Nobody's locked for now: Link,
- * the club's dog, was found by riding a corgi, but is a member from the
- * start now.
+ * the pack; just not yours to run as yet.
  */
 const MEMBER_UNLOCKS: Partial<
 	Record<RunnerName, Pick<Playable, 'unlock' | 'tagline'>>
 > = {
-	link: { tagline: 'The best dog' },
+	// A dog: yours once you've ridden one.
+	link: {
+		unlock: 'Found at Kristineberg',
+		tagline: 'The best dog',
+	},
 }
+
+/** Link's runner id: unlocked by riding a corgi (see `MEMBER_UNLOCKS`). */
+export const LINK_ID = 'member:link'
 
 /** Members who can play: everyone with a run and a duck (their sit sprite). */
 export const MEMBERS: Playable[] = (Object.keys(runners) as RunnerName[])

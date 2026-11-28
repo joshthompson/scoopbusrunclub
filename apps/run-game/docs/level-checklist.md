@@ -10,7 +10,7 @@ What each level has, in course order (`src/courses/index.ts`). ✅ means it has 
 | # | Level | Unique collectables | Custom goal | Unlockable character | Unique hat | Ride | Set piece | Last art pass |
 |---|---|---|---|---|---|---|---|---|
 | 1 | Haga | ✅ The standard fika (kaffe, kanelbulle, chokladboll, prinsesstårta), parkrun barcode | ✅ Score a goal | ✅ Bushy (finish it as Deri) | ✅ Flower crown | ✅ Goose (flies over) | ✅ Football to kick into the goal | 2026-11-18 |
-| 2 | Kristineberg | ✅ Energy drink, sports gel, banana | ✅ Long jump 10 m | ⬜ (Link was, riding a corgi; he's a club member from the start now) | ✅ Sweatband | ✅ Corgi | ✅ Long jump pit | 2026-11-18 |
+| 2 | Kristineberg | ✅ Energy drink, sports gel, banana | ✅ Long jump 10 m | ✅ Link (ride a corgi) | ✅ Sweatband | ✅ Corgi | ✅ Long jump pit | 2026-11-18 |
 | 3 | Gamla Stan | ✅ Semla, dammsugare, kardemummabulle, ale | ✅ Find the viking | ✅ Sven the Viking | ✅ Royal Guard's helmet | ✅ Royal Guard horse | ✅ Tavern under the street, down a manhole | 2026-11-18 |
 | 4 | Huddinge | ✅ Cake in a can, wild berries, kantareller, bad mushroom (one, halfway: the screen trips for 3 s) | ✅ Deer riding deer | ✅ ManBearPig (jump on the wild boar on the path at 4 km, then outrun it to the finish) | ✅ Antlers | ✅ Deer | ✅ A wild boar on the path at 4 km that turns into ManBearPig, jumped on, and chases you the last kilometre. Also a wild boar family running alongside, a harvester felling a pine, the granite ledge onto the deer | 2026-11-24 (autumn) |
 | 5 | Pyramids | ✅ Falafel, knafeh, koshary | ✅ Bounce across the crocodiles | ✅ Ms Crocodile | ✅ Pharaoh's headdress | ✅ Camel, rare bactrian camel | ✅ Tomb under the Sphinx, the Nile | 2026-11-18 |

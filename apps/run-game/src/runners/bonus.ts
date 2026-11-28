@@ -1210,8 +1210,8 @@ export const bonusRunner = (id: string) =>
 	BONUS_RUNNERS.find((r) => r.id === id)
 
 /**
- * Everyone there is to unlock, in the order they're shown: any members
- * still locked (none, since Link joined the club), then the bonus runners.
+ * Everyone there is to unlock, in the order they're shown: Link, for riding
+ * a corgi, then the bonus runners.
  */
 export const UNLOCKABLES: Playable[] = [...LOCKED_MEMBERS, ...BONUS_RUNNERS]
 
@@ -1222,7 +1222,7 @@ export const UNLOCKABLES: Playable[] = [...LOCKED_MEMBERS, ...BONUS_RUNNERS]
  * art to be shown with. Each is replaced by a real one as they're made.
  */
 export const PLACEHOLDER_UNLOCKS: Playable[] = Array.from(
-	{ length: 5 },
+	{ length: 4 },
 	(_, i) => ({
 		id: `placeholder:${i + 1}`,
 		name: 'Coming soon',
