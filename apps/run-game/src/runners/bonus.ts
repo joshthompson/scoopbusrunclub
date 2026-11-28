@@ -67,6 +67,15 @@ import eddieSkiTuck from '../assets/runners/eddie/ski-tuck.png'
 import eddieSki from '../assets/runners/eddie/ski.png'
 import eddieSnowboard from '../assets/runners/eddie/snowboard.png'
 import eddieStand from '../assets/runners/eddie/stand.png'
+import elPinguinoDance from '../assets/runners/el-pinguino/dance.png'
+import elPinguinoFace from '../assets/runners/el-pinguino/face.png'
+import elPinguinoRest from '../assets/runners/el-pinguino/rest.png'
+import elPinguinoRun from '../assets/runners/el-pinguino/run.png'
+import elPinguinoSit from '../assets/runners/el-pinguino/sit.png'
+import elPinguinoSkiTuck from '../assets/runners/el-pinguino/ski-tuck.png'
+import elPinguinoSki from '../assets/runners/el-pinguino/ski.png'
+import elPinguinoSnowboard from '../assets/runners/el-pinguino/snowboard.png'
+import elPinguinoStand from '../assets/runners/el-pinguino/stand.png'
 import fishBeardDance from '../assets/runners/fish-beard/dance.png'
 import fishBeardFace from '../assets/runners/fish-beard/face.png'
 import fishBeardRun from '../assets/runners/fish-beard/run.png'
@@ -160,6 +169,7 @@ import vikingSnowboard from '../assets/runners/viking/snowboard.png'
 import vikingStand from '../assets/runners/viking/stand.png'
 import yetiDance from '../assets/runners/yeti/dance.png'
 import yetiFace from '../assets/runners/yeti/face.png'
+import yetiRest from '../assets/runners/yeti/rest.png'
 import yetiRun from '../assets/runners/yeti/run.png'
 import yetiSit from '../assets/runners/yeti/sit.png'
 import yetiSkiTuck from '../assets/runners/yeti/ski-tuck.png'
@@ -178,6 +188,7 @@ import {
 	lookSprite,
 	swimsFrom,
 } from './playable'
+import { stripRest } from './resting'
 import { SKELETON_SPRITE } from './skeleton'
 import { SWIM_AHEAD } from './swimAhead'
 
@@ -252,6 +263,7 @@ export const YETI: Playable = {
 		run: runFrames(yetiRun, 6),
 		sit: yetiSit,
 		stand: yetiStand,
+		rest: stripRest(yetiRest, 'yeti', WIDTH, HEIGHT),
 		ski: yetiSki,
 		skiTuck: yetiSkiTuck,
 		snowboard: yetiSnowboard,
@@ -1098,6 +1110,40 @@ export const FISH_BEARD: Playable = {
 	},
 }
 
+/**
+ * El Pingüino: the penguin who slides across Scoop Slam's ring on his
+ * belly, stood up to run: blue-black back, white belly, orange beak and
+ * feet, a pink lucha libre mask with yellow rings round his eyes and a
+ * yellow flame up its front, a red cape, a gold championship belt and pink
+ * trunks. Eight frames to his run, a waddling stride, his cape rippling
+ * out behind and a flipper swinging; he ducks on his belly, sliding; he
+ * swims as a penguin does, level, flippers beating; and dances facing you,
+ * a Mexican wave going through him. Drawn by `scripts/draw-el-pinguino.ts`. Unlocked by
+ * lasting a whole game of Scoop Slam against seven bots, never KO'd and
+ * never thrown out (see `minigames/unlocks.ts`).
+ */
+export const EL_PINGUINO: Playable = {
+	id: 'bonus:el-pinguino',
+	name: 'El Pingüino',
+	bonus: true,
+	unlock: 'Survive Scoop Slam vs 7 bots',
+	tagline: 'Champion of the ice',
+	sprite: {
+		run: runFrames(elPinguinoRun, 8, WIDTH, RUN_HEIGHT),
+		sit: elPinguinoSit,
+		stand: elPinguinoStand,
+		rest: stripRest(elPinguinoRest, 'el-pinguino', WIDTH, HEIGHT),
+		ski: elPinguinoSki,
+		skiTuck: elPinguinoSkiTuck,
+		snowboard: elPinguinoSnowboard,
+		face: elPinguinoFace,
+		dance: dance(elPinguinoDance, 'el-pinguino'),
+		neck: { x: 8.5, y: 11 },
+		width: WIDTH,
+		height: RUN_HEIGHT,
+	},
+}
+
 /** Fish Beard grabbing, arms up, and throwing, arms flung up high: each as his run's frames are. */
 export const FISH_BEARD_THROW = runFrames(fishBeardThrow, 2)
 
@@ -1126,6 +1172,7 @@ export const BONUS_RUNNERS: Playable[] = [
 	EDDIE,
 	CONEY,
 	FISH_BEARD,
+	EL_PINGUINO,
 ]
 
 /**
@@ -1172,10 +1219,26 @@ export const bonusRunner = (id: string) =>
 	BONUS_RUNNERS.find((r) => r.id === id)
 
 /**
- * Everyone there is to unlock, in the order they're shown: Link, for riding
- * a corgi, then the bonus runners.
+ * Everyone there is to unlock, in the order they're shown: any members
+ * still locked (none, since Link joined the club), then the bonus runners.
  */
 export const UNLOCKABLES: Playable[] = [...LOCKED_MEMBERS, ...BONUS_RUNNERS]
+
+/**
+ * Runners still to come: a "?" each on the runner select, after everyone
+ * there is to unlock, to see how it fits more of them. Nothing unlocks
+ * them, not even `unlockAll()`: they're not in `UNLOCKABLES`, and have no
+ * art to be shown with. Each is replaced by a real one as they're made.
+ */
+export const PLACEHOLDER_UNLOCKS: Playable[] = Array.from(
+	{ length: 5 },
+	(_, i) => ({
+		id: `placeholder:${i + 1}`,
+		name: 'Coming soon',
+		unlock: 'Coming soon',
+		sprite: { run: [], width: 20, height: 29 },
+	}),
+)
 
 /** Anyone to unlock, by runner id: to show off when they are. */
 export const unlockable = (id: string) => UNLOCKABLES.find((r) => r.id === id)

@@ -405,6 +405,15 @@ export const DANCES = {
 			{ lift: 4 },
 		],
 	},
+	/**
+	 * A Mexican wave going through them, an arm at a time: one out, then up,
+	 * on their toes; down to out as the other goes out and up; and down.
+	 * Drawn by hand, El Pingüino's.
+	 */
+	mexicanWave: {
+		interval: 150,
+		moves: [{}, {}, { lift: 1 }, {}, { lift: 1 }, {}],
+	},
 	/** Round and round, hopping, chasing its tail. */
 	zoomies: {
 		interval: 110,
@@ -478,6 +487,8 @@ export const RUNNER_DANCES: Record<string, DanceName> = {
 	tina: 'jig',
 	// Chest beating, roaring and stamping: drawn by hand.
 	'man-bear-pig': 'rampage',
+	// A Mexican wave, a flipper at a time: drawn by hand.
+	'el-pinguino': 'mexicanWave',
 }
 
 /** A dance for anyone not in `RUNNER_DANCES`, from something about them that stays the same. */

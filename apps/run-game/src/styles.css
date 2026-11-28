@@ -528,3 +528,13 @@ button {
 		background-image: var(--down);
 	}
 }
+
+/* The runner select's "← Menu": yellow under the pointer, pushed in when pressed. */
+.back-button:hover {
+	background: #ffd23f !important;
+	color: var(--ink) !important;
+	border-color: var(--ink) !important;
+}
+.back-button:active {
+	transform: translate(2px, 2px);
+}

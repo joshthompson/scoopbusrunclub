@@ -101,6 +101,7 @@ const WHERE: Record<CourseId, string> = {
 	'fika-defence': 'in the',
 	'skate-jam': 'in the',
 	jughead: 'in the',
+	'scoop-slam': 'in the',
 }
 
 /**

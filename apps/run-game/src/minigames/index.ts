@@ -13,6 +13,7 @@ import { paintbrush } from './paintbrush'
 import { pogoSticks } from './pogoSticks'
 import { potatoRain } from './potatoRain'
 import { redLightGreenLight } from './redLightGreenLight'
+import { scoopSlam } from './scoopSlam'
 import { skateJam } from './skateJam'
 import type { Minigame, MinigameId } from './types'
 
@@ -34,6 +35,7 @@ export const MINIGAMES: Minigame[] = [
 	mrClaws,
 	skateJam,
 	jughead,
+	scoopSlam,
 ]
 
 export const minigameById = (id: string | undefined) =>

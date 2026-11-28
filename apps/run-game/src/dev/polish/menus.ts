@@ -197,6 +197,8 @@ export const MENUS: Menu[] = [
 		name: 'Runner select',
 		files: [
 			'src/screens/CharacterSelect.tsx',
+			'src/screens/runnerSelect/shared.tsx',
+			'src/ui/RestStrip.tsx',
 			'src/ui/RunnerStage.tsx',
 			'src/ui/RunStrip.tsx',
 		],

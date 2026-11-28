@@ -1,0 +1,273 @@
+/* The character explorer: /run/dev/characters (see page.ts). */
+:root {
+	color-scheme: light dark;
+	--bg: #f6f7f9;
+	--fg: #17202a;
+	--muted: #5f6b77;
+	--line: #d9dee4;
+	--panel: #ffffff;
+	--accent: #e0a100;
+	--sky-top: #cdfbff;
+	--sky-bottom: #5ae2ff;
+}
+@media (prefers-color-scheme: dark) {
+	:root {
+		--bg: #0f1418;
+		--fg: #e6ebef;
+		--muted: #93a0ab;
+		--line: #26313a;
+		--panel: #161d23;
+	}
+}
+* {
+	box-sizing: border-box;
+}
+body {
+	margin: 0;
+	background: var(--bg);
+	color: var(--fg);
+	font: 14px / 1.4 system-ui, sans-serif;
+}
+a {
+	color: inherit;
+}
+.bar {
+	position: sticky;
+	top: 0;
+	z-index: 2;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 10px 16px;
+	padding: 10px 16px;
+	background: var(--panel);
+	border-bottom: 1px solid var(--line);
+}
+.bar h1 {
+	margin: 0;
+	font-size: 18px;
+}
+#count {
+	color: var(--muted);
+}
+#search {
+	flex: 1 1 160px;
+	max-width: 260px;
+	padding: 5px 8px;
+	border: 1px solid var(--line);
+	border-radius: 6px;
+	background: var(--bg);
+	color: inherit;
+}
+.bar label {
+	display: flex;
+	gap: 6px;
+	align-items: center;
+	color: var(--muted);
+}
+select,
+button {
+	font: inherit;
+	padding: 3px 6px;
+	border: 1px solid var(--line);
+	border-radius: 6px;
+	background: var(--bg);
+	color: var(--fg);
+}
+button {
+	cursor: pointer;
+}
+.layout {
+	display: flex;
+	align-items: flex-start;
+}
+#index {
+	position: sticky;
+	top: 54px;
+	flex: 0 0 170px;
+	max-height: calc(100vh - 54px);
+	overflow-y: auto;
+	padding: 12px 8px 24px 16px;
+	border-right: 1px solid var(--line);
+}
+#index h5 {
+	margin: 12px 0 4px;
+	color: var(--muted);
+	font-size: 11px;
+	text-transform: uppercase;
+	letter-spacing: 0.05em;
+}
+#index a {
+	display: block;
+	padding: 2px 6px;
+	border-radius: 4px;
+	text-decoration: none;
+}
+#index a:hover {
+	background: var(--line);
+}
+main {
+	flex: 1;
+	min-width: 0;
+	padding: 12px 20px 60px;
+}
+h2 {
+	margin: 28px 0 8px;
+	font-size: 16px;
+}
+.lineup-box h2 {
+	margin: 0;
+}
+.lineup-head {
+	display: flex;
+	align-items: center;
+	gap: 16px;
+	margin-bottom: 8px;
+}
+.lineup-head label {
+	color: var(--muted);
+	display: flex;
+	gap: 6px;
+	align-items: center;
+}
+.hint {
+	color: var(--muted);
+}
+.lineup {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 10px 6px;
+	padding: 12px;
+	border: 1px solid var(--line);
+	border-radius: 8px;
+	background: var(--panel);
+}
+.lineup figure {
+	margin: 0;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	width: max-content;
+}
+.lineup figcaption {
+	font-size: 11px;
+	color: var(--muted);
+	white-space: nowrap;
+}
+.lineup a {
+	display: flex;
+	align-items: flex-end;
+}
+.none {
+	width: 40px;
+	height: 40px;
+	display: grid;
+	place-items: center;
+	color: var(--muted);
+}
+.runner {
+	margin: 14px 0;
+	padding: 12px 16px 16px;
+	border: 1px solid var(--line);
+	border-radius: 8px;
+	background: var(--panel);
+	scroll-margin-top: 64px;
+}
+.runner header {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 6px 12px;
+}
+.runner h3 {
+	margin: 0;
+	font-size: 17px;
+}
+.runner code,
+.runner .size {
+	color: var(--muted);
+	font-size: 12px;
+}
+.runner em {
+	color: var(--muted);
+}
+.unlock {
+	font-size: 12px;
+	padding: 1px 8px;
+	border-radius: 10px;
+	background: color-mix(in srgb, var(--accent) 22%, transparent);
+}
+.row {
+	margin-top: 12px;
+}
+.row h4 {
+	margin: 0 0 6px;
+	font-size: 11px;
+	font-weight: 600;
+	text-transform: uppercase;
+	letter-spacing: 0.05em;
+	color: var(--muted);
+}
+.items {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	gap: 14px;
+}
+.items figure {
+	margin: 0;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 4px;
+}
+.items figcaption {
+	font-size: 12px;
+	color: var(--muted);
+	text-align: center;
+}
+.items figcaption b {
+	color: var(--fg);
+	font-weight: 600;
+}
+.sheet {
+	display: flex;
+	align-items: flex-end;
+	gap: 0;
+	border: 1px solid var(--line);
+}
+.sheet figure {
+	margin: 0;
+	gap: 0;
+	border-right: 1px dashed var(--line);
+}
+.sheet figure:last-child {
+	border-right: none;
+}
+.sheet figcaption {
+	width: 100%;
+	font-size: 10px;
+	border-top: 1px solid var(--line);
+}
+/* Pixel art, kept crisp; on whatever's chosen to go behind it. */
+canvas.pose {
+	display: block;
+	image-rendering: pixelated;
+}
+body[data-background="sky"] canvas.pose {
+	background: linear-gradient(to bottom, var(--sky-top), var(--sky-bottom));
+}
+body[data-background="grass"] canvas.pose {
+	background: linear-gradient(
+		var(--sky-top),
+		var(--sky-bottom) 70%,
+		#77a15d 70%
+	);
+}
+body[data-background="dark"] canvas.pose {
+	background: #0f1f29;
+}
+body[data-background="checker"] canvas.pose {
+	background: repeating-conic-gradient(#d6d6d6 0 25%, #f2f2f2 0 50%) 0 0 / 12px
+		12px;
+}

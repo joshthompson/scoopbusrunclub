@@ -28,6 +28,7 @@ export type MinigameId =
 	| 'fika-defence'
 	| 'skate-jam'
 	| 'jughead'
+	| 'scoop-slam'
 
 export interface Minigame {
 	id: MinigameId
@@ -337,6 +338,21 @@ export interface MinigameFrame {
 	][]
 	/** Jughead: how deep the floor's flooded, in px (out of 100). */
 	flood?: number
+	// Scoop Slam's fields, below this line.
+	/**
+	 * Scoop Slam: each racer's [HP, out at (-1 not), how (0 KO'd, 1 thrown
+	 * out), hat (0 none, 1 hammer, 2 metal helmet), on since, till, last hurt
+	 * at (-1 not)], by the race's ticks.
+	 */
+	slam?: number[][]
+	/** Its things thrown in: [id, kind (its place in `SLAM_ITEMS`), x, y, landed at (-1 still falling)]. */
+	slamItems?: [number, number, number, number, number][]
+	/** Its blasts, [x, y, at]; its loose lights, [state (its place in `LIGHT_STATES`), since, top]. */
+	slamBlasts?: [number, number, number][]
+	slamLights?: [number, number, number][]
+	/** El Pingüino, if he's out: [x, vx, since]; and when the crowd last roared. */
+	slamPenguin?: [number, number, number]
+	slamRoar?: number
 }
 
 /** Nothing held: what a bot holds with nothing to do. */

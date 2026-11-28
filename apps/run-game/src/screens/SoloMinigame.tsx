@@ -1,4 +1,11 @@
-import { For, type JSX, Show, createSignal, onCleanup } from 'solid-js'
+import {
+	For,
+	type JSX,
+	Show,
+	createEffect,
+	createSignal,
+	onCleanup,
+} from 'solid-js'
 import { type Medal as MedalKind, placeMedal } from '../game/medals'
 import type { World } from '../game/world'
 import {
@@ -10,6 +17,7 @@ import {
 } from '../input'
 import { type Minigame, botsFor } from '../minigames'
 import { IDLE } from '../minigames/types'
+import { minigameUnlocks } from '../minigames/unlocks'
 import { Medal, ordinal } from '../multiplayer/Medal'
 import {
 	type Board,
@@ -18,6 +26,7 @@ import {
 	flashClock,
 } from '../multiplayer/MinigameBoard'
 import { Round } from '../multiplayer/Round'
+import { unlockable } from '../runners/bonus'
 import { CLUB, type Playable } from '../runners/playable'
 import { award, minigameMedalId } from '../saved/medals'
 import { soloBots } from '../saved/settings'
@@ -25,6 +34,7 @@ import { play } from '../sfx'
 import { OUTLINED, Panel } from '../ui/Menu'
 import { onHover } from '../ui/hover'
 import { SUMMARY_MOVES, TouchControls } from './Game'
+import { UnlockReveal } from './UnlockReveal'
 
 /** The four actions, for letting go of them all on the way out. */
 const ACTIONS: Action[] = ['left', 'right', 'up', 'down']
@@ -69,6 +79,47 @@ export function SoloMinigame(props: {
 	}>()
 	/** Whether it's paused: the pause menu's up. */
 	const [paused, setPaused] = createSignal(false)
+	/**
+	 * Runners it's just unlocked (see `minigames/unlocks.ts`), each shown
+	 * off on its own screen, one at a time, before the result, as at the
+	 * end of a course; and how many of them have been.
+	 */
+	const [newRunners, setNewRunners] = createSignal<Playable[]>([])
+	const [revealed, setRevealed] = createSignal(0)
+	const unlock = () => {
+		const runners = result() ? newRunners() : []
+		const runner = runners[revealed()]
+		return runner
+			? { runner, number: revealed() + 1, count: runners.length }
+			: undefined
+	}
+	/**
+	 * When the card now up appeared: Enter or Space for the next (or the
+	 * result), but not for its first 800 ms, so a jump still held as the
+	 * game ends doesn't skip it unseen. Not Esc: that's the pause menu's.
+	 */
+	let revealShownAt = 0
+	createEffect(() => {
+		if (unlock()) revealShownAt = performance.now()
+	})
+	const nextUnlock = () => {
+		play('select')
+		setRevealed((n) => n + 1)
+	}
+	const onRevealKey = (event: KeyboardEvent) => {
+		if (
+			unlock() &&
+			!event.repeat &&
+			performance.now() - revealShownAt > 800 &&
+			(event.key === 'Enter' || event.key === ' ')
+		) {
+			event.preventDefault()
+			event.stopImmediatePropagation()
+			nextUnlock()
+		}
+	}
+	window.addEventListener('keydown', onRevealKey, true)
+	onCleanup(() => window.removeEventListener('keydown', onRevealKey, true))
 	/** The bots: the club, but you, at random. */
 	const bots = [...CLUB]
 		.filter((runner) => runner.id !== props.runner.id)
@@ -139,6 +190,15 @@ export function SoloMinigame(props: {
 						? boardOf(world, game, undefined, undefined, 'solo')
 						: undefined
 				const teams = board?.teams
+				// Anyone it's unlocked, to show off before the result.
+				setNewRunners(
+					world
+						? minigameUnlocks(world, props.minigame.id, bots.length, 'solo')
+								.map(unlockable)
+								.filter((runner): runner is Playable => !!runner)
+						: [],
+				)
+				setRevealed(0)
 				// Everyone first: a draw, though it counts as a win.
 				const drew =
 					shared !== undefined &&
@@ -177,7 +237,17 @@ export function SoloMinigame(props: {
 								inLaneOrder={props.minigame.id === 'lollapascoopza'}
 							/>
 						</Show>
-						<Show when={result()}>
+						<Show when={unlock()}>
+							{(shown) => (
+								<UnlockReveal
+									runner={shown().runner}
+									number={shown().number}
+									count={shown().count}
+									onContinue={nextUnlock}
+								/>
+							)}
+						</Show>
+						<Show when={!unlock() && result()}>
 							{(said) => (
 								<Result
 									place={said().place}

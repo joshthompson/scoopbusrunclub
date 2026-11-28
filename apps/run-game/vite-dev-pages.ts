@@ -30,6 +30,13 @@ const PAGES = [
 		file: 'src/dev/polish/index.html',
 	},
 	{
+		slug: 'characters',
+		title: 'Characters',
+		description:
+			'Everyone there is to run as: every pose, animated as the game plays it and as a sprite sheet, and a line-up of everyone in one pose.',
+		file: 'src/dev/characters/index.html',
+	},
+	{
 		slug: 'splash',
 		title: 'Splash audition',
 		description:

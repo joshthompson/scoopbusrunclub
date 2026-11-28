@@ -135,8 +135,8 @@ interface Lineup {
 /**
  * Someone to join: occasionally someone the club knows, a member or one of
  * its guests, as long as they're not running already (or racing). Never
- * Link, or anyone else to unlock: one pacing you would look like they're
- * yours to run as already.
+ * anyone to unlock: one pacing you would look like they're yours to run
+ * as already.
  */
 function newcomer(
 	world: Lineup,

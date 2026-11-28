@@ -1172,6 +1172,8 @@ export interface PlatformDefinition {
 	 * Platform. Up on one, off a dragon, is the Great Wall's special goal.
 	 */
 	tower?: boolean
+	/** Not drawn as a Platform: its minigame draws it, as Scoop Slam does its gantries and rigging. */
+	unseen?: boolean
 	/**
 	 * How high its cable hangs from, if it's on one: a crane's jib. Up out
 	 * of sight, if not said.
@@ -1323,6 +1325,7 @@ export type CourseId =
 	| 'fika-defence'
 	| 'skate-jam'
 	| 'jughead'
+	| 'scoop-slam'
 
 /**
  * A Portal: a machine that shrinks everyone down, or a sneeze that blows

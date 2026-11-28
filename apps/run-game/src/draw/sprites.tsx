@@ -130,6 +130,7 @@ import { customRunners } from '../runners/customRunners'
 import { guests } from '../runners/guests'
 import type { Playable } from '../runners/playable'
 import { MEMBERS } from '../runners/playable'
+import { REST_BEAT_MS, restBeatFrames } from '../runners/resting'
 import { zombieSprite } from '../runners/skeleton'
 import { play } from '../sfx'
 import { WallBricks } from './Backdrop'
@@ -431,6 +432,14 @@ export function createPlayer(world: World, racer: Racer = world.racers[0]) {
 	/** Where in their dance they start: anywhere, so nobody's in step. */
 	const danceStart = Math.floor(Math.random() * (dance?.frames.length ?? 1))
 	let wasDancing = false
+	/**
+	 * Stood still: their rest, a beat a frame, if they've one (see
+	 * `runners/rest.ts`), from anywhere in it, so a line of them aren't in
+	 * step.
+	 */
+	const restFrames = sprite.rest && restBeatFrames(sprite.rest)
+	const restStart = Math.floor(Math.random() * (restFrames?.length ?? 1))
+	let wasResting = false
 	/** On skis or a snowboard: which, if so. `body` isn't a signal: reading the tick keeps this up to date. */
 	const board = createMemo(() => (world.ticks() >= 0 ? body.board : 0))
 	/** Crouched on them: curled up in a trick, or in a heap, wiped out. */
@@ -597,6 +606,7 @@ export function createPlayer(world: World, racer: Racer = world.racers[0]) {
 			...(sprite.snowboard ? [sprite.snowboard] : []),
 			...(sprite.soar ? [...sprite.soar.ski, ...sprite.soar.board] : []),
 			...(dance?.frames ?? []),
+			...(sprite.rest?.frames ?? []),
 			...(swim?.frames ?? []),
 			...(dive ? [dive] : []),
 		],
@@ -662,9 +672,11 @@ export function createPlayer(world: World, racer: Racer = world.racers[0]) {
 												? [stance() ?? stand ?? run[0]]
 												: onPogo() && pogo
 													? [pogo]
-													: (standing() || lying()) && stand
-														? [stand]
-														: run,
+													: standing() && restFrames
+														? restFrames
+														: (standing() || lying()) && stand
+															? [stand]
+															: run,
 				...createObjectSignal(undefined as number | undefined, 'frame'),
 				// Run sprites face left, the way the header's runners run.
 				...createObjectSignal(-1, 'xScale'),
@@ -994,6 +1006,11 @@ export function createPlayer(world: World, racer: Racer = world.racers[0]) {
 				$.setFrame(wasDancing ? undefined : danceStart)
 				$.setState('play')
 				$.setFrameInterval(dance.interval)
+			} else if (standing() && restFrames) {
+				// Stood still, at rest: on through it from wherever they were.
+				$.setFrame(wasResting ? undefined : restStart)
+				$.setState('play')
+				$.setFrameInterval(REST_BEAT_MS)
 			} else {
 				// Stood still: the one stand frame.
 				$.setFrame(
@@ -1023,6 +1040,7 @@ export function createPlayer(world: World, racer: Racer = world.racers[0]) {
 				)
 			}
 			wasDancing = isDancing
+			wasResting = !isDancing && standing() && !!restFrames
 			// Soaring off a big jump: level, the pose leans as a ski jumper
 			// does, its wings fluttering.
 			if (soaring()) {
@@ -1354,6 +1372,10 @@ function createPacer(world: World, p: Pacer) {
 	}
 	const sit = sprite.sit
 	const stand = sprite.stand
+	/** Stood still: their rest, a beat a frame, if they've one, from anywhere in it. */
+	const restFrames = sprite.rest && restBeatFrames(sprite.rest)
+	const restStart = Math.floor(Math.random() * (restFrames?.length ?? 1))
+	let wasResting = false
 	const skiTuck = sprite.skiTuck
 	const skiStance = sprite.ski
 	/**
@@ -1427,6 +1449,7 @@ function createPacer(world: World, p: Pacer) {
 			...(skiTuck ? [skiTuck] : []),
 			...(skiStance ? [skiStance] : []),
 			...(sprite.snowboard ? [sprite.snowboard] : []),
+			...(sprite.rest?.frames ?? []),
 			...(swim?.frames ?? []),
 		],
 		randomStartFrame: true,
@@ -1446,9 +1469,11 @@ function createPacer(world: World, p: Pacer) {
 							? [sit]
 							: onSkis()
 								? [stanceOf(sprite, p.board) ?? stand ?? sprite.run[0]]
-								: (standing() || lying()) && stand
-									? [stand]
-									: sprite.run,
+								: standing() && restFrames
+									? restFrames
+									: (standing() || lying()) && stand
+										? [stand]
+										: sprite.run,
 			...createObjectSignal(undefined as number | undefined, 'frame'),
 			// Facing right, the way they're running.
 			...createObjectSignal(0, 'rotation'),
@@ -1561,20 +1586,32 @@ function createPacer(world: World, p: Pacer) {
 						? leanOn(world, p.x)
 						: 0,
 			)
-			// Ducked through a Tunnel: the one sit frame. Stood still: the one stand frame.
+			// Ducked through a Tunnel: the one sit frame. Stood still: their
+			// rest, if they've one, or the one stand frame.
 			const down = ducked()
-			$.setFrame(
-				down || standing() || (lying() && stand)
-					? 0
-					: p.grounded
-						? undefined
-						: 1,
-			)
-			const speed = Math.abs(p.vx)
-			$.setState(p.grounded && !down && speed > 0.3 ? 'play' : 'pause')
-			$.setFrameInterval(
-				strideFrameInterval(Math.max(45, 190 - speed * 22), sprite.run.length),
-			)
+			const resting = !down && standing() && !!restFrames
+			if (resting) {
+				$.setFrame(wasResting ? undefined : restStart)
+				$.setState('play')
+				$.setFrameInterval(REST_BEAT_MS)
+			} else {
+				$.setFrame(
+					down || standing() || (lying() && stand)
+						? 0
+						: p.grounded
+							? undefined
+							: 1,
+				)
+				const speed = Math.abs(p.vx)
+				$.setState(p.grounded && !down && speed > 0.3 ? 'play' : 'pause')
+				$.setFrameInterval(
+					strideFrameInterval(
+						Math.max(45, 190 - speed * 22),
+						sprite.run.length,
+					),
+				)
+			}
+			wasResting = resting
 			// Flashing while they're dazed, and can't be bounced on again.
 			$.setStyle({
 				opacity: p.dazed > 0 && p.dazed % 8 < 4 ? '0.4' : '1',
@@ -2883,7 +2920,7 @@ export function createPlatforms(world: World) {
 	}
 	// A guard tower's roof is drawn as the tower.
 	return world.platforms.flatMap((platform, i) => {
-		if (platform.tower) return []
+		if (platform.tower || platform.unseen) return []
 		const { width } = platform
 		const start = platformAt(world.terrain, platform, world.ticks())
 		const [cable, setCable] = createSignal(cableTo(platform, start))

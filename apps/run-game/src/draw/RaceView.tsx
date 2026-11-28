@@ -73,6 +73,7 @@ import { createRedLightGreenLight } from './redLightGreenLight'
 import { createRescue } from './rescue'
 import { createRiver, createRiverFront } from './river'
 import { createRocket } from './rocketLaunch'
+import { createScoopSlam, slamShake } from './scoopSlam'
 import { ScreenWashes, pictureStyle } from './screenFilters'
 import { createSecret } from './secret'
 import { createToiletSpray } from './sewerUnder'
@@ -421,6 +422,8 @@ function createMinigameItself(world: World) {
 			return createSkateJam(world)
 		case 'jughead':
 			return createJughead(world)
+		case 'scoop-slam':
+			return createScoopSlam(world)
 		default:
 			return []
 	}
@@ -513,7 +516,7 @@ export function RaceCanvas(props: {
 					style={{
 						// Its size is the camera's, which takes in more zoomed out
 						// (to fit a Round's Players in): shrunk back to fill the screen.
-						transform: `translate(${eruptionShake(props.world) + bossShake(props.world) + beastShake(props.world).x + bombShake(props.world) - punchIn().x}px, ${beastShake(props.world).y - punchIn().y}px) scale(${punchIn().scale / zoom()})`,
+						transform: `translate(${eruptionShake(props.world) + bossShake(props.world) + beastShake(props.world).x + bombShake(props.world) + slamShake(props.world) - punchIn().x}px, ${beastShake(props.world).y - punchIn().y}px) scale(${punchIn().scale / zoom()})`,
 						'transform-origin': '0 0',
 						background: 'transparent',
 						// Black against a burning sky, in its silhouetted stretch.

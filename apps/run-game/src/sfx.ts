@@ -89,6 +89,8 @@ export type Sound =
 	| 'pinch'
 	/** Two Pinches meeting, claw on claw: a Clash, a hard clack. */
 	| 'clash'
+	/** A wrestling ring's bell, rung three times: ding, ding, ding. */
+	| 'bell'
 
 /**
  * [frequency in Hz, length in seconds, wave, how loud, out of the sound's
@@ -599,6 +601,18 @@ const SOUNDS: Record<Sound, SoundNotes> = {
 		],
 		volume: 0.07,
 		slide: 0.9,
+		chord: true,
+	},
+	bell: {
+		notes: [
+			[1568, 0.45, 'triangle', 1, 0],
+			[4180, 0.2, 'sine', 0.35, 0],
+			[1568, 0.45, 'triangle', 1, 0.22],
+			[4180, 0.2, 'sine', 0.35, 0.22],
+			[1568, 0.8, 'triangle', 1, 0.44],
+			[4180, 0.3, 'sine', 0.35, 0.44],
+		],
+		volume: 0.09,
 		chord: true,
 	},
 }

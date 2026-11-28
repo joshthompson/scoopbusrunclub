@@ -7,6 +7,7 @@ import type { OwnHat } from '../draw/art/hats'
 import { type CustomRunner, runnerName } from './customRunners'
 import { danceForKey } from './dance'
 import { type DanceSprite, lookDance, stripDance } from './dancing'
+import { type RestSprite, lookRest, stripRest } from './resting'
 import { type SkiPoses, skiPosesFor } from './skiPoses'
 import { SWIM_AHEAD } from './swimAhead'
 
@@ -79,6 +80,12 @@ export interface Playable {
 		 * on the Podium (see `runners/dance.ts`).
 		 */
 		dance?: DanceSprite
+		/**
+		 * Stood still, at rest: a few frames drawn for them, mostly still, a
+		 * breath, a blink, a foot tapping, and something of their own now and
+		 * then (see `runners/rest.ts`). Their stand pose, still, if they've none.
+		 */
+		rest?: RestSprite
 		/**
 		 * How far over they're turned, lying along under a glider, in degrees:
 		 * head first, as everyone is, if not said. Link, on all fours, hangs
@@ -202,6 +209,18 @@ const MEMBER_DANCES = byMember(
 	}),
 )
 
+/**
+ * Members' rests, made from their stand poses and their recipes by
+ * `scripts/make-rests.ts`: `assets/rest/<member>.png`, a strip of frames,
+ * each their stand pose's size (see `runners/rest.ts`).
+ */
+const MEMBER_RESTS = byMember(
+	import.meta.glob<string>('../assets/rest/*.png', {
+		eager: true,
+		import: 'default',
+	}),
+)
+
 /** Someone's swim frames: see `Playable['sprite']['swim']`. */
 export interface SwimSprite {
 	frames: [string, string]
@@ -300,21 +319,17 @@ const MEMBER_GLIDE_LEANS: Partial<Record<RunnerName, number>> = {
 
 /**
  * Members locked at first, as bonus runners are, until something unlocks
- * them: what does, said when it does. Still out on the courses with the
- * pack, locked or not; just not yours to run as yet.
+ * them (`unlock`: what does, said when it does), and a line about any
+ * member that has one. A locked member is still out on the courses with
+ * the pack; just not yours to run as yet. Nobody's locked for now: Link,
+ * the club's dog, was found by riding a corgi, but is a member from the
+ * start now.
  */
 const MEMBER_UNLOCKS: Partial<
 	Record<RunnerName, Pick<Playable, 'unlock' | 'tagline'>>
 > = {
-	// A dog: yours once you've ridden one.
-	link: {
-		unlock: 'Found at Kristineberg',
-		tagline: 'The best dog',
-	},
+	link: { tagline: 'The best dog' },
 }
-
-/** Link's runner id: unlocked by riding a corgi (see `MEMBER_UNLOCKS`). */
-export const LINK_ID = 'member:link'
 
 /** Members who can play: everyone with a run and a duck (their sit sprite). */
 export const MEMBERS: Playable[] = (Object.keys(runners) as RunnerName[])
@@ -353,6 +368,10 @@ export const MEMBERS: Playable[] = (Object.keys(runners) as RunnerName[])
 							runner.height,
 						)
 					: runner.look && lookDance(runner.look, member),
+				// Drawn for them, or made from their look, if they're made from one.
+				rest: MEMBER_RESTS[member]
+					? stripRest(MEMBER_RESTS[member], member, runner.width, runner.height)
+					: runner.look && lookRest(runner.look, member),
 				glideLean: MEMBER_GLIDE_LEANS[member],
 				neck: MEMBER_NECKS[member],
 				width: runner.width,
@@ -373,6 +392,7 @@ export const LOCKED_MEMBERS = MEMBERS.filter((m) => m.unlock)
 const drawn = new Map<string, ReturnType<typeof createRunnerFrames>>()
 const posed = new Map<string, SkiPoses | undefined>()
 const danced = new Map<string, DanceSprite | undefined>()
+const rested = new Map<string, RestSprite | undefined>()
 
 /** A look's sprites, the way a `Playable` has them. */
 export function lookSprite(avatar: CharacterSpriteProps): Playable['sprite'] {
@@ -387,6 +407,8 @@ export function lookSprite(avatar: CharacterSpriteProps): Playable['sprite'] {
 	const poses = posed.get(look)
 	// A dance, made from it the same way: which, picked by the look.
 	if (!danced.has(look)) danced.set(look, lookDance(avatar, look))
+	// And a rest: the template's.
+	if (!rested.has(look)) rested.set(look, lookRest(avatar))
 	return {
 		run: frames.frames.run ?? [],
 		sit: frames.frames.sit?.[0],
@@ -396,6 +418,7 @@ export function lookSprite(avatar: CharacterSpriteProps): Playable['sprite'] {
 		snowboard: poses?.snowboard,
 		face: frames.frames.face?.[0],
 		dance: danced.get(look),
+		rest: rested.get(look),
 		width: frames.width,
 		height: frames.height,
 	}

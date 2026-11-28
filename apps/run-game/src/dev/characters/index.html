@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Character explorer</title>
+<link rel="stylesheet" href="/src/dev/characters/style.css">
+</head>
+<body>
+<header class="bar">
+	<h1>Characters</h1>
+	<span id="count"></span>
+	<input id="search" type="search" placeholder="Find someone…" autocomplete="off">
+	<label>Zoom
+		<select id="zoom">
+			<option value="2">2×</option>
+			<option value="3" selected>3×</option>
+			<option value="4">4×</option>
+			<option value="6">6×</option>
+		</select>
+	</label>
+	<label>Behind
+		<select id="background">
+			<option value="sky" selected>Sky</option>
+			<option value="grass">Path</option>
+			<option value="dark">Dark</option>
+			<option value="checker">Checks</option>
+		</select>
+	</label>
+	<label>Speed
+		<select id="speed">
+			<option value="0.25">¼×</option>
+			<option value="0.5">½×</option>
+			<option value="1" selected>1×</option>
+			<option value="2">2×</option>
+		</select>
+	</label>
+	<label class="check"><input id="mirror" type="checkbox" checked> Facing right, as in the game</label>
+	<button id="play" type="button">❚❚ Pause</button>
+</header>
+<div class="layout">
+	<nav id="index" aria-label="Everyone"></nav>
+	<main>
+		<section class="lineup-box">
+			<div class="lineup-head">
+				<h2>Line-up</h2>
+				<label>Everyone
+					<select id="lineup-pose">
+						<option value="run">running</option>
+						<option value="rest" selected>at rest</option>
+						<option value="dance">dancing</option>
+						<option value="swim">swimming</option>
+						<option value="stand">stood</option>
+						<option value="sit">ducking</option>
+						<option value="ski">on skis</option>
+						<option value="ski tuck">in a ski tuck</option>
+						<option value="snowboard">on a snowboard</option>
+						<option value="dive">diving</option>
+						<option value="face">face</option>
+					</select>
+				</label>
+				<span class="hint">Click someone to jump to them.</span>
+			</div>
+			<div id="lineup" class="lineup"></div>
+		</section>
+		<div id="runners"></div>
+	</main>
+</div>
+<script type="module" src="/src/dev/characters/page.ts"></script>
+</body>
+</html>
