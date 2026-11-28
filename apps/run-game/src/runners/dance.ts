@@ -460,6 +460,7 @@ export const RUNNER_DANCES: Record<string, DanceName> = {
 	sophie: 'wave',
 	alisa: 'disco',
 	mikael: 'roof',
+	mike: 'chicken',
 	// Pushing a pram: rocking it.
 	august: 'wiggle',
 	// A dog.

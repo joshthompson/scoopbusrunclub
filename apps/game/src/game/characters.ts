@@ -263,6 +263,21 @@ export const RUNNER_PRESETS: RunnerPreset[] = [
 		},
 	},
 	{
+		id: 'mike',
+		name: 'Mike',
+		appearance: {
+			hair: 'short',
+			hairColor: 'darkBrown',
+			facialHair: 'beard',
+			skin: 'light',
+			top: 'vest',
+			topColor: '#FFA52E',
+			bottom: 'shorts',
+			bottomColor: '#1F1E20',
+			heightScale: 1.2,
+		},
+	},
+	{
 		id: 'otherjosh',
 		name: 'Other Josh',
 		appearance: {

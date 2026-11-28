@@ -308,6 +308,7 @@ const MEMBER_NECKS: Partial<Record<RunnerName, Neck>> = {
 	mikael: { x: 11, y: 7 },
 	mia: { x: 11, y: 6 },
 	david: { x: 11, y: 6 },
+	mike: { x: 10, y: 7 },
 }
 
 /** Members turned some other way on a glider, lying under it (see `glideLean`). */

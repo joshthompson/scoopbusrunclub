@@ -118,6 +118,18 @@ export { default as lyraPhotographer } from '@/assets/runners/lyra/photographer.
 export { default as lyraRunDirector } from '@/assets/runners/lyra/run-director.png'
 export { default as lyraNumberChecker } from '@/assets/runners/lyra/number-checker.png'
 
+export { default as mikeRun } from '@/assets/runners/mike/run.png'
+export { default as mikeZombie } from '@/assets/runners/mike/zombie.png'
+export { default as mikeSit } from '@/assets/runners/mike/sit.png'
+export { default as mikeFace } from '@/assets/runners/mike/face.png'
+export { default as mikeTailWalk } from '@/assets/runners/mike/tail-walk.png'
+export { default as mikeTailSit } from '@/assets/runners/mike/tail-sit.png'
+export { default as mikeScanner } from '@/assets/runners/mike/scanner.png'
+export { default as mikeMarshal } from '@/assets/runners/mike/marshal.png'
+export { default as mikePhotographer } from '@/assets/runners/mike/photographer.png'
+export { default as mikeRunDirector } from '@/assets/runners/mike/run-director.png'
+export { default as mikeNumberChecker } from '@/assets/runners/mike/number-checker.png'
+
 export { default as otherJoshRun } from '@/assets/runners/other-josh/run.png'
 export { default as otherJoshZombie } from '@/assets/runners/other-josh/zombie.png'
 export { default as otherJoshSit } from '@/assets/runners/other-josh/sit.png'

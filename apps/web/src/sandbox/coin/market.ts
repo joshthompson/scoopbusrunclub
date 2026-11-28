@@ -158,6 +158,7 @@ const MEMBER_COLORS: Record<string, string> = {
 	mikael: '#3aa3d6',
 	mia: '#333333',
 	david: '#81bbbe',
+	mike: '#ffa52e',
 }
 
 function memberSymbol(name: string) {

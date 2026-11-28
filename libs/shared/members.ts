@@ -32,6 +32,7 @@ export type MemberKey =
 	| 'mikael'
 	| 'mia'
 	| 'david'
+	| 'mike'
 
 export interface MemberFacts {
 	name: string
@@ -89,6 +90,7 @@ export const CLUB_MEMBERS: Record<MemberKey, MemberFacts> = {
 	mikael: { name: 'Mikael', id: '9854274', birthday: '01/01', joined: 2026 },
 	mia: { name: 'Mia', id: '8398883', birthday: '22/02', joined: 2026 },
 	david: { name: 'David', id: '3710502', birthday: '04/04', joined: 2026 },
+	mike: { name: 'Mike', id: '957410', birthday: '21/06', joined: 2026 },
 }
 
 export const MEMBER_KEYS = Object.keys(CLUB_MEMBERS) as MemberKey[]

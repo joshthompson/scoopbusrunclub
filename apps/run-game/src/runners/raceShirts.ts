@@ -78,6 +78,7 @@ const SHIRTS: Partial<Record<RunnerName, Shirt>> = {
 	// A onesie.
 	lyra: { colour: '#a377bc' },
 	mikael: { colour: '#17296c', shades: ['#122156', '#1a2f7c'] },
+	mike: { colour: '#ffa52e', shades: ['#e2831a'] },
 	otherJosh: {
 		colour: [
 			'#985aac',

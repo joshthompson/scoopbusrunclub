@@ -28,6 +28,7 @@ export const TRACKED_ATHLETES: TrackedAthlete[] = [
 	{ parkrunId: '9854274', name: 'Mikael' },
 	{ parkrunId: '8398883', name: 'Mia' },
 	{ parkrunId: '3710502', name: 'David' },
+	{ parkrunId: '957410', name: 'Mike' },
 ]
 
 export const TRACKED_IDS = new Set(TRACKED_ATHLETES.map((a) => a.parkrunId))
