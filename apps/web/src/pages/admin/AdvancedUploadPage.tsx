@@ -44,6 +44,13 @@ export const AdvancedUploadPage: Component = () => {
 		setReport(null)
 	}
 
+	/** One runner's whole history in or out of the upload, seen in the review straight away. */
+	const handleToggleAllResults = (parkrunId: string) => {
+		slots.toggleIngestAllFor(parkrunId)
+		setReport(null)
+		setSummary(slots.buildSummary())
+	}
+
 	const handleProcess = () => {
 		setReport(null)
 		setSummary(slots.buildSummary())
@@ -263,6 +270,7 @@ export const AdvancedUploadPage: Component = () => {
 						progress={progress()}
 						disabled={nothingToUpload() || !!progress()}
 						onUpload={handleUpload}
+						onToggleAllResults={handleToggleAllResults}
 					/>
 				)}
 			</Show>

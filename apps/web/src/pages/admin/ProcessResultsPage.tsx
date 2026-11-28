@@ -1,4 +1,5 @@
 import { AdminButton } from '@/components/admin/AdminButton'
+import { AdvancedScrapePicker } from '@/components/admin/results/AdvancedScrapePicker'
 import {
 	EXTRACTED_DATA_ID,
 	ExtractedData,
@@ -31,6 +32,7 @@ import { PARKRUN_EVENTS } from '@shared/parkrun-events'
 import {
 	PAST_EVENTS_PROTOCOL_VERSION,
 	type RunState,
+	type WorkItem,
 } from '@shared/scraper-protocol'
 import { A } from '@solidjs/router'
 import {
@@ -63,6 +65,8 @@ export const ProcessResultsPage: Component = () => {
 	/** Something the extension couldn't do, shown without pretending a run failed. */
 	const [notice, setNotice] = createSignal<string | null>(null)
 	const [extensionVersion, setExtensionVersion] = createSignal(0)
+	/** The advanced scrape's page picker is open. */
+	const [pickingPages, setPickingPages] = createSignal(false)
 
 	// --- Past volunteer results ---
 
@@ -146,6 +150,30 @@ export const ProcessResultsPage: Component = () => {
 		})
 	}
 
+	/** Every page the normal scrape visits, for the advanced scrape to pick from. */
+	const allPages = () =>
+		buildWorkList({
+			skipKeys: new Set(),
+			eventNames: slots.existing().eventNames,
+		})
+
+	/**
+	 * The advanced scrape: only the pages picked, otherwise an ordinary run.
+	 * Course maps are only ever found on runners' pages, so they're fetched or
+	 * not as asked.
+	 */
+	const handleAdvancedScrape = (items: WorkItem[], fetchCourses: boolean) => {
+		setPickingPages(false)
+		setSummary(null)
+		setUploaded(null)
+		setNotice(null)
+		startScrape({
+			items,
+			knownCourseEventIds: [...slots.existing().courseEventIds],
+			skipCourses: !fetchCourses,
+		})
+	}
+
 	/**
 	 * Fetch a parkrun's numbered results pages for the volunteers on them. It's
 	 * an ordinary run as far as the rest of the page is concerned: same panel,
@@ -192,6 +220,13 @@ export const ProcessResultsPage: Component = () => {
 				.getElementById(EXTRACTED_DATA_ID)
 				?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 		})
+	}
+
+	/** One runner's whole history in or out of the upload, seen in the review straight away. */
+	const handleToggleAllResults = (parkrunId: string) => {
+		slots.toggleIngestAllFor(parkrunId)
+		setSummary(slots.buildSummary())
+		setUploaded(null)
 	}
 
 	const handleDiscard = () => {
@@ -317,12 +352,27 @@ export const ProcessResultsPage: Component = () => {
 							>
 								{slots.loading() ? 'Loading current data…' : 'Start scrape'}
 							</AdminButton>
+							<AdminButton
+								variant="secondary"
+								disabled={slots.loading()}
+								onClick={() => setPickingPages(!pickingPages())}
+							>
+								Start advanced scrape
+							</AdminButton>
 							<p class={styles.topBarHint}>
 								Opens a separate tab and works through the pages. If parkrun
 								asks you to prove you're human, solve it there and it carries
-								on.
+								on. The advanced scrape fetches only the pages you pick.
 							</p>
 						</div>
+						<Show when={pickingPages()}>
+							<AdvancedScrapePicker
+								items={allPages()}
+								disabled={slots.loading()}
+								onStart={handleAdvancedScrape}
+								onClose={() => setPickingPages(false)}
+							/>
+						</Show>
 						<p class={styles.advancedLink}>
 							<A href="/admin/process-results/advanced">
 								Upload pages by hand instead →
@@ -413,6 +463,7 @@ export const ProcessResultsPage: Component = () => {
 						progress={progress()}
 						disabled={!!progress()}
 						onUpload={handleUpload}
+						onToggleAllResults={handleToggleAllResults}
 					/>
 				)}
 			</Show>

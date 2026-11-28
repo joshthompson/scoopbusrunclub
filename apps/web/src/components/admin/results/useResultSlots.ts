@@ -86,6 +86,18 @@ export function createResultSlots() {
 		emptySlot(),
 	)
 	const [ingestAll, setIngestAll] = createSignal(false)
+	/** Athletes ticked for their whole history on the review step, by parkrun id. */
+	const [ingestAllFor, setIngestAllFor] = createSignal<ReadonlySet<string>>(
+		new Set(),
+	)
+
+	function toggleIngestAllFor(parkrunId: string): void {
+		setIngestAllFor((current) => {
+			const next = new Set(current)
+			if (!next.delete(parkrunId)) next.add(parkrunId)
+			return next
+		})
+	}
 
 	const loading = () =>
 		existingResults.loading ||
@@ -347,6 +359,7 @@ export function createResultSlots() {
 			courses,
 			clubs: clubsSlot().parsed,
 			ingestAll: ingestAll(),
+			ingestAllFor: ingestAllFor(),
 			existing: existing(),
 		})
 	}
@@ -357,6 +370,7 @@ export function createResultSlots() {
 		setPastEventSlots({})
 		setCourseSlots({})
 		setClubsSlot(emptySlot<ParsedClubsFile>())
+		setIngestAllFor(new Set<string>())
 	}
 
 	return {
@@ -383,6 +397,7 @@ export function createResultSlots() {
 		capturedCourseIds,
 		ingestAll,
 		setIngestAll,
+		toggleIngestAllFor,
 		buildSummary,
 		reset,
 	}

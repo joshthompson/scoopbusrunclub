@@ -267,6 +267,21 @@ export const styles = {
 		fontWeight: 'bold',
 		m: 0,
 	}),
+	/** A group's heading in the advanced scrape, with its All / None. */
+	pickerTitle: css({
+		fontSize: '0.8rem',
+		fontWeight: 'bold',
+		m: 0,
+		marginTop: '1rem',
+	}),
+	/** The advanced scrape's pages to tick, a column each as far as fits. */
+	pickerGrid: css({
+		display: 'grid',
+		gridTemplateColumns: 'repeat(auto-fill, minmax(11rem, 1fr))',
+		gap: '0.375rem 1rem',
+		marginTop: '0.5rem',
+		fontSize: '0.8rem',
+	}),
 	list: css({
 		fontSize: '0.8rem',
 		margin: '0.25rem 0 0',

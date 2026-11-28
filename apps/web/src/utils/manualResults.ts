@@ -243,6 +243,11 @@ export interface AthleteSummary {
 	/** Of those, how many the database doesn't have yet. */
 	newResults: number
 	latestResultDate: string
+	/**
+	 * Their whole history is going up, not just the window: everyone's is with
+	 * `ingestAll`, or theirs was ticked on its own, for a new member.
+	 */
+	allResults: boolean
 	warnings: string[]
 }
 
@@ -355,6 +360,11 @@ export interface ProcessInput {
 	courses: Map<string, ParsedCourseFile>
 	clubs: ParsedClubsFile | null
 	ingestAll: boolean
+	/**
+	 * Athletes, by parkrun id, whose whole history goes up while everyone else
+	 * keeps to the window: a new member's backfill, in an ordinary weekly run.
+	 */
+	ingestAllFor: ReadonlySet<string>
 	existing: ExistingData
 }
 
@@ -376,7 +386,8 @@ export function buildManualSummary(input: ProcessInput): ManualSummary {
 	const allEvents = new Map<string, EventInfo>()
 
 	for (const [parkrunId, parsed] of input.athletes) {
-		const uploaded = input.ingestAll
+		const allResults = input.ingestAll || input.ingestAllFor.has(parkrunId)
+		const uploaded = allResults
 			? parsed.runResults
 			: parsed.runResults.filter((r) => r.date >= cutoff)
 
@@ -416,6 +427,7 @@ export function buildManualSummary(input: ProcessInput): ManualSummary {
 				(latest, r) => (r.date > latest ? r.date : latest),
 				'',
 			),
+			allResults,
 			warnings: parsed.warnings,
 		})
 

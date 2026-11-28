@@ -26,6 +26,11 @@ export function ExtractedData(props: {
 	progress: string | null
 	disabled: boolean
 	onUpload: (sections: Set<UploadSection>) => void
+	/**
+	 * Tick or untick one runner's whole history, not just the window: a new
+	 * member's backfill, in an ordinary run. The summary's built again with it.
+	 */
+	onToggleAllResults: (parkrunId: string) => void
 }) {
 	const [showAllResults, setShowAllResults] = createSignal(false)
 	const [showAllEvents, setShowAllEvents] = createSignal(false)
@@ -79,6 +84,10 @@ export function ExtractedData(props: {
 	const knownEvents = () => events().filter((e) => !e.isNew)
 	const visibleEvents = () => (showAllEvents() ? events() : newEvents())
 
+	/** Runners ticked for their whole history, by club name, when not everyone's is. */
+	const allResultsFor = () =>
+		props.summary.athletes.filter((a) => a.allResults).map((a) => a.label)
+
 	const totals = createMemo(() => ({
 		volunteerRecords: props.summary.payload.volunteers.length,
 	}))
@@ -98,7 +107,11 @@ export function ExtractedData(props: {
 			<p class={styles.intro}>
 				{props.summary.ingestAll
 					? 'Full history will be uploaded.'
-					: `Only results from ${props.summary.cutoffDate} onwards will be uploaded.`}{' '}
+					: `Only results from ${props.summary.cutoffDate} onwards will be uploaded${
+							allResultsFor().length > 0
+								? `, apart from ${allResultsFor().join(', ')}: all their results`
+								: ''
+						}.`}{' '}
 				Nothing has been sent yet — untick a section to leave it out.
 			</p>
 
@@ -183,6 +196,7 @@ export function ExtractedData(props: {
 								<th>Uploading</th>
 								<th>New</th>
 								<th>Latest</th>
+								<th>All results</th>
 							</tr>
 						</thead>
 						<tbody>
@@ -202,6 +216,18 @@ export function ExtractedData(props: {
 											{athlete.newResults}
 										</td>
 										<td>{athlete.latestResultDate}</td>
+										<td>
+											{/* Locked on when everyone's whole history is going up. */}
+											<input
+												type="checkbox"
+												aria-label={`Upload all of ${athlete.label}'s results`}
+												checked={athlete.allResults}
+												disabled={props.disabled || props.summary.ingestAll}
+												onChange={() =>
+													props.onToggleAllResults(athlete.parkrunId)
+												}
+											/>
+										</td>
 									</tr>
 								)}
 							</For>
