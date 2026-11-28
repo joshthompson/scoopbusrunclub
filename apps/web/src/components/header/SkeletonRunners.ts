@@ -14,6 +14,7 @@ import {
 	type RunnerData,
 	skeletonRunners,
 } from '@/data/runners'
+import { framesAcross } from '@/utils/strips'
 import type { Scene } from 'scoopjs'
 import { createSignal } from 'solid-js'
 import { addToPath } from './PathOrder'
@@ -54,11 +55,14 @@ export function isSkeleton(runnerId: string) {
  * wider would land every frame a little off and show a sliver of the next one.
  * Stepping left from the start doesn't care how wide the sheet is.
  */
-const stepThrough = (sheet: string) =>
-	Array.from(
-		{ length: FRAME_COUNT },
-		(_, n) => `${sheet}#${-23 * RUNNER_SIZE * n},0,${23 * FRAME_COUNT},29`,
+/** A sheet's frames: as many as are across it (see `utils/strips`). */
+const stepThrough = (sheet: string) => {
+	const count = framesAcross(sheet, 23, FRAME_COUNT)
+	return Array.from(
+		{ length: count },
+		(_, n) => `${sheet}#${-23 * RUNNER_SIZE * n},0,${23 * count},29`,
 	)
+}
 const runFrames = stepThrough(skeletonRunAsset)
 /** Its run in the tail walker's vest. */
 const walkFrames = stepThrough(skeletonTailWalkAsset)

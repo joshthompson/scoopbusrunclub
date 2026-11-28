@@ -3,7 +3,6 @@ import {
 	type CharacterSpriteProps,
 	drawCustomSprite,
 } from '@/utils/createRunnerFrames'
-import { RUNNER_SCALE } from '../game/constants'
 import {
 	DANCES,
 	DANCE_HEADROOM,
@@ -12,6 +11,7 @@ import {
 	danceLength,
 	danceStrip,
 } from './dance'
+import { stripFrames } from './strips'
 
 /** Someone's dance, as their sprite has it (see `dance.ts`). */
 export interface DanceSprite {
@@ -26,7 +26,9 @@ export interface DanceSprite {
 
 /**
  * A dance from a strip of its frames, `width` by `height` the stand pose it
- * was made from (the strip's `DANCE_HEADROOM` taller).
+ * was made from (the strip's `DANCE_HEADROOM` taller): as many as fit across
+ * it (see `strips.ts`), played in order, so one added in the pixel editor
+ * plays.
  */
 export function stripDance(
 	strip: string,
@@ -34,14 +36,9 @@ export function stripDance(
 	width: number,
 	height: number,
 ): DanceSprite {
-	const count = danceLength(name)
 	const tall = height + DANCE_HEADROOM
 	return {
-		frames: Array.from(
-			{ length: count },
-			(_, n) =>
-				`${strip}#${-width * RUNNER_SCALE * n},0,${width * count},${tall}`,
-		),
+		frames: stripFrames(strip, width, tall, danceLength(name)),
 		interval: DANCES[name].interval,
 		width,
 		height: tall,

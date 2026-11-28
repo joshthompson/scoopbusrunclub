@@ -1,6 +1,7 @@
 import skeletonRunAsset from '@/assets/halloween/skeleton-run.png'
 import { type RunnerName, runners } from '@/data/runners'
 import { ZOMBIE_TINT } from '@/utils/halloween'
+import { framesAcross } from '@/utils/strips'
 import { RUNNER_SCALE } from '../game/constants'
 import type { Playable } from './playable'
 
@@ -9,9 +10,13 @@ import type { Playable } from './playable'
  * through as the website's header does (see `SkeletonRunners`). Like
  * everyone's, it runs left.
  */
+const SKELETON_FRAMES = framesAcross(skeletonRunAsset, 23, 4)
 export const SKELETON_SPRITE: Playable['sprite'] = {
-	run: [0, 1, 2, 3].map(
-		(n) => `${skeletonRunAsset}#${-23 * RUNNER_SCALE * n},0,92,29`,
+	// As many frames as are across its strip (see `utils/strips`).
+	run: Array.from(
+		{ length: SKELETON_FRAMES },
+		(_, n) =>
+			`${skeletonRunAsset}#${-23 * RUNNER_SCALE * n},0,${23 * SKELETON_FRAMES},29`,
 	),
 	width: 23,
 	height: 29,

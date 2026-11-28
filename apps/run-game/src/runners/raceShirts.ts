@@ -266,6 +266,32 @@ export function dressedIn(colour: string) {
 }
 
 /**
+ * `runner`'s T-shirt swapped for a race's, `colour`, in a picture's pixels,
+ * in place, as `dressedIn` swaps theirs. Undefined for anyone with no
+ * T-shirt of their own drawn by hand. For the dev pages: the pixel editor's
+ * previews, redrawn as it's drawn on.
+ */
+export function shirtSwap(runner: Playable, colour: string) {
+	const shirt = runner.member ? SHIRTS[runner.member] : BONUS_SHIRTS[runner.id]
+	if (!shirt) return undefined
+	const swaps = swapsFor(shirt, colour)
+	return (pixels: ImageData) => swapColours(pixels, swaps, shirt.least)
+}
+
+/**
+ * For any picture of `runner`'s, not only the ones they race in: it in a
+ * race's T-shirt, `colour`, swapped as `dressedIn` swaps theirs, as a data
+ * URL. Undefined for anyone with no T-shirt of their own drawn by hand.
+ * For the character explorer, to see everyone in it, every pose.
+ */
+export function shirtSwapper(runner: Playable, colour: string) {
+	const shirt = runner.member ? SHIRTS[runner.member] : BONUS_SHIRTS[runner.id]
+	if (!shirt) return undefined
+	const swaps = swapsFor(shirt, colour)
+	return (url: string) => recoloured(url, swaps, shirt.least).catch(() => url)
+}
+
+/**
  * The picture to show for `url`, in a race's T-shirt, `colour`: a
  * hand-drawn member's, recoloured, once it's made (see `dressedIn`). For
  * the Scene's `resolveAsset`: it's a signal, so sprites follow.

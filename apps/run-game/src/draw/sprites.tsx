@@ -1092,7 +1092,8 @@ export function createPlayer(world: World, racer: Racer = world.racers[0]) {
 					diving()
 						? 0
 						: strokes
-							? Math.floor(Math.max(0, world.ticks()) / 14) % 2
+							? Math.floor(Math.max(0, world.ticks()) / 14) %
+								(swim?.frames.length ?? 2)
 							: 0,
 				)
 			}
@@ -1556,7 +1557,10 @@ function createPacer(world: World, p: Pacer) {
 			if (swimming()) {
 				$.setRotation(swim ? 0 : 90)
 				$.setY(p.feetY - SWIM_TALL / 2 - $.height() / 2)
-				$.setFrame(Math.floor((Math.max(0, world.ticks()) + p.id * 5) / 16) % 2)
+				$.setFrame(
+					Math.floor((Math.max(0, world.ticks()) + p.id * 5) / 16) %
+						(swim?.frames.length ?? 2),
+				)
 				$.setState('pause')
 				$.setStyle({})
 				return

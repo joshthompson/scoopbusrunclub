@@ -8,13 +8,13 @@ import type { Pixels } from './dance'
  * flicks her ponytail, Josh looks back for the bus, a snowflake lands on
  * the Yeti's nose).
  *
- * Each rest is drawn from the runner's stand pose: their first frame is it,
- * tidied (`base`); each other frame is that, with a few cells changed. The
- * members' and bonus runners' are made into strips by
- * `scripts/make-rests.ts` (`assets/rest/<member>.png`,
- * `assets/runners/<who>/rest.png`); anyone made from a look (custom
- * runners, guests, David, Mia) gets theirs drawn when they're first seen
- * (`lookRest`, in `resting.ts`), from the same recipes.
+ * The members' and bonus runners' are drawn by hand, as strips
+ * (`assets/rest/<member>.png`, `assets/runners/<who>/rest.png`), played by
+ * their recipe's `timeline` here. Anyone made from a look (custom runners,
+ * guests, David, Mia) has no pictures to draw on, so their rest's drawn
+ * from their stand pose by a recipe: their first frame is it, tidied
+ * (`base`); each other frame is that, with a few cells changed. They get
+ * theirs drawn when they're first seen (`lookRest`, in `resting.ts`).
  */
 
 /** One beat of a rest's timeline: how long a frame's held for at least. */

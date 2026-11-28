@@ -1,3 +1,4 @@
+import { midnattsloppet } from '../../courses/midnattsloppet'
 import { RUNNER_SCALE } from '../../game/constants'
 import { BONUS_RUNNERS } from '../../runners/bonus'
 import { customRunners } from '../../runners/customRunners'
@@ -8,6 +9,7 @@ import {
 	type Playable,
 	customPlayable,
 } from '../../runners/playable'
+import { dressed, shirtSwapper } from '../../runners/raceShirts'
 import { REST_BEAT_MS } from '../../runners/rest'
 
 /**
@@ -113,6 +115,19 @@ interface Pose {
 	/** Which frame when, a step each, and how long a step is (ms). */
 	steps: number[]
 	stepMs: number
+	/**
+	 * Its frames as they are on disk, if they're shown recoloured (in
+	 * Midnattsloppet's T-shirt): what the pixel editor's to open.
+	 */
+	files?: string[]
+	/**
+	 * Its frames are however many fit across its picture (see
+	 * `runners/strips.ts`), so the pixel editor can add frames to it, or
+	 * take them out: anywhere, for one played in order (`insert`); only at
+	 * the end, for a rest, played by its recipe's timeline, frame by number
+	 * (`append`).
+	 */
+	resize?: 'insert' | 'append'
 }
 
 const each = (frames: string[]) => frames.map((_, i) => i)
@@ -130,6 +145,7 @@ function posesOf(runner: Playable): Pose[] {
 		width: s.width,
 		height: s.height,
 		stepMs: 90,
+		resize: 'insert',
 	})
 	if (s.rest)
 		add({
@@ -140,6 +156,7 @@ function posesOf(runner: Playable): Pose[] {
 			height: s.rest.height,
 			steps: s.rest.beats,
 			stepMs: REST_BEAT_MS,
+			resize: 'append',
 		})
 	if (s.dance)
 		add({
@@ -149,15 +166,17 @@ function posesOf(runner: Playable): Pose[] {
 			width: s.dance.width,
 			height: s.dance.height,
 			stepMs: s.dance.interval,
+			resize: 'insert',
 		})
 	if (s.swim)
 		add({
 			name: 'swim',
-			about: '2 frames',
+			about: `${s.swim.frames.length} frames`,
 			frames: s.swim.frames,
 			width: s.swim.width,
 			height: s.swim.height,
 			stepMs: 260,
+			resize: 'insert',
 		})
 	if (s.soar)
 		for (const [kind, frames] of [
@@ -171,6 +190,7 @@ function posesOf(runner: Playable): Pose[] {
 				width: s.soar.width,
 				height: s.soar.height,
 				stepMs: 90,
+				resize: 'insert',
 			})
 	const singles: [string, string, string | undefined][] = [
 		['stand', 'stood still', s.stand],
@@ -196,6 +216,92 @@ function posesOf(runner: Playable): Pose[] {
 
 const isAnimated = (pose: Pose) => pose.frames.length > 1
 
+/** Each picture recoloured into a T-shirt, by its colour, runner and URL: made once. */
+const swapped = new Map<string, Promise<string>>()
+
+/**
+ * Everything `runner` can be drawn as, as it's to be shown: as they are, or
+ * in Midnattsloppet's T-shirt (`settings.shirt`), as the game dresses them
+ * for it (see `runners/raceShirts.ts`): drawn again from their look, or
+ * their own T-shirt's colours swapped for it, every pose, not only the ones
+ * they race in. Anyone not in a T-shirt (Link, the bonus runners in costume)
+ * is as they are.
+ */
+async function shownPoses(runner: Playable): Promise<Pose[]> {
+	const colour = settings.shirt
+	const own = posesOf(runner)
+	if (!colour) return own
+	const swap = shirtSwapper(runner, colour)
+	if (!swap) {
+		const redrawn = dressed(runner, colour)
+		if (redrawn === runner) return own
+		return posesOf(redrawn).map((pose) => ({
+			...pose,
+			files: own.find((o) => o.name === pose.name)?.frames,
+		}))
+	}
+	return Promise.all(
+		own.map(async (pose) => ({
+			...pose,
+			files: pose.frames,
+			frames: await Promise.all(
+				pose.frames.map(async (frame) => {
+					const [src, crop] = frame.split('#')
+					if (src.startsWith('data:')) return frame
+					const id = `${colour} ${runner.id} ${src}`
+					let made = swapped.get(id)
+					if (!made) {
+						made = swap(src)
+						swapped.set(id, made)
+					}
+					const url = await made
+					return crop ? `${url}#${crop}` : url
+				}),
+			),
+		})),
+	)
+}
+
+/**
+ * Links to a pose's pictures in the pixel editor (/run/dev/pixels): one for
+ * each picture its frames are from, and for a strip, how many frames it is,
+ * and how it plays: which frame when (`steps`, by where each is along the
+ * strip), a step every `ms`. None for anyone drawn from a look: they've no
+ * file.
+ */
+function editLinks(pose: Pose, anchor: string, who: string) {
+	const own = pose.files ?? pose.frames
+	const files = [
+		...new Map(own.map((f) => [parse(f).src, parse(f)])).values(),
+	].filter((f) => !f.src.startsWith('data:'))
+	return files
+		.map((f, i) => {
+			const query = new URLSearchParams({ src: f.src, who })
+			const count = f.crop ? Math.round(f.crop.w / pose.width) : 1
+			if (count > 1 || (pose.resize && files.length === 1)) {
+				query.set('frames', String(count))
+				query.set('ms', String(pose.stepMs))
+				if (pose.resize && files.length === 1) query.set('resize', pose.resize)
+				// Only a strip with every frame in it plays as the game plays it.
+				if (files.length === 1)
+					query.set(
+						'steps',
+						pose.steps
+							.map((n) => {
+								const crop = parse(own[n]).crop
+								return crop
+									? Math.round(alongStrip(crop.x, crop.w) / pose.width)
+									: n
+							})
+							.join(','),
+					)
+			}
+			const label = files.length > 1 ? `✎ ${i + 1}` : '✎ Edit'
+			return `<a class="edit" href="${import.meta.env.BASE_URL}dev/pixels?${query}" data-anchor="${anchor}">${label}</a>`
+		})
+		.join(' ')
+}
+
 // --- Settings ------------------------------------------------------------------
 
 const $ = <T extends HTMLElement>(id: string) =>
@@ -206,6 +312,8 @@ const settings = {
 	playing: true,
 	/** Facing right, as the game draws them; the art itself faces left. */
 	mirror: true,
+	/** Everyone in a race's T-shirt, this colour: Midnattsloppet's. */
+	shirt: undefined as string | undefined,
 }
 
 // --- Drawing ---------------------------------------------------------------------
@@ -351,7 +459,7 @@ async function lineUp() {
 	for (const group of groups())
 		for (const runner of group.runners) {
 			if (!matches(runner)) continue
-			const pose = posesOf(runner).find((p) => p.name === which)
+			const pose = (await shownPoses(runner)).find((p) => p.name === which)
 			const figure = document.createElement('figure')
 			const name = document.createElement('figcaption')
 			name.textContent = runner.name
@@ -386,7 +494,7 @@ async function section(runner: Playable) {
 		${runner.tagline ? `<em>${runner.tagline}</em>` : ''}
 		${runner.unlock ? `<span class="unlock">${runner.unlock}</span>` : ''}`
 	el.append(head)
-	const poses = posesOf(runner)
+	const poses = await shownPoses(runner)
 	const row = (title: string) => {
 		const wrap = document.createElement('div')
 		wrap.className = 'row'
@@ -403,7 +511,7 @@ async function section(runner: Playable) {
 		const figure = document.createElement('figure')
 		figure.append(await poseCanvas(pose, offsetOf(runner.id)))
 		const cap = document.createElement('figcaption')
-		cap.innerHTML = `<b>${pose.name}</b> ${pose.about}`
+		cap.innerHTML = `<b>${pose.name}</b> ${pose.about} ${editLinks(pose, anchorOf(runner), runner.id)}`
 		figure.append(cap)
 		animated.append(figure)
 	}
@@ -412,7 +520,7 @@ async function section(runner: Playable) {
 		const figure = document.createElement('figure')
 		figure.append(await poseCanvas(pose))
 		const cap = document.createElement('figcaption')
-		cap.innerHTML = `<b>${pose.name}</b> ${pose.about}`
+		cap.innerHTML = `<b>${pose.name}</b> ${pose.about} ${editLinks(pose, anchorOf(runner), runner.id)}`
 		figure.append(cap)
 		singles.append(figure)
 	}
@@ -422,7 +530,7 @@ async function section(runner: Playable) {
 		figure.className = 'sheet-figure'
 		figure.append(await sheet(pose))
 		const cap = document.createElement('figcaption')
-		const src = parse(pose.frames[0]).src
+		const src = parse((pose.files ?? pose.frames)[0]).src
 		cap.innerHTML = `<b>${pose.name}</b> ${
 			src.startsWith('data:')
 				? 'drawn from their look'
@@ -435,6 +543,20 @@ async function section(runner: Playable) {
 }
 
 let building = 0
+/** Scrolled by hand: no more going to the runner in the address's `#`. */
+let scrolled = false
+function goToHash() {
+	if (scrolled || !location.hash) return
+	document.getElementById(location.hash.slice(1))?.scrollIntoView()
+}
+for (const event of ['wheel', 'touchmove', 'keydown'])
+	addEventListener(
+		event,
+		() => {
+			scrolled = true
+		},
+		{ once: true, passive: true },
+	)
 async function build() {
 	const run = ++building
 	shown.length = 0
@@ -465,9 +587,73 @@ async function build() {
 			if (run !== building) return
 			nav.append(a)
 			list.append(el)
+			// Back from the pixel editor: to whoever was being edited, again as
+			// everyone after them comes in below, till it's scrolled by hand.
+			goToHash()
 		}
 	}
 	$('count').textContent = `${total} characters`
+}
+
+// --- The view, in the address ------------------------------------------------
+
+/**
+ * The controls kept in the page's address, as `?zoom=4&midnattsloppet=1…`
+ * (only what's not as it starts), so coming back from the pixel editor, or
+ * reloading, is to the same view.
+ */
+const VIEW = [
+	{ id: 'zoom', param: 'zoom' },
+	{ id: 'background', param: 'background' },
+	{ id: 'speed', param: 'speed' },
+	{ id: 'lineup-pose', param: 'lineup' },
+	{ id: 'search', param: 'q' },
+	{ id: 'mirror', param: 'mirror' },
+	{ id: 'midnattsloppet', param: 'midnattsloppet' },
+] as const
+/** Each control as it starts, before any's changed. */
+const startingView = new Map(VIEW.map(({ id }) => [id, controlValue(id)]))
+
+function controlValue(id: string) {
+	const el = $<HTMLInputElement | HTMLSelectElement>(id)
+	return el instanceof HTMLInputElement && el.type === 'checkbox'
+		? el.checked
+			? '1'
+			: '0'
+		: el.value
+}
+
+function saveView() {
+	const query = new URLSearchParams()
+	for (const { id, param } of VIEW) {
+		const value = controlValue(id)
+		if (value !== startingView.get(id)) query.set(param, value)
+	}
+	const search = query.size ? `?${query}` : ''
+	history.replaceState(
+		null,
+		'',
+		`${location.pathname}${search}${location.hash}`,
+	)
+}
+
+/** The controls, and what they set, as the address has them. */
+function restoreView() {
+	const query = new URLSearchParams(location.search)
+	for (const { id, param } of VIEW) {
+		const value = query.get(param)
+		if (value === null) continue
+		const el = $<HTMLInputElement | HTMLSelectElement>(id)
+		if (el instanceof HTMLInputElement && el.type === 'checkbox')
+			el.checked = value === '1'
+		else el.value = value
+	}
+	settings.zoom = Number($<HTMLSelectElement>('zoom').value)
+	settings.speed = Number($<HTMLSelectElement>('speed').value)
+	settings.mirror = $<HTMLInputElement>('mirror').checked
+	settings.shirt = $<HTMLInputElement>('midnattsloppet').checked
+		? midnattsloppet.raceShirt
+		: undefined
 }
 
 // --- Controls ----------------------------------------------------------------------
@@ -477,6 +663,7 @@ for (const id of ['zoom', 'background', 'speed'] as const) {
 }
 function apply(id: 'zoom' | 'background' | 'speed') {
 	const value = $<HTMLSelectElement>(id).value
+	saveView()
 	if (id === 'background') document.body.dataset.background = value
 	if (id === 'speed') settings.speed = Number(value)
 	if (id === 'zoom') {
@@ -486,6 +673,14 @@ function apply(id: 'zoom' | 'background' | 'speed') {
 }
 $<HTMLInputElement>('mirror').addEventListener('change', (e) => {
 	settings.mirror = (e.target as HTMLInputElement).checked
+	saveView()
+	void build()
+})
+$<HTMLInputElement>('midnattsloppet').addEventListener('change', (e) => {
+	settings.shirt = (e.target as HTMLInputElement).checked
+		? midnattsloppet.raceShirt
+		: undefined
+	saveView()
 	void build()
 })
 $<HTMLButtonElement>('play').addEventListener('click', (e) => {
@@ -497,12 +692,36 @@ $<HTMLButtonElement>('play').addEventListener('click', (e) => {
 let searching: ReturnType<typeof setTimeout> | undefined
 $<HTMLInputElement>('search').addEventListener('input', () => {
 	clearTimeout(searching)
-	searching = setTimeout(() => void build(), 250)
+	searching = setTimeout(() => {
+		saveView()
+		void build()
+	}, 250)
 })
 $<HTMLSelectElement>('lineup-pose').addEventListener('change', () => {
+	saveView()
 	void lineUp()
 })
 
+// An Edit link goes to the pixel editor with the way back here: this view,
+// as it is when it's clicked, and who's being edited.
+for (const event of ['mousedown', 'click'])
+	document.addEventListener(
+		event,
+		(e) => {
+			const link = (e.target as Element).closest?.<HTMLAnchorElement>('a.edit')
+			if (!link) return
+			const url = new URL(link.href)
+			url.searchParams.set(
+				'back',
+				`${location.pathname}${location.search}#${link.dataset.anchor}`,
+			)
+			url.searchParams.set('midnattsloppet', settings.shirt ? '1' : '0')
+			link.href = url.toString()
+		},
+		true,
+	)
+
+restoreView()
 document.body.dataset.background = $<HTMLSelectElement>('background').value
 void build()
 // The guests, from the website's backend, once they're in: if there's one to ask.

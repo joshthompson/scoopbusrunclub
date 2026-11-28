@@ -178,7 +178,6 @@ import yetiSnowboard from '../assets/runners/yeti/snowboard.png'
 import yetiStand from '../assets/runners/yeti/stand.png'
 import { DEERSTALKER, JAZZ_HAT } from '../draw/art/hats'
 import { headShowsIn } from '../draw/heads'
-import { RUNNER_SCALE } from '../game/constants'
 import { runnerUnlocked } from '../saved/unlocked'
 import { danceForKey } from './dance'
 import { stripDance } from './dancing'
@@ -190,6 +189,7 @@ import {
 } from './playable'
 import { stripRest } from './resting'
 import { SKELETON_SPRITE } from './skeleton'
+import { stripFrames } from './strips'
 import { SWIM_AHEAD } from './swimAhead'
 
 /**
@@ -218,20 +218,17 @@ const WIDTH = 23
 const HEIGHT = 29
 
 /**
- * Each frame of a run strip of `frames`, each `width` cells across: the
- * strip, slid along to it, as the engine takes it.
+ * Each frame of a strip, each `width` cells across: the strip, slid along
+ * to it, as the engine takes it. As many as fit across it (see
+ * `strips.ts`), so one added in the pixel editor plays; `frames`, what it
+ * was drawn as, only if its picture's not one `strips.ts` knows.
  */
 const runFrames = (
 	strip: string,
 	frames: number,
 	width = WIDTH,
 	height = HEIGHT,
-) =>
-	Array.from(
-		{ length: frames },
-		(_, n) =>
-			`${strip}#${-width * RUNNER_SCALE * n},0,${width * frames},${height}`,
-	)
+) => stripFrames(strip, width, height, frames)
 
 /**
  * A run frame's height with a row of headroom over the members': for a
@@ -241,7 +238,7 @@ const runFrames = (
  */
 const RUN_HEIGHT = HEIGHT + 1
 
-/** A dance, from its strip in `assets/runners/<who>/dance.png` (see `scripts/make-dances.ts`). */
+/** A dance, from its strip in `assets/runners/<who>/dance.png`, drawn by hand. */
 const dance = (strip: string, who: string, width = WIDTH) =>
 	stripDance(strip, danceForKey(who), width, HEIGHT)
 
@@ -928,7 +925,7 @@ export const PANDA: Playable = {
 }
 
 /**
- * The Kola Llama: a can of Inca Kola, the golden Peruvian fizz, drawn up
+ * The Inca Kollama: a can of Inca Kola, the golden Peruvian fizz, drawn up
  * from the one you pick up on Machu Picchu. Yellow, a silver rim and a
  * ring-pull on top, a blue and red band round its middle, two dark eyes
  * and a small smile on its front. Out of its bottom, two llama legs: a
@@ -1030,14 +1027,8 @@ export const EDDIE: Playable = {
 		// Flying off a big jump over a creek: the ski jumper's flight
 		// position, his wings out.
 		soar: {
-			ski: runFrames(eddieJumpSki, 2, SOAR_WIDTH, RUN_HEIGHT) as [
-				string,
-				string,
-			],
-			board: runFrames(eddieJumpBoard, 2, SOAR_WIDTH, RUN_HEIGHT) as [
-				string,
-				string,
-			],
+			ski: runFrames(eddieJumpSki, 2, SOAR_WIDTH, RUN_HEIGHT),
+			board: runFrames(eddieJumpBoard, 2, SOAR_WIDTH, RUN_HEIGHT),
 			width: SOAR_WIDTH,
 			height: RUN_HEIGHT,
 		},
@@ -1176,19 +1167,19 @@ export const BONUS_RUNNERS: Playable[] = [
 ]
 
 /**
- * The bonus runners' swim poses, made by `scripts/make-swims.ts` from their
- * stand poses with their arms taken off by hand:
- * `assets/runners/<who>/swim-1.png` and `-2.png`, lying along, so as tall
- * as their run's wide, and as long as it's tall and `SWIM_AHEAD` more, for
- * an arm reaching on ahead (as tall as the members' run frames, whoever's
- * has a row of headroom over it). By the folder they're in, their id's end.
+ * The bonus runners' swim poses, drawn by hand:
+ * `assets/runners/<who>/swim.png`, a strip of frames (two, unless more are
+ * drawn), each lying along, so as tall as their run's wide, and as long as it's tall and
+ * `SWIM_AHEAD` more, for an arm reaching on ahead (as tall as the members'
+ * run frames, whoever's has a row of headroom over it). By the folder
+ * they're in, their id's end.
  */
 const BONUS_SWIMS = swimsFrom(
-	import.meta.glob<string>('../assets/runners/*/swim-*.png', {
+	import.meta.glob<string>('../assets/runners/*/swim.png', {
 		eager: true,
 		import: 'default',
 	}),
-	(path) => path.replace(/^.*runners\/|\/swim-\d\.png$/g, ''),
+	(path) => path.replace(/^.*runners\/|\/swim\.png$/g, ''),
 	(who) => {
 		const runner = BONUS_RUNNERS.find((r) => r.id === `bonus:${who}`)
 		return {

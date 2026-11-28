@@ -3,7 +3,6 @@ import {
 	type CharacterSpriteProps,
 	drawCustomSprite,
 } from '@/utils/createRunnerFrames'
-import { RUNNER_SCALE } from '../game/constants'
 import {
 	RESTS,
 	REST_BEAT_MS,
@@ -12,6 +11,7 @@ import {
 	restLength,
 	restStrip,
 } from './rest'
+import { stripFrames } from './strips'
 
 /**
  * Someone's rest (see `rest.ts`), as the game and the runner select play it:
@@ -39,7 +39,18 @@ const beatsOf = (recipe: RestRecipe) =>
 /** The recipe for `key`'s rest: their own, or the template's. */
 export const restRecipe = (key: string) => RESTS[key] ?? TEMPLATE_REST
 
-/** A rest from its strip (see `scripts/make-rests.ts`), `width` by `height` a frame. */
+/**
+ * How many beats each frame past a rest's recipe is held for, at the end of
+ * its timeline: one added to its strip in the pixel editor, to see it
+ * play, till it's put where it goes in the recipe's timeline (`rest.ts`).
+ */
+export const ADDED_REST_BEATS = 4
+
+/**
+ * A rest from its strip, drawn by hand, `width` by `height`
+ * a frame: as many as fit across it (see `strips.ts`), played by its
+ * recipe's timeline, and any past the recipe's last at the end of it.
+ */
 export function stripRest(
 	strip: string,
 	key: string,
@@ -47,14 +58,17 @@ export function stripRest(
 	height: number,
 ): RestSprite {
 	const recipe = restRecipe(key)
-	const count = restLength(recipe)
+	const drawn = restLength(recipe)
+	const frames = stripFrames(strip, width, height, drawn)
+	const count = frames.length
 	return {
-		frames: Array.from(
-			{ length: count },
-			(_, n) =>
-				`${strip}#${-width * RUNNER_SCALE * n},0,${width * count},${height}`,
-		),
-		beats: beatsOf(recipe),
+		frames,
+		beats: [
+			...beatsOf(recipe).filter((n) => n < count),
+			...Array.from({ length: Math.max(0, count - drawn) }, (_, k) =>
+				Array<number>(ADDED_REST_BEATS).fill(drawn + k),
+			).flat(),
+		],
 		strip,
 		count,
 		width,

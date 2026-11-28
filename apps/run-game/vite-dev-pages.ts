@@ -37,6 +37,13 @@ const PAGES = [
 		file: 'src/dev/characters/index.html',
 	},
 	{
+		slug: 'pixels',
+		title: 'Pixel editor',
+		description:
+			'Draw on a sprite and save it straight back to its PNG: open one from Characters (✎ Edit).',
+		file: 'src/dev/pixels/index.html',
+	},
+	{
 		slug: 'splash',
 		title: 'Splash audition',
 		description:

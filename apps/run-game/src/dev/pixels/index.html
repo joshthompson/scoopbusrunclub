@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pixel editor</title>
+<link rel="stylesheet" href="/src/dev/pixels/style.css">
+</head>
+<body>
+<header class="bar">
+	<a id="back" class="back" href="../characters" title="Back to the character explorer">← Characters</a>
+	<h1>Pixel editor</h1>
+	<code id="file">No sprite open</code>
+	<span id="size"></span>
+	<span id="edit-frames" class="linked" title="Frames edited together: anything drawn in one of them is drawn at the same place in all of them. Drawing in any other frame changes only that one" hidden>
+		Edit together
+		<span id="linked-frames" class="chips"></span>
+		<button id="link-all" type="button" title="Every frame, or none (A). Number keys 1 to 9, and 0 for the tenth, put a frame in or take it out">All <kbd>A</kbd></button>
+	</span>
+	<span id="frame-tools" class="frame-tools" hidden>
+		<button id="add-frame" type="button">＋ Add frame</button>
+		<button id="remove-frame" type="button">− Remove frame</button>
+	</span>
+	<span id="state"></span>
+	<span class="spacer"></span>
+	<button id="undo" type="button" title="Undo (⌘Z)">↶ Undo</button>
+	<button id="redo" type="button" title="Redo (⇧⌘Z)">↷ Redo</button>
+	<label>Zoom
+		<select id="zoom">
+			<option value="4">4×</option>
+			<option value="6">6×</option>
+			<option value="8">8×</option>
+			<option value="12">12×</option>
+			<option value="16">16×</option>
+			<option value="24">24×</option>
+			<option value="32">32×</option>
+		</select>
+	</label>
+	<div class="seg" role="radiogroup" aria-label="Behind the sprite" title="Behind the sprite (K to cycle)">
+		<label><input type="radio" name="background" value="checker"> ▦ Checks</label>
+		<label><input type="radio" name="background" value="black"> ■ Black</label>
+		<label><input type="radio" name="background" value="white"> □ White</label>
+		<label><input type="radio" name="background" value="sky"> Sky</label>
+		<label><input type="radio" name="background" value="grass"> Path</label>
+	</div>
+	<label class="check"><input id="grid" type="checkbox" checked> Grid</label>
+	<label class="check" id="midnattsloppet-box"><input id="midnattsloppet" type="checkbox" disabled> 🌙 Midnattsloppet</label>
+	<button id="save" type="button" class="primary" title="Save (⌘S)" disabled>Save</button>
+</header>
+<div class="layout">
+	<nav class="tools" aria-label="Tools">
+		<button type="button" data-tool="brush" title="Pixel brush (B)"><span class="icon">✏️</span><span>Brush <kbd>B</kbd></span></button>
+		<button type="button" data-tool="eraser" title="Eraser (E)"><span class="icon">🧽</span><span>Eraser <kbd>E</kbd></span></button>
+		<button type="button" data-tool="fill" title="Paint can: fills the patch of one colour you click (G)"><span class="icon">🪣</span><span>Paint can <kbd>G</kbd></span></button>
+		<button type="button" data-tool="pick" title="Pick a colour off the sprite (I); or right-click with any tool"><span class="icon">🎯</span><span>Pick <kbd>I</kbd></span></button>
+		<button type="button" data-tool="select" title="Select (S): drag out a rectangle, then drag inside it to move what's in it, as one. Hold Shift to add another to it. The arrow keys nudge it, Delete clears it, Esc lets go"><span class="icon">⬚</span><span>Select <kbd>S</kbd></span></button>
+		<button type="button" data-tool="recolour" title="Recolour (R): click a pixel, and every pixel of its colour becomes the colour you're painting with, in this frame or all of them. Hover to see which"><span class="icon">🎨</span><span>Recolour <kbd>R</kbd></span></button>
+	</nav>
+	<div class="middle">
+	<div class="stage">
+		<canvas id="canvas" class="bg"></canvas>
+		<div id="empty" class="empty" hidden>
+			<p>Open a sprite from <a id="characters" href="../characters">Characters</a> with <b>✎ Edit</b>,
+			or add <code>?src=apps/run-game/src/assets/stand/adam.png</code> to this page's address.</p>
+		</div>
+	</div>
+		<section class="compare" id="compare" hidden>
+			<header>
+				<h2>Old and new</h2>
+				<div class="seg" role="radiogroup" aria-label="Show">
+					<label><input type="radio" name="compare-mode" value="single"> Single frame</label>
+					<label><input type="radio" name="compare-mode" value="animation" id="compare-mode-animation"> Animation</label>
+				</div>
+				<label id="compare-frame-box">Frame <select id="compare-frame"></select></label>
+				<label id="compare-speed-box">Speed
+					<select id="compare-speed">
+						<option value="0.25">¼×</option>
+						<option value="0.5">½×</option>
+						<option value="1" selected>1×</option>
+						<option value="2">2×</option>
+					</select>
+				</label>
+				<label>Old is
+					<select id="compare-against">
+						<option value="opened" selected>as it was opened</option>
+						<option value="saved">as last saved</option>
+					</select>
+				</label>
+				<label>Size
+					<select id="compare-scale">
+						<option value="2">2×</option>
+						<option value="4">4×</option>
+						<option value="6" selected>6×</option>
+						<option value="8">8×</option>
+					</select>
+				</label>
+				<span id="compare-changed" class="muted"></span>
+			</header>
+			<div class="pair">
+				<figure><canvas id="compare-old" class="bg"></canvas><figcaption>Old</figcaption></figure>
+				<figure><canvas id="compare-new" class="bg"></canvas><figcaption>New</figcaption></figure>
+			</div>
+		</section>
+	</div>
+	<aside class="side">
+		<section>
+			<h2>Colour</h2>
+			<div class="current">
+				<div id="swatch" class="swatch big"></div>
+				<code id="hex"></code>
+				<input id="custom" type="color" title="Any colour">
+			</div>
+			<p id="cursor" class="muted"></p>
+		</section>
+		<section>
+			<h2>Preview</h2>
+			<label class="check"><input id="mirror" type="checkbox" checked> Facing right, as in the game</label>
+			<div class="previews">
+				<figure><canvas id="preview-1" class="bg"></canvas><figcaption>1×</figcaption></figure>
+				<figure><canvas id="preview-game" class="bg"></canvas><figcaption id="preview-game-label"></figcaption></figure>
+			</div>
+		</section>
+		<section>
+			<h2>In this sprite</h2>
+			<div id="palette-here" class="palette"></div>
+		</section>
+		<section>
+			<h2>In every sprite <span id="palette-count" class="muted"></span></h2>
+			<div id="palette-all" class="palette small"></div>
+		</section>
+	</aside>
+</div>
+<script type="module" src="/src/dev/pixels/page.ts"></script>
+</body>
+</html>

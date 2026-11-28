@@ -1,13 +1,14 @@
 /**
  * Everyone's dance: done over the line once they've stopped, and on the
- * Podium while they're stood about. Each is a strip of frames made from
- * their stand pose, the same width, with `DANCE_HEADROOM` rows more on top
- * for hopping up and arms in the air.
+ * Podium while they're stood about. Each is a strip of frames as wide as
+ * their stand pose, with `DANCE_HEADROOM` rows more on top for hopping up
+ * and arms in the air.
  *
- * The members' and the bonus runners' are made once by
- * `scripts/make-dances.ts` and kept as pictures (`assets/dance/<member>.png`,
- * `assets/runners/<who>/dance.png`), to touch up by hand. Anyone made from a
- * look, a custom runner or a guest, has theirs made as the game starts.
+ * The members' and the bonus runners' are drawn by hand
+ * (`assets/dance/<member>.png`, `assets/runners/<who>/dance.png`). Anyone
+ * made from a look, a custom runner or a guest, has theirs made from their
+ * stand pose by the recipes here as the game starts: they've no pictures
+ * of their own to draw on.
  *
  * Nothing here needs a browser: it's the same code either way.
  */

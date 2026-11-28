@@ -2,10 +2,12 @@ import path from 'node:path'
 import devtools from 'solid-devtools/vite'
 import { defineConfig } from 'vite'
 import solidPlugin from 'vite-plugin-solid'
+import { spriteSize } from '../../libs/shared/vite-sprite-size'
 
 export default defineConfig({
 	base: '/',
-	plugins: [devtools(), solidPlugin()],
+	// `?size`: a strip's picture's size, for how many frames are across it.
+	plugins: [devtools(), solidPlugin(), spriteSize],
 	server: {
 		port: 3005,
 	},

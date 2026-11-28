@@ -1,0 +1,148 @@
+import fs from 'node:fs'
+import path from 'node:path'
+import { PNG } from 'pngjs'
+import type { Plugin } from 'vite'
+
+/**
+ * The pixel editor's side of the dev server (/run/dev/pixels, see
+ * `src/dev/pixels`): it reads a sprite's PNG, writes it back when the owner
+ * saves, and lists every colour in every sprite for the palette. PNGs are
+ * read and written here with `pngjs`, not by the browser's canvas, so a
+ * pixel comes back exactly the colour it went in: a canvas premultiplies
+ * and colour-manages.
+ *
+ * Under /run/dev/pixels/api:
+ * - `GET read?src=…` `{ file, width, height, data }`: `data` the pixels,
+ *   RGBA row by row, base64. `src` is the URL the game loads the picture
+ *   from on the dev server (`/run/src/assets/…`, `/run/@fs/…`), or its path
+ *   from the repo's root.
+ * - `POST save` `{ src, width, height, data, resize }`: writes it, the same
+ *   size; or, with `resize`, as wide as it now is (a strip, with frames
+ *   added or taken out: see `src/runners/strips.ts`), as tall as it was.
+ * - `GET palette` `{ colours: [{ hex, files }] }`: every colour, `#rrggbbaa`,
+ *   in any PNG in the sprite folders, and how many of them it's in.
+ *
+ * Only PNGs already in the sprite folders (`SPRITES`), and only for this
+ * computer: `pnpm dev:phones` puts the dev server on the network.
+ */
+
+const API = /^\/(?:run\/)?dev\/pixels\/api\/(read|save|palette)\/?(?:\?(.*))?$/
+
+const repo = path.resolve(__dirname, '../..')
+
+/** Where sprites are: the game's own, and the members' from the website. */
+const SPRITES = [
+	path.resolve(__dirname, 'src/assets'),
+	path.resolve(repo, 'apps/web/src/assets/runners'),
+]
+
+/**
+ * A picture's file from its `src`: a dev server URL, its base, `@fs` for one
+ * outside the game's folder, any query or `#` crop off, or a path from the
+ * repo's root. Only a PNG that's there, in a sprite folder.
+ */
+function fileOf(src: string, root: string, base: string) {
+	let at = decodeURIComponent(src.split(/[?#]/)[0])
+	if (at.startsWith(base)) at = `/${at.slice(base.length)}`
+	const file = at.startsWith('/@fs/')
+		? path.resolve(at.slice('/@fs'.length))
+		: at.startsWith('/')
+			? path.resolve(root, `.${at}`)
+			: path.resolve(repo, at)
+	if (!file.endsWith('.png')) throw new Error(`Not a PNG: ${src}`)
+	if (!SPRITES.some((dir) => file.startsWith(`${dir}${path.sep}`)))
+		throw new Error(`Not in a sprite folder: ${src}`)
+	if (!fs.existsSync(file)) throw new Error(`No such picture: ${src}`)
+	return file
+}
+
+const walk = (dir: string): string[] =>
+	fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+		const full = path.join(dir, entry.name)
+		if (entry.isDirectory()) return walk(full)
+		return entry.name.endsWith('.png') ? [full] : []
+	})
+
+/** Every colour in every sprite, and how many it's in; made again after a save. */
+let palette: { hex: string; files: number }[] | undefined
+function paletteOf() {
+	if (palette) return palette
+	const counts = new Map<string, number>()
+	for (const file of SPRITES.flatMap(walk)) {
+		const { data } = PNG.sync.read(fs.readFileSync(file))
+		const here = new Set<string>()
+		for (let i = 0; i < data.length; i += 4) {
+			if (!data[i + 3]) continue
+			here.add(`#${Buffer.from(data.subarray(i, i + 4)).toString('hex')}`)
+		}
+		for (const hex of here) counts.set(hex, (counts.get(hex) ?? 0) + 1)
+	}
+	palette = [...counts].map(([hex, files]) => ({ hex, files }))
+	return palette
+}
+
+async function body(req: import('node:http').IncomingMessage) {
+	let text = ''
+	for await (const chunk of req) text += chunk
+	return JSON.parse(text || '{}')
+}
+
+export const spriteEditor: Plugin = {
+	name: 'sprite-editor',
+	apply: 'serve',
+	configureServer(server) {
+		server.middlewares.use(async (req, res, next) => {
+			const [, what, query] = req.url?.match(API) ?? []
+			if (!what) return next()
+			const reply = (code: number, data: unknown) => {
+				res.statusCode = code
+				res.setHeader('Content-Type', 'application/json')
+				res.setHeader('Cache-Control', 'no-store')
+				res.end(JSON.stringify(data))
+			}
+			const from = req.socket.remoteAddress ?? ''
+			if (!/^(::1|127\.0\.0\.1|::ffff:127\.0\.0\.1)$/.test(from))
+				return reply(403, { error: 'Only from this computer' })
+			const { root, base } = server.config
+			try {
+				if (what === 'palette') return reply(200, { colours: paletteOf() })
+				if (what === 'read') {
+					const src = new URLSearchParams(query).get('src') ?? ''
+					const file = fileOf(src, root, base)
+					const png = PNG.sync.read(fs.readFileSync(file))
+					return reply(200, {
+						file: path.relative(repo, file),
+						width: png.width,
+						height: png.height,
+						data: png.data.toString('base64'),
+					})
+				}
+				if (req.method !== 'POST') return reply(405, { error: 'POST only' })
+				const { src, width, height, data, resize } = await body(req)
+				const file = fileOf(String(src), root, base)
+				const was = PNG.sync.read(fs.readFileSync(file))
+				if (
+					!Number.isInteger(width) ||
+					width < 1 ||
+					height !== was.height ||
+					(width !== was.width && !resize)
+				)
+					throw new Error(
+						`It's ${was.width}×${was.height}, not ${width}×${height}`,
+					)
+				const pixels = Buffer.from(String(data), 'base64')
+				if (pixels.length !== width * height * 4)
+					throw new Error(
+						`${width}×${height} needs ${width * height * 4} bytes`,
+					)
+				const png = new PNG({ width, height })
+				pixels.copy(png.data)
+				fs.writeFileSync(file, PNG.sync.write(png))
+				palette = undefined
+				return reply(200, { saved: path.relative(repo, file) })
+			} catch (error) {
+				return reply(400, { error: (error as Error).message })
+			}
+		})
+	},
+}

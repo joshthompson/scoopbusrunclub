@@ -9,6 +9,7 @@ import { danceForKey } from './dance'
 import { type DanceSprite, lookDance, stripDance } from './dancing'
 import { type RestSprite, lookRest, stripRest } from './resting'
 import { type SkiPoses, skiPosesFor } from './skiPoses'
+import { stripFrames } from './strips'
 import { SWIM_AHEAD } from './swimAhead'
 
 /** Anyone you can run as: a club member, or a custom runner of your own. */
@@ -62,15 +63,14 @@ export interface Playable {
 		 * Swimming, lying along in the water, head first, face down: two
 		 * frames of a front crawl, an arm reaching on ahead and the other
 		 * back, the legs kicking, each `width` by `height` of their own
-		 * pixels, facing left as their run does. Their run, turned over, if
-		 * they've none (see `scripts/make-swims.ts`).
+		 * pixels, facing left as their run does (as many frames as are drawn:
+		 * see `strips.ts`). Their run, turned over, if they've none.
 		 */
 		swim?: SwimSprite
 		/**
 		 * Diving in: stood tall, arms up either side of their head, hands
 		 * together over it, facing left, turned over by the game, head first
-		 * and on down (see `scripts/make-swims.ts`). Their swim, turned, if
-		 * they've none.
+		 * and on down. Their swim, turned, if they've none.
 		 */
 		dive?: string
 		/** Their face, as the website's celebrations show it. */
@@ -119,8 +119,8 @@ export interface Playable {
 		 * flight position, his wings out (see `soaring` in `draw/sprites.tsx`).
 		 */
 		soar?: {
-			ski: [string, string]
-			board: [string, string]
+			ski: string[]
+			board: string[]
 			width: number
 			height: number
 		}
@@ -196,11 +196,10 @@ const MEMBER_SKI_TUCKS = byMember(
 )
 
 /**
- * Members' dances, made from their stand poses by `scripts/make-dances.ts`,
- * to touch up by hand: `assets/dance/<member>.png`, a strip of frames, each
- * as wide as their stand pose and a little taller. Which dance is theirs is
- * `RUNNER_DANCES`'s say: a new one, or a new member's, is made with the
- * script.
+ * Members' dances, drawn by hand: `assets/dance/<member>.png`, a strip of
+ * frames, each as wide as their stand pose and a little taller, as many as
+ * are drawn (see `strips.ts`), each shown for their dance's interval in
+ * `RUNNER_DANCES`.
  */
 const MEMBER_DANCES = byMember(
 	import.meta.glob<string>('../assets/dance/*.png', {
@@ -210,9 +209,9 @@ const MEMBER_DANCES = byMember(
 )
 
 /**
- * Members' rests, made from their stand poses and their recipes by
- * `scripts/make-rests.ts`: `assets/rest/<member>.png`, a strip of frames,
- * each their stand pose's size (see `runners/rest.ts`).
+ * Members' rests, drawn by hand: `assets/rest/<member>.png`, a strip of
+ * frames, each their stand pose's size, played by their recipe's timeline
+ * (see `runners/rest.ts`).
  */
 const MEMBER_RESTS = byMember(
 	import.meta.glob<string>('../assets/rest/*.png', {
@@ -223,44 +222,44 @@ const MEMBER_RESTS = byMember(
 
 /** Someone's swim frames: see `Playable['sprite']['swim']`. */
 export interface SwimSprite {
-	frames: [string, string]
+	frames: string[]
 	width: number
 	height: number
 }
 
 /**
- * Swim frames, by whose they are, from pictures `<who>-1.png` and
- * `<who>-2.png` (or `swim-1.png` and `swim-2.png` in a folder of theirs):
- * each picture's own size, read once it's loaded.
+ * Swim frames, by whose they are, from strips of their frames side by side
+ * (`<who>.png`, or `swim.png` in a folder of theirs), each frame `size` (in
+ * the sprite's own pixels): as many as fit across the strip (see
+ * `strips.ts`).
  */
 export function swimsFrom(
-	pictures: Record<string, string>,
+	strips: Record<string, string>,
 	whose: (path: string) => string,
 	size: (who: string) => { width: number; height: number },
 ) {
 	const swims: Record<string, SwimSprite> = {}
-	for (const [path, url] of Object.entries(pictures)) {
+	for (const [path, strip] of Object.entries(strips)) {
 		const who = whose(path)
-		const n = /-(\d)\.png$/.exec(path)?.[1] === '2' ? 1 : 0
-		swims[who] ??= { frames: [url, url], ...size(who) }
-		swims[who].frames[n] = url
+		const { width, height } = size(who)
+		swims[who] = { frames: stripFrames(strip, width, height, 2), width, height }
 	}
 	return swims
 }
 
 /**
- * Members' swim poses, made by `scripts/make-swims.ts` from their stand
- * poses with their arms taken off by hand: `assets/swim/<member>-1.png`
- * and `-2.png`, lying along, so as tall as they're wide, and as long as
- * they're tall and `SWIM_AHEAD` more, for an arm reaching on ahead. Link's
- * is his run as it is: he's on all fours already, doggy-paddling.
+ * Members' swim poses, drawn by hand: `assets/swim/<member>.png`, a strip
+ * of frames (two, unless more are drawn), each lying along, so as tall as
+ * they're wide, and as long as they're tall and `SWIM_AHEAD` more, for an
+ * arm reaching on ahead. Link's is his run as it is: he's on all fours already,
+ * doggy-paddling.
  */
 const MEMBER_SWIMS = swimsFrom(
 	import.meta.glob<string>('../assets/swim/*.png', {
 		eager: true,
 		import: 'default',
 	}),
-	(path) => path.replace(/^.*\/|-\d\.png$/g, ''),
+	(path) => path.replace(/^.*\/|\.png$/g, ''),
 	(who) => {
 		const runner = runners[who as RunnerName]?.[0]()
 		const width = runner?.width ?? 23
@@ -272,7 +271,7 @@ const MEMBER_SWIMS = swimsFrom(
 	},
 )
 
-/** Members' dive poses, made from their stand poses, arms off, by `scripts/make-swims.ts`: `assets/dive/<member>.png`. */
+/** Members' dive poses, drawn by hand: `assets/dive/<member>.png`. */
 const MEMBER_DIVES = byMember(
 	import.meta.glob<string>('../assets/dive/*.png', {
 		eager: true,

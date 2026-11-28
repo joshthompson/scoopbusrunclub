@@ -825,8 +825,7 @@ const POSES: Record<string, string[][]> = {
 	snowboard: SNOWBOARD,
 	face: FACE,
 	dance: DANCE,
-	'swim-1': [SWIM_1],
-	'swim-2': [SWIM_2],
+	swim: [SWIM_1, SWIM_2],
 	dive: DIVE,
 }
 

@@ -25,7 +25,7 @@ const SOLID = 100
 const ACROSS = 2
 /**
  * How many of their own pixels across a head is at least, lying along:
- * an arm, however thick, is less (see `scripts/make-swims.ts`).
+ * an arm, however thick, is less.
  */
 const HEAD_ACROSS = 4
 

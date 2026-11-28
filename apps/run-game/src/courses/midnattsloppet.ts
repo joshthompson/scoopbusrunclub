@@ -467,7 +467,9 @@ type FikaRow = Extract<Boost, { kind: 'fika' }>['item'][]
  * ticks.
  */
 const BANANA_GIRL_DANCE = bananaGirlDance
-const BANANA_DANCE_FRAMES = danceLength('banana')
+// As many as are across its strip (see `runners/strips.ts`).
+const BANANA_DANCE_FRAMES =
+	BANANA_GIRL.sprite.dance?.frames.length ?? danceLength('banana')
 const BANANA_DANCE_TICKS = Math.round(DANCES.banana.interval / TICK_MS)
 /** Out by the roadside at midnight, not lit up as the runners are. */
 const SUPPORTERS_AT_NIGHT = 'brightness(0.88) saturate(0.9)'

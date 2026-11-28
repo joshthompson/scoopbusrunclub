@@ -49,4 +49,4 @@ These are rows from the `course-wiring` skill's standard that the table above do
 - **Tuned medal scores** (`src/courses/medalScores.ts`): ⬜ Haga, The Hospital, Midnattsloppet, Dino Island and Rocket Launch are still `null`, so their scores are worked out automatically.
 - **Own tune** (`src/music/tunes.ts`): ✅ every level has one.
 - **Special goal picture** (`src/draw/art/goals.tsx`): ✅ every level with a custom goal has one.
-- **Swim poses** (`scripts/make-swims.ts`): every member and bonus runner has two, made from their run strips, for Dino Island's Deep Water (ManBearPig's are drawn by hand); anyone made from a look swims their run turned over.
+- **Swim poses**: every member and bonus runner has a strip of them (two frames, or more if drawn), drawn by hand, for Dino Island's Deep Water; anyone made from a look swims their run turned over.

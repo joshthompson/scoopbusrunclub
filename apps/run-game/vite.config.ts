@@ -4,8 +4,10 @@ import path from 'node:path'
 import basicSsl from '@vitejs/plugin-basic-ssl'
 import { type Plugin, defineConfig } from 'vite'
 import solidPlugin from 'vite-plugin-solid'
+import { spriteSize } from '../../libs/shared/vite-sprite-size'
 import { devPages } from './vite-dev-pages'
 import { polishReview } from './vite-polish-review'
+import { spriteEditor } from './vite-sprite-editor'
 
 /**
  * The game runs on ScoopJS (the `scoopjs` package) and on the website's runner
@@ -76,6 +78,8 @@ export default defineConfig({
 		websiteIcons,
 		devPages,
 		polishReview,
+		spriteEditor,
+		spriteSize,
 		...(phones ? [basicSsl()] : []),
 	],
 	// The Room's QR code points phones here, even with the Host on localhost.
