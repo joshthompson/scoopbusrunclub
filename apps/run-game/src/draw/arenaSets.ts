@@ -144,7 +144,7 @@ import { DRAWN_FROM } from '../game/groundColumns'
 import type { World } from '../game/world'
 import { ARENA_LEFT } from '../minigames/arena'
 import { BRANCH_SPOTS, LADDERS } from '../minigames/bombHat'
-import { LIFT as FRUIT_KEBAB_LIFT } from '../minigames/fruitKebab'
+import { BEACH_FROM, LIFT as FRUIT_KEBAB_LIFT } from '../minigames/fruitKebab'
 import {
 	FIELD_LEFT,
 	FIELD_TOP,
@@ -221,8 +221,6 @@ export function createArenaSet(world: World) {
 
 // --- Fruit Kebab's beach -------------------------------------------------------------
 
-/** Where the sea's near band ends, down the screen: the water's edge, the tide out. */
-const SHORE = 334
 /** How far up the sand the sea comes, at most, from there. */
 const TIDE_IN = 26
 /** How long the sea takes to come in and go out again, in ticks. */
@@ -249,10 +247,10 @@ function tideAt(t: number) {
 		: Math.cos(((u - 0.35) / 0.65) * (Math.PI / 2))
 }
 
-/** The water's edge along `x`, wavy, stepped to whole cells. */
-const edgeAlong = (x: number, t: number, reach: number) =>
+/** The water's edge along `x`, wavy, stepped to whole cells, the tide out at `shore`. */
+const edgeAlong = (x: number, t: number, reach: number, shore: number) =>
 	Math.round(
-		(SHORE +
+		(shore +
 			reach +
 			3 * Math.sin(x / 41 + t * 0.012) +
 			2 * Math.sin(x / 17 + 1.3)) /
@@ -262,6 +260,12 @@ const edgeAlong = (x: number, t: number, reach: number) =>
 function createBeach(world: World) {
 	const ground = world.terrain.groundY(START_X)
 	const back = ground - PATH_BACK
+	/**
+	 * Where the sea's near band ends, down the screen: the water's edge, the
+	 * tide out. Where the sand starts (`BEACH_FROM`), so nothing of it shows
+	 * between the sea and its shallows.
+	 */
+	const shore = ground + BEACH_FROM
 	/** The sea, washing up the sand and back: shallows, foam and wet sand. */
 	const surf = createController({
 		init: () => ({
@@ -286,8 +290,8 @@ function createBeach(world: World) {
 			const cells = cellBatch(ctx)
 			const wetSand = seeThrough(BEACH_WET_SAND, 0.85 * wet)
 			for (let x = 0; x < VIEW_WIDTH; x += STEP) {
-				const edge = edgeAlong(x, t, reach)
-				const mark = edgeAlong(x, t, highest)
+				const edge = edgeAlong(x, t, reach, shore)
+				const mark = edgeAlong(x, t, highest, shore)
 				// Wet sand, from where it reached on down to where it is, drying.
 				if (wet > 0 && mark > edge) {
 					cells.fillStyle = wetSand
@@ -295,9 +299,9 @@ function createBeach(world: World) {
 				}
 				// The shallows, deeper blue out where the sea is.
 				cells.fillStyle = BEACH_SEA
-				cells.fillRect(x, SHORE - CELL, STEP, CELL * 2)
+				cells.fillRect(x, shore - CELL, STEP, CELL * 2)
 				cells.fillStyle = BEACH_SHALLOWS
-				cells.fillRect(x, SHORE, STEP, Math.max(0, edge - SHORE))
+				cells.fillRect(x, shore, STEP, Math.max(0, edge - shore))
 				// Foam along its edge, broken, thicker coming in.
 				if ((x / STEP + Math.floor(t / 20)) % 7 !== 0) {
 					cells.fillStyle = BEACH_FOAM

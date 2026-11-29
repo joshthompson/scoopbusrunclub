@@ -177,7 +177,9 @@ export function createRunnerSelect(props: SelectProps) {
 			const x = r.left + r.width / 2
 			const y = r.top + r.height / 2
 			const along = dx ? (x - cx) * dx : (y - cy) * dy
-			if (along <= 4) return
+			// Up or down, a row away, at least: a scrolled section's rows sit a
+			// few pixels off the others', and those aren't a row below.
+			if (along <= (dx ? 4 : from.height / 2)) return
 			const across = dx ? Math.abs(y - cy) : Math.abs(x - cx)
 			// Sideways, only along the same row.
 			if (dx && across > from.height / 2) return
@@ -342,21 +344,6 @@ export function RunnerCard(props: { entry: Entry; sel: RunnerSelect }) {
 					)}
 				</Show>
 			</button>
-			<Show when={!touchScreen() && isSelected() && runner()?.custom}>
-				{(custom) => (
-					<button
-						type="button"
-						style={cardStyles.edit}
-						aria-label={`Change ${custom().name}`}
-						onClick={() => {
-							play('select')
-							props.sel.props.onEdit(custom())
-						}}
-					>
-						Edit
-					</button>
-				)}
-			</Show>
 		</div>
 	)
 }
@@ -430,15 +417,26 @@ export function PreviewStage(props: {
 }
 
 /**
- * Under the stage: their name, a line about them, what they are, and where
- * they were found. "New runner", or "???" and how to find them, if that's
- * who's picked.
+ * Who's picked: their name, a line about them, and at the bottom, what they
+ * are or where they were found, with `foot` (Run) beside it. "New runner",
+ * or "???" and how to find them, if that's who's picked.
+ *
+ * Three rows at most, whoever it is: the last line shares its row with
+ * Run, rather than having one of its own, so a runner with a line about
+ * them and where they were found still fits in the box.
  */
 export function PreviewInfo(props: {
 	sel: RunnerSelect
 	/** The name's sizes: short, longer, longest. */
 	nameSizes?: [number, number, number]
 	align?: 'center' | 'left'
+	/** Beside the last line, on its right, at the bottom: Run (`GoRow`). */
+	foot?: JSX.Element
+	/**
+	 * Beside the name, on the right, over `foot`: Edit, for your own runner
+	 * (`EditButton`), there only when it's shown.
+	 */
+	corner?: JSX.Element
 }) {
 	const sizes = () => props.nameSizes ?? [40, 30, 22]
 	const box = (): JSX.CSSProperties => ({
@@ -448,106 +446,111 @@ export function PreviewInfo(props: {
 		'text-align': props.align === 'left' ? 'left' : 'center',
 		gap: '6px',
 		'min-width': 0,
+		// With Run in it, the whole of its box: Run at the bottom.
+		...(props.foot ? { flex: 1 } : {}),
 	})
 	const runner = () => {
 		const entry = props.sel.selected()
 		return entry?.kind === 'runner' ? entry.runner : undefined
 	}
+	const locked = () => props.sel.locked()
+	const name = () => runner()?.name ?? (locked() ? '???' : 'New runner')
+	const nameFont = () => {
+		const picked = runner()
+		if (picked) return nameSize(picked.name, sizes())
+		return locked() ? sizes()[0] : sizes()[1]
+	}
+	/** Where they're found, or were: theirs, or a locked one's. */
+	const how = () => runner()?.unlock ?? locked()?.runner.unlock
 	return (
 		<div style={box()}>
-			<Show
-				when={runner()}
-				fallback={
+			<div style={props.corner ? previewStyles.top : {}}>
+				<div style={{ ...previewStyles.name, 'font-size': `${nameFont()}px` }}>
+					{name()}
+				</div>
+				{props.corner}
+			</div>
+			<Show when={runner()?.tagline}>
+				{(line) => <div style={previewStyles.tagline}>{line()}</div>}
+			</Show>
+			<Show when={locked()}>
+				<div style={previewStyles.tag}>Not unlocked yet</div>
+			</Show>
+			<div style={props.foot ? previewStyles.foot : {}}>
+				<div style={previewStyles.status}>
 					<Show
-						when={props.sel.locked()}
+						when={how()}
 						fallback={
-							<>
-								<div
-									style={{
-										...previewStyles.name,
-										'font-size': `${sizes()[1]}px`,
-									}}
-								>
-									New runner
-								</div>
-								<div style={previewStyles.tag}>Make one of your own</div>
-							</>
+							<Show
+								when={runner()}
+								fallback={
+									<Show when={!locked()}>
+										<div style={previewStyles.tag}>Make one of your own</div>
+									</Show>
+								}
+							>
+								{(picked) => (
+									<Show when={!picked().bonus}>
+										{/* How to edit your own is on the Edit button (see `EditButton`). */}
+										<div style={previewStyles.tag}>
+											{picked().custom ? 'Your runner' : 'Club member'}
+										</div>
+									</Show>
+								)}
+							</Show>
 						}
 					>
-						{(entry) => (
-							<>
-								<div
-									style={{
-										...previewStyles.name,
-										'font-size': `${sizes()[0]}px`,
-									}}
-								>
-									???
-								</div>
-								<div style={previewStyles.tag}>Not unlocked yet</div>
-								<Show when={entry().runner.unlock}>
-									{(how) => <div style={previewStyles.unlocked}>{how()}</div>}
-								</Show>
-							</>
-						)}
+						{(found) => <div style={previewStyles.unlocked}>{found()}</div>}
 					</Show>
-				}
-			>
-				{(runner) => (
-					<>
-						<div
-							style={{
-								...previewStyles.name,
-								'font-size': `${nameSize(runner().name, sizes())}px`,
-							}}
-						>
-							{runner().name}
-						</div>
-						<Show when={runner().tagline}>
-							{(line) => <div style={previewStyles.tagline}>{line()}</div>}
-						</Show>
-						<Show when={!runner().bonus && !runner().unlock}>
-							<div style={previewStyles.tag}>
-								{runner().custom
-									? touchScreen()
-										? 'Your runner'
-										: [
-												'Your runner · Press ',
-												<Key size="xs">E</Key>,
-												' to edit',
-											]
-									: 'Club member'}
-							</div>
-						</Show>
-						<Show when={runner().unlock}>
-							{(how) => <div style={previewStyles.unlocked}>{how()}</div>}
-						</Show>
-					</>
-				)}
-			</Show>
+				</div>
+				{props.foot}
+			</div>
 		</div>
 	)
 }
 
-/** Run (or Make, or Locked), and on a phone, for your own runner, Edit beside it. */
+/**
+ * Edit, for your own runner, when they're picked: big, and dressed as
+ * ← Menu is (ink, a white border, yellow under the pointer), with the E
+ * key on it that does the same (none on a phone, with no keys to press).
+ */
+export function EditButton(props: {
+	sel: RunnerSelect
+	style?: JSX.CSSProperties
+}) {
+	return (
+		<Show when={props.sel.customPicked()}>
+			{(custom) => (
+				<button
+					type="button"
+					class="back-button"
+					style={{
+						...previewStyles.back,
+						...previewStyles.edit,
+						...props.style,
+					}}
+					aria-label={`Edit ${custom().name}`}
+					onMouseEnter={onHover(() => play('move'))}
+					onClick={() => {
+						play('select')
+						props.sel.props.onEdit(custom())
+					}}
+				>
+					<Show when={!touchScreen()}>
+						<Key size="sm">E</Key>
+					</Show>
+					Edit
+				</button>
+			)}
+		</Show>
+	)
+}
+
+/** Run (or Make, or Locked): for your own runner, Edit's over it, beside their name (`EditButton`). */
 export function GoRow(props: { sel: RunnerSelect; style?: JSX.CSSProperties }) {
 	const sel = props.sel
 	return (
 		<div style={{ ...previewStyles.goRow, ...props.style }}>
-			<Show when={touchScreen() && sel.customPicked()}>
-				{(custom) => (
-					<button
-						type="button"
-						style={previewStyles.editBig}
-						onClick={() => {
-							play('select')
-							sel.props.onEdit(custom())
-						}}
-					>
-						Edit
-					</button>
-				)}
-			</Show>
 			<button
 				type="button"
 				style={{
@@ -569,28 +572,12 @@ export function GoRow(props: { sel: RunnerSelect; style?: JSX.CSSProperties }) {
 							? 'Make ▶'
 							: 'Run ▶'
 						: sel.newPicked()
-							? 'Enter to make!'
-							: 'Enter to run!'}
+							? 'Create Runner'
+							: 'Select Character'}
 			</button>
 		</div>
 	)
 }
-
-/** What the keys (or taps) do, for whoever's picked. */
-export const hintText = (sel: RunnerSelect) =>
-	touchScreen()
-		? sel.locked()
-			? 'Tap a runner to see them'
-			: sel.newPicked()
-				? 'Tap a runner to see them · tap Make ▶ to make your own'
-				: 'Tap a runner to see them · tap Run ▶ to start'
-		: sel.locked()
-			? 'Arrows to pick · Esc for the menu'
-			: sel.newPicked()
-				? 'Arrows to pick · Enter to make · Esc for the menu'
-				: sel.customPicked()
-					? 'Arrows to pick · Enter to run · E to edit · Esc for the menu'
-					: 'Arrows to pick · Enter to run · Esc for the menu'
 
 /** ← Menu, top left: yellow under the pointer (`.back-button`), pushed in when pressed. */
 export function BackButton(props: {
@@ -687,17 +674,6 @@ const cardStyles = {
 		'margin-bottom': 'auto',
 		'padding-top': '3px',
 	},
-	edit: {
-		position: 'absolute',
-		top: 0,
-		right: 0,
-		transform: CARD_LIFT,
-		padding: '2px 3px 0',
-		background: 'var(--ink)',
-		color: 'white',
-		border: 'none',
-		'font-size': '9px',
-	},
 } satisfies Record<string, JSX.CSSProperties>
 
 export const previewStyles = {
@@ -737,8 +713,29 @@ export const previewStyles = {
 		'font-family': '"Cabin", sans-serif',
 		'font-size': '13px',
 		color: '#ffd23f',
-		'white-space': 'nowrap',
 		'line-height': 1.25,
+	},
+	/** The first row: the name, and Edit on the right, over Run. */
+	top: {
+		'align-self': 'stretch',
+		display: 'flex',
+		'align-items': 'flex-start',
+		'justify-content': 'space-between',
+		gap: '12px',
+	},
+	/** The last row: what they are, or where they're found, then Run on the right. */
+	foot: {
+		'align-self': 'stretch',
+		'margin-top': 'auto',
+		display: 'flex',
+		'align-items': 'center',
+		'justify-content': 'space-between',
+		gap: '12px',
+	},
+	/** What they are, or where they're found: wrapping, beside Run, if it's long. */
+	status: {
+		flex: 1,
+		'min-width': 0,
 	},
 	goRow: {
 		display: 'flex',
@@ -746,7 +743,11 @@ export const previewStyles = {
 		'flex-shrink': 0,
 	},
 	go: {
-		padding: '6px 14px',
+		// A line height of its own: Run ▶'s arrow, from another font, would
+		// make it taller on a phone than Select Character is, out of its box.
+		// Remi Pop sits a pixel low in its line: a pixel more under it.
+		padding: '8px 14px 9px',
+		'line-height': 1,
 		background: '#ffd23f',
 		color: 'var(--ink)',
 		border: '3px solid var(--ink)',
@@ -755,13 +756,14 @@ export const previewStyles = {
 		'box-shadow': '2px 2px 0 #b33a2a',
 		'flex-shrink': 0,
 	},
-	editBig: {
-		padding: '4px 14px',
-		background: 'var(--ink)',
-		color: 'white',
-		border: '3px solid white',
-		'font-size': '18px',
-		'flex-shrink': 0,
+	/** The Edit button's key and word side by side, on ← Menu's look. */
+	edit: {
+		display: 'inline-flex',
+		'align-items': 'center',
+		gap: '8px',
+		padding: '5px 12px 5px 6px',
+		'font-size': '20px',
+		'line-height': 1,
 	},
 	goLocked: {
 		background: '#9aa3a8',

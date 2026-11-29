@@ -291,6 +291,18 @@ export const OUTLINED: JSX.CSSProperties = {
 }
 
 /**
+ * A title's ink outline and drop shadow, the shadow shorter: for a title
+ * just over a panel (the runner and run selects'), so its shadow stops
+ * short of the panel's outline under it.
+ */
+export const OUTLINED_SHORT: JSX.CSSProperties = {
+	color: 'white',
+	'text-shadow': [...INK_OUTLINE, '3px 4px 0 rgba(15, 31, 41, 0.45)'].join(
+		', ',
+	),
+}
+
+/**
  * Text with the ink outline only, no drop shadow: small text (hints,
  * subtitles, statuses) straight on a backdrop, where a shadow reads as a
  * blurred copy. Titles keep `OUTLINED`.

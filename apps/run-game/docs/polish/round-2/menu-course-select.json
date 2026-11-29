@@ -2,28 +2,20 @@
 	"kind": "menu",
 	"id": "course-select",
 	"name": "Course select",
-	"reviewed": "2026-11-26",
-	"commit": "f93e7c1",
-	"summary": "Round 1's fixes all landed well: the button and hint say 'play' for minigames, the bots buttons are bigger, Endless now tours the courses, and nothing wraps in the list. What's new is what those fixes squeezed. Long minigame instructions in the big capitals font now crowd the picture down to a thin strip, and the big yellow button covers a third of it. Scores in the big font show a comma that looks like a full stop ('6.200'). 'You against 3 bots' is wrong for team games. Smaller things: Endless's tour has no name or fade, and the scenery shows through the list. No errors were thrown in the page.",
+	"reviewed": "2026-11-29",
+	"commit": "21ff2ac",
+	"summary": "Looked at again after the runner select's rework, since the two come one after the other. The list and previews are as round 2 left them, and the buttons now say Run Course and Play Minigame. What's off is how it fits with the screen before it: its title is bigger and lower, and its back button is bigger, set in from the edge, and doesn't light up under the pointer, so the top of the screen jumps from one to the other; and it still has the line of keys along the bottom that the runner select dropped as obvious. Matching the runner select's top and dropping the line gives the list two more rows and the picture more height. No errors in the page.",
 	"overview": [
 		{
-			"file": "endless-picked.png",
-			"caption": "Endless picked, with every course open and scores saved"
+			"file": "r21-endless.png",
+			"caption": "Endless picked: the list, its preview, and the line of keys along the bottom"
 		},
 		{
-			"file": "course-picked.png",
-			"caption": "A course part way down the list"
+			"file": "r21-minigame.png",
+			"caption": "A minigame picked: How to play, the bots, Play Minigame"
 		},
 		{
-			"file": "minigame-fika-defence.png",
-			"caption": "A minigame with a long text: the preview is a thin strip"
-		},
-		{
-			"file": "locked-course.png",
-			"caption": "A locked course picked"
-		},
-		{
-			"file": "phone.png",
+			"file": "r21-phone.png",
 			"caption": "On a phone held sideways (844 x 390)"
 		}
 	],
@@ -300,9 +292,16 @@
 				},
 				{
 					"by": "owner",
-					"kind": "answer",
+					"kind": "comment",
 					"text": "Do it, I agree",
 					"at": "2026-11-27T16:00"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Done: under a minigame it now reads 'You play with ◀ 3 ▶ bots', so it's right for team games too.",
+					"at": "2026-11-29T12:00",
+					"status": "done"
 				}
 			]
 		},
@@ -404,6 +403,134 @@
 					"status": "skipped"
 				}
 			]
+		},
+		{
+			"id": "menu-course-select-7",
+			"title": "Give it the runner select's title and back button",
+			"priority": "medium",
+			"area": "consistency",
+			"effort": "small",
+			"status": "done",
+			"simple": "You come here straight from the runner select, and the top of the screen jumps. There the title is smaller and right at the top, and ← Menu is small, lines up with the edge of the panels, and turns yellow under the pointer. Here the title is bigger and lower, and ← Runners is bigger, set in from the edge, and doesn't light up. Giving this screen the same title and back button, in the same place, makes the two read as one flow, with the back button always in the same spot.",
+			"shots": [
+				{
+					"file": "r21-endless.png",
+					"caption": "Here: a bigger title, lower down, and a bigger ← Runners set in from the edge",
+					"box": [
+						20,
+						14,
+						620,
+						54
+					]
+				},
+				{
+					"file": "r21-runner-select-header.png",
+					"caption": "The runner select before it: the smaller title at the top, ← Menu on the edge",
+					"box": [
+						16,
+						2,
+						610,
+						36
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/CourseSelect.tsx",
+					"line": 321,
+					"match": "<button type=\"button\" style={styles.back} onClick={back}>",
+					"note": "← Runners, in `CourseSelect`'s JSX"
+				},
+				{
+					"file": "src/screens/CourseSelect.tsx",
+					"line": 771,
+					"match": "top: {",
+					"note": "`styles.top`, the row the back button and title sit in"
+				},
+				{
+					"file": "src/screens/CourseSelect.tsx",
+					"line": 781,
+					"match": "back: {",
+					"note": "`styles.back`"
+				},
+				{
+					"file": "src/screens/CourseSelect.tsx",
+					"line": 790,
+					"match": "title: {",
+					"note": "`styles.title`"
+				}
+			],
+			"steps": [
+				"Line 321: make ← Runners behave like ← Menu (`BackButton` in `runnerSelect/shared.tsx`): `<button type=\"button\" class=\"back-button\" style={styles.back} onMouseEnter={onHover(() => play('move'))} onClick={back}>`. `onHover` and `play` are already imported (lines 45 and 40). The `back-button` class (in `styles.css`) turns it yellow under the pointer and pushes it in when pressed.",
+				"`styles.top` (line 771): `top` from `'18px'` to `'6px'`, `height` from `'44px'` to `'28px'`.",
+				"`styles.back` (line 781): `left` from `0` to `'-4px'`, so its edge lines up with the panels' ink outline, 4 px out past their white border (as ← Menu's is: `BANNER_LEFT - BANNER_OUTLINE` in `CharacterSelect.tsx`); `padding` from `'6px 12px'` to `'3px 10px 4px'` (Remi Pop sits a pixel low: a pixel more under it); `'font-size'` from `'18px'` to `'15px'`; and add `'line-height': 1`. It comes out 28 px tall at 6 to 34, as ← Menu does.",
+				"`styles.title` (line 790): `'font-size'` from `'36px'` to `'28px'`, and add `'line-height': 1`, as the runner select's title (`styles.title` in `CharacterSelect.tsx`).",
+				"This frees the 40 px over the panels: change `menu-course-select-8` moves them up into it. On its own this change leaves a gap there."
+			],
+			"check": "Run `course-select` and `runner-select`. In `courses-endless`, ← Runners spans x 20 to about 128 and y 6 to 34, and the title 'Choose your run' is 28 px, y 6 to 34, centred: the same as ← Menu and 'Choose your runner' in `select-new`. Under the pointer ← Runners turns yellow."
+		},
+		{
+			"id": "menu-course-select-8",
+			"title": "Drop the line of keys, and let the panels have the room",
+			"priority": "medium",
+			"area": "consistency",
+			"effort": "small",
+			"status": "done",
+			"simple": "The runner select no longer has a line of keys along the bottom, since it's all plain from the screen, but this screen still does ('↑ ↓ to pick · M for minigames · Enter to run · Esc to change runner'). Everything in it is already shown: the tabs have their R and M keys on them, the bots have their ◀ ▶ buttons, and the big button says what it does. Dropping it, and moving the list and preview up into the room the smaller title leaves, makes this screen match the last one, shows two more courses in the list at once, and gives the picture more height. I tried it in the page and nothing clips: the minigame's How to play and bots still fit.",
+			"shots": [
+				{
+					"file": "r21-endless.png",
+					"caption": "The line of keys along the bottom",
+					"box": [
+						100,
+						500,
+						760,
+						26
+					]
+				},
+				{
+					"file": "r21-trial-course.png",
+					"caption": "Tried in the page (both changes): six courses in the list, a taller picture, no line"
+				},
+				{
+					"file": "r21-trial-minigame.png",
+					"caption": "Tried in the page, a minigame: How to play and the bots still fit"
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/CourseSelect.tsx",
+					"line": 649,
+					"match": "<div style={styles.hint}>",
+					"note": "the line of keys, at the end of `CourseSelect`'s JSX"
+				},
+				{
+					"file": "src/screens/CourseSelect.tsx",
+					"line": 1142,
+					"match": "hint: {",
+					"note": "`styles.hint`"
+				},
+				{
+					"file": "src/screens/CourseSelect.tsx",
+					"line": 804,
+					"match": "top: '84px',",
+					"note": "`styles.browser`, the tabs and list's frame"
+				},
+				{
+					"file": "src/screens/CourseSelect.tsx",
+					"line": 1033,
+					"match": "top: '84px',",
+					"note": "`styles.preview`, the preview panel"
+				}
+			],
+			"steps": [
+				"Make `menu-course-select-7` first: the header has to be out of the way (ending at 34, clear of the panels' outline from 40).",
+				"Delete the line of keys: the `<div style={styles.hint}>` block (lines 649 to 656, its touch, minigame, locked and course texts all), and `styles.hint` (lines 1142 to 1150). `OUTLINED_FLAT` (line 42) is still used elsewhere in the file; check before dropping it from the import.",
+				"`styles.browser` (line 801): `top` from `'84px'` to `'44px'`, `height` from `'398px'` to `'488px'`.",
+				"`styles.preview` (line 1029): `top` from `'84px'` to `'44px'`, `height` from `'398px'` to `'488px'`. Both now end at 532, as the runner select's sections do (540 less its 8 px).",
+				"Nothing else needs moving: the picture flexes to fill what's over the goals (`PREVIEW_LEAST` 110 is its least), so it grows by 90 px, and the list shows more rows. The locked course's message (the shake, and 'Finish Haga to unlock Kristineberg' in its Locked box) still says why it won't start."
+			],
+			"check": "Run `course-select`. No line of keys in any shot, `courses-phone` too. Both panels run from y 44 to 532: `courses-endless` shows Endless and six courses, the picture taller; `courses-minigame` shows How to play in three lines and 'You play with ◀ 3 ▶ bots' inside the panel; `courses-locked` still shows the Locked box with what to finish first."
 		}
 	],
 	"fine": [
@@ -412,6 +539,8 @@
 		"Round 1's fixes: 'Enter to play!' matches the hint line, the locked course's hint says to finish the one before it, and the bots buttons are about 30 px tall with the ends dimmed at 1 and 7 bots.",
 		"The Locked box hides the preview and names the course to finish first, and the goals panel under it still shows what's there to win.",
 		"The goals and top-scores panel: three score rows kept so nothing jumps, a long runner name is cut with an ellipsis, and medals, hats and special-goal icons are in colour once won.",
-		"Escape and the Runners button go back; a tap on a phone picks first and Run or Play starts it; the phone hint line says so."
+		"Escape and the Runners button go back; a tap on a phone picks first and Run or Play starts it; the phone hint line says so.",
+		"The button now says Run Course or Play Minigame, and both fit on one line over the picture's corner.",
+		"Enter on a locked course shakes its Locked box (the shake's over before the recipe's shot)."
 	]
 }

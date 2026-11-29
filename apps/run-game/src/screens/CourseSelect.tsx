@@ -39,7 +39,7 @@ import { isUnlocked } from '../saved/progress'
 import { setSoloBots, soloBots } from '../saved/settings'
 import { play } from '../sfx'
 import { CoursePreview } from '../ui/CoursePreview'
-import { OUTLINED, OUTLINED_FLAT, Panel } from '../ui/Menu'
+import { OUTLINED_FLAT, OUTLINED_SHORT, Panel } from '../ui/Menu'
 import { MinigamePreview } from '../ui/MinigamePreview'
 import { type Tab, Tabs } from '../ui/Tabs'
 import { onHover } from '../ui/hover'
@@ -318,7 +318,13 @@ export function CourseSelect(props: {
 	return (
 		<div style={styles.screen}>
 			<div style={styles.top}>
-				<button type="button" style={styles.back} onClick={back}>
+				<button
+					type="button"
+					class="back-button"
+					style={styles.back}
+					onMouseEnter={onHover(() => play('move'))}
+					onClick={back}
+				>
 					← Runners
 				</button>
 				<div style={styles.title}>Choose your run</div>
@@ -487,8 +493,8 @@ export function CourseSelect(props: {
 									? 'Play ▶'
 									: 'Run ▶'
 								: pickedGame()
-									? 'Enter to play!'
-									: 'Enter to run!'}
+									? 'Play Minigame'
+									: 'Run Course'}
 						</button>
 					</Show>
 				</div>
@@ -645,16 +651,6 @@ export function CourseSelect(props: {
 					)}
 				</Show>
 			</Panel>
-
-			<div style={styles.hint}>
-				{touchScreen()
-					? 'Tap one to see it · tap Run ▶ or Play ▶ to start'
-					: pickedGame()
-						? '↑ ↓ to pick · ← → bots · R for races · Enter to play · Esc to change runner'
-						: picked() && !open(props.selected)
-							? `↑ ↓ to pick · Locked: finish ${before(picked() as Course)} first · Esc to change runner`
-							: '↑ ↓ to pick · M for minigames · Enter to run · Esc to change runner'}
-			</div>
 		</div>
 	)
 }
@@ -768,28 +764,36 @@ const styles = {
 		position: 'absolute',
 		inset: 0,
 	},
+	/** The back button and title, as the runner select has them: in a row over the panels, clear of them. */
 	top: {
 		position: 'absolute',
 		left: '24px',
 		right: '24px',
-		top: '18px',
-		height: '44px',
+		top: '6px',
+		height: '28px',
 		display: 'flex',
 		'align-items': 'center',
 		'justify-content': 'center',
 	},
+	/**
+	 * ← Runners, as ← Menu is on the runner select: its edge in line with
+	 * the panels' ink outline, 4 px out past their white border. Remi Pop
+	 * sits a pixel low in its line: a pixel more under it than over it.
+	 */
 	back: {
 		position: 'absolute',
-		left: 0,
-		padding: '6px 12px',
+		left: '-4px',
+		padding: '3px 10px 4px',
 		background: 'var(--ink)',
 		color: 'white',
 		border: '3px solid white',
-		'font-size': '18px',
+		'font-size': '15px',
+		'line-height': 1,
 	},
 	title: {
-		...OUTLINED,
-		'font-size': '36px',
+		...OUTLINED_SHORT,
+		'font-size': '28px',
+		'line-height': 1,
 		'white-space': 'nowrap',
 		animation: 'title-in 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) both',
 	},
@@ -801,9 +805,10 @@ const styles = {
 	browser: {
 		position: 'absolute',
 		left: '24px',
-		top: '84px',
+		top: '44px',
 		width: '300px',
-		height: '398px',
+		// To 532, as the runner select's sections: 540 less 8.
+		height: '488px',
 		display: 'flex',
 		'flex-direction': 'column',
 		'box-sizing': 'border-box',
@@ -1030,14 +1035,17 @@ const styles = {
 		position: 'absolute',
 		left: '352px',
 		right: '24px',
-		top: '84px',
-		height: '398px',
+		top: '44px',
+		// To 532, as the runner select's sections: 540 less 8.
+		height: '488px',
 		display: 'flex',
 		'flex-direction': 'column',
 		overflow: 'hidden',
 		'box-sizing': 'border-box',
 		padding: '14px 16px 16px',
 		gap: '8px',
+		// Its ink outline, as the list's beside it, and no drop shadow behind.
+		'box-shadow': '0 0 0 4px var(--ink)',
 	},
 	lock: {
 		position: 'absolute',
@@ -1138,16 +1146,6 @@ const styles = {
 		'font-family': '"Cabin", sans-serif',
 		'font-size': '14px',
 		opacity: 0.85,
-	},
-	hint: {
-		...OUTLINED_FLAT,
-		position: 'absolute',
-		left: 0,
-		right: 0,
-		bottom: '18px',
-		'text-align': 'center',
-		'font-size': '15px',
-		'white-space': 'nowrap',
 	},
 } satisfies Record<string, JSX.CSSProperties>
 

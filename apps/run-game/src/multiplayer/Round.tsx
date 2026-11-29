@@ -37,6 +37,7 @@ import type { Minigame } from '../minigames'
 import { clock } from '../minigames/clock'
 import { buriedDepth } from '../minigames/potatoRain'
 import type { MinigameRun } from '../minigames/types'
+import { playerMarks, setPlayerMarks } from '../saved/settings'
 import { PauseMenu, SOUND_ITEMS } from '../screens/PauseMenu'
 import { CourseProgress } from '../ui/CourseProgress'
 import { RaceStartOverlay, createRaceStart } from '../ui/RaceStart'
@@ -238,7 +239,17 @@ export function Round(props: {
 											? [{ label: 'Restart', choose: props.solo.restart }]
 											: []),
 									],
-									SOUND_ITEMS,
+									[
+										...SOUND_ITEMS,
+										{
+											label: 'Markers',
+											value: () => (showsArrows(world) ? 'Arrows' : 'Labels'),
+											choose: () =>
+												setPlayerMarks(
+													showsArrows(world) ? 'labels' : 'arrows',
+												),
+										},
+									],
 									props.solo?.menu ?? [
 										{ label: 'Back to the lobby', choose: props.onLobby },
 										{ label: 'End the Room', choose: props.onEnd },
@@ -342,14 +353,13 @@ export function RoundHud(props: {
 	/** How big the tags' letters are. */
 	const tagSize = () => 13 * (props.textScale ?? 1)
 	/**
-	 * Whether names turn into markers here: in every minigame. Names to
+	 * Whether names turn into markers here (see `showsArrows`). Names to
 	 * begin with, kept apart, so everyone sees who's who; then, as the
 	 * countdown runs out, each squashed down into an arrow in their colour,
 	 * bots' too (see `TagMarker`), left where they are, over one another if
-	 * need be, not lifted clear: small, pointing right down at them. Not in
-	 * races, yet.
+	 * need be, not lifted clear: small, pointing right down at them.
 	 */
-	const usesMarkers = () => !!world.minigame
+	const usesMarkers = () => showsArrows(world)
 	/** Markers over everyone's heads, not names: from "Go!" on, names till then. */
 	const markers = createMemo(() => {
 		world.ticks()
@@ -748,6 +758,15 @@ export function RoundHud(props: {
 }
 
 /** A minigame's news just now, if any: read with the tick, so it keeps up. */
+/**
+ * Whether everyone's marked with arrows, after the countdown's names, or
+ * their names all the way: as picked in the pause menu (Markers),
+ * or, not picked, arrows in a minigame and names in a race.
+ */
+function showsArrows(world: World) {
+	return (playerMarks() ?? (world.minigame ? 'arrows' : 'labels')) === 'arrows'
+}
+
 function announcement(world: World) {
 	world.ticks()
 	return world.minigame?.announce?.()

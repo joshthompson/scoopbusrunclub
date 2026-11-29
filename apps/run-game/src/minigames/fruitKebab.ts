@@ -44,9 +44,10 @@ import {
 
 /**
  * Where the beach's sand starts, up from the line everyone runs along: at
- * the water's edge, under the sea's near band (see `arenaSets`).
+ * the water's edge, under the sea's near band. The sea's shallows wash up
+ * from here (see `createBeach` in `draw/arenaSets.ts`).
  */
-const BEACH_FROM = -160
+export const BEACH_FROM = -160
 
 /**
  * How far the camera looks down the world: the scene lifted a little, so on a

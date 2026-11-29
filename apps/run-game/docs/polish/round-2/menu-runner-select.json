@@ -2,25 +2,25 @@
 	"kind": "menu",
 	"id": "runner-select",
 	"name": "Runner select",
-	"reviewed": "2026-11-26",
-	"commit": "f93e7c1",
-	"summary": "Round 1's fixes all landed well: the New card's button says 'Enter to make!', a saved runner stays picked, the grid stops cleanly when scrolled, a proper Edit button sits by Run on a phone, and the 'E to change your runner' line only shows for your own runners. No errors came up in the page. What's left is small: the line along the bottom still says 'Enter to run' when New or a locked runner is picked, so it now disagrees with the big button right beside it; on a phone the names on the cards are too small to read; once you have a few runners of your own every card shouts 'EDIT'; and pressing Enter on a locked runner gives only a quiet sound.",
+	"reviewed": "2026-11-29",
+	"commit": "21ff2ac",
+	"summary": "A second look after the screen's rework: the hint line is gone, Edit moved off the cards to sit over Select Character, the preview box keeps everything inside it for every runner (Run shares the last row with what they are or where they're found), Yours is always two columns and scrolls past seven of your own, and the panels line up with the banner. It all landed cleanly, with no errors in the page. One thing is left: on a first visit, Yours is a tall frame with just the New card in it, and the title screen's bus and trees fill the rest, so it reads as a hole rather than room for your runners.",
 	"overview": [
 		{
-			"file": "first-time-grid.png",
-			"caption": "First time: Adam picked, the club, and the first rows of unlocks"
+			"file": "r21-first-visit.png",
+			"caption": "First visit: Adam picked, Yours with only New, the club, and the locked unlocks"
 		},
 		{
-			"file": "custom-saved.png",
-			"caption": "A runner just saved with the mouse stays picked, with its Edit tag"
+			"file": "r21-locked-picked.png",
+			"caption": "A locked runner picked: ???, Not unlocked yet, where to find them beside Locked"
 		},
 		{
-			"file": "eleven-custom-runners.png",
-			"caption": "Eleven runners of your own: a second row, and an EDIT tag on each"
+			"file": "r21-custom-picked.png",
+			"caption": "Your own runner picked: Edit over Select Character"
 		},
 		{
-			"file": "phone-first.png",
-			"caption": "On a phone held sideways (844 x 390), with the Edit button by Run"
+			"file": "r21-phone.png",
+			"caption": "On a phone held sideways (844 x 390): Edit with no key, Run ▶"
 		}
 	],
 	"changes": [
@@ -236,6 +236,48 @@
 					"at": "2026-11-27T16:32"
 				}
 			]
+		},
+		{
+			"id": "menu-runner-select-5",
+			"title": "Show Yours' empty places, not the scenery",
+			"priority": "low",
+			"area": "layout",
+			"effort": "small",
+			"status": "done",
+			"simple": "Yours is always two cards wide and four tall now, but until you've made some runners it holds only the New card. The other seven places are empty, so the title screen's bus and trees show through most of the frame, and it looks like a hole in the screen next to the full Club and Unlocks panels. Faint dashed outlines in those empty places, a dimmer version of the New card's, would make it read as room for runners of your own, and fill up as you make them.",
+			"shots": [
+				{
+					"file": "r21-first-visit.png",
+					"caption": "Yours on a first visit: New, then the bus and trees through seven empty places",
+					"box": [
+						28,
+						248,
+						134,
+						280
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/CharacterSelect.tsx",
+					"line": 87,
+					"match": "<For each={section.entries}>",
+					"note": "the section grid's cards, in CharacterSelect's JSX"
+				},
+				{
+					"file": "src/screens/CharacterSelect.tsx",
+					"line": 252,
+					"match": "grid: {",
+					"note": "`styles.grid`, the cards' grid: add `styles.emptySlot` after it"
+				}
+			],
+			"steps": [
+				"In `CharacterSelect`'s grid (line 87), after the `<For each={section.entries}>…</For>` that draws the cards, add the empty places, for Yours only: `<Show when={section.id === 'custom'}><For each={Array.from({ length: Math.max(0, ROWS * YOURS_COLUMNS - section.entries.length) })}>{() => <div style={styles.emptySlot} />}</For></Show>`. With seven or more of your own (eight cards with New) there are none, so the scrolling's untouched.",
+				"Add `Show` to the `solid-js` import on line 1: `import { For, type JSX, Show } from 'solid-js'`.",
+				"In `styles`, after `grid` (line 252), add `emptySlot: { width: `${CARD_WIDTH}px`, height: `${CARD_HEIGHT}px`, 'box-sizing': 'border-box', border: '3px dashed rgba(255, 255, 255, 0.2)' }`: the New card's dashed border (`cardStyles.cardNew` in `runnerSelect/shared.tsx`, `3px dashed white`), much fainter, and no fill, no `+`.",
+				"They're plain `div`s, not `RunnerCard`s, so they're not registered with `createRunnerSelect`: the arrows and the mouse pass over them, as they should."
+			],
+			"check": "Run `runner-select`. `select-new`: Yours shows New and seven faint dashed places in two columns, four rows, the bus only faintly behind them. `select-custom`: New, Bartholomew and six places. Arrowing about Yours never lands on an empty place."
 		}
 	],
 	"fine": [
@@ -244,6 +286,11 @@
 		"The preview: name sizes (40/30/22) fit even a 12-letter custom name, the New and locked previews read clearly, and the pulse on Run still says what to press.",
 		"Eleven custom runners: the section grows to a second row and the grid scrolls and keeps the pick in view, with long names shortened on their cards.",
 		"Keyboard moving by rows and columns across sections, and the mouse picking on hover without stealing the pick from keys.",
-		"No errors thrown in the page in any state seen, including a phone held upright, which the title review already covers."
+		"No errors thrown in the page in any state seen, including a phone held upright, which the title review already covers.",
+		"Round 2.1's rework, all as asked: no hint line; Edit (with its E key) over Select Character, and none on a club member; 'Select Character' and 'Create Runner' on the button; nothing past the preview box for any of the 29 runners, the longest unlock line ('For every Inca Kola at Machu Picchu') wrapping beside the button.",
+		"Yours: two columns from the start; seven of your own fill it without a scroll bar; more scroll with the game's own bar, flush to the frame, stopping on whole rows; the arrows scroll it, and down off its last row stays put.",
+		"The three panels end where the banner does, scrolling or not, and ← Menu lines up with the banner's edge, clear of it.",
+		"A locked runner: ???, Not unlocked yet, where to find them beside Locked, and Enter shakes Locked.",
+		"On a phone: Edit (no key) over Run ▶, everything inside the box."
 	]
 }

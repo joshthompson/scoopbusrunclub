@@ -213,17 +213,21 @@ export const MENUS: Menu[] = [
 			await d.key('ArrowRight')
 			await d.key('ArrowDown')
 			await d.shot('select-moved', 'Moved about the grid with the arrows')
-			for (let i = 0; i < 4; i++) await d.key('ArrowDown')
-			await d.shot('select-locked', 'Down among the locked runners')
+			// Right, past the Club's last column, into the unlocks: a locked runner.
+			for (let i = 0; i < 4; i++) await d.key('ArrowRight')
+			await d.wait(500)
+			await d.shot('select-locked', 'Into the unlocks: a locked runner picked')
+			// Enter on it: its Locked button shakes.
+			await d.key('Enter')
+			await d.wait(100)
+			await d.shot(
+				'select-locked-enter',
+				'Enter on a locked runner: Locked shakes',
+			)
 			await d.run('window.unlockAll()')
 			await d.wait(800)
 			await d.shot('select-unlocked', 'Everyone unlocked')
-			await d.key('e')
-			await d.wait(600)
-			await d.shot('select-e', 'E pressed: change your run')
-			await d.key('Escape')
-			await d.click('Single Player')
-			// A custom runner made and saved: its card and its Edit tag.
+			// A custom runner made and saved: picked, with its Edit button.
 			await d.click('+ New')
 			await d.wait(800)
 			await d.run("document.querySelector('input')?.focus()")
@@ -232,8 +236,14 @@ export const MENUS: Menu[] = [
 			await d.wait(1000)
 			await d.shot(
 				'select-custom',
-				'A custom runner saved: its card, and its Edit tag',
+				'A custom runner saved: picked, with Edit over Select Character',
 			)
+			// E on your own runner: its editor.
+			await d.key('e')
+			await d.wait(600)
+			await d.shot('select-e', 'E on your own runner: its editor')
+			await d.key('Escape')
+			await d.wait(600)
 			// Touch is read when the page loads: resize first, then reload and come back.
 			await d.size(844, 390, true)
 			await d.goto('')

@@ -33,7 +33,16 @@ interface Settings {
 	bus?: BusArtwork
 	/** How many bots play a minigame with you, from Single Player, picked on its panel (see `botsFor`). */
 	soloBots?: number
+	/**
+	 * Over everyone's heads in a Round, picked from its pause menu: their
+	 * names all the way, or names till "Go!" and then arrows in their
+	 * colours. Not picked, arrows in a minigame and names in a race.
+	 */
+	playerMarks?: PlayerMarks
 }
+
+/** Over everyone's heads in a Round: arrows, after the countdown's names, or names. */
+export type PlayerMarks = 'arrows' | 'labels'
 
 /** The bus's artwork: the new bus, or the classic one, as on the website. */
 export type BusArtwork = 'new' | 'classic'
@@ -76,6 +85,9 @@ export const setEffectsOn = (effects: boolean) =>
 	store({ ...settings(), effects })
 export const musicOn = () => settings().music
 export const setMusicOn = (music: boolean) => store({ ...settings(), music })
+export const playerMarks = () => settings().playerMarks
+export const setPlayerMarks = (playerMarks: PlayerMarks) =>
+	store({ ...settings(), playerMarks })
 
 export const menuTune = () => settings().menuTune
 export const setMenuTune = (menuTune: string) =>
