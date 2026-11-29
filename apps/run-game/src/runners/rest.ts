@@ -252,6 +252,7 @@ const PINGU = {
 	ink: '#1d1d1d',
 	orange: '#f29a2e',
 	shade: '#c06a16',
+	cape: '#d8343a',
 }
 
 /**
@@ -291,8 +292,15 @@ const EL_PINGUINO: RestRecipe = {
 			}
 			c.set(8, 12, PINGU.lit)
 		},
-		// His cape's hem flicked out behind.
-		(c) => c.move(15, 20, 8, 5, 1, 0),
+		// His cape's hem flicked out behind: its bottom three rows out a cell,
+		// and over his belt, where it hangs from him, a cell wider to meet
+		// them. His back and trunks, in column 15 there, stay where they are.
+		(c) => {
+			c.move(15, 22, 8, 3, 1, 0)
+			c.move(16, 20, 7, 2, 1, 0)
+			c.set(16, 20, PINGU.cape)
+			c.set(16, 21, PINGU.cape)
+		},
 	],
 	timeline: timeline([
 		[4, 2],
