@@ -465,13 +465,16 @@ const MILL_H = 44
 export const WINDMILL_WIDTH = MILL_W * CELL
 export const WINDMILL_HEIGHT = MILL_H * CELL
 
+/** Where its sails turn about, in its cells: the hub, on the cap. */
+const MILL_HUB = [13, 13] as const
+
 /**
  * A small Dutch windmill far off, paler and bluer: a tower tapering up to a
- * cap, and four sails set in an X.
+ * cap. Its four sails aren't in it: they turn, painted over it each frame
+ * (see `paintWindmillSails`).
  */
 export const WINDMILL = (() => {
 	const p = canvas(MILL_W, MILL_H)
-	const hub = [13, 13] as const
 	// Its tower, wider at the foot, lit on the left, with a gallery round it.
 	for (let y = 14; y < MILL_H; y++) {
 		const half = 4 + ((y - 14) / (MILL_H - 15)) * 3
@@ -487,22 +490,44 @@ export const WINDMILL = (() => {
 	p.rect(10, 9, 7, 5, MILL_CAP)
 	p.rect(11, 8, 5, 1, MILL_CAP)
 	p.rect(10, 9, 3, 2, MILL_SHADE)
-	// Four sails, a spoke each with a blade of cloth along it.
-	for (const sx of [-1, 1])
-		for (const sy of [-1, 1]) {
-			for (let k = 2; k <= 12; k++) {
-				const x = hub[0] + sx * k
-				const y = hub[1] + sy * k
-				if (k >= 4)
-					for (let j = 1; j <= 2; j++)
-						p.set(
-							x + sx * j * (sx * sy > 0 ? 1 : 0) - (sx * sy < 0 ? sx * j : 0),
-							y - sy * j * (sx * sy > 0 ? 1 : 0) + (sx * sy < 0 ? sy * j : 0),
-							MILL_SAIL,
-						)
-				p.set(x, y, MILL_SPOKE)
-			}
-		}
-	p.rect(hub[0] - 1, hub[1] - 1, 2, 2, MILL_CAP)
 	return p.url()
 })()
+
+/**
+ * The windmill's four sails, turned `turn` radians from an X (anticlockwise
+ * on the screen), over the windmill drawn with its top left at `x`, `y`: a
+ * spoke each, a blade of cloth along its trailing side, laid on the cell
+ * grid fresh at every angle, so they stay crisp turning, never blurred or
+ * skewed; and the hub over them.
+ */
+export function paintWindmillSails(
+	ctx: CanvasRenderingContext2D,
+	x: number,
+	y: number,
+	turn: number,
+) {
+	const cell = (cx: number, cy: number, colour: string) => {
+		ctx.fillStyle = colour
+		ctx.fillRect(
+			x + Math.round(cx) * CELL,
+			y + Math.round(cy) * CELL,
+			CELL,
+			CELL,
+		)
+	}
+	const [hx, hy] = MILL_HUB
+	for (let i = 0; i < 4; i++) {
+		const a = turn + Math.PI / 4 + (i * Math.PI) / 2
+		const dx = Math.cos(a)
+		const dy = Math.sin(a)
+		// The cloth, on its trailing side, turning anticlockwise as a Dutch
+		// mill's sails do, seen from the front.
+		for (let k = 4; k <= 12; k += 0.5)
+			for (let j = 1; j <= 2; j += 0.5)
+				cell(hx + dx * k - dy * j, hy + dy * k + dx * j, MILL_SAIL)
+		for (let k = 2; k <= 12; k += 0.5)
+			cell(hx + dx * k, hy + dy * k, MILL_SPOKE)
+	}
+	ctx.fillStyle = MILL_CAP
+	ctx.fillRect(x + (hx - 1) * CELL, y + (hy - 1) * CELL, CELL * 2, CELL * 2)
+}

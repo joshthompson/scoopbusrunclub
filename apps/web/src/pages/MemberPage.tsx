@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/Button'
 import { FieldBlock } from '@/components/ui/FieldBlock'
 import { Icon } from '@/components/ui/Icon'
 import { Modal } from '@/components/ui/Modal'
+import { PixelStar } from '@/components/ui/PixelStar'
 import { LINK_PARKRUN_ID } from '@/data/link'
 import { type RunnerName, runners as runnerSignals } from '@/data/runners'
 import { track } from '@/utils/analytics'
@@ -597,12 +598,7 @@ export function MemberPage(props: MemberPageProps) {
 								title={isMe() ? "That's me" : 'Is this you?'}
 								onClick={() => setStarPromptOpen(true)}
 							>
-								<span
-									class={styles.starIcon}
-									classList={{ [styles.starIconOff]: !isMe() }}
-								>
-									⭐
-								</span>
+								<PixelStar off={!isMe()} />
 							</button>
 						</Show>
 						<Show when={starPromptOpen()}>
@@ -897,6 +893,10 @@ const styles = {
 		alignItems: 'stretch',
 		width: '100%',
 		flexWrap: 'wrap',
+		// After the barcode, which moves up under the character on a phone
+		'@media (max-width: 768px)': {
+			order: 1,
+		},
 	}),
 	twoColumnGrid: css({
 		display: 'grid',
@@ -971,27 +971,19 @@ const styles = {
 		width: '32px',
 		height: '32px',
 		padding: 0,
-		border: 'none',
-		borderRadius: '4px',
+		border: '1px solid var(--overlay-black-20)',
+		borderRadius: '2px',
 		cornerShape: 'notch',
-		background: 'var(--overlay-black-10)',
+		background: 'var(--color-white)',
 		cursor: 'pointer',
-		transition: 'background 0.2s ease',
+		transition: 'filter 0.2s ease',
 		_hover: {
-			background: 'var(--overlay-black-25)',
+			filter: 'brightness(0.94)',
 		},
 		// The Profile button it unlocks only exists in the mobile nav
 		'@media (max-width: 768px)': {
 			display: 'flex',
 		},
-	}),
-	starIcon: css({
-		fontSize: '16px',
-		lineHeight: 1,
-	}),
-	starIconOff: css({
-		filter: 'grayscale(1) brightness(1.4)',
-		opacity: 0.6,
 	}),
 	starPrompt: css({
 		display: 'flex',
@@ -1083,6 +1075,11 @@ const styles = {
 		alignItems: 'flex-end',
 		gap: '0.5rem',
 		width: '100%',
+		// On a phone the barcode sits under the character, so the footer's
+		// pieces join the summary's column and are ordered there
+		'@media (max-width: 768px)': {
+			display: 'contents',
+		},
 	}),
 	barcodeButton: css({
 		display: 'flex',
@@ -1097,6 +1094,9 @@ const styles = {
 		fontWeight: 'bold',
 		textDecoration: 'none',
 		_hover: { backgroundColor: 'var(--overlay-black-25)' },
+		'@media (max-width: 768px)': {
+			mb: 0,
+		},
 	}),
 	barcodeButtonBars: css({
 		width: '36px',
@@ -1112,5 +1112,8 @@ const styles = {
 		alignSelf: 'flex-end',
 		borderRadius: '4px',
 		cornerShape: 'notch',
+		'@media (max-width: 768px)': {
+			order: 2,
+		},
 	}),
 }

@@ -131,6 +131,7 @@ import {
 	WINDMILL,
 	WINDMILL_HEIGHT,
 	WINDMILL_WIDTH,
+	paintWindmillSails,
 } from '../courses/kit/tulipScenery'
 import {
 	GROUND_Y,
@@ -193,6 +194,37 @@ function still(
 		}),
 		draw({ ctx, image }) {
 			paintPicture(ctx, image, src, 0, 0, width, height)
+		},
+	})
+}
+
+/** How long the windmill's sails take to go round once, in ticks: slowly, in a light breeze. */
+const SAILS_ROUND_TICKS = 900
+
+/**
+ * Potato Rain's windmill, far off behind the field, its top left at `x`,
+ * `y` on the screen: its sails slowly turning, by the world's ticks, so
+ * every screen has them where the others do.
+ */
+function createWindmill(world: World, x: number, y: number) {
+	return createController({
+		init: () => ({
+			id: 'windmill',
+			type: 'scenery',
+			...createObjectSignal(ARENA_LEFT + x, 'x'),
+			...createObjectSignal(y, 'y'),
+			...createObjectSignal({} as JSX.CSSProperties, 'style'),
+			width: () => WINDMILL_WIDTH,
+			height: () => WINDMILL_HEIGHT,
+		}),
+		draw({ ctx, image }) {
+			paintPicture(ctx, image, WINDMILL, 0, 0, WINDMILL_WIDTH, WINDMILL_HEIGHT)
+			paintWindmillSails(
+				ctx,
+				0,
+				0,
+				-(world.ticks() / SAILS_ROUND_TICKS) * Math.PI * 2,
+			)
 		},
 	})
 }
@@ -498,15 +530,7 @@ function createTulipField(world: World) {
 	return [
 		under,
 		// Off behind the field: a windmill far off, and the barn and its silo.
-		still(
-			'windmill',
-			'scenery',
-			WINDMILL,
-			120,
-			fieldTop + 24 - WINDMILL_HEIGHT,
-			WINDMILL_WIDTH,
-			WINDMILL_HEIGHT,
-		),
+		createWindmill(world, 120, fieldTop + 24 - WINDMILL_HEIGHT),
 		still(
 			'silo',
 			'scenery',
