@@ -59,6 +59,11 @@ export default defineConfig({
 				'25%, 75%': { rotate: '10deg' },
 				'50%': { transform: 'scale(1.3)', rotate: '-10deg' },
 			},
+			/** The mobile nav's arrow at a newly unlocked Profile button */
+			profileHintBounce: {
+				from: { translate: '0 0' },
+				to: { translate: '0 -6px' },
+			},
 			floatShadow: {
 				'0%, 100%': { transform: 'scaleX(1)', opacity: 0.1 },
 				'50%': { transform: 'scaleX(1.3)', opacity: 0.06 },

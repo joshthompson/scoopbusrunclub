@@ -8,13 +8,17 @@ import swedenIcon from '@/assets/misc/sweden-icon.png'
 import { BackSignButton } from '@/components/BackSignButton'
 import { CharacterImage } from '@/components/CharacterImage'
 import { ParkrunHeatmap } from '@/components/ParkrunHeatmap'
+import { Button } from '@/components/ui/Button'
 import { FieldBlock } from '@/components/ui/FieldBlock'
 import { Icon } from '@/components/ui/Icon'
+import { Modal } from '@/components/ui/Modal'
 import { LINK_PARKRUN_ID } from '@/data/link'
 import { type RunnerName, runners as runnerSignals } from '@/data/runners'
 import { track } from '@/utils/analytics'
+import { parkrunBarcodeText } from '@/utils/barcode'
 import { getEvent } from '@/utils/events'
 import { isHalloween } from '@/utils/halloween'
+import { clearMe, me, setMe } from '@/utils/me'
 import { getMemberRoute, getRunnerKeyFromRouteName } from '@/utils/memberRoute'
 import { formatDate, formatName, parseTimeToSeconds } from '@/utils/misc'
 import { snowyAsset } from '@/utils/snow'
@@ -36,6 +40,7 @@ import type {
 	Runner,
 	VolunteerItem,
 } from '../utils/api'
+import { Barcode } from './BarcodePage'
 import { NotFoundPage } from './NotFoundPage'
 import { RunnerSummaryStat } from './RunnerSummaryStat'
 
@@ -558,6 +563,23 @@ export function MemberPage(props: MemberPageProps) {
 		return possibleNames[Math.floor(Math.random() * possibleNames.length)]
 	})
 
+	// "This is me": offered until someone is starred, then only on their own
+	// page, where it unstars them.
+	const isMe = createMemo(() => me() === runnerKey())
+	const canStar = createMemo(() => !me() || isMe())
+	const [starPromptOpen, setStarPromptOpen] = createSignal(false)
+
+	const confirmStar = () => {
+		setStarPromptOpen(false)
+		if (isMe()) {
+			clearMe()
+			track('member_unstarred')
+		} else {
+			setMe(runnerKey() as RunnerName)
+			track('member_starred')
+		}
+	}
+
 	return (
 		<Show when={runnerData()} fallback={<NotFoundPage />}>
 			{(runner) => (
@@ -566,6 +588,48 @@ export function MemberPage(props: MemberPageProps) {
 						title={name()}
 						signType={isHalloween() ? 'tombstone' : 'purple'}
 					>
+						<Show when={canStar()}>
+							<button
+								type="button"
+								class={styles.starButton}
+								aria-pressed={isMe()}
+								aria-label={isMe() ? "That's me" : 'Is this you?'}
+								title={isMe() ? "That's me" : 'Is this you?'}
+								onClick={() => setStarPromptOpen(true)}
+							>
+								<span
+									class={styles.starIcon}
+									classList={{ [styles.starIconOff]: !isMe() }}
+								>
+									⭐
+								</span>
+							</button>
+						</Show>
+						<Show when={starPromptOpen()}>
+							<Modal
+								title={isMe() ? 'Not you?' : 'Is this you?'}
+								onClose={() => setStarPromptOpen(false)}
+							>
+								<div class={styles.starPrompt}>
+									<p>
+										{isMe()
+											? `Disconnect ${runner().name} as you? The Profile button goes from the bottom bar.`
+											: `Are you ${runner().name}? You'll get a Profile button in the bottom bar that always comes back here.`}
+									</p>
+									<p class={styles.starPromptNote}>
+										Only remembered on this device.
+									</p>
+									<div class={styles.starPromptButtons}>
+										<Button onClick={confirmStar}>
+											{isMe() ? 'Disconnect' : "Yes, it's me"}
+										</Button>
+										<Button onClick={() => setStarPromptOpen(false)}>
+											{isMe() ? 'Keep' : 'No'}
+										</Button>
+									</div>
+								</div>
+							</Modal>
+						</Show>
 						<A href="./graph" class={styles.rockButton}>
 							<img src={snowyAsset(rock1Asset)} width={59} alt="" />
 							<img
@@ -616,18 +680,29 @@ export function MemberPage(props: MemberPageProps) {
 								</RunnerSummaryStat>
 							</div>
 							{runner().id && (
-								<div class={styles.parkrunBlock}>
-									<a
-										href={`https://www.parkrun.se/parkrunner/${runner().id}/all`}
-										target="_blank"
-										rel="noopener noreferrer"
-									>
-										<span class={styles.link}>View {name()} on parkrun.se</span>
-										&nbsp;&nbsp;
-										<Icon name="external" size="small" />
-									</a>
-									<div>
-										ID: <strong>A{runner().id}</strong>
+								<div class={styles.summaryFooter}>
+									<A href="./barcode" class={styles.barcodeButton}>
+										<Barcode
+											text={parkrunBarcodeText(runner().id)}
+											class={styles.barcodeButtonBars}
+										/>
+										Barcode
+									</A>
+									<div class={styles.parkrunBlock}>
+										<a
+											href={`https://www.parkrun.se/parkrunner/${runner().id}/all`}
+											target="_blank"
+											rel="noopener noreferrer"
+										>
+											<span class={styles.link}>
+												View {name()} on parkrun.se
+											</span>
+											&nbsp;&nbsp;
+											<Icon name="external" size="small" />
+										</a>
+										<div>
+											ID: <strong>A{runner().id}</strong>
+										</div>
 									</div>
 								</div>
 							)}
@@ -885,6 +960,57 @@ const styles = {
 			filter: 'brightness(1.2)',
 		},
 	}),
+	starButton: css({
+		display: 'none',
+		position: 'absolute',
+		top: '-4px',
+		left: '0.5rem',
+		zIndex: 1,
+		alignItems: 'center',
+		justifyContent: 'center',
+		width: '32px',
+		height: '32px',
+		padding: 0,
+		border: 'none',
+		borderRadius: '4px',
+		cornerShape: 'notch',
+		background: 'var(--overlay-black-10)',
+		cursor: 'pointer',
+		transition: 'background 0.2s ease',
+		_hover: {
+			background: 'var(--overlay-black-25)',
+		},
+		// The Profile button it unlocks only exists in the mobile nav
+		'@media (max-width: 768px)': {
+			display: 'flex',
+		},
+	}),
+	starIcon: css({
+		fontSize: '16px',
+		lineHeight: 1,
+	}),
+	starIconOff: css({
+		filter: 'grayscale(1) brightness(1.4)',
+		opacity: 0.6,
+	}),
+	starPrompt: css({
+		display: 'flex',
+		flexDirection: 'column',
+		alignItems: 'center',
+		gap: '0.75rem',
+		textAlign: 'center',
+		'& p': { margin: 0 },
+	}),
+	starPromptNote: css({
+		fontSize: '0.8rem',
+		opacity: 0.7,
+	}),
+	starPromptButtons: css({
+		display: 'flex',
+		flexWrap: 'wrap',
+		justifyContent: 'center',
+		gap: '0.75rem',
+	}),
 	rockButtonIcon: css({
 		position: 'absolute',
 		top: '40%',
@@ -950,6 +1076,31 @@ const styles = {
 	compareName: css({
 		fontSize: '0.7rem',
 		opacity: 0.8,
+	}),
+	summaryFooter: css({
+		display: 'flex',
+		justifyContent: 'space-between',
+		alignItems: 'flex-end',
+		gap: '0.5rem',
+		width: '100%',
+	}),
+	barcodeButton: css({
+		display: 'flex',
+		alignItems: 'center',
+		gap: '0.5rem',
+		backgroundColor: 'var(--overlay-black-10)',
+		p: '4px 12px',
+		mb: '-8px',
+		borderRadius: '4px',
+		cornerShape: 'notch',
+		color: 'inherit',
+		fontWeight: 'bold',
+		textDecoration: 'none',
+		_hover: { backgroundColor: 'var(--overlay-black-25)' },
+	}),
+	barcodeButtonBars: css({
+		width: '36px',
+		height: '18px',
 	}),
 	parkrunBlock: css({
 		bottom: '20px',

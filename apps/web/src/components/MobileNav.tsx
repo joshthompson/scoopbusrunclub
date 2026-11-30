@@ -1,7 +1,18 @@
+import { runners } from '@/data/runners'
 import { track } from '@/utils/analytics'
+import { dismissProfileHint, me, showProfileHint } from '@/utils/me'
+import { memberRouteFor } from '@shared/members'
 import { A, useLocation } from '@solidjs/router'
 import { css } from '@style/css'
-import { For, Show, createEffect, createMemo, createSignal, on } from 'solid-js'
+import {
+	For,
+	Show,
+	createEffect,
+	createMemo,
+	createSignal,
+	on,
+	onCleanup,
+} from 'solid-js'
 import { Emoji } from './ui/Emoji'
 import { SnowShelf } from './ui/SnowShelf'
 
@@ -14,6 +25,10 @@ type NavItem = {
 	emoji: string
 	/** Leaves the site, opening in a new tab rather than through the router */
 	external?: boolean
+	/** An image drawn in place of the emoji */
+	image?: string
+	/** The starred member's own page, which gets the onboarding arrow */
+	profile?: boolean
 }
 
 /** Wrapped points at last year until December, matching the Explore block */
@@ -25,8 +40,26 @@ function wrappedYear(): number {
 /** How many real links fit in the bar before the rest move into the "More" sheet */
 const VISIBLE_COUNT = 4
 
+/**
+ * The starred member's page, in the last bar slot so it stays in reach; the
+ * slot's old link moves into the "More" sheet.
+ */
+function profileItem(): NavItem | null {
+	const key = me()
+	if (!key) return null
+	return {
+		href: memberRouteFor(key),
+		label: 'Profile',
+		fullLabel: 'Your Profile',
+		emoji: '⭐',
+		image: runners[key][0]().frames.face?.[0],
+		profile: true,
+	}
+}
+
 function navItems(): NavItem[] {
-	return [
+	const profile = profileItem()
+	const items: NavItem[] = [
 		{
 			href: '/',
 			label: 'Results',
@@ -104,6 +137,8 @@ function navItems(): NavItem[] {
 			external: true,
 		},
 	]
+	if (profile) items.splice(VISIBLE_COUNT - 1, 0, profile)
+	return items
 }
 
 /**
@@ -144,6 +179,13 @@ export function MobileNav() {
 			{ defer: true },
 		),
 	)
+
+	// The arrow at a newly unlocked Profile button bows out on its own
+	createEffect(() => {
+		if (!showProfileHint()) return
+		const timer = setTimeout(dismissProfileHint, 8000)
+		onCleanup(() => clearTimeout(timer))
+	})
 
 	return (
 		<nav class={styles.nav} data-link-area="mobile_navigation">
@@ -194,10 +236,30 @@ export function MobileNav() {
 							href={item.href}
 							class={styles.item}
 							classList={{ [styles.itemActive]: isActive(item.href) }}
-							onClick={() => setMenuOpen(false)}
+							// Which member's page this is would say who the visitor is
+							data-link-url={item.profile ? 'profile' : undefined}
+							onClick={() => {
+								setMenuOpen(false)
+								if (item.profile) dismissProfileHint()
+							}}
 						>
+							<Show when={item.profile && showProfileHint()}>
+								<span class={styles.hint} aria-hidden="true">
+									<span class={styles.hintBubble}>
+										Your profile is here now
+									</span>
+									<span class={styles.hintArrow}>▼</span>
+								</span>
+							</Show>
 							<span class={styles.icon}>
-								<Emoji emoji={item.emoji} animation="none" />
+								<Show
+									when={item.image}
+									fallback={<Emoji emoji={item.emoji} animation="none" />}
+								>
+									{(image) => (
+										<img src={image()} alt="" class={styles.iconImage} />
+									)}
+								</Show>
 							</span>
 							<span class={styles.label}>{item.label}</span>
 						</A>
@@ -279,6 +341,7 @@ const styles = {
 		top: '-7.5px',
 	}),
 	item: css({
+		position: 'relative',
 		flex: 1,
 		minWidth: 0,
 		display: 'flex',
@@ -315,6 +378,43 @@ const styles = {
 		overflow: 'hidden',
 		textOverflow: 'ellipsis',
 		whiteSpace: 'nowrap',
+	}),
+	iconImage: css({
+		display: 'block',
+		height: '16px',
+		width: 'auto',
+		// Matches an emoji's line box, so the label lines up with its neighbours
+		margin: '1.5px auto',
+		imageRendering: 'pixelated',
+	}),
+	hint: css({
+		position: 'absolute',
+		bottom: 'calc(100% + 10px)',
+		left: '50%',
+		transform: 'translateX(-50%)',
+		display: 'flex',
+		flexDirection: 'column',
+		alignItems: 'center',
+		pointerEvents: 'none',
+		animation: 'profileHintBounce 0.8s ease-in-out infinite alternate',
+	}),
+	hintBubble: css({
+		background: 'var(--color-white)',
+		color: 'var(--color-black)',
+		border: '3px solid var(--color-black)',
+		borderRadius: '6px',
+		cornerShape: 'notch',
+		padding: '0.35rem 0.6rem',
+		fontSize: '0.75rem',
+		fontWeight: 'bold',
+		whiteSpace: 'nowrap',
+	}),
+	hintArrow: css({
+		color: 'var(--color-white)',
+		fontSize: '1.4rem',
+		lineHeight: 1,
+		marginTop: '-4px',
+		textShadow: '0 2px 0 var(--color-black)',
 	}),
 	burger: css({
 		height: '16px',

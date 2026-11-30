@@ -55,7 +55,8 @@ export function track(
  * It listens in the capture phase so links that stop the click from bubbling
  * (the furby one in the header does) still count, and on `auxclick` for the
  * middle button, which opens a tab without a `click`. Mark a region with
- * `data-link-area` to tell its links apart from the page's own.
+ * `data-link-area` to tell its links apart from the page's own, and give a link
+ * `data-link-url` to send that instead of where it goes.
  */
 function trackLinkClicks() {
 	const onClick = (event: MouseEvent) => {
@@ -81,11 +82,11 @@ function trackLinkClicks() {
 		track(
 			'link_clicked',
 			{
-				link_url: isContact
-					? url.protocol
-					: isExternal
-						? url.href
-						: url.pathname,
+				// `data-link-url` stands in for a link that would say too much,
+				// like the Profile button's member page saying who's visiting.
+				link_url:
+					(link instanceof HTMLElement && link.dataset.linkUrl) ||
+					(isContact ? url.protocol : isExternal ? url.href : url.pathname),
 				link_text: text.replace(/\s+/g, ' ').trim().slice(0, 100),
 				link_area:
 					link.closest<HTMLElement>('[data-link-area]')?.dataset.linkArea ??

@@ -38,6 +38,7 @@ import {
 	AdminUsersPage,
 } from './pages/AdminPage'
 import { AlphabetPage } from './pages/AlphabetPage'
+import { BarcodePage } from './pages/BarcodePage'
 import { CalendarPage } from './pages/CalendarPage'
 import { ComparePage } from './pages/ComparePage'
 import { ConnectionsPage } from './pages/ConnectionsPage'
@@ -287,6 +288,7 @@ const App: Component = () => {
 						/>
 					)}
 				/>
+				<Route path="/member/:name/barcode" component={BarcodePage} />
 				<Route
 					path="/member/:name/stopwatch"
 					component={() => (
