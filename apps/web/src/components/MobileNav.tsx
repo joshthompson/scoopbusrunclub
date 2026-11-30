@@ -14,6 +14,7 @@ import {
 	onCleanup,
 } from 'solid-js'
 import { Emoji } from './ui/Emoji'
+import { HintBubble } from './ui/HintBubble'
 import { SnowShelf } from './ui/SnowShelf'
 
 type NavItem = {
@@ -244,12 +245,7 @@ export function MobileNav() {
 							}}
 						>
 							<Show when={item.profile && showProfileHint()}>
-								<span class={styles.hint} aria-hidden="true">
-									<span class={styles.hintBubble}>
-										Your profile is here now
-									</span>
-									<span class={styles.hintArrow} />
-								</span>
+								<HintBubble>Your profile is here now</HintBubble>
 							</Show>
 							<span class={styles.icon}>
 								<Show
@@ -386,41 +382,6 @@ const styles = {
 		// Matches an emoji's line box, so the label lines up with its neighbours
 		margin: '1.5px auto',
 		imageRendering: 'pixelated',
-	}),
-	hint: css({
-		position: 'absolute',
-		bottom: 'calc(100% + 8px)',
-		left: '50%',
-		transform: 'translateX(-50%)',
-		display: 'flex',
-		flexDirection: 'column',
-		alignItems: 'center',
-		pointerEvents: 'none',
-		// One shadow under the bubble and its arrow together
-		filter: 'drop-shadow(0 2px 0 var(--overlay-black-25))',
-		animation: 'profileHintBounce 0.8s ease-in-out infinite alternate',
-	}),
-	hintBubble: css({
-		background: 'var(--color-black)',
-		color: 'var(--color-white)',
-		borderRadius: '4px',
-		cornerShape: 'notch',
-		padding: '4px 8px',
-		fontSize: '12px',
-		lineHeight: 1.3,
-		fontWeight: 'bold',
-		letterSpacing: 'normal',
-		textTransform: 'none',
-		whiteSpace: 'nowrap',
-	}),
-	/** A stepped pixel triangle pointing down at the button */
-	hintArrow: css({
-		display: 'block',
-		width: '12px',
-		height: '6px',
-		background: 'var(--color-black)',
-		clipPath:
-			'polygon(0 0, 12px 0, 12px 2px, 10px 2px, 10px 4px, 8px 4px, 8px 6px, 4px 6px, 4px 4px, 2px 4px, 2px 2px, 0 2px)',
 	}),
 	burger: css({
 		height: '16px',

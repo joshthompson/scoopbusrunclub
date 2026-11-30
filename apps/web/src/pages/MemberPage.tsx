@@ -10,6 +10,7 @@ import { CharacterImage } from '@/components/CharacterImage'
 import { ParkrunHeatmap } from '@/components/ParkrunHeatmap'
 import { Button } from '@/components/ui/Button'
 import { FieldBlock } from '@/components/ui/FieldBlock'
+import { HintBubble } from '@/components/ui/HintBubble'
 import { Icon } from '@/components/ui/Icon'
 import { Modal } from '@/components/ui/Modal'
 import { PixelStar } from '@/components/ui/PixelStar'
@@ -26,7 +27,15 @@ import { snowyAsset } from '@/utils/snow'
 import { PARKRUN_EVENTS } from '@shared/parkrun-events'
 import { A, useParams } from '@solidjs/router'
 import { css } from '@style/css'
-import { For, Show, createMemo, createSignal, onCleanup } from 'solid-js'
+import {
+	For,
+	Show,
+	createEffect,
+	createMemo,
+	createSignal,
+	on,
+	onCleanup,
+} from 'solid-js'
 import {
 	type CelebrationData,
 	CelebrationPill,
@@ -564,22 +573,47 @@ export function MemberPage(props: MemberPageProps) {
 		return possibleNames[Math.floor(Math.random() * possibleNames.length)]
 	})
 
-	// "This is me": offered until someone is starred, then only on their own
-	// page, where it unstars them.
+	// "This is me": stars a member, unstars them on their own page, and on
+	// anyone else's swaps the star over to them.
 	const isMe = createMemo(() => me() === runnerKey())
-	const canStar = createMemo(() => !me() || isMe())
+	/** Who's starred, when it's someone other than this page's member */
+	const otherMe = createMemo(() => {
+		const key = me()
+		if (!key || isMe()) return null
+		return runnerSignals[key]?.[0]()?.name ?? null
+	})
 	const [starPromptOpen, setStarPromptOpen] = createSignal(false)
+	const [showSwapped, setShowSwapped] = createSignal(false)
 
 	const confirmStar = () => {
 		setStarPromptOpen(false)
 		if (isMe()) {
 			clearMe()
 			track('member_unstarred')
+		} else if (otherMe()) {
+			setMe(runnerKey() as RunnerName, { hint: false })
+			setShowSwapped(true)
+			track('member_starred', { is_swap: true })
 		} else {
 			setMe(runnerKey() as RunnerName)
-			track('member_starred')
+			track('member_starred', { is_swap: false })
 		}
 	}
+
+	// "Profile swapped" bows out on its own, and doesn't follow to the next page
+	createEffect(() => {
+		if (!showSwapped()) return
+		const timer = setTimeout(() => setShowSwapped(false), 3000)
+		onCleanup(() => clearTimeout(timer))
+	})
+	createEffect(on(runnerKey, () => setShowSwapped(false), { defer: true }))
+
+	const starLabel = () =>
+		isMe()
+			? "That's me"
+			: otherMe()
+				? 'Swap your profile to here'
+				: 'Is this you?'
 
 	return (
 		<Show when={runnerData()} fallback={<NotFoundPage />}>
@@ -589,38 +623,54 @@ export function MemberPage(props: MemberPageProps) {
 						title={name()}
 						signType={isHalloween() ? 'tombstone' : 'purple'}
 					>
-						<Show when={canStar()}>
-							<button
-								type="button"
-								class={styles.starButton}
-								aria-pressed={isMe()}
-								aria-label={isMe() ? "That's me" : 'Is this you?'}
-								title={isMe() ? "That's me" : 'Is this you?'}
-								onClick={() => setStarPromptOpen(true)}
-							>
-								<PixelStar off={!isMe()} />
-							</button>
-						</Show>
+						<button
+							type="button"
+							class={styles.starButton}
+							aria-pressed={isMe()}
+							aria-label={starLabel()}
+							title={starLabel()}
+							onClick={() => {
+								setShowSwapped(false)
+								setStarPromptOpen(true)
+							}}
+						>
+							<PixelStar off={!isMe()} />
+							<Show when={showSwapped()}>
+								<HintBubble align="start">Profile swapped</HintBubble>
+							</Show>
+						</button>
 						<Show when={starPromptOpen()}>
 							<Modal
-								title={isMe() ? 'Not you?' : 'Is this you?'}
+								title={
+									isMe()
+										? 'Not you?'
+										: otherMe()
+											? 'Swap profile?'
+											: 'Is this you?'
+								}
 								onClose={() => setStarPromptOpen(false)}
 							>
 								<div class={styles.starPrompt}>
 									<p>
 										{isMe()
 											? `Disconnect ${runner().name} as you? The Profile button goes from the bottom bar.`
-											: `Are you ${runner().name}? You'll get a Profile button in the bottom bar that always comes back here.`}
+											: otherMe()
+												? `Swap your profile from ${otherMe()} to ${runner().name}? The Profile button in the bottom bar will come here instead.`
+												: `Are you ${runner().name}? You'll get a Profile button in the bottom bar that always comes back here.`}
 									</p>
 									<p class={styles.starPromptNote}>
 										Only remembered on this device.
 									</p>
 									<div class={styles.starPromptButtons}>
 										<Button onClick={confirmStar}>
-											{isMe() ? 'Disconnect' : "Yes, it's me"}
+											{isMe()
+												? 'Disconnect'
+												: otherMe()
+													? 'Swap'
+													: "Yes, it's me"}
 										</Button>
 										<Button onClick={() => setStarPromptOpen(false)}>
-											{isMe() ? 'Keep' : 'No'}
+											{isMe() || otherMe() ? 'Keep' : 'No'}
 										</Button>
 									</div>
 								</div>

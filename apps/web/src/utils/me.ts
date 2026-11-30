@@ -33,14 +33,18 @@ const [showProfileHint, setShowProfileHint] = createSignal(false)
 /** The member starred as "me", if any. */
 export { me, showProfileHint }
 
-export function setMe(key: RunnerName) {
+/**
+ * Star `key` as "me". `hint` points an arrow at the new Profile button; a swap
+ * from one member to another leaves it off, since the button was already there.
+ */
+export function setMe(key: RunnerName, { hint = true } = {}) {
 	try {
 		localStorage.setItem(STORAGE_KEY, key)
 	} catch {
 		// Storage unavailable: it lasts until reload
 	}
 	setMeSignal(key)
-	setShowProfileHint(true)
+	setShowProfileHint(hint)
 }
 
 export function clearMe() {

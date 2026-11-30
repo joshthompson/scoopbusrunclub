@@ -1,10 +1,9 @@
-import busAsset from '@/assets/bus/bus.png'
 import { BackSignButton } from '@/components/BackSignButton'
 import { DirtBlock } from '@/components/ui/DirtBlock'
 import { type RunnerName, runners as runnerSignals } from '@/data/runners'
+import { ScoopBus } from '@/sandbox/shared/ScoopBus'
 import { code128, parkrunBarcodeText } from '@/utils/barcode'
 import { getRunnerKeyFromRouteName } from '@/utils/memberRoute'
-import { snowyAsset } from '@/utils/snow'
 import { useParams } from '@solidjs/router'
 import { css } from '@style/css'
 import { For, Show, createMemo } from 'solid-js'
@@ -58,7 +57,7 @@ export function BarcodePage() {
 					<div class={styles.body}>
 						<div class={styles.ticket}>
 							<div class={styles.ticketTop}>
-								<img src={snowyAsset(busAsset)} alt="" class={styles.bus} />
+								<ScoopBus scale={0.3} class={styles.bus} />
 								<div class={styles.ticketTitle}>
 									<span class={styles.ticketClub}>Scoop Bus Run Club</span>
 									<span class={styles.ticketKind}>Boarding pass</span>
@@ -154,9 +153,6 @@ const styles = {
 		borderBottom: '4px solid var(--color-black)',
 	}),
 	bus: css({
-		width: '72px',
-		height: 'auto',
-		imageRendering: 'pixelated',
 		flexShrink: 0,
 	}),
 	ticketTitle: css({

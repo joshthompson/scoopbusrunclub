@@ -12,6 +12,7 @@ import wheel2Asset from '@/assets/bus/wheel2.png'
 import wheel3Asset from '@/assets/bus/wheel3.png'
 import wheel4Asset from '@/assets/bus/wheel4.png'
 import windowAsset from '@/assets/bus/windows.png'
+import { snowyAsset } from '@/utils/snow'
 import { For } from 'solid-js'
 import styles from './ScoopBus.module.css'
 import { loadImage } from './sprites'
@@ -91,7 +92,7 @@ export function ScoopBus(props: {
 				<For each={LAYERS}>
 					{(layer) => (
 						<img
-							src={layer.src}
+							src={snowyAsset(layer.src)}
 							alt=""
 							class={styles.layer}
 							classList={{
