@@ -1,11 +1,10 @@
+import { Emoji, EmojiString } from '@/components/ui/Emoji'
+import { StorySlide } from '@/components/wrapped/StorySlide'
 import {
-	BALLOON_REACH,
-	MilestoneBalloons,
-} from '@/components/MilestoneBalloons'
-import {
-	SpotlightMembers,
-	buildWrappedSlides,
-} from '@/components/wrapped/WrappedSlides'
+	type ShareTarget,
+	WrappedShareSheet,
+} from '@/components/wrapped/WrappedShare'
+import { buildWrappedSlides } from '@/components/wrapped/WrappedSlides'
 import { track } from '@/utils/analytics'
 import { computeWrappedStats } from '@/utils/wrapped'
 import {
@@ -18,9 +17,7 @@ import { useLocation, useNavigate, useParams } from '@solidjs/router'
 import { css } from '@style/css'
 import {
 	For,
-	Match,
 	Show,
-	Switch,
 	createEffect,
 	createMemo,
 	createResource,
@@ -174,11 +171,31 @@ export function WrappedExplorePage(props: WrappedPageProps) {
 		exit()
 	}
 
+	/** The slide being shared, while its share sheet is open: the story waits. */
+	const [shareTarget, setShareTarget] = createSignal<ShareTarget>()
+	const sharing = () => Boolean(shareTarget())
+	const openShare = () => {
+		const slide = current()
+		if (!slide) return
+		setShareTarget({
+			kind: 'slide',
+			slide,
+			year: year(),
+			preview: preview(),
+			slideNumber: index() + 1,
+			slideCount: slides().length,
+		})
+	}
+
 	const forward = () => {
+		if (sharing()) return
 		if (index() >= slides().length - 1) finish()
 		else setIndex((i) => i + 1)
 	}
-	const back = () => setIndex((i) => Math.max(0, i - 1))
+	const back = () => {
+		if (sharing()) return
+		setIndex((i) => Math.max(0, i - 1))
+	}
 
 	// Nothing to play — an unviewable year, or a year with no data at all.
 	createEffect(() => {
@@ -192,16 +209,32 @@ export function WrappedExplorePage(props: WrappedPageProps) {
 		if (stats().hasData && slides().length === 0) exit()
 	})
 
-	// Auto-advance. Re-runs on every slide change, which restarts the countdown.
+	// Auto-advance. A new slide starts its countdown afresh; pausing (for the
+	// share sheet) banks how long it's been showing, so it picks up where it
+	// left off, in step with its progress bar, which pauses with it.
+	let shownIndex = -1
+	let shownFor = 0
 	createEffect(() => {
 		const at = index()
 		const total = slides().length
-		if (total === 0) return
-		const timer = setTimeout(() => {
-			if (at >= total - 1) finish()
-			else setIndex(at + 1)
-		}, SLIDE_MS)
-		onCleanup(() => clearTimeout(timer))
+		const paused = sharing()
+		if (at !== shownIndex) {
+			shownIndex = at
+			shownFor = 0
+		}
+		if (total === 0 || paused) return
+		const started = performance.now()
+		const timer = setTimeout(
+			() => {
+				if (at >= total - 1) finish()
+				else setIndex(at + 1)
+			},
+			Math.max(0, SLIDE_MS - shownFor),
+		)
+		onCleanup(() => {
+			clearTimeout(timer)
+			shownFor += performance.now() - started
+		})
 	})
 
 	// --- Background music ---
@@ -284,6 +317,8 @@ export function WrappedExplorePage(props: WrappedPageProps) {
 	// Keyboard control, so the story is navigable off a touchscreen too.
 	createEffect(() => {
 		const onKey = (event: KeyboardEvent) => {
+			// The share sheet has the keyboard while it's open.
+			if (sharing()) return
 			if (event.key === 'ArrowRight' || event.key === ' ') forward()
 			else if (event.key === 'ArrowLeft') back()
 			else if (event.key === 'Escape') close()
@@ -315,62 +350,7 @@ export function WrappedExplorePage(props: WrappedPageProps) {
 								style={{ background: slide.gradient }}
 							/>
 							<div class={styles.content}>
-								<Switch>
-									<Match when={slide.kind === 'spotlight' ? slide : null}>
-										{(spotlightSlide) => (
-											<div class={styles.spotlight}>
-												<div class={styles.spotlightTitle}>
-													{spotlightSlide().spotlight.title}
-												</div>
-												<div class={styles.spotlightSubtitle}>
-													{spotlightSlide().spotlight.subtitle}
-												</div>
-												<SpotlightMembers
-													members={spotlightSlide().spotlight.members}
-													compact
-												/>
-											</div>
-										)}
-									</Match>
-									<Match when={slide.kind === 'card' ? slide : null}>
-										{(cardSlide) => (
-											<>
-												<Show
-													when={cardSlide().balloons}
-													fallback={
-														<div class={styles.emoji}>{cardSlide().emoji}</div>
-													}
-												>
-													{(milestone) => (
-														<div
-															class={styles.balloons}
-															// Panda extracts styles statically, so the height
-															// this needs — which follows the art's own reach —
-															// has to be set here rather than in `css()`.
-															style={{ height: `${BALLOON_KNOT_TOP + 24}px` }}
-														>
-															<MilestoneBalloons
-																milestone={milestone()}
-																side="center"
-																inset={0}
-																top={BALLOON_KNOT_TOP}
-																scale={1}
-															/>
-														</div>
-													)}
-												</Show>
-												<Show when={cardSlide().members}>
-													{(members) => (
-														<SpotlightMembers members={members()} compact />
-													)}
-												</Show>
-												<div class={styles.body}>
-													{(cardSlide().storyBody ?? cardSlide().body)()}
-												</div>
-											</>
-										)}
-									</Match>
-								</Switch>
+								<StorySlide slide={slide} />
 							</div>
 						</>
 					)}
@@ -385,7 +365,12 @@ export function WrappedExplorePage(props: WrappedPageProps) {
 									<div class={styles.progressDone} />
 								</Show>
 								<Show when={i() === index()} keyed>
-									<div class={styles.progressFill} />
+									<div
+										class={styles.progressFill}
+										style={{
+											'animation-play-state': sharing() ? 'paused' : 'running',
+										}}
+									/>
 								</Show>
 							</div>
 						)}
@@ -395,8 +380,33 @@ export function WrappedExplorePage(props: WrappedPageProps) {
 				{/* A year still in progress shouldn't be mistaken for a finished one,
 				    the same warning the scrolling page carries. */}
 				<Show when={preview() && year() === new Date().getFullYear()}>
-					<div class={styles.previewNote}>👀 Preview — {year()} isn't over</div>
+					<div class={styles.previewNote}>
+						<EmojiString text={`👀 Preview — ${year()} isn't over`} />
+					</div>
 				</Show>
+
+				<button
+					type="button"
+					class={styles.share}
+					onClick={openShare}
+					aria-label="Share this slide"
+				>
+					<svg
+						viewBox="0 0 24 24"
+						width="16"
+						height="16"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="2.2"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						aria-hidden="true"
+					>
+						<path d="M12 15V3" />
+						<path d="M7 8l5-5 5 5" />
+						<path d="M8 11H6a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-2" />
+					</svg>
+				</button>
 
 				<button
 					type="button"
@@ -404,7 +414,12 @@ export function WrappedExplorePage(props: WrappedPageProps) {
 					onClick={toggleMusic}
 					aria-label={silent() ? 'Play music' : 'Mute music'}
 				>
-					{silent() ? '🔇' : '🔊'}
+					<Show
+						when={silent()}
+						fallback={<Emoji emoji="🔊" animation="none" />}
+					>
+						<Emoji emoji="🔇" animation="none" />
+					</Show>
 				</button>
 
 				<button
@@ -429,6 +444,15 @@ export function WrappedExplorePage(props: WrappedPageProps) {
 					onClick={forward}
 					aria-label="Next slide"
 				/>
+
+				<Show when={shareTarget()} keyed>
+					{(target) => (
+						<WrappedShareSheet
+							target={target}
+							onClose={() => setShareTarget(undefined)}
+						/>
+					)}
+				</Show>
 			</div>
 		</Portal>
 	)
@@ -467,12 +491,6 @@ const OVERLAY_BUTTON = {
 	display: 'grid',
 	placeItems: 'center',
 } as const
-
-/**
- * Where the knot — and so the weight the bunch is tied to — sits inside
- * {@link styles.balloons}, leaving the whole of the balloons' reach above it.
- */
-const BALLOON_KNOT_TOP = BALLOON_REACH + 6
 
 const styles = {
 	overlay: css({
@@ -514,69 +532,6 @@ const styles = {
 		pointerEvents: 'none',
 		animation: 'storySlideIn 450ms cubic-bezier(0.22, 1, 0.36, 1)',
 		textShadow: '0 2px 12px rgba(0,0,0,0.35)',
-	}),
-	/**
-	 * Where the emoji would have been. The digits are sized in `em`, so the row
-	 * scales with the font size set on this — see {@link balloonSize}.
-	 */
-	/**
-	 * The bunch hangs inside this, tied to its weight — the same way it hangs off
-	 * a milestone card, only tied in the middle. Tall enough for the whole of its
-	 * reach, since the knot is placed at the bottom of it.
-	 */
-	balloons: css({
-		position: 'relative',
-		// Room under the weight so the bunch is tied above the members, not on
-		// top of them.
-		marginBottom: '1.25rem',
-	}),
-	emoji: css({
-		fontSize: '4.5rem',
-		lineHeight: 1,
-		marginBottom: '1.25rem',
-		// A `filter` here would be clipped by the slide's own scroll box, which
-		// leaves a hard edge around the glyph. `text-shadow` isn't: it paints from
-		// the glyph itself and takes the blur with it.
-		textShadow: '0 4px 12px rgba(0,0,0,0.45)',
-	}),
-	body: css({
-		fontSize: '1.6rem',
-		fontWeight: 500,
-		lineHeight: 1.35,
-		// `pretty` over `balance`: balance evens out line lengths, which is for
-		// headings, and it strands short trailing fragments. `pretty` specifically
-		// avoids orphans, which is what leaves punctuation alone on a line.
-		textWrap: 'pretty',
-		'& strong': {
-			fontSize: '2rem',
-			fontWeight: 800,
-			// Deliberately NOT inline-block. An atomic inline creates a soft-wrap
-			// opportunity on both sides, so the full stop in "…<strong>68 times
-			// </strong>. Thank you…" would break onto the next line on its own.
-		},
-		md: {
-			fontSize: '1.9rem',
-			'& strong': { fontSize: '2.4rem' },
-		},
-	}),
-	spotlight: css({
-		display: 'flex',
-		flexDirection: 'column',
-		// Stretch, not center — a centered column item sizes to its content and
-		// will happily overflow the slide on a narrow screen.
-		alignItems: 'stretch',
-	}),
-	spotlightTitle: css({
-		fontSize: '1.6rem',
-		fontWeight: 800,
-		marginBottom: '0.4rem',
-		textWrap: 'balance',
-		md: { fontSize: '2rem' },
-	}),
-	spotlightSubtitle: css({
-		fontSize: '1rem',
-		opacity: 0.9,
-		textWrap: 'balance',
 	}),
 	progress: css({
 		position: 'absolute',
@@ -624,6 +579,11 @@ const styles = {
 	close: css({
 		...OVERLAY_BUTTON,
 		right: '0.9rem',
+	}),
+	share: css({
+		...OVERLAY_BUTTON,
+		// Inside the music button, which is inside the close button.
+		right: '5.9rem',
 	}),
 	music: css({
 		...OVERLAY_BUTTON,

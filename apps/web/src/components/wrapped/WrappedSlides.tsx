@@ -1,5 +1,5 @@
 import { CharacterImage } from '@/components/CharacterImage'
-import { EmojiString } from '@/components/ui/Emoji'
+import { Emoji, EmojiString } from '@/components/ui/Emoji'
 import {
 	MILESTONE_GRADIENTS,
 	isBalloonMilestone,
@@ -7,6 +7,7 @@ import {
 } from '@/data/balloons'
 import { type RunnerData, runners as runnerSignals } from '@/data/runners'
 import { getWrappedAwards } from '@/data/wrappedAwards'
+import type { RunResultItem } from '@/utils/api'
 import { getMemberRoute } from '@/utils/memberRoute'
 import type { WrappedStats } from '@/utils/wrapped'
 import {
@@ -21,8 +22,9 @@ import {
 } from '@/utils/wrappedFormat'
 import { CLUB_MEMBERS } from '@shared/members'
 import { A } from '@solidjs/router'
-import { css } from '@style/css'
+import { css, cx } from '@style/css'
 import { For, type JSX, Show } from 'solid-js'
+import { RunnerPose } from './RunnerPose'
 
 /**
  * Wrapped's content, defined once as an ordered list of slides. The scrolling
@@ -35,14 +37,73 @@ import { For, type JSX, Show } from 'solid-js'
 // Runner artwork lookups
 // ---------------------------------------------------------------------------
 
-/** parkrunId → the runner signal, for character artwork. */
-const parkrunIdToRunner = new Map<string, () => RunnerData>()
-/** RunnerName key → the runner signal, for members with no parkrun id. */
+/** parkrunId → the runner's key, for character artwork. */
+const parkrunIdToKey = new Map<string, string>()
+/** RunnerName key → the runner signal. */
 const runnerKeyToRunner = new Map<string, () => RunnerData>()
+/** Display name → the member, for the stats that only name them. */
+const memberByName = new Map<string, { key: string; parkrunId?: string }>()
 for (const [key, [runner]] of Object.entries(runnerSignals)) {
 	const data = runner()
-	if (data.id) parkrunIdToRunner.set(data.id, runner)
+	if (data.id) parkrunIdToKey.set(data.id, key)
 	runnerKeyToRunner.set(key, runner)
+	memberByName.set(data.name, { key, parkrunId: data.id || undefined })
+}
+
+// ---------------------------------------------------------------------------
+// Poses
+// ---------------------------------------------------------------------------
+
+/**
+ * Each volunteer role's post, as the header pictures them (see
+ * `determineRunnerState`). A role with no post of its own is marshalling.
+ */
+const ROLE_POSES: Record<string, RunnerPose> = {
+	'Barcode Scanner': 'scanner',
+	Timekeeper: 'scanner',
+	'Token Sorter': 'scanner',
+	'Token Distributor': 'scanner',
+	'Token Distributor Assistant': 'scanner',
+	'Results Processor': 'scanner',
+	'Tail Walker': 'tailWalk',
+	'Park Walker': 'tailWalk',
+	Photographer: 'photographer',
+	'Run Director': 'runDirector',
+	'Number Checker': 'numberChecker',
+}
+
+const rolePose = (role: string | undefined): RunnerPose =>
+	(role && ROLE_POSES[role]) || 'marshal'
+
+/**
+ * Sitting, mostly, with about one in four stood resting and one in four doing
+ * their dance from the run game, to mix up a row of them. Picked from who
+ * they are and which slide, so it's the same every time the slide's shown,
+ * and not the same people every slide.
+ */
+function mixedPose(name: string, slide: string): RunnerPose {
+	let hash = 0
+	for (const c of `${slide}:${name}`) hash = (hash * 31 + c.charCodeAt(0)) | 0
+	const pick = Math.abs(hash) % 4
+	return pick === 0 ? 'rest' : pick === 1 ? 'dance' : 'sit'
+}
+
+/** Members named by the stats, as spotlight members in `pose`. */
+function membersNamed(
+	names: string[],
+	pose: (name: string, parkrunId?: string) => RunnerPose,
+	caption?: (name: string) => string | undefined,
+): SpotlightMember[] {
+	return names.map((name) => {
+		const member = memberByName.get(name)
+		return {
+			name,
+			parkrunId: member?.parkrunId,
+			runnerKey: member?.key,
+			pose: pose(name, member?.parkrunId),
+			caption: caption?.(name),
+		}
+	})
 }
 
 // ---------------------------------------------------------------------------
@@ -56,6 +117,8 @@ export interface SpotlightMember {
 	/** Preferred over `parkrunId` for artwork when present. */
 	runnerKey?: string
 	caption?: string
+	/** How they're pictured: sitting, unless said otherwise. */
+	pose?: RunnerPose
 }
 
 export interface SpotlightBlock {
@@ -94,6 +157,11 @@ type SlideContent =
 			members?: SpotlightMember[]
 			/** Used in place of `body` on the slides that show their members. */
 			storyBody?: () => JSX.Element
+			/**
+			 * A morning to replay behind the words in the stories view: the club
+			 * running round that course that day, if we have its map.
+			 */
+			course?: { event: string; date: string; results: RunResultItem[] }
 			/**
 			 * A backdrop of this slide's own, for the ones whose subject has a
 			 * colour. Everything else takes its turn from {@link SLIDE_GRADIENTS}.
@@ -150,7 +218,9 @@ export function WrappedCard(props: {
 				'border-left': `4px solid ${props.color ?? 'var(--green-brand)'}`,
 			}}
 		>
-			<span class={cardStyles.emoji}>{props.emoji}</span>
+			<span class={cardStyles.emoji}>
+				<Emoji emoji={props.emoji} animation="none" />
+			</span>
 			<div class={cardStyles.content}>{props.children}</div>
 		</div>
 	)
@@ -185,14 +255,29 @@ const cardStyles = {
 export function RunnerArtwork(props: {
 	parkrunId?: string
 	runnerKey?: string
+	pose?: RunnerPose
 }) {
-	const runner = () =>
-		props.runnerKey
-			? runnerKeyToRunner.get(props.runnerKey)
-			: parkrunIdToRunner.get(props.parkrunId ?? '')
+	const key = () => props.runnerKey ?? parkrunIdToKey.get(props.parkrunId ?? '')
+	const runner = () => {
+		const k = key()
+		return k ? runnerKeyToRunner.get(k) : undefined
+	}
 	return (
 		<Show when={runner()}>
-			{(sig) => <CharacterImage runner={sig()()} pose="sitting" />}
+			{(sig) => (
+				<Show
+					when={props.pose && props.pose !== 'sit' && key()}
+					fallback={<CharacterImage runner={sig()()} pose="sitting" />}
+				>
+					{(k) => (
+						<RunnerPose
+							runnerKey={k()}
+							runner={sig()()}
+							pose={props.pose ?? 'sit'}
+						/>
+					)}
+				</Show>
+			)}
 		</Show>
 	)
 }
@@ -207,9 +292,15 @@ export function SpotlightMembers(props: {
 	members: SpotlightMember[]
 	compact?: boolean
 }) {
+	// Anyone stood up reaches higher than a sitter's head, a dancer's arms
+	// higher still, so a row with them in needs the room above it.
+	const standing = () => props.members.some((m) => m.pose && m.pose !== 'sit')
 	return (
 		<div
-			class={props.compact ? spotlightStyles.gridCompact : spotlightStyles.grid}
+			class={cx(
+				props.compact ? spotlightStyles.gridCompact : spotlightStyles.grid,
+				standing() && spotlightStyles.gridStanding,
+			)}
 		>
 			<For each={props.members}>
 				{(member) => {
@@ -220,6 +311,7 @@ export function SpotlightMembers(props: {
 							<RunnerArtwork
 								parkrunId={member.parkrunId}
 								runnerKey={member.runnerKey}
+								pose={member.pose}
 							/>
 							<Show when={route} fallback={<strong>{member.name}</strong>}>
 								{(href) => (
@@ -250,7 +342,9 @@ export function MemberSpotlight(props: { block: SpotlightBlock }) {
 				'border-color': props.block.accent,
 			}}
 		>
-			<div class={spotlightStyles.title}>{props.block.title}</div>
+			<div class={spotlightStyles.title}>
+				<EmojiString text={props.block.title} />
+			</div>
 			<div class={spotlightStyles.subtitle}>{props.block.subtitle}</div>
 			<SpotlightMembers members={props.block.members} />
 		</div>
@@ -300,6 +394,15 @@ const spotlightStyles = {
 		// rides up over the text above it, and a width cap letterboxes the sprite
 		// inside its box while the shadow stays put under nothing.
 	}),
+	/**
+	 * A stood sprite reaches ~68px above its cell (the 100px box pulled up 35px,
+	 * the sprite 103px tall standing on its 70px line); a dancer's arms ~83px.
+	 */
+	gridStanding: css({
+		mt: '96px',
+		// Clear of the captions in the row above, arms up and all.
+		rowGap: '5.5rem',
+	}),
 	member: css({
 		display: 'flex',
 		flexDirection: 'column',
@@ -337,6 +440,17 @@ export function buildWrappedSlides(
 	year: number,
 ): WrappedSlide[] {
 	const slides: SlideContent[] = []
+
+	/** Replays `event` on `date` behind the slide just added. */
+	const withCourse = (event: string, date: string) => {
+		const last = slides[slides.length - 1]
+		if (last?.kind === 'card')
+			last.course = { event, date, results: stats.yearResults }
+	}
+
+	/** At the post they kept most this year. */
+	const atTheirPost = (_name: string, parkrunId?: string) =>
+		rolePose(parkrunId ? stats.memberMainRoles[parkrunId] : undefined)
 
 	const card = (
 		id: string,
@@ -381,6 +495,8 @@ export function buildWrappedSlides(
 					runnerKey: m.key,
 					parkrunId: m.parkrunId || undefined,
 					name: m.name,
+					// A debut's a party: everyone dancing.
+					pose: 'dance' as const,
 				})),
 			},
 		})
@@ -400,6 +516,7 @@ export function buildWrappedSlides(
 					parkrunId: m.parkrunId,
 					name: m.name,
 					caption: formatDateDisplay(m.date),
+					pose: 'dance' as const,
 				})),
 			},
 		})
@@ -417,8 +534,10 @@ export function buildWrappedSlides(
 				accent: 'rgba(220,38,38,0.35)',
 				members: rds.map((m) => ({
 					parkrunId: m.parkrunId,
+					runnerKey: m.key,
 					name: m.name,
 					caption: `${m.eventName} #${m.eventNumber} · ${formatDateShort(m.date)}`,
+					pose: 'runDirector' as const,
 				})),
 			},
 		})
@@ -432,7 +551,11 @@ export function buildWrappedSlides(
 			{stats.totalJuniorRuns > 0 && (
 				<>
 					{' '}
-					and <strong>{stats.totalJuniorRuns} junior parkruns</strong>
+					and{' '}
+					<strong>
+						{stats.totalJuniorRuns} junior{' '}
+						{stats.totalJuniorRuns === 1 ? 'parkrun' : 'parkruns'}
+					</strong>
 				</>
 			)}
 		</>
@@ -512,6 +635,15 @@ export function buildWrappedSlides(
 				{busiest.events.map((e) => `${e.name} #${e.eventNumber}`).join(', ')}
 			</>
 		))
+		// Whichever of the day's events had the most of the club.
+		const turnout = (name: string) =>
+			stats.yearResults.filter(
+				(r) => r.date === busiest.date && r.eventName === name,
+			).length
+		const busiestEvent = [...busiest.events].sort(
+			(a, b) => turnout(b.name) - turnout(a.name),
+		)[0]
+		if (busiestEvent) withCourse(busiestEvent.name, busiest.date)
 	}
 
 	if (stats.biggestHaga) {
@@ -523,6 +655,7 @@ export function buildWrappedSlides(
 				<strong>{haga.count} members</strong>
 			</>
 		))
+		withCourse('haga', haga.date)
 	}
 
 	if (stats.biggestTrip) {
@@ -537,6 +670,7 @@ export function buildWrappedSlides(
 				<strong>{trip.count} members</strong>
 			</>
 		))
+		withCourse(trip.eventName, trip.date)
 	}
 
 	if (stats.newEventsDiscovered > 0) {
@@ -555,7 +689,14 @@ export function buildWrappedSlides(
 		))
 	}
 
+	// Everyone who was there that day dances round the flag.
 	for (const country of stats.newCountries) {
+		const dancers: SpotlightMember[] = country.attendees.map((m) => ({
+			name: m.name,
+			parkrunId: m.parkrunId,
+			runnerKey: m.key || undefined,
+			pose: 'dance',
+		}))
 		card(
 			`new-country-${country.code}`,
 			country.flag,
@@ -563,6 +704,17 @@ export function buildWrappedSlides(
 			() => (
 				<>
 					First event in <strong>{country.name}</strong> — {country.eventName}
+				</>
+			),
+			undefined,
+			undefined,
+			dancers.length > 0 ? dancers : undefined,
+			() => (
+				<>
+					First event in <strong>{country.name}</strong>
+					<br />
+					{country.eventName} #{country.eventNumber},{' '}
+					{formatDateDisplay(country.date)}
 				</>
 			),
 		)
@@ -652,6 +804,7 @@ export function buildWrappedSlides(
 				{formatDateShort(run.date)}
 			</>
 		))
+		withCourse(run.eventName, run.date)
 	}
 
 	if (stats.runMilestones.length > 0) {
@@ -671,6 +824,8 @@ export function buildWrappedSlides(
 				name: milestone.name,
 				parkrunId: milestone.parkrunId || undefined,
 				runnerKey: milestone.runnerKey || undefined,
+				// A milestone's a party: they're dancing.
+				pose: 'dance',
 			})
 			byMilestone.set(milestone.runNumber, reached)
 		}
@@ -749,17 +904,35 @@ export function buildWrappedSlides(
 	// --- Volunteering ---
 	if (stats.volunteerSessions > 0) {
 		const top = stats.mostVolunteeredMember
-		card('volunteering', '🦺', 'var(--green-emerald-dark)', () => (
-			<>
-				The club volunteered <strong>{stats.volunteerSessions} times</strong>
-				{top && (
-					<>
-						. Thank you <strong>{joinNames(top.names)}</strong> for leading with{' '}
-						{top.count} sessions!
-					</>
-				)}
-			</>
-		))
+		card(
+			'volunteering',
+			'🦺',
+			'var(--green-emerald-dark)',
+			() => (
+				<>
+					The club volunteered <strong>{stats.volunteerSessions} times</strong>
+					{top && (
+						<>
+							. Thank you <strong>{joinNames(top.names)}</strong> for leading
+							with {top.count} sessions!
+						</>
+					)}
+				</>
+			),
+			undefined,
+			undefined,
+			// Whoever led it, at the post they kept most.
+			top ? membersNamed(top.names, atTheirPost) : undefined,
+			top
+				? () => (
+						<>
+							The club volunteered{' '}
+							<strong>{stats.volunteerSessions} times</strong>. Thank you for
+							leading with {top.count} sessions!
+						</>
+					)
+				: undefined,
+		)
 	}
 
 	if (stats.newRoleMemberCount > 0) {
@@ -773,21 +946,48 @@ export function buildWrappedSlides(
 			firstEach.push(`${attempt.name} as ${attempt.role}`)
 		}
 		const summary = summariseList(firstEach)
-		card('new-roles', '🆕', 'var(--blue-cyan)', () => (
+		// One each, at the post they tried, named with it.
+		const triers: SpotlightMember[] = []
+		const pictured = new Set<string>()
+		for (const attempt of stats.newRoleTries) {
+			if (pictured.has(attempt.parkrunId)) continue
+			pictured.add(attempt.parkrunId)
+			triers.push({
+				name: attempt.name,
+				parkrunId: attempt.parkrunId,
+				caption: attempt.role,
+				pose: rolePose(attempt.role),
+			})
+		}
+		const tried = () => (
 			<>
 				<strong>
 					{stats.newRoleMemberCount}{' '}
 					{stats.newRoleMemberCount === 1 ? 'member' : 'members'}
 				</strong>{' '}
-				tried a volunteer role for the first time — {summary}
+				tried a volunteer role for the first time
 			</>
-		))
+		)
+		card(
+			'new-roles',
+			'🆕',
+			'var(--blue-cyan)',
+			() => (
+				<>
+					{tried()} — {summary}
+				</>
+			),
+			undefined,
+			undefined,
+			triers,
+			tried,
+		)
 	}
 
 	if (stats.rolesCovered > 0) {
 		const role = stats.mostCommonRole
 		const collector = stats.roleCollector
-		card('role-coverage', '🧰', 'var(--purple-violet)', () => (
+		const covered = () => (
 			<>
 				The club covered{' '}
 				<strong>
@@ -800,14 +1000,36 @@ export function buildWrappedSlides(
 						{timesLabel(role.count)}
 					</>
 				)}
-				{collector && collector.roles > 1 && (
-					<>
-						. <strong>{joinNames(collector.names)}</strong> covered the most,
-						with {collector.roles} of them
-					</>
-				)}
 			</>
-		))
+		)
+		const collectors = collector && collector.roles > 1 ? collector : null
+		card(
+			'role-coverage',
+			'🧰',
+			'var(--purple-violet)',
+			() => (
+				<>
+					{covered()}
+					{collectors && (
+						<>
+							. <strong>{joinNames(collectors.names)}</strong> covered the most,
+							with {collectors.roles} of them
+						</>
+					)}
+				</>
+			),
+			undefined,
+			undefined,
+			collectors ? membersNamed(collectors.names, atTheirPost) : undefined,
+			collectors
+				? () => (
+						<>
+							{covered()}. These covered the most, with {collectors.roles} of
+							them
+						</>
+					)
+				: undefined,
+		)
 	}
 
 	if (stats.volunteerMilestones.length > 0) {
@@ -815,15 +1037,41 @@ export function buildWrappedSlides(
 		const summary = summariseList(
 			milestones.map((m) => `${m.name}'s ${ordinalSuffix(m.count)}`),
 		)
-		card('volunteer-milestones', '🎖️', 'var(--purple-violet)', () => (
+		const reachedMilestones = () => (
 			<>
 				<strong>
 					{milestones.length} volunteer{' '}
 					{milestones.length === 1 ? 'milestone' : 'milestones'}
 				</strong>{' '}
-				were reached — {summary}
+				{milestones.length === 1 ? 'was' : 'were'} reached
 			</>
-		))
+		)
+		// Pictured once each, at the biggest they reached.
+		const biggest = new Map<string, number>()
+		for (const m of milestones)
+			biggest.set(m.name, Math.max(biggest.get(m.name) ?? 0, m.count))
+		card(
+			'volunteer-milestones',
+			'🎖️',
+			'var(--purple-violet)',
+			() => (
+				<>
+					{reachedMilestones()} — {summary}
+				</>
+			),
+			undefined,
+			undefined,
+			// Dancing, like every milestone.
+			membersNamed(
+				[...biggest.keys()],
+				() => 'dance',
+				(name) => {
+					const count = biggest.get(name)
+					return count ? `${ordinalSuffix(count)} shift` : undefined
+				},
+			),
+			reachedMilestones,
+		)
 	}
 
 	// --- Guests ---
@@ -895,6 +1143,7 @@ export function buildWrappedSlides(
 			name: CLUB_MEMBERS[key].name,
 			parkrunId: CLUB_MEMBERS[key].id || undefined,
 			runnerKey: key,
+			pose: mixedPose(CLUB_MEMBERS[key].name, `award-${award.id}`),
 		}))
 		const reason = () => (
 			<Show when={award.link} fallback={award.reason}>

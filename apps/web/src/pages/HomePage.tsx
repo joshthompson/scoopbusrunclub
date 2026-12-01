@@ -1,5 +1,6 @@
 import { HalloweenBanner } from '@/components/HalloweenBanner'
 import { Emoji } from '@/components/ui/Emoji'
+import { WrappedBanner } from '@/components/wrapped/WrappedBanner'
 import { isHalloween } from '@/utils/halloween'
 import { getWrappedBannerYear, isDecember } from '@/utils/wrappedYears'
 import { A } from '@solidjs/router'
@@ -39,13 +40,7 @@ export const HomePage: Component<{
 		<div class={styles.content}>
 			{/* December Wrapped banner */}
 			<Show when={isDecember()}>
-				<A
-					href={`/wrapped/${getWrappedBannerYear()}/explore`}
-					class={styles.wrappedBanner}
-				>
-					<Emoji emoji="🎁" animation="none" /> Scoop Bus Wrapped{' '}
-					{getWrappedBannerYear()} is here! →
-				</A>
+				<WrappedBanner year={getWrappedBannerYear()} />
 			</Show>
 			<main class={styles.main}>
 				<FieldBlock title="Latest Results" signType="purple">
@@ -229,26 +224,6 @@ const styles = {
 		'@media (max-width: 768px)': {
 			flexDirection: 'column',
 			gap: '2.5rem',
-		},
-	}),
-	wrappedBanner: css({
-		width: '100%',
-		display: 'block',
-		textAlign: 'center',
-		background:
-			'linear-gradient(90deg, var(--pink-rose), var(--amber-600), var(--green-600))',
-		color: 'var(--color-white)',
-		fontWeight: 'bold',
-		fontSize: '1.1rem',
-		padding: '0.75rem 1rem',
-		borderRadius: '4px',
-		cornerShape: 'notch',
-		textDecoration: 'none',
-		mb: '40px',
-		border: '2px solid var(--color-black)',
-		animation: 'pulse 2s ease-in-out infinite',
-		'&:hover': {
-			opacity: 0.9,
 		},
 	}),
 	main: css({

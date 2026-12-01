@@ -1,4 +1,9 @@
 import { BackSignButton } from '@/components/BackSignButton'
+import { Emoji, EmojiString } from '@/components/ui/Emoji'
+import {
+	type ShareTarget,
+	WrappedShareSheet,
+} from '@/components/wrapped/WrappedShare'
 import {
 	MemberSpotlight,
 	RunnerArtwork,
@@ -17,7 +22,15 @@ import {
 } from '@/utils/wrappedYears'
 import { A, useLocation, useNavigate, useParams } from '@solidjs/router'
 import { css } from '@style/css'
-import { For, Match, Show, Switch, createMemo, createResource } from 'solid-js'
+import {
+	For,
+	Match,
+	Show,
+	Switch,
+	createMemo,
+	createResource,
+	createSignal,
+} from 'solid-js'
 import { DirtBlock } from '../components/ui/DirtBlock'
 import { FieldBlock } from '../components/ui/FieldBlock'
 import {
@@ -92,6 +105,16 @@ export function WrappedPage(props: WrappedPageProps) {
 	const slides = createMemo(() => buildWrappedSlides(stats(), year()))
 	const availableYears = createMemo(() => getAvailableYears(preview()))
 
+	/** The year's numbers, while their share sheet is open. */
+	const [shareTarget, setShareTarget] = createSignal<ShareTarget>()
+	const openShare = () =>
+		setShareTarget({
+			kind: 'summary',
+			stats: stats(),
+			year: year(),
+			preview: preview(),
+		})
+
 	return (
 		<div class={pageStyles.page}>
 			{/* Year selector */}
@@ -111,8 +134,9 @@ export function WrappedPage(props: WrappedPageProps) {
 			{/* A year still in progress shouldn't be mistaken for a finished one. */}
 			<Show when={preview() && year() === new Date().getFullYear()}>
 				<div class={pageStyles.previewNote}>
-					👀 Preview — {year()} isn't over yet, so these numbers are still
-					climbing
+					<EmojiString
+						text={`👀 Preview — ${year()} isn't over yet, so these numbers are still climbing`}
+					/>
 				</div>
 			</Show>
 
@@ -129,14 +153,24 @@ export function WrappedPage(props: WrappedPageProps) {
 						</div>
 					}
 				>
-					<Show when={slides().length > 0}>
-						<A
-							href={`/wrapped/${year()}/explore${previewSuffix()}`}
+					<div class={pageStyles.actions}>
+						<Show when={slides().length > 0}>
+							<A
+								href={`/wrapped/${year()}/explore${previewSuffix()}`}
+								class={pageStyles.exploreLink}
+							>
+								<Emoji emoji="▶" animation="none" class={pageStyles.light} />{' '}
+								Play {year()} as a story
+							</A>
+						</Show>
+						<button
+							type="button"
 							class={pageStyles.exploreLink}
+							onClick={openShare}
 						>
-							▶ Play {year()} as a story
-						</A>
-					</Show>
+							<Emoji emoji="🎁" animation="none" /> Share {year()}
+						</button>
+					</div>
 
 					<div class={pageStyles.cardsGrid}>
 						<For each={slides()}>
@@ -223,22 +257,38 @@ export function WrappedPage(props: WrappedPageProps) {
 										</Show>
 										<div class={pageStyles.memberStatsRow}>
 											<Show when={m.runs > 0}>
-												<span>🏃 {m.runs} runs</span>
+												<span>
+													<Emoji emoji="🏃" animation="none" /> {m.runs} runs
+												</span>
 											</Show>
 											<Show when={m.events > 0}>
-												<span>📍 {m.events} events</span>
+												<span>
+													<Emoji emoji="📍" animation="none" /> {m.events}{' '}
+													events
+												</span>
 											</Show>
 											<Show when={m.newEvents > 0}>
-												<span>✨ {m.newEvents} new</span>
+												<span>
+													<Emoji emoji="✨" animation="none" /> {m.newEvents}{' '}
+													new
+												</span>
 											</Show>
 											<Show when={m.volunteered > 0}>
-												<span>🦺 {m.volunteered} vol.</span>
+												<span>
+													<Emoji emoji="🦺🟡" animation="none" />{' '}
+													{m.volunteered} vol.
+												</span>
 											</Show>
 											<Show when={m.roles > 0}>
-												<span>🧰 {m.roles} roles</span>
+												<span>
+													<Emoji emoji="🧰" animation="none" /> {m.roles} roles
+												</span>
 											</Show>
 											<Show when={m.pbImprovement > 0}>
-												<span>⚡ PB −{formatDuration(m.pbImprovement)}</span>
+												<span>
+													<Emoji emoji="⚡" animation="none" /> PB −
+													{formatDuration(m.pbImprovement)}
+												</span>
 											</Show>
 										</div>
 									</div>
@@ -250,6 +300,15 @@ export function WrappedPage(props: WrappedPageProps) {
 			</Show>
 
 			<BackSignButton />
+
+			<Show when={shareTarget()} keyed>
+				{(target) => (
+					<WrappedShareSheet
+						target={target}
+						onClose={() => setShareTarget(undefined)}
+					/>
+				)}
+			</Show>
 		</div>
 	)
 }
@@ -306,10 +365,25 @@ const pageStyles = {
 		background: 'var(--overlay-black-15)',
 		alignSelf: 'center',
 	}),
+	/** Playing the year as a story, and sharing it, side by side. */
+	actions: css({
+		display: 'flex',
+		flexWrap: 'wrap',
+		justifyContent: 'center',
+		gap: '0.5rem',
+		marginBottom: '1rem',
+	}),
+	/** The play arrow's art is drawn in black, for the black button: turned white. */
+	light: css({
+		filter: 'invert(1)',
+	}),
 	exploreLink: css({
-		display: 'block',
+		display: 'flex',
+		alignItems: 'center',
+		gap: '0.4rem',
 		width: 'fit-content',
-		margin: '0 auto 1rem',
+		border: 'none',
+		cursor: 'pointer',
 		padding: '0.4rem 0.9rem',
 		borderRadius: '4px',
 		cornerShape: 'notch',

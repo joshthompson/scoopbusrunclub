@@ -208,6 +208,12 @@ export interface WrappedStats {
 		flag: string
 		name: string
 		eventName: string
+		/** The event's id, and the first visit there: its date and number. */
+		event: string
+		eventNumber: number
+		date: string
+		/** The members who ran it that day. */
+		attendees: { parkrunId: string; name: string; key: string }[]
 	}[]
 
 	// --- Volunteering ---
@@ -237,6 +243,13 @@ export interface WrappedStats {
 	roleCollector: { names: string[]; roles: number } | null
 	/** Volunteer-count milestones (1st, 5th, 10th…) reached this year. */
 	volunteerMilestones: { name: string; count: number; date: string }[]
+	/**
+	 * parkrunId → the role each member did most this year (in English), for
+	 * picturing them at their post.
+	 */
+	memberMainRoles: Record<string, string>
+	/** The year's results, for slides that replay a morning's run. */
+	yearResults: RunResultItem[]
 
 	// --- Run milestones ---
 
@@ -349,6 +362,8 @@ function emptyStats(year: number): WrappedStats {
 		mostCommonRole: null,
 		roleCollector: null,
 		volunteerMilestones: [],
+		memberMainRoles: {},
+		yearResults: [],
 		runMilestones: [],
 		distanceMilestones: [],
 		fastestRun: null,
@@ -381,6 +396,7 @@ interface VolunteerStats {
 	volunteerMilestones: WrappedStats['volunteerMilestones']
 	/** parkrunId → distinct roles covered this year, for the member cards. */
 	memberRoleCounts: Map<string, number>
+	memberMainRoles: WrappedStats['memberMainRoles']
 }
 
 function computeVolunteerStats(
@@ -399,6 +415,8 @@ function computeVolunteerStats(
 	const newRoleTries: WrappedStats['newRoleTries'] = []
 	const volunteerMilestones: WrappedStats['volunteerMilestones'] = []
 	const memberRoleCounts = new Map<string, number>()
+	/** parkrunId → role → shifts in it this year. */
+	const memberRoleShifts = new Map<string, Map<string, number>>()
 	const roleCounts = new Map<string, number>()
 	const rolesCoveredSet = new Set<string>()
 
@@ -433,6 +451,9 @@ function computeVolunteerStats(
 				if (inYear) {
 					rolesCoveredSet.add(role)
 					roleCounts.set(role, (roleCounts.get(role) ?? 0) + 1)
+					const theirs = memberRoleShifts.get(parkrunId) ?? new Map()
+					theirs.set(role, (theirs.get(role) ?? 0) + 1)
+					memberRoleShifts.set(parkrunId, theirs)
 					if (!seenRoles.has(role)) {
 						newRoleTries.push({
 							parkrunId,
@@ -502,6 +523,12 @@ function computeVolunteerStats(
 		roleCollector,
 		volunteerMilestones,
 		memberRoleCounts,
+		memberMainRoles: Object.fromEntries(
+			[...memberRoleShifts].map(([parkrunId, shifts]) => [
+				parkrunId,
+				[...shifts].reduce((a, b) => (b[1] > a[1] ? b : a))[0],
+			]),
+		),
 	}
 }
 
@@ -1197,27 +1224,46 @@ export function computeWrappedStats(input: WrappedInput): WrappedStats {
 		if (ev?.country) priorCountries.add(ev.country)
 	}
 
-	const newCountriesMap = new Map<string, string>() // country code -> first event name
+	// Country code → the club's first visit there: the earliest, whatever
+	// order the results come in.
+	const firstVisits = new Map<string, RunResultItem>()
 	for (const r of results) {
 		if (!parkrunIdToMeta.has(r.parkrunId)) continue
-		const ev = getEvent(r.event)
-		if (
-			ev?.country &&
-			!priorCountries.has(ev.country) &&
-			!newCountriesMap.has(ev.country)
-		) {
-			newCountriesMap.set(ev.country, ev.name)
-		}
+		const country = getEvent(r.event)?.country
+		if (!country || priorCountries.has(country)) continue
+		const first = firstVisits.get(country)
+		if (!first || r.date < first.date) firstVisits.set(country, r)
 	}
 	const newCountries: WrappedStats['newCountries'] = []
-	for (const [code, eventName] of newCountriesMap) {
+	for (const [code, first] of firstVisits) {
+		const attendees = results
+			.filter(
+				(r) =>
+					r.event === first.event &&
+					r.date === first.date &&
+					parkrunIdToMeta.has(r.parkrunId),
+			)
+			.sort((a, b) => a.position - b.position)
+			.map((r) => {
+				const meta = parkrunIdToMeta.get(r.parkrunId)
+				return {
+					parkrunId: r.parkrunId,
+					name: meta?.name ?? '',
+					key: meta?.key ?? '',
+				}
+			})
 		newCountries.push({
 			code,
 			flag: COUNTRY_FLAGS[code] ?? '🏳️',
 			name: COUNTRY_NAMES[code] ?? code,
-			eventName,
+			eventName: getEvent(first.event)?.name ?? first.eventName,
+			event: first.event,
+			eventNumber: first.eventNumber,
+			date: first.date,
+			attendees,
 		})
 	}
+	newCountries.sort((a, b) => a.date.localeCompare(b.date))
 
 	// Performance highlights — members only, and 5K only so the numbers compare.
 	let fastestRun: WrappedStats['fastestRun'] = null
@@ -1303,6 +1349,8 @@ export function computeWrappedStats(input: WrappedInput): WrappedStats {
 		mostCommonRole: volunteerStats.mostCommonRole,
 		roleCollector: volunteerStats.roleCollector,
 		volunteerMilestones: volunteerStats.volunteerMilestones,
+		memberMainRoles: volunteerStats.memberMainRoles,
+		yearResults: results,
 		runMilestones: computeRunMilestones(yearStr, allResults, allRunners),
 		distanceMilestones: computeDistanceMilestones(yearStr, allResults),
 		fastestRun,

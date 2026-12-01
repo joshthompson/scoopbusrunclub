@@ -9,6 +9,7 @@
 			"@style/*": ["./styled-system/*"],
 			"@assets/*": ["./src/assets/*"],
 			"@shared/*": ["../../libs/shared/*"],
+			"@run-game/*": ["../run-game/src/*"],
 			"solid-js": ["../../node_modules/solid-js"],
 			"solid-js/*": ["../../node_modules/solid-js/*"]
 		}

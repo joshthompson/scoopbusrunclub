@@ -1,7 +1,3 @@
-import shrub1Asset from '@/assets/misc/shrub1.png'
-import shrub2Asset from '@/assets/misc/shrub2.png'
-import tree1Asset from '@/assets/misc/tree1.png'
-import tree2Asset from '@/assets/misc/tree2.png'
 import { BackSignButton } from '@/components/BackSignButton'
 import { DirtBlock } from '@/components/ui/DirtBlock'
 import { FieldBlock } from '@/components/ui/FieldBlock'
@@ -16,19 +12,26 @@ import {
 	type VolunteerItem,
 	fetchCourse,
 } from '@/utils/api'
+import {
+	HEAD_SIZE,
+	PADDING,
+	courseEndPoint,
+	courseRoute,
+	cumulativeDistances,
+	finishScatter,
+	placeTrees,
+	pointAtFraction,
+	routePathD,
+	treeImage,
+} from '@/utils/courseReplay'
 import { getEventName } from '@/utils/events'
 import {
 	ZOMBIE_TINT,
 	halloweenPointEmoji,
 	isHalloween,
-	pumpkinAssets,
-	pumpkinTint,
 } from '@/utils/halloween'
-import { imageSize } from '@/utils/imageSize'
 import { getMemberRoute } from '@/utils/memberRoute'
 import { formatDate, formatName, parseTimeToSeconds } from '@/utils/misc'
-import { PUMPKIN_HEIGHT, PUMPKIN_WIDTH } from '@/utils/pumpkins'
-import { seasonalAsset } from '@/utils/seasons'
 import { VOLUNTEER_EVENT_IDS } from '@shared/parkrun-events'
 import { A, useParams } from '@solidjs/router'
 import { css } from '@style/css'
@@ -68,106 +71,6 @@ for (const [key, [accessor]] of Object.entries(runnerSignals)) {
 	}
 }
 
-interface Point2D {
-	x: number
-	y: number
-}
-
-const CANVAS_W = 600 // slightly larger canvas for replay
-const PADDING = 30
-const HEAD_SIZE = 30 // desired head size in screen pixels
-
-/** Project lon/lat coordinates into SVG space (same algo as CourseSVG). */
-function projectCoordinates(
-	coords: number[][],
-	extraCoords: number[][],
-	padding: number,
-) {
-	const empty = {
-		path: [] as Point2D[],
-		project: (_c: number[]) => ({ x: 0, y: 0 }),
-		width: CANVAS_W,
-		height: CANVAS_W,
-	}
-	if (coords.length === 0) return empty
-
-	// Include both path coords and extra points (labelled markers) in bounding box
-	const allCoords = [...coords, ...extraCoords]
-
-	let minLon = Number.POSITIVE_INFINITY
-	let maxLon = Number.NEGATIVE_INFINITY
-	let minLat = Number.POSITIVE_INFINITY
-	let maxLat = Number.NEGATIVE_INFINITY
-	for (const c of allCoords) {
-		if (c[0] < minLon) minLon = c[0]
-		if (c[0] > maxLon) maxLon = c[0]
-		if (c[1] < minLat) minLat = c[1]
-		if (c[1] > maxLat) maxLat = c[1]
-	}
-
-	const lonSpan = maxLon - minLon || 0.0001
-	const latSpan = maxLat - minLat || 0.0001
-	const midLat = (minLat + maxLat) / 2
-	const lonScale = Math.cos((midLat * Math.PI) / 180)
-
-	const geoW = lonSpan * lonScale
-	const geoH = latSpan
-	const aspect = geoH / geoW
-
-	const drawW = CANVAS_W - padding * 2
-	const drawH = drawW * aspect
-	const svgH = drawH + padding * 2
-
-	const scale = drawW / geoW
-
-	const project = (c: number[]): Point2D => ({
-		x: padding + (c[0] - minLon) * lonScale * scale,
-		y: padding + drawH - (c[1] - minLat) * scale,
-	})
-
-	return { path: coords.map(project), project, width: CANVAS_W, height: svgH }
-}
-
-/**
- * Compute cumulative distances along a polyline so we can
- * interpolate a position at any fraction of the total path.
- */
-function cumulativeDistances(pts: Point2D[]): number[] {
-	const dists = [0]
-	for (let i = 1; i < pts.length; i++) {
-		const dx = pts[i].x - pts[i - 1].x
-		const dy = pts[i].y - pts[i - 1].y
-		dists.push(dists[i - 1] + Math.sqrt(dx * dx + dy * dy))
-	}
-	return dists
-}
-
-/** Given a fraction 0..1 along the path, return the interpolated (x, y). */
-function pointAtFraction(
-	pts: Point2D[],
-	cumDist: number[],
-	fraction: number,
-): Point2D {
-	if (pts.length === 0) return { x: 0, y: 0 }
-	const clamped = Math.min(1, Math.max(0, fraction))
-	const totalLen = cumDist[cumDist.length - 1]
-	const target = clamped * totalLen
-
-	// Find the segment
-	for (let i = 1; i < cumDist.length; i++) {
-		if (cumDist[i] >= target) {
-			const segLen = cumDist[i] - cumDist[i - 1]
-			if (segLen === 0) return pts[i]
-			const t = (target - cumDist[i - 1]) / segLen
-			return {
-				x: pts[i - 1].x + (pts[i].x - pts[i - 1].x) * t,
-				y: pts[i - 1].y + (pts[i].y - pts[i - 1].y) * t,
-			}
-		}
-	}
-	return pts[pts.length - 1]
-}
-
 /** Point label emoji fallbacks (reused from CourseSVG) */
 const POINT_EMOJI: Record<string, string> = {
 	start: '🟢',
@@ -181,155 +84,6 @@ const POINT_EMOJI: Record<string, string> = {
 	'2km': '2',
 	'3km': '3',
 	'4km': '4',
-}
-
-const END_POINTS = [
-	'finish',
-	'mål',
-	'start/mål',
-	'start/finish',
-	'start / finish',
-]
-
-/** Swapped for their snowy or spooky versions when they're drawn. */
-const TREE_ASSETS = [
-	{ src: tree1Asset, isShrub: false },
-	{ src: tree2Asset, isShrub: false },
-	{ src: shrub1Asset, isShrub: true },
-	{ src: shrub2Asset, isShrub: true },
-]
-
-/**
- * What goes where a tree was placed: the tree in season, and in Halloween mode
- * a pumpkin in place of a shrub, picked by where it is so it holds still. A
- * pumpkin's drawn at its own pixel size, whatever size the shrub would have
- * been, as the smallest shrubs make a pumpkin too small to see. `headSize` is
- * how many SVG units make `HEAD_SIZE` screen pixels.
- */
-function treeImage(tree: TreePlacement, index: number, headSize: number) {
-	if (isHalloween() && tree.isShrub) {
-		const pumpkin = pumpkinAssets[index % pumpkinAssets.length]
-		const unit = headSize / HEAD_SIZE
-		return {
-			href: pumpkin,
-			filter: pumpkinTint(pumpkin),
-			x: tree.x - (PUMPKIN_WIDTH * unit) / 2,
-			y: tree.y - PUMPKIN_HEIGHT * unit,
-			height: PUMPKIN_HEIGHT * unit,
-		}
-	}
-	// A seasonal version taller than the plain art (the Christmas one, with its
-	// topper) grows upwards by its extra rows, rather than coming out smaller
-	// to fit the plain one's height.
-	const href = seasonalAsset(tree.asset)
-	const plain = imageSize(tree.asset)?.height
-	const drawn = imageSize(href)?.height
-	const height = plain && drawn ? (tree.height * drawn) / plain : tree.height
-	return {
-		href,
-		filter: undefined,
-		x: tree.x - tree.height * 0.35,
-		y: tree.y - height,
-		height,
-	}
-}
-const TREE_COUNT = 25
-
-/** Simple seeded PRNG so trees are deterministic per course. */
-function mulberry32(seed: number) {
-	let s = seed
-	return () => {
-		s |= 0
-		s = (s + 0x6d2b79f5) | 0
-		let t = Math.imul(s ^ (s >>> 15), 1 | s)
-		t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
-		return ((t ^ (t >>> 14)) >>> 0) / 4294967296
-	}
-}
-
-interface TreePlacement {
-	x: number
-	y: number
-	asset: string
-	isShrub: boolean
-	height: number // SVG units
-}
-
-/**
- * Place trees randomly within the viewBox, rejecting any that are
- * too close to the path polyline.
- */
-function placeTrees(
-	pathPts: Point2D[],
-	width: number,
-	height: number,
-	minTreeH: number,
-	maxTreeH: number,
-	minShrubH: number,
-	maxShrubH: number,
-	clearance: number,
-	seed: number,
-): TreePlacement[] {
-	const rng = mulberry32(seed)
-	const trees: TreePlacement[] = []
-	let attempts = 0
-	const maxAttempts = TREE_COUNT * 20
-
-	while (trees.length < TREE_COUNT && attempts < maxAttempts) {
-		attempts++
-		const x = rng() * width
-		const y = rng() * height
-		const pick = TREE_ASSETS[Math.floor(rng() * TREE_ASSETS.length)]
-		const h = pick.isShrub
-			? minShrubH + rng() * (maxShrubH - minShrubH)
-			: minTreeH + rng() * (maxTreeH - minTreeH)
-
-		// Check distance to every segment of the path
-		let tooClose = false
-		for (let i = 1; i < pathPts.length; i++) {
-			if (distToSegment(x, y, pathPts[i - 1], pathPts[i]) < clearance) {
-				tooClose = true
-				break
-			}
-		}
-		if (tooClose) continue
-
-		// Also don't overlap other trees
-		let overlaps = false
-		for (const t of trees) {
-			const dx = t.x - x
-			const dy = t.y - y
-			if (Math.sqrt(dx * dx + dy * dy) < clearance * 0.6) {
-				overlaps = true
-				break
-			}
-		}
-		if (overlaps) continue
-
-		trees.push({
-			x,
-			y,
-			asset: pick.src,
-			isShrub: pick.isShrub,
-			height: h,
-		})
-	}
-
-	// Sort by y so trees further "back" render first (painter's order)
-	return trees.sort((a, b) => a.y - b.y)
-}
-
-/** Squared distance from point (px,py) to line segment (a,b). */
-function distToSegment(px: number, py: number, a: Point2D, b: Point2D): number {
-	const dx = b.x - a.x
-	const dy = b.y - a.y
-	const lenSq = dx * dx + dy * dy
-	if (lenSq === 0) return Math.sqrt((px - a.x) ** 2 + (py - a.y) ** 2)
-	let t = ((px - a.x) * dx + (py - a.y) * dy) / lenSq
-	t = Math.max(0, Math.min(1, t))
-	const closestX = a.x + t * dx
-	const closestY = a.y + t * dy
-	return Math.sqrt((px - closestX) ** 2 + (py - closestY) ** 2)
 }
 
 /** Build a lookup: parkrunId → short name (all club members, regardless of artwork). */
@@ -580,60 +334,10 @@ export function ReplayPage(props: ReplayPageProps) {
 		return runners[runners.length - 1].finishSeconds
 	})
 
-	// ---- Course overrides ----
-	const courseOverride = createMemo(() => COURSE_OVERRIDES[eventId()] ?? {})
-
-	// ---- Projected path ----
+	// ---- Projected path, with its course's override applied ----
 	const projected = createMemo(() => {
 		const cd = courseData()
-		if (!cd) return null
-		const extraCoords = cd.points.map((pt) => pt.coordinates)
-
-		// Apply reverse override
-		let coords = cd.coordinates
-		if (courseOverride().reverse) {
-			coords = [...coords].reverse()
-		}
-
-		// Project using single-lap coords (for bounding box)
-		const proj = projectCoordinates(coords, extraCoords, PADDING)
-
-		// Apply sections override: each section [fromIdx, toIdx] defines a
-		// sub-path through the projected coordinates. If fromIdx < toIdx,
-		// the runner moves forward; if fromIdx > toIdx, the runner moves
-		// backward. Between sections the runner teleports to the new start.
-		const sections = courseOverride().sections
-		if (sections && sections.length > 0) {
-			const multiPath: Point2D[] = []
-			for (const [fromIdx, toIdx] of sections) {
-				let sectionPts: Point2D[]
-				if (fromIdx <= toIdx) {
-					sectionPts = proj.path.slice(fromIdx, toIdx + 1)
-				} else {
-					// Reverse: take coords from toIdx..fromIdx then reverse
-					sectionPts = proj.path.slice(toIdx, fromIdx + 1).reverse()
-				}
-				// Skip first point of subsequent sections to avoid duplicate at junction
-				multiPath.push(...(multiPath.length === 0 ? sectionPts : sectionPts))
-			}
-			return { ...proj, path: multiPath }
-		}
-
-		// Apply laps: repeat the projected path for multi-lap courses
-		const laps = courseOverride().laps ?? 1
-		if (laps > 1) {
-			const singlePath = proj.path
-			const multiPath: Point2D[] = []
-			for (let lap = 0; lap < laps; lap++) {
-				// Alternate direction for out-and-back style laps
-				const lapPts = lap % 2 === 0 ? singlePath : [...singlePath].reverse()
-				// Skip first point of subsequent laps to avoid duplicate at junction
-				multiPath.push(...(lap === 0 ? lapPts : lapPts.slice(1)))
-			}
-			return { ...proj, path: multiPath }
-		}
-
-		return proj
+		return cd ? courseRoute(cd, eventId(), PADDING) : null
 	})
 	const cumDist = createMemo(() => {
 		const p = projected()
@@ -649,11 +353,7 @@ export function ReplayPage(props: ReplayPageProps) {
 	})
 	const pathD = createMemo(() => {
 		const p = projected()
-		if (!p || p.path.length === 0) return ''
-		return `M ${p.path[0].x} ${p.path[0].y} ${p.path
-			.slice(1)
-			.map((pt) => `L ${pt.x} ${pt.y}`)
-			.join(' ')}`
+		return p ? routePathD(p) : ''
 	})
 	const labelledPoints = createMemo(() => {
 		const cd = courseData()
@@ -666,17 +366,10 @@ export function ReplayPage(props: ReplayPageProps) {
 	})
 
 	/** Projected end/finish point (if one exists on the course). */
-	const endPoint = createMemo<Point2D | null>(() => {
+	const endPoint = createMemo(() => {
 		const cd = courseData()
 		const p = projected()
-		if (!cd || !p) return null
-		const ep = cd.points.find((pt) =>
-			END_POINTS.includes(pt.name.toLowerCase()),
-		)
-		if (ep) return p.project(ep.coordinates)
-		// Fallback to the final coordinate of the projected path
-		if (p.path.length > 0) return p.path[p.path.length - 1]
-		return null
+		return cd && p ? courseEndPoint(cd, p) : null
 	})
 
 	// ---- SVG ref + scale factor so heads render at fixed pixel size ----
@@ -795,19 +488,13 @@ export function ReplayPage(props: ReplayPageProps) {
 			const fraction = Math.min(1, t / runner.finishSeconds)
 			const finished = t >= runner.finishSeconds
 
-			let pos: Point2D
+			let pos: { x: number; y: number }
 			if (finished && ep) {
 				// Scatter finished runners around the end point so they don't stack
 				const finishedBefore = replayRunners()
 					.slice(0, idx)
 					.filter((r) => t >= r.finishSeconds).length
-				const angle = finishedBefore * 2.39996 // golden angle in radians for even spread
-				const ring = Math.floor(finishedBefore / 6)
-				const radius = hs * 0.8 * (ring + 1)
-				pos = {
-					x: ep.x + Math.cos(angle) * radius,
-					y: ep.y + Math.sin(angle) * radius,
-				}
+				pos = finishScatter(ep, finishedBefore, hs * 0.8)
 			} else {
 				pos = pointAtFraction(p.path, cd, fraction)
 			}

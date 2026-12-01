@@ -29,6 +29,9 @@ export default defineConfig({
 			'@style': path.resolve(__dirname, 'styled-system'),
 			'@assets': path.resolve(__dirname, 'src/assets'),
 			'@shared': path.resolve(__dirname, '../../libs/shared'),
+			// The run game's own art and dance/rest timings, for Wrapped's runners:
+			// the same way round as the game reaches into this site for its runners.
+			'@run-game': path.resolve(__dirname, '../run-game/src'),
 		},
 	},
 })

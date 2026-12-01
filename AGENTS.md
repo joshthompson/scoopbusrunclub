@@ -148,6 +148,7 @@ mixpanel.init(MIXPANEL_TOKEN, {
 | `wrapped_story_finished` | The Wrapped story runs or is tapped past its last slide | `wrapped_year`, `slide_count`, `is_preview` | `pages/WrappedExplorePage.tsx` |
 | `wrapped_story_closed` | The Wrapped story is closed early (✕ or Escape) | `wrapped_year`, `slide_count`, `slide_number`, `is_preview` | `pages/WrappedExplorePage.tsx` |
 | `wrapped_music_toggled` | The Wrapped music button is pressed | `wrapped_year`, `slide_count`, `is_preview`, `is_muted` | `pages/WrappedExplorePage.tsx` |
+| `wrapped_image_shared` | A Wrapped picture is shared from the system share sheet (not on cancel) or saved, from a story slide or the year's page | `wrapped_year`, `is_preview`, `share_method` (`share`, `download`), `share_source` (`story`, `page`); from the story also `slide_name` (the slide's id, e.g. `total-runs`), `slide_number`, `slide_count` | `components/wrapped/WrappedShare.tsx` |
 | `sandbox_song_played` | A sandbox page's music is started | `sandbox_page` (`badger`, `leek_scoop`, `zombo`, `dance`) | `sandbox/*` |
 | `guestbook_signed` | The ScoopDance guestbook is signed (nothing written is sent) | none | `sandbox/dance/ScoopDancePage.tsx` |
 | `scoopcoin_wallet_connected` / `scoopcoin_wallet_reset` | ScoopCoin's pretend wallet is connected or reset | none | `sandbox/coin/ScoopCoinPage.tsx` |

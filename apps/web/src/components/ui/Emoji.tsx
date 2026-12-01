@@ -6,6 +6,7 @@ import RunDirectorEmoji from '@/assets/emoji/run-director.png'
 import StarEmoji from '@/assets/emoji/star.png'
 import TailWalkerEmoji from '@/assets/emoji/tail-walker.png'
 import VolunteerEmoji from '@/assets/emoji/volunteer.png'
+import { COUNTRY_FLAGS } from '@/data/countries'
 import { animateWhileOnScreen } from '@/utils/animateWhileOnScreen'
 import AsteriskEmoji from '@assets/emoji/asterisk.png'
 import BellEmoji from '@assets/emoji/bell.png'
@@ -45,6 +46,66 @@ const emojiMap: Record<string, string | undefined> = {
 	'🚌': BusEmoji,
 	'🔔': BellEmoji,
 	stopwatch: StopwatchEmoji,
+}
+
+/** Every picture in `assets/emoji`, by its file's name. */
+const EMOJI_ART: Record<string, string> = Object.fromEntries(
+	Object.entries(
+		import.meta.glob<string>('../../assets/emoji/*.png', {
+			eager: true,
+			import: 'default',
+		}),
+	).map(([path, url]) => [
+		path.slice(path.lastIndexOf('/') + 1, -'.png'.length),
+		url,
+	]),
+)
+
+/**
+ * More hand-drawn emoji, by the file each is drawn in: dropping a picture in
+ * `assets/emoji` and naming it here is all it takes. An emoji with none of its
+ * own is pixelated from the font instead.
+ */
+const DRAWN: Record<string, string> = {
+	'🏃': 'runner',
+	'👀': 'eyes',
+	'👋': 'wave',
+	'🤝': 'handshake',
+	'🥾': 'boot',
+	'💨': 'dash',
+	'📍': 'pin',
+	'🛣️': 'road',
+	'🏠': 'house',
+	'🏁': 'chequered-flag',
+	'🗓️': 'spiral-calendar',
+	'📝': 'memo',
+	'📈': 'chart',
+	'🧰': 'toolbox',
+	'🎊': 'confetti',
+	'⚡': 'lightning',
+	'✨': 'sparkles',
+	'🔥': 'fire',
+	'🔊': 'speaker',
+	'🔇': 'speaker-muted',
+	'📢': 'megaphone',
+	'🎖️': 'military-medal',
+	'🆕': 'new',
+	'⏱️': 'stopwatch',
+	'🦺': 'volunteer',
+	'🏳️': 'flag-white',
+}
+for (const [emoji, name] of [
+	...Object.entries(DRAWN),
+	// Each country's flag, as `flag-<code>.png`.
+	...Object.entries(COUNTRY_FLAGS).map(
+		([code, flag]) => [flag, `flag-${code.toLowerCase()}`] as const,
+	),
+]) {
+	const art = EMOJI_ART[name]
+	if (!art || emojiMap[emoji]) continue
+	emojiMap[emoji] = art
+	// Typed with its variation selector or without, it's the same picture.
+	emojiMap[emoji.replace(/️/g, '')] ??= art
 }
 
 export interface EmojiProps {

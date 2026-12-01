@@ -198,6 +198,59 @@ export default defineConfig({
 				to: { opacity: 1 },
 			},
 
+			// --- Wrapped gift (`WrappedGift.tsx`) ---
+			// One loop shared by every layer, so the lid, the box, the glow and
+			// the sparkles stay in step. Distances are in the art's own pixels
+			// (`--px`), so the hop scales with the gift.
+			/** The lid pressed down, popped off with a tilt, then dropped back on. */
+			giftLid: {
+				'0%, 46%': { transform: 'translateY(0) rotate(0deg)' },
+				'52%': { transform: 'translateY(calc(var(--px) * 2)) rotate(0deg)' },
+				'62%': {
+					transform: 'translateY(calc(var(--px) * -11)) rotate(-12deg)',
+				},
+				'72%': {
+					transform: 'translateY(calc(var(--px) * -12)) rotate(-8deg)',
+				},
+				'84%': { transform: 'translateY(0) rotate(0deg)' },
+				'89%': { transform: 'translateY(calc(var(--px) * -2)) rotate(2deg)' },
+				'94%, 100%': { transform: 'translateY(0) rotate(0deg)' },
+			},
+			/** The box squashing as the lid's pressed and again as it lands. */
+			giftBox: {
+				'0%, 46%': { transform: 'scale(1, 1)' },
+				'52%': { transform: 'scale(1.06, 0.9)' },
+				'60%': { transform: 'scale(0.97, 1.05)' },
+				'68%, 84%': { transform: 'scale(1, 1)' },
+				'87%': { transform: 'scale(1.05, 0.93)' },
+				'92%, 100%': { transform: 'scale(1, 1)' },
+			},
+			/** Light spilling out of the open box while the lid's off. */
+			giftGlow: {
+				'0%, 54%': { opacity: 0 },
+				'62%, 74%': { opacity: 1 },
+				'86%, 100%': { opacity: 0 },
+			},
+			/** A sparkle flying out of the box to `--dx`/`--dy` and fading. */
+			giftSparkle: {
+				'0%, 58%': { opacity: 0, transform: 'translate(0, 0) scale(0.3)' },
+				'64%': {
+					opacity: 1,
+					transform:
+						'translate(calc(var(--dx) * 0.4), calc(var(--dy) * 0.4)) scale(1)',
+				},
+				'86%': {
+					opacity: 0,
+					transform: 'translate(var(--dx), var(--dy)) scale(0.8)',
+				},
+				'100%': { opacity: 0, transform: 'translate(0, 0) scale(0.3)' },
+			},
+			/** The banner's background stars, glinting in their own time. */
+			giftTwinkle: {
+				'0%, 100%': { opacity: 0.2, transform: 'scale(0.6)' },
+				'50%': { opacity: 1, transform: 'scale(1)' },
+			},
+
 			// --- Poker cards ---
 			// A dealt card turning face up, in three layers that run on the same
 			// clock (see `PokerCards.tsx`, which also holds the numbers to tweak:

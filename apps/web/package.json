@@ -16,6 +16,7 @@
 		"barcode-detector": "^3.1.1",
 		"leaflet": "^1.9.4",
 		"mixpanel-browser": "^2.83.0",
+		"modern-screenshot": "4.7.0",
 		"qr-scanner": "^1.4.2",
 		"scoopjs": "npm:@joshthompson/scoopjs@^0.3.0",
 		"suncalc": "^1.9.0"
