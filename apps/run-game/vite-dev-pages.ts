@@ -42,6 +42,8 @@ const PAGES = [
 		description:
 			'Draw on a sprite and save it straight back to its PNG: open one from Characters (✎ Edit).',
 		file: 'src/dev/pixels/index.html',
+		// A full-window editor, with its own way back (to Characters).
+		back: false,
 	},
 	{
 		slug: 'splash',
@@ -57,7 +59,12 @@ const PAGES = [
 			'The same sounds, numbered in a random order, with notes for a tester.',
 		file: 'src/dev/splash/blind.html',
 	},
-].map((page) => ({ ...page, file: path.resolve(__dirname, page.file) }))
+].map((page) => ({
+	...page,
+	file: path.resolve(__dirname, page.file),
+	/** Whether the page gets the link back to /run/dev put in. */
+	back: page.back ?? true,
+}))
 
 type Page = (typeof PAGES)[number]
 
@@ -217,7 +224,9 @@ export const devPages: Plugin = {
 					return send(
 						await server.transformIndexHtml(
 							`/${path.relative(server.config.root, page.file)}`,
-							`${html.slice(0, end)}\n${back(base)}${html.slice(end)}`,
+							page.back
+								? `${html.slice(0, end)}\n${back(base)}${html.slice(end)}`
+								: html,
 							req.originalUrl,
 						),
 					)

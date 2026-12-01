@@ -1,9 +1,23 @@
+import {
+	type CharacterSpriteProps,
+	drawCustomSprite,
+} from '@/utils/createRunnerFrames'
 import { midnattsloppet } from '../../courses/midnattsloppet'
 import { RUNNER_SCALE } from '../../game/constants'
 import { BONUS_RUNNERS } from '../../runners/bonus'
-import { MEMBERS, type Playable } from '../../runners/playable'
+import { customRunners } from '../../runners/customRunners'
+import { guests, loadGuests } from '../../runners/guests'
+import { MEMBERS, type Playable, customPlayable } from '../../runners/playable'
 import { shirtSwap } from '../../runners/raceShirts'
 import { ADDED_REST_BEATS } from '../../runners/resting'
+import {
+	type Pose,
+	type Region,
+	parse,
+	posesOf,
+	regionOf,
+} from '../characters/poses'
+import { type IconName, icon } from './icons'
 
 /**
  * The pixel editor (/run/dev/pixels?src=…): a sprite's PNG, zoomed, to draw
@@ -43,6 +57,8 @@ const $ = <T extends HTMLElement>(id: string) =>
 	document.getElementById(id) as T
 
 const canvas = $<HTMLCanvasElement>('canvas')
+/** Where the canvas is drawn on: it scrolls. */
+const stage = document.querySelector('.stage') as HTMLElement
 const ctx = canvas.getContext('2d') as CanvasRenderingContext2D
 
 // --- The sprite ------------------------------------------------------------------
@@ -58,9 +74,28 @@ const sprite: {
 	height: 0,
 	pixels: new Uint8ClampedArray(),
 }
-/** What it was when it was opened or last saved, to know if it's changed. */
-let savedPixels: Uint8ClampedArray = new Uint8ClampedArray()
-let savedWidth = 0
+/** The sprite as it was at some point: its pixels, its size, and how many frames across. */
+interface Picture {
+	pixels: Uint8ClampedArray
+	width: number
+	height: number
+	frames: number
+}
+const NOTHING: Picture = {
+	pixels: new Uint8ClampedArray(),
+	width: 0,
+	height: 0,
+	frames: 1,
+}
+/** The sprite as it is now, kept. */
+const pictureNow = (): Picture => ({
+	pixels: sprite.pixels.slice(),
+	width: sprite.width,
+	height: sprite.height,
+	frames,
+})
+/** What it was when it was last saved (or opened), to know if it's changed. */
+let saved = NOTHING
 
 const at = (x: number, y: number) => (y * sprite.width + x) * 4
 const inside = (x: number, y: number) =>
@@ -101,22 +136,21 @@ const unbase64 = (text: string) =>
 // --- Undo ------------------------------------------------------------------------
 
 /** The sprite as it was: its pixels, and its frames, if they're added to or taken out. */
-interface Snapshot {
-	pixels: Uint8ClampedArray
-	width: number
-	frames: number
+interface Snapshot extends Picture {
 	playOrder: number[]
 }
 const snapshot = (): Snapshot => ({
-	pixels: sprite.pixels.slice(),
-	width: sprite.width,
-	frames,
+	...pictureNow(),
 	playOrder: [...playOrder],
 })
 function restore(to: Snapshot) {
-	const reframed = to.frames !== frames
+	const reframed =
+		to.frames !== frames ||
+		to.width !== sprite.width ||
+		to.height !== sprite.height
 	sprite.pixels = to.pixels
 	sprite.width = to.width
+	sprite.height = to.height
 	frames = to.frames
 	playOrder = to.playOrder
 	if (reframed) framesChanged()
@@ -149,6 +183,97 @@ function redo() {
 // --- Drawing it ------------------------------------------------------------------
 
 const settings = { zoom: 12, grid: true, mirror: true }
+const ZOOMS = [1, 2, 3, 4, 6, 8, 12, 16, 24, 32, 48]
+/** A size to choose, named: the game's own, said so. */
+const scaleOption = (z: number) =>
+	new Option(z === RUNNER_SCALE ? `${z}× (in the game)` : `${z}×`, String(z))
+$<HTMLSelectElement>('zoom').replaceChildren(...ZOOMS.map(scaleOption))
+$<HTMLSelectElement>('compare-scale').replaceChildren(
+	...[1, RUNNER_SCALE, 4, 6, 8]
+		.filter((z, i, all) => all.indexOf(z) === i)
+		.map(scaleOption),
+)
+$<HTMLSelectElement>('compare-scale').value = '6'
+function setZoom(z: number) {
+	settings.zoom = z
+	$<HTMLSelectElement>('zoom').value = String(z)
+	if (sprite.width) render()
+}
+/** A point on the screen, to zoom about. */
+type Point = { x: number; y: number }
+
+/** Zoomed in (`by` 1) or out (-1) a step. */
+function zoomBy(by: 1 | -1, about?: Point) {
+	const at = ZOOMS.indexOf(settings.zoom) + by
+	if (at >= 0 && at < ZOOMS.length) zoomTo(ZOOMS[at], about)
+}
+/**
+ * Zoomed to `z`, keeping what's at `about` (the middle of the stage, if not
+ * given: a pinch gives the pointer) where it is on the screen.
+ */
+function zoomTo(z: number, about?: Point) {
+	const before = canvas.getBoundingClientRect()
+	const box = stage.getBoundingClientRect()
+	const { x, y } = about ?? {
+		x: box.left + box.width / 2,
+		y: box.top + box.height / 2,
+	}
+	// Where that is across the sprite, from 0 to 1.
+	const across = (x - before.left) / before.width
+	const down = (y - before.top) / before.height
+	setZoom(z)
+	const after = canvas.getBoundingClientRect()
+	stage.scrollLeft += after.left + across * after.width - x
+	stage.scrollTop += after.top + down * after.height - y
+}
+
+/**
+ * Pinching on a trackpad, over the sprite: zoomed in or out a step each
+ * time it's pinched far enough, about the pointer. Chrome and Firefox send
+ * a pinch as the wheel with Ctrl held (as Ctrl and the mouse wheel do too);
+ * Safari as gestures, with how far as a `scale`.
+ */
+function pinchZoom(stage: HTMLElement) {
+	/** How far it's been pinched since the last step: out, less than 0. */
+	let pinched = 0
+	let settle: ReturnType<typeof setTimeout> | undefined
+	const STEP = 40
+	stage.addEventListener(
+		'wheel',
+		(e) => {
+			if (!e.ctrlKey || !sprite.width) return
+			e.preventDefault()
+			// A mouse wheel's line or page at a time, as pixels.
+			pinched -= e.deltaY * (e.deltaMode ? 30 : 1)
+			const about = { x: e.clientX, y: e.clientY }
+			while (Math.abs(pinched) >= STEP) {
+				const by = pinched > 0 ? 1 : -1
+				pinched -= by * STEP
+				zoomBy(by, about)
+			}
+			// A new pinch starts from nothing.
+			clearTimeout(settle)
+			settle = setTimeout(() => {
+				pinched = 0
+			}, 250)
+		},
+		{ passive: false },
+	)
+	type Gesture = Event & { scale: number; clientX: number; clientY: number }
+	let scale = 1
+	stage.addEventListener('gesturestart', (e) => {
+		e.preventDefault()
+		scale = (e as Gesture).scale
+	})
+	stage.addEventListener('gesturechange', (e) => {
+		const g = e as Gesture
+		e.preventDefault()
+		const by = g.scale > scale * 1.3 ? 1 : g.scale < scale / 1.3 ? -1 : 0
+		if (!by || !sprite.width) return
+		scale = g.scale
+		zoomBy(by, { x: g.clientX, y: g.clientY })
+	})
+}
 
 // --- Midnattsloppet ----------------------------------------------------------------
 
@@ -156,14 +281,15 @@ const settings = { zoom: 12, grid: true, mirror: true }
  * Whose sprite it is: `who`, from the character explorer's Edit link, or,
  * opened some other way, whoever's sprite has this picture in it.
  */
+/** A picture's place: which app's assets, and where in them, however it's addressed. */
+const placeOf = (path: string) =>
+	`${path.includes('apps/web/') ? 'web' : 'game'}:${path.split('/src/assets/').pop()}`
+
 function runnerOf(file: string): Playable | undefined {
 	const everyone = [...MEMBERS, ...BONUS_RUNNERS]
 	const who = params.get('who')
 	if (who) return everyone.find((r) => r.id === who)
-	/** A picture's place: which app's assets, and where in them. */
-	const place = (path: string) =>
-		`${path.includes('apps/web/') ? 'web' : 'game'}:${path.split('/src/assets/').pop()}`
-	const want = place(file)
+	const want = placeOf(file)
 	const urls = (value: unknown): string[] =>
 		typeof value === 'string'
 			? [value]
@@ -172,7 +298,7 @@ function runnerOf(file: string): Playable | undefined {
 				: []
 	return everyone.find((r) =>
 		urls(r.sprite).some(
-			(url) => place(decodeURIComponent(url.split(/[?#]/)[0])) === want,
+			(url) => placeOf(decodeURIComponent(url.split(/[?#]/)[0])) === want,
 		),
 	)
 }
@@ -187,25 +313,23 @@ const RACE_KEY = 'pixel-editor:midnattsloppet'
 const raceShirt: { on: boolean; swap?: (pixels: ImageData) => void } = {
 	on: false,
 }
+/** Only shown for a runner with a T-shirt of their own to swap. */
 function setRaceShirt(file: string) {
 	const box = $<HTMLInputElement>('midnattsloppet')
 	const runner = runnerOf(file)
 	const colour = midnattsloppet.raceShirt
 	raceShirt.swap = runner && colour ? shirtSwap(runner, colour) : undefined
-	box.disabled = !raceShirt.swap
-	$('midnattsloppet-box').title = raceShirt.swap
-		? `${runner?.name} in Midnattsloppet's blue T-shirt, in the previews and old and new`
-		: runner
-			? `${runner.name} has no T-shirt of their own to swap`
-			: "Not one of the runners' pictures"
+	$('midnattsloppet-box').hidden = !raceShirt.swap
+	$('midnattsloppet-box').title =
+		`${runner?.name} in Midnattsloppet's blue T-shirt, in the previews and old and new`
 	// As the character explorer had it, if from there; or as last time.
 	let on = params.get('midnattsloppet')
 	if (on === null)
 		try {
 			on = localStorage.getItem(RACE_KEY)
 		} catch {}
-	box.checked = on === '1' && !box.disabled
-	raceShirt.on = box.checked
+	raceShirt.on = on === '1' && !!raceShirt.swap
+	box.checked = raceShirt.on
 }
 
 /**
@@ -237,6 +361,93 @@ function chooseBackground(next: string) {
 }
 let tool: Tool = 'brush'
 let colour: Rgba = [0, 0, 0, 255]
+/** The second colour: the brush's and paint can's on a right-click. */
+let second: Rgba = [255, 255, 255, 255]
+
+// --- Onion skins -------------------------------------------------------------------
+
+/**
+ * Onion skins, on a strip: the frames before (red) and after (blue) the one
+ * the pointer's over (or the one you're on), faintly, behind it, to line a
+ * pose up with the next. `loop`: round the end, as a running animation
+ * plays, so the one before the first is the last. Remembered in this browser.
+ */
+const ONION_KEY = 'pixel-editor:onion'
+const onion = { on: false, before: 1, after: 1, loop: true }
+try {
+	Object.assign(onion, JSON.parse(localStorage.getItem(ONION_KEY) ?? '{}'))
+} catch {}
+/** The sprite tinted for the frames before and after: made again whenever it changes. */
+const onionBefore = document.createElement('canvas')
+const onionAfter = document.createElement('canvas')
+function tint(target: HTMLCanvasElement, colour: string) {
+	target.width = plain.width
+	target.height = plain.height
+	const g = target.getContext('2d')
+	if (!g) return
+	g.drawImage(plain, 0, 0)
+	g.globalCompositeOperation = 'source-atop'
+	g.globalAlpha = 0.6
+	g.fillStyle = colour
+	g.fillRect(0, 0, target.width, target.height)
+}
+/** Which frames to show behind frame `n`, and how far from it each is: furthest first, so the nearest is on top. */
+function onionFrames(n: number) {
+	const out: { frame: number; side: 'before' | 'after'; away: number }[] = []
+	for (const [side, count, step] of [
+		['before', onion.before, -1],
+		['after', onion.after, 1],
+	] as const)
+		for (let away = 1; away <= count; away++) {
+			let frame = n + step * away
+			if (onion.loop) frame = (frame + frames * away) % frames
+			if (frame < 0 || frame >= frames || frame === n) break
+			out.push({ frame, side, away })
+		}
+	return out.sort((a, b) => b.away - a.away)
+}
+function drawOnion(z: number) {
+	if (!onion.on || frames < 2) return
+	const w = frameWidth()
+	const n = hover ? frameAt(hover[0]) : compare.frame
+	for (const { frame, side, away } of onionFrames(n)) {
+		ctx.globalAlpha = 0.5 * 0.6 ** (away - 1)
+		ctx.drawImage(
+			side === 'before' ? onionBefore : onionAfter,
+			frame * w,
+			0,
+			w,
+			sprite.height,
+			n * w * z,
+			0,
+			w * z,
+			sprite.height * z,
+		)
+	}
+	ctx.globalAlpha = 1
+}
+function showOnion() {
+	const max = Math.max(0, frames - 1)
+	onion.before = Math.min(onion.before, max)
+	onion.after = Math.min(onion.after, max)
+	$('onion').setAttribute('aria-pressed', String(onion.on))
+	$('onion-settings').hidden = !onion.on
+	$<HTMLInputElement>('onion-loop').checked = onion.loop
+	$('onion-before').textContent = String(onion.before)
+	$('onion-after').textContent = String(onion.after)
+	$<HTMLButtonElement>('onion-before-less').disabled = onion.before < 1
+	$<HTMLButtonElement>('onion-after-less').disabled = onion.after < 1
+	$<HTMLButtonElement>('onion-before-more').disabled = onion.before >= max
+	$<HTMLButtonElement>('onion-after-more').disabled = onion.after >= max
+}
+function setOnion(change: Partial<typeof onion>) {
+	Object.assign(onion, change)
+	try {
+		localStorage.setItem(ONION_KEY, JSON.stringify(onion))
+	} catch {}
+	showOnion()
+	if (sprite.width) render()
+}
 
 /** Pixels onto a canvas at 1×, to be scaled up onto others. */
 function paint(
@@ -244,15 +455,12 @@ function paint(
 	pixels: Uint8ClampedArray,
 	race = false,
 	width = sprite.width,
+	height = sprite.height,
 ) {
 	target.width = width
-	target.height = sprite.height
+	target.height = height
 	if (!pixels.length) return
-	const image = new ImageData(
-		new Uint8ClampedArray(pixels),
-		width,
-		sprite.height,
-	)
+	const image = new ImageData(new Uint8ClampedArray(pixels), width, height)
 	if (race && raceShirt.on && raceShirt.swap) raceShirt.swap(image)
 	target.getContext('2d')?.putImageData(image, 0, 0)
 }
@@ -264,18 +472,168 @@ const shownPlain = document.createElement('canvas')
 const drawPlain = () => {
 	paint(plain, sprite.pixels)
 	paint(shownPlain, sprite.pixels, true)
+	tint(onionBefore, '#ff2a55')
+	tint(onionAfter, '#1f8fff')
+	dressedNew = dress(sprite.pixels, sprite.width, sprite.height, frames)
+}
+
+/**
+ * The frames laid out on the canvas drawn on: side by side, a gap between
+ * each and its name over it, on a strip (or, wrapped, on as many rows as fit
+ * across the stage); just the picture, if it's one. On the screen, in CSS
+ * pixels: `cw` by `ch` a frame, `fw` its width in the sprite's own.
+ */
+interface Layout {
+	z: number
+	fw: number
+	cw: number
+	ch: number
+	gap: number
+	label: number
+	perRow: number
+	rows: number
+	width: number
+	height: number
+}
+/** Between frames, and over each for its name. */
+const GAP = 12
+const LABEL = 18
+const WRAP_KEY = 'pixel-editor:wrap'
+let wrap = false
+try {
+	wrap = localStorage.getItem(WRAP_KEY) === '1'
+} catch {}
+function layout(): Layout {
+	const z = settings.zoom
+	const fw = frameWidth()
+	const sheet = frames > 1
+	const gap = sheet ? GAP : 0
+	const label = sheet ? LABEL : 0
+	const cw = fw * z
+	const ch = sprite.height * z
+	// The stage's room across, less its padding.
+	const room = stage.clientWidth - 16
+	const perRow =
+		sheet && wrap
+			? Math.max(1, Math.min(frames, Math.floor((room + gap) / (cw + gap))))
+			: frames
+	const rows = Math.ceil(frames / perRow)
+	return {
+		z,
+		fw,
+		cw,
+		ch,
+		gap,
+		label,
+		perRow,
+		rows,
+		width: perRow * cw + (perRow - 1) * gap,
+		height: rows * (label + ch) + (rows - 1) * gap,
+	}
+}
+/** Where frame `n` is drawn on the canvas: its top left. */
+const originOf = (l: Layout, n: number): [number, number] => [
+	(n % l.perRow) * (l.cw + l.gap),
+	Math.floor(n / l.perRow) * (l.label + l.ch + l.gap) + l.label,
+]
+
+/** The checks, as a pattern: as the CSS draws them behind the previews. */
+let checks: CanvasPattern | null = null
+function checksPattern() {
+	if (checks) return checks
+	const tile = document.createElement('canvas')
+	tile.width = tile.height = 12
+	const g = tile.getContext('2d')
+	if (!g) return null
+	g.fillStyle = '#f2f2f2'
+	g.fillRect(0, 0, 12, 12)
+	g.fillStyle = '#d6d6d6'
+	g.fillRect(6, 0, 6, 6)
+	g.fillRect(0, 6, 6, 6)
+	checks = ctx.createPattern(tile, 'repeat')
+	return checks
+}
+/**
+ * What's behind the sprite, in a frame (at `x`, `y`, `w` by `h`): drawn in
+ * each, not behind the whole canvas, so the gaps between them don't show it.
+ */
+function drawBackdrop(x: number, y: number, w: number, h: number) {
+	const css = getComputedStyle(document.documentElement)
+	const sky = (name: string) => css.getPropertyValue(name).trim()
+	if (background === 'checker') {
+		const pattern = checksPattern()
+		pattern?.setTransform(new DOMMatrix().translate(x, y))
+		ctx.fillStyle = pattern ?? '#eee'
+	} else if (background === 'black' || background === 'white')
+		ctx.fillStyle = background === 'black' ? '#000' : '#fff'
+	else {
+		const g = ctx.createLinearGradient(0, y, 0, y + h)
+		g.addColorStop(0, sky('--sky-top'))
+		if (background === 'grass') {
+			g.addColorStop(0.7, sky('--sky-bottom'))
+			g.addColorStop(0.7, '#77a15d')
+			g.addColorStop(1, '#77a15d')
+		} else g.addColorStop(1, sky('--sky-bottom'))
+		ctx.fillStyle = g
+	}
+	ctx.fillRect(x, y, w, h)
+}
+
+/** Each frame's name over it, on a strip: the one you're on lit up; clicked, you're on it. */
+function showFrameLabels(l: Layout) {
+	const box = $('frame-labels')
+	if (frames < 2) return box.replaceChildren()
+	if (box.children.length !== frames)
+		box.replaceChildren(
+			...[...Array(frames).keys()].map((n) => {
+				const b = document.createElement('button')
+				b.type = 'button'
+				b.addEventListener('click', () => chooseCompareFrame(n))
+				return b
+			}),
+		)
+	;[...box.children].forEach((el, n) => {
+		const b = el as HTMLButtonElement
+		const [x, y] = originOf(l, n)
+		b.textContent = l.cw < 56 ? String(n + 1) : `Frame ${n + 1}`
+		b.title = `Frame ${n + 1}: click to be on it`
+		b.style.left = `${x}px`
+		b.style.top = `${y - l.label}px`
+		b.style.width = `${l.cw}px`
+		b.style.height = `${l.label}px`
+		b.classList.toggle('on', n === compare.frame)
+		b.classList.toggle('linked', together() && linked.has(n))
+	})
 }
 
 function render() {
-	const z = settings.zoom
-	const w = sprite.width * z
-	const h = sprite.height * z
-	if (canvas.width !== w || canvas.height !== h) {
-		canvas.width = w
-		canvas.height = h
+	const l = layout()
+	if (canvas.width !== l.width || canvas.height !== l.height) {
+		canvas.width = l.width
+		canvas.height = l.height
 	}
 	ctx.imageSmoothingEnabled = false
-	ctx.clearRect(0, 0, w, h)
+	ctx.clearRect(0, 0, l.width, l.height)
+	// Each frame, drawn as if the strip were whole, moved to its place and
+	// cut to its own edges.
+	for (let n = 0; n < frames; n++) {
+		const [x, y] = originOf(l, n)
+		ctx.save()
+		ctx.beginPath()
+		ctx.rect(x, y, l.cw, l.ch)
+		ctx.clip()
+		drawBackdrop(x, y, l.cw, l.ch)
+		ctx.translate(x - n * l.cw, y)
+		drawSprite(l.z, sprite.width * l.z, sprite.height * l.z)
+		ctx.restore()
+	}
+	showFrameLabels(l)
+	previews()
+}
+
+/** The strip drawn whole, `w` by `h`, at zoom `z`: its pixels, and everything over them. */
+function drawSprite(z: number, w: number, h: number) {
+	drawOnion(z)
 	ctx.drawImage(plain, 0, 0, w, h)
 	if (settings.grid && z >= 6) {
 		// Light lines on black, dark on anything else.
@@ -286,14 +644,7 @@ function render() {
 		for (let x = 1; x < sprite.width; x++) ctx.fillRect(x * z, 0, 1, h)
 		for (let y = 1; y < sprite.height; y++) ctx.fillRect(0, y * z, w, 1)
 	}
-	// Between frames, on a strip.
-	if (frames > 1) {
-		ctx.fillStyle = 'rgba(224, 40, 120, 0.8)'
-		const cell = sprite.width / frames
-		for (let n = 1; n < frames; n++)
-			ctx.fillRect(Math.round(n * cell * z) - 1, 0, 2, h)
-	}
-	// The frames edited together, with a bar across the top and bottom (not
+	// The frames edited together, with a bar round each, all four sides (not
 	// a tint, which would change how their colours look); and the frame
 	// you're on, the one to add one after or take out, or paste into.
 	if (frames > 1) {
@@ -301,8 +652,11 @@ function render() {
 		if (together()) {
 			ctx.fillStyle = 'rgba(224, 40, 120, 0.9)'
 			for (const n of linked) {
-				ctx.fillRect(n * cell * z, 0, cell * z, 3)
-				ctx.fillRect(n * cell * z, h - 3, cell * z, 3)
+				const left = n * cell * z
+				ctx.fillRect(left, 0, cell * z, 3)
+				ctx.fillRect(left, h - 3, cell * z, 3)
+				ctx.fillRect(left, 0, 3, h)
+				ctx.fillRect(left + cell * z - 3, 0, 3, h)
 			}
 		}
 		ctx.strokeStyle = 'rgba(224, 40, 120, 0.9)'
@@ -396,35 +750,18 @@ function render() {
 		ctx.setLineDash([])
 		ctx.lineDashOffset = 0
 	}
-	previews()
-	if (compare.mode === 'single') drawCompare(compare.frame)
 }
 
+/** The previews drawn again: the frame shown, or (playing) the next one drawn. */
 function previews() {
-	const draw = (id: string, scale: number) => {
-		const c = $<HTMLCanvasElement>(id)
-		c.width = sprite.width * scale
-		c.height = sprite.height * scale
-		const g = c.getContext('2d')
-		if (!g) return
-		g.imageSmoothingEnabled = false
-		g.save()
-		if (settings.mirror) {
-			g.translate(c.width, 0)
-			g.scale(-1, 1)
-		}
-		g.drawImage(shownPlain, 0, 0, c.width, c.height)
-		g.restore()
-	}
-	draw('preview-1', 1)
-	draw('preview-game', RUNNER_SCALE)
+	dirtySinceDrawn = true
+	if (compare.mode === 'single') drawCompare(compare.frame)
 }
 
 // --- Old and new, side by side --------------------------------------------------
 
 /** What it was when it was opened: the old, unless it's to be as last saved. */
-let openedPixels: Uint8ClampedArray = new Uint8ClampedArray()
-let openedWidth = 0
+let opened = NOTHING
 const oldPlain = document.createElement('canvas')
 const compare = {
 	mode: (frames > 1 ? 'animation' : 'single') as 'single' | 'animation',
@@ -433,22 +770,32 @@ const compare = {
 	scale: 6,
 	speed: 1,
 }
-const oldPicture = () =>
-	compare.against === 'opened'
-		? { pixels: openedPixels, width: openedWidth }
-		: { pixels: savedPixels, width: savedWidth }
+const oldPicture = () => (compare.against === 'opened' ? opened : saved)
 const frameWidth = () => sprite.width / frames
 
-/** Frame `n`, old and new, mirrored if they're to face right. */
+/** Frame `n`, old and new, in the game and at 1×: mirrored if they're to face right. */
 function drawCompare(n: number) {
-	const w = frameWidth()
-	for (const [id, from] of [
-		['compare-old', oldPlain],
-		['compare-new', shownPlain],
+	const old = oldPicture()
+	// Dressed as someone, a template's taller: their head's on it.
+	const here = {
+		width: frameWidth(),
+		height: dressedNew?.height ?? sprite.height,
+		frames,
+	}
+	// The old, as big as its own frames were, if they were another size.
+	const there = {
+		width: old.width / old.frames,
+		height: dressedOld?.height ?? old.height,
+		frames: old.frames,
+	}
+	for (const [id, from, scale, size] of [
+		['compare-old', dressedOld ?? oldPlain, compare.scale, there],
+		['compare-new', dressedNew ?? shownPlain, compare.scale, here],
 	] as const) {
 		const c = $<HTMLCanvasElement>(id)
-		const cw = Math.round(w * compare.scale)
-		const ch = sprite.height * compare.scale
+		const w = size.width
+		const cw = Math.round(w * scale)
+		const ch = size.height * scale
 		if (c.width !== cw || c.height !== ch) {
 			c.width = cw
 			c.height = ch
@@ -462,18 +809,25 @@ function drawCompare(n: number) {
 			g.translate(cw, 0)
 			g.scale(-1, 1)
 		}
-		g.drawImage(from, n * w, 0, w, sprite.height, 0, 0, cw, ch)
+		// Frame `n`, if the old had one: a frame added since has none.
+		if (n < size.frames)
+			g.drawImage(from, n * w, 0, w, size.height, 0, 0, cw, ch)
 		g.restore()
 	}
 }
 
 /** The old made again, and how many pixels the new has changed from it. */
 function compareChanged() {
-	const { pixels: old, width } = oldPicture()
-	paint(oldPlain, old, true, width)
-	if (width !== sprite.width) {
+	const was = oldPicture()
+	const old = was.pixels
+	paint(oldPlain, old, true, was.width, was.height)
+	dressedOld = dress(old, was.width, was.height, was.frames)
+	if (was.width !== sprite.width || was.height !== sprite.height) {
+		const size = (w: number, h: number) => `${w}×${h}`
 		$('compare-changed').textContent =
-			`${frames} frames, was ${Math.round(width / frameWidth())}`
+			was.frames !== frames
+				? `${frames} frames, was ${was.frames}`
+				: `${size(frameWidth(), sprite.height)}${frames > 1 ? ' a frame' : ''}, was ${size(was.width / was.frames, was.height)}`
 		if (compare.mode === 'single') drawCompare(compare.frame)
 		return
 	}
@@ -500,24 +854,30 @@ function showCompareMode() {
 		'[name=compare-mode]',
 	))
 		r.checked = r.value === compare.mode
-	$('compare-frame-box').hidden = compare.mode !== 'single' || frames < 2
-	$('compare-speed-box').hidden = compare.mode !== 'animation'
+	$('compare-frame').hidden = compare.mode !== 'single' || frames < 2
+	$('compare-speed').hidden = compare.mode !== 'animation'
 	drawCompare(compare.frame)
 }
 
 function chooseCompareFrame(n: number) {
+	const changedFrame = n !== compare.frame
 	compare.frame = n
 	$<HTMLSelectElement>('compare-frame').value = String(n)
 	if (compare.mode === 'single') drawCompare(n)
 	showFrameButtons()
-	if (resize) render()
+	if (changedFrame && sprite.width) render()
 }
 
-/** The buttons to add and take out frames, saying which: the frame you're on (clicked in), or the last. */
+/** The frame you're on, one along (`by` 1) or back (-1), round the ends. */
+const stepFrame = (by: 1 | -1) =>
+	frames > 1 && chooseCompareFrame((compare.frame + by + frames) % frames)
+
+/** The frame you're on, and the buttons to add and take out frames, saying which: the one you're on (clicked in), or the last. */
 function showFrameButtons() {
 	const on = compare.frame + 1
+	$('frame-on').textContent = `${on} / ${frames}`
 	$('add-frame').textContent =
-		resize === 'append' ? `＋ Add copy of ${on}` : `＋ Add after ${on}`
+		resize === 'append' ? `＋ Copy ${on} to end` : `＋ Copy after ${on}`
 	$('remove-frame').textContent =
 		resize === 'append' ? `− Remove ${frames}` : `− Remove ${on}`
 }
@@ -530,7 +890,9 @@ function showFrameButtons() {
  */
 function framesChanged() {
 	const options = () =>
-		[...Array(frames).keys()].map((n) => new Option(String(n + 1), String(n)))
+		[...Array(frames).keys()].map(
+			(n) => new Option(`Frame ${n + 1}`, String(n)),
+		)
 	$<HTMLSelectElement>('compare-frame').replaceChildren(...options())
 	compare.frame = Math.min(compare.frame, frames - 1)
 	$<HTMLSelectElement>('compare-frame').value = String(compare.frame)
@@ -539,11 +901,16 @@ function framesChanged() {
 	showCompareMode()
 	$<HTMLButtonElement>('remove-frame').disabled = frames < 2
 	showFrameButtons()
+	$('frame-group').hidden = frames < 2 && !resize
 	$('edit-frames').hidden = frames < 2
+	$('onion-group').hidden = frames < 2
+	$('wrap-box').hidden = frames < 2
+	showOnion()
 	linked = new Set([...linked].filter((n) => n < frames))
 	showLinked()
 	$('size').textContent =
 		`${sprite.width}×${sprite.height}${frames > 1 || resize ? `, ${frames} frame${frames === 1 ? '' : 's'}` : ''}`
+	showCanvasForm()
 }
 
 /** The address, with how many frames there are and how they play: for when it's opened again. */
@@ -634,9 +1001,269 @@ function play(now: number) {
 		lastDrawn = n
 		dirtySinceDrawn = false
 	}
+	drawOthers()
 	requestAnimationFrame(play)
 }
 let dirtySinceDrawn = false
+
+// --- A custom runner template, dressed as someone ---------------------------------
+
+/**
+ * The custom runner templates, the website's: drawn in placeholder colours
+ * (blue the top, green the legs, a red pixel the neck), each made into a
+ * custom runner's or a guest's pose by their look (`drawCustomSprite`):
+ * recoloured, their head put on at the neck. Old and new are shown as that,
+ * on whoever's chosen: anyone with a look, the custom runners made in this
+ * browser and the guests; or, with nobody, `SAMPLE`. Who's remembered in
+ * this browser. Not the head template, which isn't dressed that way.
+ */
+const TEMPLATE_DIR = 'apps/web/src/assets/runners/custom/'
+/** The poses each template makes, as the character explorer names them. */
+const MADE_FROM: Record<string, string[]> = {
+	'run.png': ['run'],
+	'sit.png': ['sit'],
+	'stand.png': ['stand', 'dance', 'rest', 'ski', 'ski tuck', 'snowboard'],
+}
+/** A template's name, if it's one that's dressed: `run.png`, say. */
+const templateOf = (file: string) => {
+	const name = file.split('/').pop() ?? ''
+	return file.includes(TEMPLATE_DIR) && name in MADE_FROM ? name : undefined
+}
+const SAMPLE: Playable = (() => {
+	const look: CharacterSpriteProps = {
+		topType: 'tshirt',
+		bottomType: 'shorts',
+		skin: 'medium',
+		topColor: '#e02878',
+		bottomColor: '#26324a',
+		showColor: '#ffffff',
+		shoeColor: '#f2f2f2',
+		head: { hair: 'short', hairColor: '#4a2f1d' },
+	}
+	return customPlayable({ id: 'sample', name: 'Sample', avatar: look })
+})()
+const DRESS_KEY = 'pixel-editor:dress-as'
+/** Everyone it can be shown on. */
+let wearers: Playable[] = []
+/** Who it's shown on, by id: '' for as drawn, in the template's colours. */
+let dressedAsId = ''
+const wearer = () => wearers.find((r) => r.id === dressedAsId)
+/** Old and new, dressed: none, if it's not a template, or it's shown as drawn. */
+let dressedNew: HTMLCanvasElement | undefined
+let dressedOld: HTMLCanvasElement | undefined
+
+/** Pixels from a template, `frames` across, dressed as whoever's chosen. */
+function dress(
+	pixels: Uint8ClampedArray,
+	width: number,
+	height: number,
+	count: number,
+) {
+	const look = wearer()?.look
+	if (!look || !pixels.length || width % count) return undefined
+	try {
+		return drawCustomSprite(
+			look,
+			{ width, height, pixels: base64(pixels) },
+			count,
+		)?.canvas
+	} catch {
+		// Drawn so it can't be dressed (no neck, say): shown as drawn.
+		return undefined
+	}
+}
+
+/** Everyone with a look, to choose from: the custom runners, the guests, anyone else. */
+function listWearers() {
+	const everyone = [
+		...customRunners().map(customPlayable),
+		...guests(),
+		...[...MEMBERS, ...BONUS_RUNNERS].filter((r) => r.look),
+	]
+	wearers = everyone.length ? everyone : [SAMPLE]
+	const select = $<HTMLSelectElement>('dress-as')
+	select.replaceChildren(
+		new Option('New, in the template’s colours', ''),
+		...wearers.map((r) => new Option(`New, on ${r.name}`, r.id)),
+	)
+	if (dressedAsId && !wearer()) dressedAsId = wearers[0].id
+	select.value = dressedAsId
+}
+
+/** For a template: the choice of who it's on, as the Edit link had it, as last time, or the first. */
+function setUpDress(file: string) {
+	const template = !!templateOf(file)
+	$('dress-as').hidden = !template
+	$('new-caption').hidden = template
+	if (!template) return
+	let wanted = params.get('who')
+	if (wanted === null)
+		try {
+			wanted = localStorage.getItem(DRESS_KEY)
+		} catch {}
+	dressedAsId = wanted ?? ''
+	listWearers()
+	// Nobody chosen yet: the first of them, not the template's colours.
+	if (wanted === null) dressedAsId = wearers[0].id
+	$<HTMLSelectElement>('dress-as').value = dressedAsId
+	changed()
+	// The guests, once they're fetched: more to choose from, and maybe the
+	// one wanted (a guest's Edit link).
+	void loadGuests().then(() => {
+		listWearers()
+		if (
+			wanted &&
+			wanted !== dressedAsId &&
+			wearers.some((r) => r.id === wanted)
+		)
+			dressAs(wanted)
+	})
+}
+
+function dressAs(id: string) {
+	dressedAsId = id
+	$<HTMLSelectElement>('dress-as').value = id
+	try {
+		localStorage.setItem(DRESS_KEY, id)
+	} catch {}
+	changed()
+	void showOthers(sprite.file)
+}
+
+// --- The runner's other poses -----------------------------------------------------
+
+/**
+ * One of the runner's other poses, beside old and new, to keep this one
+ * like it: as the game plays it (its frames and their timing, as the
+ * character explorer has them), as saved, at the previews' size, facing as
+ * they face, and in Midnattsloppet's T-shirt if they're in it. Which (by
+ * name, or none) is remembered in this browser.
+ */
+interface Other {
+	pose: Pose
+	canvas: HTMLCanvasElement
+	regions: (Region | undefined)[]
+	drawn: number
+}
+let others: Other[] = []
+/** Each picture in Midnattsloppet's T-shirt, made once. */
+const dressedPictures = new Map<HTMLImageElement, HTMLCanvasElement>()
+const OTHER_KEY = 'pixel-editor:other-pose'
+/** The pose shown beside, by name: none, if empty. */
+let besidePose = 'run'
+try {
+	besidePose = localStorage.getItem(OTHER_KEY) ?? besidePose
+} catch {}
+/** The pose shown beside, if they've got one of that name; or none. */
+const beside = () => others.find((o) => o.pose.name === besidePose)
+
+/** The poses of whoever's picture this is, but the one it's in. */
+async function showOthers(file: string) {
+	// A template's: those of whoever it's dressed as, but the ones it makes.
+	const template = templateOf(file)
+	const dressedAs = template ? wearer() : undefined
+	const runner = template ? dressedAs : runnerOf(file)
+	$('other-poses-box').hidden = !runner
+	if (!runner) return
+	const here = placeOf(file)
+	const isHere = (url: string) =>
+		placeOf(decodeURIComponent(parse(url).src.split('?')[0])) === here
+	const poses = posesOf(runner).filter((pose) =>
+		template
+			? !MADE_FROM[template]?.includes(pose.name)
+			: !pose.frames.some(isHere),
+	)
+	others = await Promise.all(
+		poses.map(async (pose) => ({
+			pose,
+			canvas: document.createElement('canvas'),
+			regions: await Promise.all(
+				pose.frames.map((f) => regionOf(f, pose.width, pose.height)),
+			),
+			drawn: -1,
+		})),
+	)
+	$<HTMLSelectElement>('other-pose').replaceChildren(
+		new Option('No other pose', ''),
+		...others.map(({ pose }) => new Option(pose.name, pose.name)),
+	)
+	// Their first, if they've no pose of the name chosen last time.
+	if (besidePose && !beside()) besidePose = others[0]?.pose.name ?? ''
+	showBeside()
+}
+
+/** The pose chosen, beside old and new; or none. */
+function showBeside() {
+	const other = beside()
+	$<HTMLSelectElement>('other-pose').value = other ? besidePose : ''
+	const box = $('other-poses')
+	box.hidden = !other
+	if (!other) return box.replaceChildren()
+	other.canvas.className = 'bg'
+	$('other-poses-box').title =
+		`${other.pose.name}: ${other.pose.about}, as saved`
+	box.replaceChildren(other.canvas)
+	drawOthers(true)
+}
+
+/** A picture as it's shown: in Midnattsloppet's T-shirt, if that's on. */
+function shownPicture(img: HTMLImageElement): CanvasImageSource {
+	if (!raceShirt.on || !raceShirt.swap) return img
+	let dressed = dressedPictures.get(img)
+	if (!dressed) {
+		dressed = document.createElement('canvas')
+		dressed.width = img.naturalWidth
+		dressed.height = img.naturalHeight
+		const g = dressed.getContext('2d')
+		if (g) {
+			g.drawImage(img, 0, 0)
+			const pixels = g.getImageData(0, 0, dressed.width, dressed.height)
+			raceShirt.swap(pixels)
+			g.putImageData(pixels, 0, 0)
+		}
+		dressedPictures.set(img, dressed)
+	}
+	return dressed
+}
+
+/** The pose beside on to the frame it's up to, as the clock goes; or drawn again anyway (`all`). */
+function drawOthers(all = false) {
+	const other = beside()
+	if (!other || $('compare').classList.contains('collapsed')) return
+	const { steps, stepMs } = other.pose
+	const n = steps[Math.floor(clock / stepMs) % steps.length]
+	if (n === other.drawn && !all) return
+	other.drawn = n
+	const region = other.regions[n]
+	const c = other.canvas
+	const g = c.getContext('2d')
+	if (!region || !g) return
+	const w = region.w * compare.scale
+	const h = region.h * compare.scale
+	if (c.width !== w || c.height !== h) {
+		c.width = w
+		c.height = h
+	}
+	g.imageSmoothingEnabled = false
+	g.clearRect(0, 0, w, h)
+	g.save()
+	if (settings.mirror) {
+		g.translate(w, 0)
+		g.scale(-1, 1)
+	}
+	g.drawImage(
+		shownPicture(region.img),
+		region.sx,
+		0,
+		region.sw,
+		region.sh,
+		0,
+		0,
+		w,
+		h,
+	)
+	g.restore()
+}
 
 /** After any change to the pixels. */
 function changed() {
@@ -653,9 +1280,10 @@ function changed() {
 }
 
 const isDirty = () =>
-	sprite.width !== savedWidth ||
-	sprite.pixels.length !== savedPixels.length ||
-	sprite.pixels.some((v, i) => v !== savedPixels[i])
+	sprite.width !== saved.width ||
+	sprite.height !== saved.height ||
+	sprite.pixels.length !== saved.pixels.length ||
+	sprite.pixels.some((v, i) => v !== saved.pixels[i])
 
 // --- The tools ---------------------------------------------------------------------
 
@@ -724,15 +1352,42 @@ function chooseTool(next: Tool) {
 	render()
 }
 
+/** Both colours shown: the big swatches, their hex, and which they are in the palettes. */
+function showColours() {
+	for (const [id, c] of [
+		['swatch', colour],
+		['swatch2', second],
+	] as const)
+		$(id).style.background = hexOf(c)
+	$('hex').textContent = hexOf(colour)
+	$('hex2').textContent = hexOf(second)
+	$<HTMLInputElement>('custom').value = hexOf(colour).slice(0, 7)
+	$<HTMLInputElement>('custom2').value = hexOf(second).slice(0, 7)
+	for (const el of document.querySelectorAll<HTMLElement>('.palette .swatch')) {
+		el.classList.toggle('on', el.dataset.hex === hexOf(colour))
+		el.classList.toggle(
+			'on2',
+			el.dataset.hex === hexOf(second) && !same(colour, second),
+		)
+	}
+	if (tool === 'recolour' || ghosts) render()
+}
+
 function chooseColour(c: Rgba) {
 	colour = c
-	const hex = hexOf(c)
-	$('swatch').style.background = hex
-	$('hex').textContent = hex
-	$<HTMLInputElement>('custom').value = hex.slice(0, 7)
-	for (const el of document.querySelectorAll<HTMLElement>('.palette .swatch'))
-		el.classList.toggle('on', el.dataset.hex === hex)
+	showColours()
 	if (tool === 'eraser' || tool === 'pick') chooseTool('brush')
+}
+
+function chooseSecond(c: Rgba) {
+	second = c
+	showColours()
+}
+
+/** The first colour and the second swapped round. */
+function swapColours() {
+	;[colour, second] = [second, colour]
+	showColours()
 }
 
 /**
@@ -803,12 +1458,29 @@ function line(fromX: number, fromY: number, x1: number, y1: number) {
 	}
 }
 
-const cellOf = (e: PointerEvent): [number, number] => {
+/**
+ * The sprite's pixel under the pointer, and whether it's on a frame (`on`):
+ * off one (in a gap, on a name, off the canvas, as a drag goes), the
+ * nearest pixel of the nearest frame, so a stroke or a selection goes on to
+ * its edge.
+ */
+function locate(e: PointerEvent): { cell: [number, number]; on: boolean } {
+	const l = layout()
 	const r = canvas.getBoundingClientRect()
-	return [
-		Math.floor(((e.clientX - r.left) / r.width) * sprite.width),
-		Math.floor(((e.clientY - r.top) / r.height) * sprite.height),
-	]
+	const x = e.clientX - r.left
+	const y = e.clientY - r.top
+	const clamp = (n: number, most: number) => Math.max(0, Math.min(most, n))
+	const col = clamp(Math.floor(x / (l.cw + l.gap)), l.perRow - 1)
+	const row = clamp(Math.floor(y / (l.label + l.ch + l.gap)), l.rows - 1)
+	const n = Math.min(frames - 1, row * l.perRow + col)
+	const [ox, oy] = originOf(l, n)
+	const across = Math.floor((x - ox) / l.z)
+	const down = Math.floor((y - oy) / l.z)
+	const on = across >= 0 && across < l.fw && down >= 0 && down < sprite.height
+	return {
+		cell: [n * l.fw + clamp(across, l.fw - 1), clamp(down, sprite.height - 1)],
+		on,
+	}
 }
 
 let stroke: { last: [number, number]; paint: Rgba } | undefined
@@ -821,10 +1493,15 @@ function showGhosts(on: boolean) {
 	if (tool === 'brush' || tool === 'eraser') render()
 }
 
-function pick([x, y]: [number, number]) {
+/**
+ * A colour picked off the sprite, as the first colour or the second. An
+ * empty pixel picks the eraser: clear isn't a colour to paint with.
+ */
+function pick([x, y]: [number, number], asSecond = false) {
 	if (!inside(x, y)) return
 	const c = get(x, y)
 	if (c[3] === 0) chooseTool('eraser')
+	else if (asSecond) chooseSecond(c)
 	else chooseColour(c)
 }
 
@@ -1173,10 +1850,15 @@ function selectUp() {
 canvas.addEventListener('contextmenu', (e) => e.preventDefault())
 canvas.addEventListener('pointerdown', (e) => {
 	if (!sprite.width) return
-	const cell = cellOf(e)
-	if (e.button === 2 || e.altKey || tool === 'pick') return pick(cell)
+	const { cell, on } = locate(e)
+	if (!on) return
+	const right = e.button === 2
+	// The brush and the paint can paint with the second colour on a right-click.
+	const withSecond = right && (tool === 'brush' || tool === 'fill')
+	if (e.altKey || tool === 'pick') return pick(cell, right && !e.altKey)
+	if (right && !withSecond) return pick(cell)
 	if (e.button === 0 && tool === 'select') return selectDown(e, cell)
-	if (e.button !== 0 || !inside(...cell)) return
+	if ((e.button !== 0 && !withSecond) || !inside(...cell)) return
 	// The frame it's on, to compare.
 	chooseCompareFrame(frameAt(cell[0]))
 	if (tool === 'recolour') {
@@ -1188,10 +1870,10 @@ canvas.addEventListener('pointerdown', (e) => {
 	}
 	remember()
 	if (tool === 'fill') {
-		fill(...cell, colour)
+		fill(...cell, withSecond ? second : colour)
 		return changed()
 	}
-	const paint = tool === 'eraser' ? CLEAR : colour
+	const paint = tool === 'eraser' ? CLEAR : withSecond ? second : colour
 	paintAt(...cell, paint)
 	stroke = { last: cell, paint }
 	canvas.setPointerCapture(e.pointerId)
@@ -1199,9 +1881,9 @@ canvas.addEventListener('pointerdown', (e) => {
 })
 canvas.addEventListener('pointermove', (e) => {
 	if (!sprite.width) return
-	const cell = cellOf(e)
+	const { cell, on } = locate(e)
 	ghosts = e.shiftKey
-	hover = inside(...cell) ? cell : undefined
+	hover = on ? cell : undefined
 	const c = hover ? get(...hover) : undefined
 	$('cursor').textContent = hover
 		? `${hover[0]}, ${hover[1]} · ${c?.[3] ? hexOf(c) : 'clear'}`
@@ -1212,7 +1894,7 @@ canvas.addEventListener('pointermove', (e) => {
 				? 'move'
 				: ''
 	if (selecting) selectMove(cell)
-	else if (stroke) {
+	else if (stroke && on) {
 		for (const [x, y] of line(...stroke.last, ...cell))
 			paintAt(x, y, stroke.paint)
 		stroke.last = cell
@@ -1239,6 +1921,177 @@ canvas.addEventListener('pointerleave', () => {
 	$('cursor').textContent = ''
 	render()
 })
+
+// --- The canvas, made bigger or smaller -------------------------------------------
+
+/**
+ * The Image panel: the canvas made bigger (with clear pixels round it) or
+ * smaller (cut off), nothing in it stretched. Each frame's, on a strip, the
+ * same in every one (the strip's as many frames across, each the new
+ * size); or the whole image's, as one. `anchor`: where it grows from, or
+ * shrinks to, across and down (0 the left or top, ½ the middle, 1 the
+ * right or bottom): what's there stays put. The bottom middle to start
+ * with, where a runner's feet are. Remembered in this browser.
+ */
+type CanvasTarget = 'frame' | 'image'
+const ANCHOR_KEY = 'pixel-editor:anchor'
+const ANCHORS = [0, 0.5, 1]
+let anchor: [number, number] = [0.5, 1]
+try {
+	const kept = JSON.parse(localStorage.getItem(ANCHOR_KEY) ?? 'null')
+	if (
+		Array.isArray(kept) &&
+		kept.length === 2 &&
+		kept.every((n) => ANCHORS.includes(n))
+	)
+		anchor = [kept[0], kept[1]]
+} catch {}
+
+/** What's to change: each frame, on a strip (unless it's the whole image that's chosen), or the image. */
+const canvasTarget = (): CanvasTarget =>
+	frames > 1 &&
+	document.querySelector<HTMLInputElement>('[name=canvas-target]:checked')
+		?.value !== 'image'
+		? 'frame'
+		: 'image'
+/** How big it is now: a frame, or the image. */
+const sizeOf = (target: CanvasTarget): [number, number] => [
+	target === 'frame' ? frameWidth() : sprite.width,
+	sprite.height,
+]
+/** The size typed in, if it's one it can be. */
+function wanted(): [number, number] | undefined {
+	const read = (id: string) => Number($<HTMLInputElement>(id).value)
+	const size = [read('canvas-width'), read('canvas-height')]
+	return size.every((n) => Number.isInteger(n) && n >= 1 && n <= 4096)
+		? [size[0], size[1]]
+		: undefined
+}
+
+function showAnchor() {
+	const names = [
+		['top left', 'top', 'top right'],
+		['left', 'middle', 'right'],
+		['bottom left', 'bottom', 'bottom right'],
+	]
+	$('anchor').replaceChildren(
+		...ANCHORS.flatMap((y, j) =>
+			ANCHORS.map((x, i) => {
+				const b = document.createElement('button')
+				b.type = 'button'
+				b.setAttribute('role', 'radio')
+				b.setAttribute(
+					'aria-checked',
+					String(x === anchor[0] && y === anchor[1]),
+				)
+				b.title = `Grow from the ${names[j][i]}`
+				b.addEventListener('click', () => {
+					anchor = [x, y]
+					try {
+						localStorage.setItem(ANCHOR_KEY, JSON.stringify(anchor))
+					} catch {}
+					showAnchor()
+					showCanvasNote()
+				})
+				return b
+			}),
+		),
+	)
+}
+
+/** The panel, for the sprite as it is: its size, and the size to change it to, as it is. */
+function showCanvasForm() {
+	$('image-panel').hidden = !sprite.width
+	$('canvas-target-box').hidden = frames < 2
+	const size =
+		frames > 1
+			? `${sprite.width}×${sprite.height}: ${frames} frames, each ${frameWidth()}×${sprite.height}`
+			: `${sprite.width}×${sprite.height}`
+	$('image-size').textContent = size
+	$('canvas-size-now').textContent = `Now ${size}`
+	const [w, h] = sizeOf(canvasTarget())
+	$<HTMLInputElement>('canvas-width').value = String(w)
+	$<HTMLInputElement>('canvas-height').value = String(h)
+	showCanvasNote()
+}
+
+/** Just what it'll do: how much is added or cut off, and where; or why it can't. */
+function showCanvasNote() {
+	const target = canvasTarget()
+	const [w, h] = sizeOf(target)
+	const want = wanted()
+	const apply = $<HTMLButtonElement>('canvas-apply')
+	const note = $('canvas-note')
+	apply.disabled = true
+	if (!want) {
+		note.textContent = 'A width and height from 1 to 4096.'
+		return
+	}
+	if (want[0] === w && want[1] === h) {
+		note.textContent = ''
+		return
+	}
+	if (target === 'image' && want[0] % frames) {
+		note.textContent = `${frames} frames need a width they all fit across: ${Math.floor(want[0] / frames) * frames} or ${Math.ceil(want[0] / frames) * frames}.`
+		return
+	}
+	apply.disabled = false
+	const [dx, dy] = [want[0] - w, want[1] - h]
+	const left = Math.round(dx * anchor[0])
+	const top = Math.round(dy * anchor[1])
+	const side = (n: number, where: string) =>
+		n > 0 ? `${n} added ${where}` : n < 0 ? `${-n} cut off ${where}` : ''
+	const changes = [
+		side(left, 'on the left'),
+		side(dx - left, 'on the right'),
+		side(top, 'at the top'),
+		side(dy - top, 'at the bottom'),
+	].filter(Boolean)
+	const each = target === 'frame' ? ' of each frame' : ''
+	const becomes =
+		target === 'frame'
+			? ` The strip becomes ${want[0] * frames}×${want[1]}.`
+			: ''
+	note.textContent = `${changes.join(', ')}${each}, in pixels.${becomes} If the game's code says how big it is, change it there too.`
+}
+
+/** The canvas made the size typed in: each frame's, or the whole image's. */
+function changeCanvas() {
+	const want = wanted()
+	const apply = $<HTMLButtonElement>('canvas-apply')
+	if (!want || apply.disabled) return
+	const target = canvasTarget()
+	letGo()
+	remember()
+	// Each frame a cell, or the whole image one.
+	const cells = target === 'frame' ? frames : 1
+	const width = want[0] * (target === 'frame' ? frames : 1)
+	const height = want[1]
+	const was = sprite.width / cells
+	const now = width / cells
+	const dx = Math.round((now - was) * anchor[0])
+	const dy = Math.round((height - sprite.height) * anchor[1])
+	const out = new Uint8ClampedArray(width * height * 4)
+	for (let n = 0; n < cells; n++)
+		for (let y = 0; y < sprite.height; y++)
+			for (let x = 0; x < was; x++) {
+				const X = x + dx
+				const Y = y + dy
+				if (X < 0 || X >= now || Y < 0 || Y >= height) continue
+				const from = (y * sprite.width + n * was + x) * 4
+				out.set(
+					sprite.pixels.subarray(from, from + 4),
+					(Y * width + n * now + X) * 4,
+				)
+			}
+	sprite.width = width
+	sprite.height = height
+	sprite.pixels = out
+	hover = undefined
+	framesChanged()
+	changed()
+	$<HTMLDialogElement>('canvas-dialog').close()
+}
 
 // --- The palettes ----------------------------------------------------------------
 
@@ -1270,7 +2123,12 @@ function swatches(box: HTMLElement, colours: { hex: string; title: string }[]) {
 			b.title = title
 			b.style.background = hex
 			b.classList.toggle('on', hex === hexOf(colour))
+			b.classList.toggle('on2', hex === hexOf(second) && hex !== hexOf(colour))
 			b.addEventListener('click', () => chooseColour(rgbaOf(hex)))
+			b.addEventListener('contextmenu', (e) => {
+				e.preventDefault()
+				chooseSecond(rgbaOf(hex))
+			})
 			return b
 		}),
 	)
@@ -1319,40 +2177,43 @@ async function open() {
 	const data = await res.json()
 	if (!res.ok) {
 		$('file').textContent = data.error
+		$('file').title = src
 		return
 	}
 	sprite.file = data.file
 	sprite.width = data.width
 	sprite.height = data.height
 	sprite.pixels = unbase64(data.data)
-	savedPixels = sprite.pixels.slice()
-	savedWidth = sprite.width
-	openedPixels = sprite.pixels.slice()
-	openedWidth = sprite.width
+	saved = pictureNow()
+	opened = saved
 	$('compare').hidden = false
 	$('frame-tools').hidden = !resize
 	framesChanged()
-	document.title = `✎ ${data.file.split('/').slice(-2).join('/')}`
-	$('file').textContent = data.file
+	const name = data.file.split('/').slice(-2).join('/')
+	document.title = `✎ ${name}`
+	$('file').textContent = name
+	$('file').title = data.file
 	setRaceShirt(data.file)
-	// As big as fits.
-	const room = $('canvas').parentElement as HTMLElement
+	setUpDress(data.file)
+	void showOthers(data.file)
+	// As big as fits, now the frame controls are in (or not) over it: a
+	// strip as tall as fits, a few frames across at least, and scrolled along.
+	const across = Math.min(frames, 3) * frameWidth()
 	const fit = Math.floor(
 		Math.min(
-			(room.clientWidth - 32) / sprite.width,
-			(window.innerHeight - 140) / sprite.height,
+			(stage.clientWidth - 20 - GAP * 2) / across,
+			(stage.clientHeight - 20 - (frames > 1 ? LABEL : 0)) / sprite.height,
 		),
 	)
-	const zooms = [...$<HTMLSelectElement>('zoom').options].map((o) =>
-		Number(o.value),
-	)
-	settings.zoom = zooms.filter((z) => z <= fit).at(-1) ?? zooms[0]
-	$<HTMLSelectElement>('zoom').value = String(settings.zoom)
-	// Its most used colour to start with.
-	const first = $('palette-here')
+	setZoom(ZOOMS.filter((z) => z <= fit).at(-1) ?? ZOOMS[0])
+	// Its most used colour to start with, and the next most used as the second.
 	changed()
-	const top = first.querySelector<HTMLElement>('.swatch')?.dataset.hex
-	if (top) chooseColour(rgbaOf(top))
+	const [top, next] = [
+		...$('palette-here').querySelectorAll<HTMLElement>('.swatch'),
+	].map((el) => rgbaOf(el.dataset.hex ?? ''))
+	if (next) second = next
+	if (top) chooseColour(top)
+	else showColours()
 }
 
 async function save() {
@@ -1373,6 +2234,10 @@ async function save() {
 			height: sprite.height,
 			data: base64(sprite.pixels),
 			resize: !!resize,
+			// Its frames (or the whole of it) made another size, in the Image panel.
+			canvas:
+				sprite.height !== saved.height ||
+				frameWidth() !== saved.width / saved.frames,
 		}),
 	})
 	const data = await res.json()
@@ -1382,15 +2247,52 @@ async function save() {
 		button.disabled = false
 		return
 	}
-	savedPixels = sprite.pixels.slice()
-	savedWidth = sprite.width
+	saved = pictureNow()
 	changed()
-	$('state').textContent = `✓ Saved ${new Date().toLocaleTimeString()}`
+	$('state').textContent =
+		data.warning ?? `✓ Saved ${new Date().toLocaleTimeString()}`
 	void paletteAll()
 }
 
 // --- Controls ----------------------------------------------------------------------
 
+for (const el of document.querySelectorAll<HTMLElement>('[data-icon]'))
+	el.innerHTML = icon(el.dataset.icon as IconName)
+/**
+ * The tools as just their icons (named in their tooltips), or with their
+ * names and keys too. Remembered in this browser.
+ */
+const LABELS_KEY = 'pixel-editor:tool-labels'
+function showToolLabels(on: boolean) {
+	document.querySelector('.tools')?.classList.toggle('labelled', on)
+	const button = $('tool-labels')
+	button.setAttribute('aria-pressed', String(on))
+	button.title = on ? 'Just the icons' : "Show the tools' names and keys"
+	try {
+		localStorage.setItem(LABELS_KEY, on ? '1' : '0')
+	} catch {}
+}
+try {
+	showToolLabels(localStorage.getItem(LABELS_KEY) === '1')
+} catch {}
+$('tool-labels').addEventListener('click', () =>
+	showToolLabels(
+		!document.querySelector('.tools')?.classList.contains('labelled'),
+	),
+)
+pinchZoom(stage)
+// Wrapped, as many frames on a row as fit: more, or fewer, as the stage changes.
+new ResizeObserver(() => {
+	if (wrap && frames > 1 && sprite.width) render()
+}).observe(stage)
+$<HTMLInputElement>('wrap').checked = wrap
+$<HTMLInputElement>('wrap').addEventListener('change', (e) => {
+	wrap = (e.target as HTMLInputElement).checked
+	try {
+		localStorage.setItem(WRAP_KEY, wrap ? '1' : '0')
+	} catch {}
+	render()
+})
 for (const b of document.querySelectorAll<HTMLButtonElement>('[data-tool]'))
 	b.addEventListener('click', () => chooseTool(b.dataset.tool as Tool))
 $('undo').addEventListener('click', undo)
@@ -1411,24 +2313,93 @@ $('remove-frame').title =
 	resize === 'append'
 		? 'Take out the last frame'
 		: "Take out the frame you're on (click in a frame to be on it)"
-$<HTMLSelectElement>('zoom').addEventListener('change', (e) => {
-	settings.zoom = Number((e.target as HTMLSelectElement).value)
-	render()
-})
+$<HTMLSelectElement>('zoom').addEventListener('change', (e) =>
+	zoomTo(Number((e.target as HTMLSelectElement).value)),
+)
 for (const r of backgroundRadios())
 	r.addEventListener('change', () => chooseBackground(r.value))
 $<HTMLInputElement>('grid').addEventListener('change', (e) => {
 	settings.grid = (e.target as HTMLInputElement).checked
 	render()
 })
+$('frame-prev').addEventListener('click', () => stepFrame(-1))
+$('frame-next').addEventListener('click', () => stepFrame(1))
+$('onion').addEventListener('click', () => setOnion({ on: !onion.on }))
+$<HTMLInputElement>('onion-loop').addEventListener('change', (e) =>
+	setOnion({ loop: (e.target as HTMLInputElement).checked }),
+)
+for (const side of ['before', 'after'] as const)
+	for (const [which, by] of [
+		['less', -1],
+		['more', 1],
+	] as const)
+		$(`onion-${side}-${which}`).addEventListener('click', () =>
+			setOnion({ on: true, [side]: onion[side] + by }),
+		)
+/**
+ * Every panel (`data-panel`, its name) folds away to its heading, its
+ * `.disclosure` button, for more room: remembered in this browser.
+ */
+for (const panel of document.querySelectorAll<HTMLElement>('[data-panel]')) {
+	const key = `pixel-editor:panel:${panel.dataset.panel}`
+	const button = panel.querySelector<HTMLButtonElement>('.disclosure')
+	const fold = (folded: boolean) => {
+		panel.classList.toggle('collapsed', folded)
+		button?.setAttribute('aria-expanded', String(!folded))
+		try {
+			localStorage.setItem(key, folded ? '1' : '0')
+		} catch {}
+	}
+	try {
+		fold(localStorage.getItem(key) === '1')
+	} catch {}
+	button?.addEventListener('click', () =>
+		fold(!panel.classList.contains('collapsed')),
+	)
+}
+$('swap').addEventListener('click', swapColours)
+$<HTMLSelectElement>('dress-as').addEventListener('change', (e) =>
+	dressAs((e.target as HTMLSelectElement).value),
+)
+$<HTMLSelectElement>('other-pose').addEventListener('change', (e) => {
+	besidePose = (e.target as HTMLSelectElement).value
+	try {
+		localStorage.setItem(OTHER_KEY, besidePose)
+	} catch {}
+	showBeside()
+})
+showAnchor()
+for (const r of document.querySelectorAll<HTMLInputElement>(
+	'[name=canvas-target]',
+))
+	r.addEventListener('change', showCanvasForm)
+for (const id of ['canvas-width', 'canvas-height']) {
+	$(id).addEventListener('input', showCanvasNote)
+	$(id).addEventListener('keydown', (e) => {
+		if (e.key !== 'Enter') return
+		// Not the form's own submit, which is Cancel.
+		e.preventDefault()
+		changeCanvas()
+	})
+}
+$('canvas-apply').addEventListener('click', changeCanvas)
+/** The canvas size, in a dialog over everything: as it is, to start with. */
+$('canvas-open').addEventListener('click', () => {
+	letGo()
+	showCanvasForm()
+	$<HTMLDialogElement>('canvas-dialog').showModal()
+	$<HTMLInputElement>('canvas-width').select()
+})
 $<HTMLInputElement>('mirror').addEventListener('change', (e) => {
 	settings.mirror = (e.target as HTMLInputElement).checked
 	previews()
-	dirtySinceDrawn = true
-	drawCompare(compare.frame)
+	drawOthers(true)
 })
 $<HTMLInputElement>('custom').addEventListener('input', (e) => {
 	chooseColour(rgbaOf((e.target as HTMLInputElement).value))
+})
+$<HTMLInputElement>('custom2').addEventListener('input', (e) => {
+	chooseSecond(rgbaOf((e.target as HTMLInputElement).value))
 })
 for (const r of document.querySelectorAll<HTMLInputElement>(
 	'[name=compare-mode]',
@@ -1451,12 +2422,14 @@ $<HTMLSelectElement>('compare-against').addEventListener('change', (e) => {
 $<HTMLSelectElement>('compare-scale').addEventListener('change', (e) => {
 	compare.scale = Number((e.target as HTMLSelectElement).value)
 	dirtySinceDrawn = true
+	drawOthers(true)
 	drawCompare(
 		compare.mode === 'single' ? compare.frame : Math.max(0, lastDrawn),
 	)
 })
 $<HTMLInputElement>('midnattsloppet').addEventListener('change', (e) => {
 	raceShirt.on = (e.target as HTMLInputElement).checked
+	drawOthers(true)
 	try {
 		localStorage.setItem(RACE_KEY, raceShirt.on ? '1' : '0')
 	} catch {}
@@ -1482,6 +2455,8 @@ const KEYS: Record<string, Tool> = {
 	r: 'recolour',
 }
 window.addEventListener('keydown', (e) => {
+	// None of the shortcuts behind a dialog.
+	if (document.querySelector('dialog[open]')) return
 	const target = e.target
 	// Not while typing; a switch or tick box clicked last doesn't count.
 	if (
@@ -1514,6 +2489,13 @@ window.addEventListener('keydown', (e) => {
 		e.preventDefault()
 		return void save()
 	}
+	if (!cmd && !e.altKey && key === 'x') return swapColours()
+	if (!cmd && !e.altKey && key === 'o' && frames > 1)
+		return setOnion({ on: !onion.on })
+	if (!cmd && !e.altKey && (key === ',' || key === '.'))
+		return stepFrame(key === ',' ? -1 : 1)
+	if (!cmd && !e.altKey && (key === '=' || key === '+')) return zoomBy(1)
+	if (!cmd && !e.altKey && key === '-') return zoomBy(-1)
 	if (!cmd && !e.altKey && key === 'k') {
 		const all = BACKGROUNDS
 		return chooseBackground(all[(all.indexOf(background) + 1) % all.length])
@@ -1550,9 +2532,11 @@ window.addEventListener('beforeunload', (e) => {
 	if (isDirty()) e.preventDefault()
 })
 
-$('preview-game-label').textContent = `${RUNNER_SCALE}×, as in the game`
 chooseBackground(remembered() ?? 'checker')
 chooseTool('brush')
+setZoom(settings.zoom)
+showColours()
+showOnion()
 showCompareMode()
 requestAnimationFrame(play)
 void open()

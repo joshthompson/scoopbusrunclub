@@ -9,127 +9,194 @@
 <body>
 <header class="bar">
 	<a id="back" class="back" href="../characters" title="Back to the character explorer">← Characters</a>
-	<h1>Pixel editor</h1>
-	<code id="file">No sprite open</code>
-	<span id="size"></span>
-	<span id="edit-frames" class="linked" title="Frames edited together: anything drawn in one of them is drawn at the same place in all of them. Drawing in any other frame changes only that one" hidden>
-		Edit together
-		<span id="linked-frames" class="chips"></span>
-		<button id="link-all" type="button" title="Every frame, or none (A). Number keys 1 to 9, and 0 for the tenth, put a frame in or take it out">All <kbd>A</kbd></button>
-	</span>
-	<span id="frame-tools" class="frame-tools" hidden>
-		<button id="add-frame" type="button">＋ Add frame</button>
-		<button id="remove-frame" type="button">− Remove frame</button>
-	</span>
-	<span id="state"></span>
-	<span class="spacer"></span>
-	<button id="undo" type="button" title="Undo (⌘Z)">↶ Undo</button>
-	<button id="redo" type="button" title="Redo (⇧⌘Z)">↷ Redo</button>
-	<label>Zoom
-		<select id="zoom">
-			<option value="4">4×</option>
-			<option value="6">6×</option>
-			<option value="8">8×</option>
-			<option value="12">12×</option>
-			<option value="16">16×</option>
-			<option value="24">24×</option>
-			<option value="32">32×</option>
-		</select>
-	</label>
-	<div class="seg" role="radiogroup" aria-label="Behind the sprite" title="Behind the sprite (K to cycle)">
-		<label><input type="radio" name="background" value="checker"> ▦ Checks</label>
-		<label><input type="radio" name="background" value="black"> ■ Black</label>
-		<label><input type="radio" name="background" value="white"> □ White</label>
-		<label><input type="radio" name="background" value="sky"> Sky</label>
-		<label><input type="radio" name="background" value="grass"> Path</label>
+	<div class="title">
+		<b id="file">Pixel editor</b>
+		<span id="size" class="muted"></span>
+		<span id="state"></span>
 	</div>
-	<label class="check"><input id="grid" type="checkbox" checked> Grid</label>
-	<label class="check" id="midnattsloppet-box"><input id="midnattsloppet" type="checkbox" disabled> 🌙 Midnattsloppet</label>
+	<span class="spacer"></span>
+	<div class="group">
+		<button id="undo" type="button" class="icon-button" title="Undo (⌘Z)" aria-label="Undo">↶</button>
+		<button id="redo" type="button" class="icon-button" title="Redo (⇧⌘Z)" aria-label="Redo">↷</button>
+	</div>
 	<button id="save" type="button" class="primary" title="Save (⌘S)" disabled>Save</button>
 </header>
 <div class="layout">
 	<nav class="tools" aria-label="Tools">
-		<button type="button" data-tool="brush" title="Pixel brush (B)"><span class="icon">✏️</span><span>Brush <kbd>B</kbd></span></button>
-		<button type="button" data-tool="eraser" title="Eraser (E)"><span class="icon">🧽</span><span>Eraser <kbd>E</kbd></span></button>
-		<button type="button" data-tool="fill" title="Paint can: fills the patch of one colour you click (G)"><span class="icon">🪣</span><span>Paint can <kbd>G</kbd></span></button>
-		<button type="button" data-tool="pick" title="Pick a colour off the sprite (I); or right-click with any tool"><span class="icon">🎯</span><span>Pick <kbd>I</kbd></span></button>
-		<button type="button" data-tool="select" title="Select (S): drag out a rectangle, then drag inside it to move what's in it, as one. Hold Shift to add another to it. The arrow keys nudge it, Delete clears it, Esc lets go"><span class="icon">⬚</span><span>Select <kbd>S</kbd></span></button>
-		<button type="button" data-tool="recolour" title="Recolour (R): click a pixel, and every pixel of its colour becomes the colour you're painting with, in this frame or all of them. Hover to see which"><span class="icon">🎨</span><span>Recolour <kbd>R</kbd></span></button>
+		<button id="tool-labels" type="button" class="tool-toggle" aria-pressed="false" title="Show the tools' names and keys"><span class="icon" data-icon="labels"></span></button>
+		<button type="button" data-tool="brush" title="Brush (B): click or drag to paint with the first colour; right-click for the second"><span class="icon" data-icon="brush"></span><span class="name">Brush</span><kbd class="key">B</kbd></button>
+		<button type="button" data-tool="eraser" title="Eraser (E): rubs pixels out"><span class="icon" data-icon="eraser"></span><span class="name">Eraser</span><kbd class="key">E</kbd></button>
+		<button type="button" data-tool="fill" title="Paint can (G): fills the patch of one colour you click; right-click fills with the second colour"><span class="icon" data-icon="fill"></span><span class="name">Paint can</span><kbd class="key">G</kbd></button>
+		<button type="button" data-tool="pick" title="Colour picker (I): click a pixel for the first colour, right-click for the second. Alt-click picks with any tool"><span class="icon" data-icon="pick"></span><span class="name">Picker</span><kbd class="key">I</kbd></button>
+		<button type="button" data-tool="select" title="Select (S): drag out a rectangle, then drag inside it to move what's in it, as one. Hold Shift to add another to it. The arrow keys nudge it, Delete clears it, Esc lets go"><span class="icon" data-icon="select"></span><span class="name">Select</span><kbd class="key">S</kbd></button>
+		<button type="button" data-tool="recolour" title="Recolour (R): click a pixel, and every pixel of its colour becomes the colour you're painting with, in this frame or all of them. Hover to see which"><span class="icon" data-icon="recolour"></span><span class="name">Recolour</span><kbd class="key">R</kbd></button>
 	</nav>
 	<div class="middle">
-	<div class="stage">
-		<canvas id="canvas" class="bg"></canvas>
-		<div id="empty" class="empty" hidden>
-			<p>Open a sprite from <a id="characters" href="../characters">Characters</a> with <b>✎ Edit</b>,
-			or add <code>?src=apps/run-game/src/assets/stand/adam.png</code> to this page's address.</p>
+		<div class="toolbar" role="toolbar" aria-label="View and frames">
+			<div id="frame-group" class="group" hidden>
+				<span class="label">Frame</span>
+				<div class="stepper" title="The frame you're on (, and .): click in a frame to be on it">
+					<button id="frame-prev" type="button" aria-label="Previous frame">‹</button>
+					<output id="frame-on">1</output>
+					<button id="frame-next" type="button" aria-label="Next frame">›</button>
+				</div>
+				<span id="frame-tools" class="group-inner" hidden>
+					<button id="add-frame" type="button">＋ Add</button>
+					<button id="remove-frame" type="button">− Remove</button>
+				</span>
+			</div>
+			<div id="edit-frames" class="group" title="Frames edited together: anything drawn in one of them is drawn at the same place in all of them. Drawing in any other frame changes only that one" hidden>
+				<span class="label">Edit together</span>
+				<span id="linked-frames" class="chips"></span>
+				<button id="link-all" type="button" title="Every frame, or none (A). Number keys 1 to 9, and 0 for the tenth, put a frame in or take it out">All <kbd class="key">A</kbd></button>
+			</div>
+			<div id="onion-group" class="group" hidden>
+				<button id="onion" type="button" class="toggle" aria-pressed="false" title="Onion skin (O): faintly shows the frames before (red) and after (blue) behind the frame you're drawing in">Onion skin <kbd class="key">O</kbd></button>
+				<span id="onion-settings" class="group-inner">
+					<span class="label swatch-label before">Before</span>
+					<div class="stepper" title="How many frames before to show, in red">
+						<button id="onion-before-less" type="button" aria-label="Fewer before">−</button>
+						<output id="onion-before">1</output>
+						<button id="onion-before-more" type="button" aria-label="More before">+</button>
+					</div>
+					<span class="label swatch-label after">After</span>
+					<div class="stepper" title="How many frames after to show, in blue">
+						<button id="onion-after-less" type="button" aria-label="Fewer after">−</button>
+						<output id="onion-after">1</output>
+						<button id="onion-after-more" type="button" aria-label="More after">+</button>
+					</div>
+					<label class="check label" title="Wrap round the ends: the frame before the first is the last, as a looping animation plays"><input id="onion-loop" type="checkbox" checked> Loop</label>
+				</span>
+			</div>
 		</div>
-	</div>
-		<section class="compare" id="compare" hidden>
+		<div class="editor">
+			<div class="stage">
+				<div class="sheet">
+						<canvas id="canvas"></canvas>
+						<div id="frame-labels" class="frame-labels"></div>
+					</div>
+				<div id="empty" class="empty" hidden>
+					<p>Open a sprite from <a id="characters" href="../characters">Characters</a> with <b>✎ Edit</b>,
+					or add <code>?src=apps/run-game/src/assets/stand/adam.png</code> to this page's address.</p>
+				</div>
+			</div>
+			<div class="statusbar" aria-label="View">
+				<label title="Zoom (− and +)">Zoom <select id="zoom"></select></label>
+				<label class="check" title="Grid lines between pixels"><input id="grid" type="checkbox" checked> Grid</label>
+					<label class="check" id="wrap-box" title="The frames on as many rows as fit across, not one long row" hidden><input id="wrap" type="checkbox"> Wrap frames</label>
+				<div class="chips-bg" role="radiogroup" aria-label="Behind the sprite" title="Behind the sprite (K to cycle)">
+					<label title="Checks"><input type="radio" name="background" value="checker"><span class="chip-bg checker"></span></label>
+					<label title="Black"><input type="radio" name="background" value="black"><span class="chip-bg black"></span></label>
+					<label title="White"><input type="radio" name="background" value="white"><span class="chip-bg white"></span></label>
+					<label title="The game's sky"><input type="radio" name="background" value="sky"><span class="chip-bg sky"></span></label>
+					<label title="The game's path"><input type="radio" name="background" value="grass"><span class="chip-bg grass"></span></label>
+				</div>
+			</div>
+		</div>
+		<section class="compare" id="compare" data-panel="preview" hidden>
 			<header>
-				<h2>Old and new</h2>
+				<button type="button" class="disclosure" aria-expanded="true" title="Show or hide the previews, for more room to draw">Preview</button>
 				<div class="seg" role="radiogroup" aria-label="Show">
-					<label><input type="radio" name="compare-mode" value="single"> Single frame</label>
+					<label><input type="radio" name="compare-mode" value="single"> Frame</label>
 					<label><input type="radio" name="compare-mode" value="animation" id="compare-mode-animation"> Animation</label>
 				</div>
-				<label id="compare-frame-box">Frame <select id="compare-frame"></select></label>
-				<label id="compare-speed-box">Speed
-					<select id="compare-speed">
-						<option value="0.25">¼×</option>
-						<option value="0.5">½×</option>
-						<option value="1" selected>1×</option>
-						<option value="2">2×</option>
-					</select>
+				<select id="compare-frame" title="Which frame" aria-label="Frame"></select>
+				<select id="compare-speed" title="How fast it plays" aria-label="Speed">
+					<option value="0.25">¼× speed</option>
+					<option value="0.5">½× speed</option>
+					<option value="1" selected>1× speed</option>
+					<option value="2">2× speed</option>
+				</select>
+				<span class="sep"></span>
+				<label title="How big old and new are">Size
+					<select id="compare-scale"></select>
 				</label>
-				<label>Old is
-					<select id="compare-against">
-						<option value="opened" selected>as it was opened</option>
-						<option value="saved">as last saved</option>
-					</select>
-				</label>
-				<label>Size
-					<select id="compare-scale">
-						<option value="2">2×</option>
-						<option value="4">4×</option>
-						<option value="6" selected>6×</option>
-						<option value="8">8×</option>
-					</select>
-				</label>
-				<span id="compare-changed" class="muted"></span>
+				<span class="sep"></span>
+				<label class="check" title="Facing right, as in the game: the sprites are drawn facing left"><input id="mirror" type="checkbox" checked> Face right</label>
+				<label class="check" id="midnattsloppet-box" hidden><input id="midnattsloppet" type="checkbox"> 🌙 Race shirt</label>
+				<span id="compare-changed" class="changed"></span>
 			</header>
 			<div class="pair">
-				<figure><canvas id="compare-old" class="bg"></canvas><figcaption>Old</figcaption></figure>
-				<figure><canvas id="compare-new" class="bg"></canvas><figcaption>New</figcaption></figure>
+				<figure>
+					<canvas id="compare-old" class="bg"></canvas>
+					<figcaption>
+						<select id="compare-against" title="What New is compared with">
+							<option value="opened" selected>Old, as opened</option>
+							<option value="saved">Old, as last saved</option>
+						</select>
+					</figcaption>
+				</figure>
+				<figure>
+					<canvas id="compare-new" class="bg"></canvas>
+					<figcaption>
+						<span id="new-caption">New</span>
+						<select id="dress-as" title="A custom runner template: shown on someone, recoloured and with their head on, as the game makes their poses from it" hidden></select>
+					</figcaption>
+				</figure>
+				<figure id="other-poses-box" class="others" title="One of this runner's other poses, as saved, to match this one to" hidden>
+					<div id="other-poses"></div>
+					<figcaption><select id="other-pose" aria-label="Another of their poses"></select></figcaption>
+				</figure>
 			</div>
 		</section>
 	</div>
 	<aside class="side">
-		<section>
-			<h2>Colour</h2>
-			<div class="current">
-				<div id="swatch" class="swatch big"></div>
-				<code id="hex"></code>
-				<input id="custom" type="color" title="Any colour">
+		<section class="panel colour-panel" data-panel="colour">
+			<h2><button type="button" class="disclosure" aria-expanded="true">Colour</button></h2>
+			<div class="panel-body">
+				<div class="current">
+					<div class="colours">
+						<label id="swatch2" class="swatch big second" title="Second colour, for a right-click with the brush or paint can: click to change it"><input id="custom2" type="color"></label>
+						<label id="swatch" class="swatch big first" title="First colour: click to change it"><input id="custom" type="color"></label>
+					</div>
+					<div class="hexes">
+						<code id="hex"></code>
+						<code id="hex2" class="muted"></code>
+					</div>
+					<button id="swap" type="button" title="Swap the two colours (X)">⇄ Swap <kbd class="key">X</kbd></button>
+				</div>
+				<p id="cursor" class="muted"></p>
+				<hr>
+				<h3>In this sprite</h3>
+				<div id="palette-here" class="palette"></div>
+				<h3>In every sprite <span id="palette-count" class="muted"></span></h3>
+				<div id="palette-all" class="palette small"></div>
 			</div>
-			<p id="cursor" class="muted"></p>
 		</section>
-		<section>
-			<h2>Preview</h2>
-			<label class="check"><input id="mirror" type="checkbox" checked> Facing right, as in the game</label>
-			<div class="previews">
-				<figure><canvas id="preview-1" class="bg"></canvas><figcaption>1×</figcaption></figure>
-				<figure><canvas id="preview-game" class="bg"></canvas><figcaption id="preview-game-label"></figcaption></figure>
+		<section class="panel" id="image-panel" data-panel="image" hidden>
+			<h2><button type="button" class="disclosure" aria-expanded="true">Image settings</button></h2>
+			<div class="panel-body">
+				<p id="image-size" class="muted"></p>
+				<button id="canvas-open" type="button" title="Make the canvas bigger or smaller: each frame's, or the whole image's">Canvas size…</button>
 			</div>
-		</section>
-		<section>
-			<h2>In this sprite</h2>
-			<div id="palette-here" class="palette"></div>
-		</section>
-		<section>
-			<h2>In every sprite <span id="palette-count" class="muted"></span></h2>
-			<div id="palette-all" class="palette small"></div>
 		</section>
 	</aside>
 </div>
+<dialog id="canvas-dialog" class="dialog" aria-labelledby="canvas-dialog-title">
+	<form method="dialog">
+		<h2 id="canvas-dialog-title">Canvas size</h2>
+		<p id="canvas-size-now" class="muted"></p>
+		<div class="seg canvas-target" role="radiogroup" aria-label="Make bigger or smaller" id="canvas-target-box">
+			<label title="Every frame the same: the strip grows (or shrinks) by as much in each"><input type="radio" name="canvas-target" value="frame" checked> Each frame</label>
+			<label title="The whole picture, as one"><input type="radio" name="canvas-target" value="image"> Whole image</label>
+		</div>
+		<div class="canvas-form">
+			<div class="dims">
+				<label>Width <input id="canvas-width" type="number" min="1" max="4096" step="1"></label>
+				<label>Height <input id="canvas-height" type="number" min="1" max="4096" step="1"></label>
+			</div>
+			<div class="anchor-box">
+				<span class="label">Grows from</span>
+				<div id="anchor" class="anchor" role="radiogroup" aria-label="Grows from" title="Where it grows from, or shrinks to: what's there stays put"></div>
+			</div>
+		</div>
+		<p id="canvas-note" class="muted note"></p>
+		<div class="canvas-actions">
+			<button type="submit" value="cancel" formnovalidate>Cancel</button>
+			<button id="canvas-apply" type="button" class="primary" disabled>Change canvas</button>
+		</div>
+	</form>
+</dialog>
 <script type="module" src="/src/dev/pixels/page.ts"></script>
 </body>
 </html>

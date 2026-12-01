@@ -1,3 +1,4 @@
+import { execFile } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import { PNG } from 'pngjs'
@@ -16,9 +17,11 @@ import type { Plugin } from 'vite'
  *   RGBA row by row, base64. `src` is the URL the game loads the picture
  *   from on the dev server (`/run/src/assets/…`, `/run/@fs/…`), or its path
  *   from the repo's root.
- * - `POST save` `{ src, width, height, data, resize }`: writes it, the same
- *   size; or, with `resize`, as wide as it now is (a strip, with frames
- *   added or taken out: see `src/runners/strips.ts`), as tall as it was.
+ * - `POST save` `{ src, width, height, data, resize, canvas }`: writes it,
+ *   the same size; or, with `resize`, as wide as it now is (a strip, with
+ *   frames added or taken out: see `src/runners/strips.ts`), as tall as it
+ *   was; or, with `canvas`, any size (its canvas, or its frames', made
+ *   bigger or smaller in the editor's Image panel).
  * - `GET palette` `{ colours: [{ hex, files }] }`: every colour, `#rrggbbaa`,
  *   in any PNG in the sprite folders, and how many of them it's in.
  *
@@ -55,6 +58,23 @@ function fileOf(src: string, root: string, base: string) {
 	if (!fs.existsSync(file)) throw new Error(`No such picture: ${src}`)
 	return file
 }
+
+/**
+ * The custom runner templates, and the file made from them (by the
+ * website's `gen:custom-runner` script), which is what's read.
+ */
+const TEMPLATES = path.resolve(repo, 'apps/web/src/assets/runners/custom')
+const GENERATED = path.join(TEMPLATES, 'pixel-data.generated.ts')
+/** The templates' file made again: why not, if it wasn't. */
+const regenerateTemplates = () =>
+	new Promise<string | undefined>((resolve) =>
+		execFile(
+			'npx',
+			['tsx', 'scripts/gen-custom-runner-pixels.ts'],
+			{ cwd: path.resolve(repo, 'apps/web') },
+			(error, _out, err) => resolve(error ? err || error.message : undefined),
+		),
+	)
 
 const walk = (dir: string): string[] =>
 	fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -118,14 +138,16 @@ export const spriteEditor: Plugin = {
 					})
 				}
 				if (req.method !== 'POST') return reply(405, { error: 'POST only' })
-				const { src, width, height, data, resize } = await body(req)
+				const { src, width, height, data, resize, canvas } = await body(req)
 				const file = fileOf(String(src), root, base)
 				const was = PNG.sync.read(fs.readFileSync(file))
+				const size = (n: unknown) =>
+					Number.isInteger(n) && (n as number) >= 1 && (n as number) <= 4096
 				if (
-					!Number.isInteger(width) ||
-					width < 1 ||
-					height !== was.height ||
-					(width !== was.width && !resize)
+					!size(width) ||
+					!size(height) ||
+					(height !== was.height && !canvas) ||
+					(width !== was.width && !resize && !canvas)
 				)
 					throw new Error(
 						`It's ${was.width}×${was.height}, not ${width}×${height}`,
@@ -139,6 +161,16 @@ export const spriteEditor: Plugin = {
 				pixels.copy(png.data)
 				fs.writeFileSync(file, PNG.sync.write(png))
 				palette = undefined
+				// A custom runner template: read by the website and the game from
+				// a file made from them, made again.
+				if (path.dirname(file) === TEMPLATES) {
+					const failed = await regenerateTemplates()
+					if (failed)
+						return reply(200, {
+							saved: path.relative(repo, file),
+							warning: `Saved, but ${path.basename(GENERATED)} wasn't made again: ${failed}`,
+						})
+				}
 				return reply(200, { saved: path.relative(repo, file) })
 			} catch (error) {
 				return reply(400, { error: (error as Error).message })

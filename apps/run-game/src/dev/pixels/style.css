@@ -9,6 +9,10 @@
 	--accent: #e02878;
 	--sky-top: #cdfbff;
 	--sky-bottom: #5ae2ff;
+	--checks: repeating-conic-gradient(#d6d6d6 0 25%, #f2f2f2 0 50%) 0 0 / 12px
+		12px;
+	--control-h: 30px;
+	--icon-line: #22262b;
 }
 @media (prefers-color-scheme: dark) {
 	:root {
@@ -17,20 +21,25 @@
 		--muted: #93a0ab;
 		--line: #26313a;
 		--panel: #161d23;
+		--icon-line: #d8dee4;
 	}
 }
 * {
 	box-sizing: border-box;
 }
+/* The window never scrolls: only the stage, the side panel, and old and new do. */
+html,
+body {
+	height: 100%;
+	overflow: hidden;
+}
 body {
 	margin: 0;
+	display: flex;
+	flex-direction: column;
 	background: var(--bg);
 	color: var(--fg);
 	font: 14px / 1.4 system-ui, sans-serif;
-}
-body > nav {
-	padding: 8px 16px 0;
-	font-size: 13px;
 }
 a {
 	color: inherit;
@@ -44,80 +53,62 @@ code {
 .muted {
 	color: var(--muted);
 }
+[hidden] {
+	display: none !important;
+}
+
+/* --- The bar along the top: what's open, undo, save ------------------------- */
+
 .bar {
-	position: sticky;
-	top: 0;
-	z-index: 2;
+	flex: none;
 	display: flex;
-	flex-wrap: wrap;
 	align-items: center;
-	gap: 8px 14px;
-	padding: 10px 16px;
+	gap: 12px;
+	padding: 8px 16px;
 	background: var(--panel);
 	border-bottom: 1px solid var(--line);
+	min-width: 0;
 }
-.bar h1 {
-	margin: 0;
-	font-size: 18px;
+.title {
+	display: flex;
+	align-items: baseline;
+	gap: 10px;
+	min-width: 0;
+	white-space: nowrap;
 }
-#size,
+#file {
+	font-size: 15px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	min-width: 0;
+}
+#size {
+	font-size: 13px;
+}
 #state {
-	color: var(--muted);
+	font-size: 13px;
+	color: var(--accent);
 }
 .spacer {
 	flex: 1;
 }
-.frame-tools {
-	display: flex;
-	gap: 6px;
-	align-items: center;
-}
-.frame-tools[hidden],
-.linked[hidden] {
-	display: none;
-}
-.linked,
-.chips {
-	display: flex;
-	gap: 4px;
-	align-items: center;
-	color: var(--muted);
-}
-.linked {
-	gap: 6px;
-}
-.chips button {
-	min-width: 26px;
-	padding: 2px 6px;
-	font-size: 12px;
-	font-variant-numeric: tabular-nums;
-}
-.chips button[aria-pressed="true"] {
-	background: color-mix(in srgb, var(--accent) 18%, var(--bg));
-	border-color: var(--accent);
-	color: var(--fg);
-	font-weight: 600;
-}
-.bar label {
-	display: flex;
-	gap: 6px;
-	align-items: center;
-	color: var(--muted);
-}
-label.check {
-	display: flex;
-	gap: 6px;
-	align-items: center;
-}
+
+/* --- Controls ------------------------------------------------------------- */
+
 select,
 button {
 	font: inherit;
-	padding: 4px 8px;
+	height: var(--control-h);
+	padding: 0 10px;
 	border: 1px solid var(--line);
 	border-radius: 6px;
 	background: var(--bg);
 	color: var(--fg);
 	cursor: pointer;
+	white-space: nowrap;
+}
+button:hover:not(:disabled) {
+	border-color: color-mix(in srgb, var(--accent) 50%, var(--line));
 }
 button:disabled {
 	opacity: 0.45;
@@ -128,63 +119,405 @@ button.primary {
 	border-color: var(--accent);
 	color: #fff;
 	font-weight: 600;
-	padding: 4px 16px;
+	padding: 0 18px;
 }
-.layout {
-	display: flex;
-	gap: 16px;
-	padding: 16px;
-	align-items: flex-start;
+.icon-button {
+	width: var(--control-h);
+	padding: 0;
+	font-size: 16px;
 }
-.tools {
-	position: sticky;
-	top: 72px;
+button.toggle[aria-pressed="true"],
+.chips button[aria-pressed="true"],
+#link-all[aria-pressed="true"] {
+	background: color-mix(in srgb, var(--accent) 16%, var(--bg));
+	border-color: var(--accent);
+	color: var(--fg);
+	font-weight: 600;
+}
+/* A keyboard shortcut: a little key, raised, its letter in a plain font (no 0-looking O). */
+kbd.key {
+	display: inline-grid;
+	place-items: center;
+	min-width: 17px;
+	height: 17px;
+	margin-left: 4px;
+	padding: 0 4px;
+	border: 1px solid color-mix(in srgb, var(--fg) 22%, var(--line));
+	border-bottom-width: 2px;
+	border-radius: 4px;
+	background: linear-gradient(var(--panel), var(--bg));
+	box-shadow: 0 1px 1px rgba(0, 0, 0, 0.12);
+	color: var(--fg);
+	font: 600 10px / 1 system-ui, sans-serif;
+	text-transform: uppercase;
+	vertical-align: 1px;
+}
+label.check {
 	display: flex;
-	flex-direction: column;
 	gap: 6px;
-	width: 84px;
+	align-items: center;
+}
+/* A run of buttons that belong together. */
+.group,
+.group-inner {
+	display: flex;
+	align-items: center;
+	gap: 6px;
 	flex: none;
 }
-.tools button {
-	display: flex;
-	flex-direction: column;
-	align-items: center;
-	gap: 2px;
-	padding: 8px 4px;
-	font-size: 12px;
-}
-.tools button .icon {
-	font-size: 22px;
-	line-height: 1;
-}
-kbd {
-	margin-left: 2px;
-	padding: 0 4px;
-	border: 1px solid var(--line);
-	border-radius: 4px;
-	font: 600 10px / 1.5 ui-monospace, monospace;
+.label {
 	color: var(--muted);
+	font-size: 13px;
 }
-.tools button.on {
-	border-color: var(--accent);
-	box-shadow: inset 0 0 0 2px var(--accent);
+/* Onion skin's before and after, marked in the colours they're shown in. */
+.swatch-label::before {
+	content: "";
+	display: inline-block;
+	width: 8px;
+	height: 8px;
+	margin-right: 5px;
+	border-radius: 2px;
+	vertical-align: 1px;
+}
+.swatch-label.before::before {
+	background: #ff2a55;
+}
+.swatch-label.after::before {
+	background: #1f8fff;
+}
+/* − value +, as one control. */
+.stepper {
+	display: flex;
+	align-items: stretch;
+	height: var(--control-h);
+	border: 1px solid var(--line);
+	border-radius: 6px;
+	overflow: hidden;
+	background: var(--bg);
+}
+.stepper button {
+	height: auto;
+	border: 0;
+	border-radius: 0;
+	padding: 0 9px;
+	background: none;
+}
+.stepper button:hover:not(:disabled) {
 	background: color-mix(in srgb, var(--accent) 10%, var(--bg));
 }
-.stage {
+.stepper output {
+	display: grid;
+	place-items: center;
+	min-width: 36px;
+	padding: 0 4px;
+	border-inline: 1px solid var(--line);
+	font-variant-numeric: tabular-nums;
+	font-size: 13px;
+}
+.seg {
+	display: flex;
+	border: 1px solid var(--line);
+	border-radius: 6px;
+	overflow: hidden;
+}
+.seg label {
+	display: flex;
+	align-items: center;
+	padding: 4px 10px;
+	cursor: pointer;
+	color: var(--fg);
+}
+.seg label:has(input:checked) {
+	background: color-mix(in srgb, var(--accent) 14%, var(--bg));
+	box-shadow: inset 0 -2px 0 var(--accent);
+}
+.seg label:has(input:disabled) {
+	opacity: 0.4;
+	cursor: default;
+}
+.seg input {
+	position: absolute;
+	opacity: 0;
+	pointer-events: none;
+}
+/* What's behind the sprite: a little square of each. */
+.chips-bg {
+	display: flex;
+	gap: 3px;
+}
+.chips-bg label {
+	display: flex;
+	padding: 2px;
+	border-radius: 4px;
+	cursor: pointer;
+}
+.chips-bg label:has(input:checked) {
+	box-shadow: 0 0 0 2px var(--accent);
+}
+.chips-bg input {
+	position: absolute;
+	opacity: 0;
+	pointer-events: none;
+}
+.chip-bg {
+	display: block;
+	width: 14px;
+	height: 14px;
+	border-radius: 3px;
+	border: 1px solid rgba(0, 0, 0, 0.25);
+}
+.chip-bg.checker {
+	background: repeating-conic-gradient(#d6d6d6 0 25%, #f2f2f2 0 50%) 0 0 / 9px
+		9px;
+}
+.chip-bg.black {
+	background: #000;
+}
+.chip-bg.white {
+	background: #fff;
+}
+.chip-bg.sky {
+	background: linear-gradient(to bottom, var(--sky-top), var(--sky-bottom));
+}
+.chip-bg.grass {
+	background: linear-gradient(
+		to bottom,
+		var(--sky-top),
+		var(--sky-bottom) 60%,
+		#77a15d 60%
+	);
+}
+.chips {
+	display: flex;
+	gap: 3px;
+	align-items: center;
+}
+.chips button {
+	min-width: 26px;
+	padding: 0 6px;
+	font-size: 12px;
+	font-variant-numeric: tabular-nums;
+}
+a.back {
+	font-weight: 600;
+	text-decoration: none;
+	display: flex;
+	align-items: center;
+	height: var(--control-h);
+	padding: 0 10px;
+	border: 1px solid var(--line);
+	border-radius: 6px;
+	background: var(--bg);
+	white-space: nowrap;
+}
+a.back:hover {
+	border-color: var(--accent);
+	color: var(--accent);
+}
+
+/* --- The window below the bar --------------------------------------------- */
+
+.layout {
 	flex: 1;
-	min-width: 0;
-	overflow: auto;
-	padding: 8px;
+	min-height: 0;
+	display: flex;
+	gap: 12px;
+	padding: 12px;
+}
+/* The tools: just their icons, or (`labelled`) with their names and keys too. */
+.tools {
+	flex: none;
+	align-self: flex-start;
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	max-height: 100%;
+	padding: 4px;
+	overflow-y: auto;
 	border: 1px solid var(--line);
 	border-radius: 10px;
 	background: var(--panel);
-	min-height: 300px;
+}
+.tools button {
 	display: flex;
-	align-items: flex-start;
+	align-items: center;
 	justify-content: center;
+	gap: 8px;
+	width: 38px;
+	height: 38px;
+	padding: 0;
+	border-color: transparent;
+	background: none;
+	font-size: 13px;
+}
+.tools button:hover:not(:disabled) {
+	background: var(--bg);
+}
+.tools .icon {
+	display: block;
+	flex: none;
+	width: 24px;
+	height: 24px;
+	color: var(--icon-line);
+}
+.tools .icon svg {
+	display: block;
+	width: 100%;
+	height: 100%;
+}
+.tools .name,
+.tools kbd {
+	display: none;
+}
+.tools.labelled button {
+	width: 124px;
+	justify-content: flex-start;
+	padding: 0 6px 0 7px;
+}
+.tools.labelled .name {
+	display: inline;
+}
+.tools.labelled kbd.key {
+	display: inline-grid;
+	margin-left: auto;
+}
+.tools button.on {
+	border-color: var(--accent);
+	box-shadow: inset 0 0 0 1px var(--accent);
+	background: color-mix(in srgb, var(--accent) 12%, var(--bg));
+}
+/* Names and keys, or not: small, over the tools, pointing the way it'll go. */
+.tools .tool-toggle {
+	height: 20px;
+	margin-bottom: 2px;
+	border-radius: 4px;
+	border-bottom: 1px solid var(--line);
+	border-bottom-left-radius: 0;
+	border-bottom-right-radius: 0;
+}
+.tools .tool-toggle .icon {
+	width: 16px;
+	height: 16px;
+	color: var(--muted);
+}
+.tools.labelled .tool-toggle {
+	justify-content: flex-end;
+}
+.tools.labelled .tool-toggle svg {
+	transform: scaleX(-1);
+}
+.middle {
+	flex: 1;
+	min-width: 0;
+	min-height: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+}
+/* View and frames, over the sprite: each group wraps as one. */
+.toolbar {
+	flex: none;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+	padding: 6px 8px;
+	border: 1px solid var(--line);
+	border-radius: 10px;
+	background: var(--panel);
+}
+.toolbar > .group:not([hidden]) ~ .group {
+	padding-left: 8px;
+	border-left: 1px solid var(--line);
+}
+/* Nothing in it (one frame, that can't have more): no toolbar. */
+.toolbar:not(:has(> .group:not([hidden]))) {
+	display: none;
+}
+/* The sprite and, under it, a slim bar: zoom, grid, what's behind it. */
+.editor {
+	flex: 1;
+	min-height: 120px;
+	display: flex;
+	flex-direction: column;
+	border: 1px solid var(--line);
+	border-radius: 10px;
+	background: var(--panel);
+	overflow: hidden;
+}
+.statusbar {
+	flex: none;
+	display: flex;
+	align-items: center;
+	gap: 14px;
+	height: 28px;
+	padding: 0 10px;
+	border-top: 1px solid var(--line);
+	font-size: 12px;
+	color: var(--muted);
+}
+.statusbar label {
+	display: flex;
+	align-items: center;
+	gap: 5px;
+}
+.statusbar select {
+	height: 20px;
+	padding: 0 4px;
+	font-size: 12px;
+	border-radius: 4px;
+}
+.statusbar input[type="checkbox"] {
+	margin: 0;
+}
+/*
+ * The sprite: scrolls, both ways, when it's bigger than there's room for.
+ * Centred with auto margins, not `justify-content`, which would push a wide
+ * strip off the left edge, past where it scrolls to.
+ */
+.stage {
+	flex: 1;
+	min-height: 0;
+	min-width: 0;
+	overflow: auto;
+	padding: 8px;
+	display: flex;
+}
+/* The canvas, and each frame's name over it. */
+.sheet,
+.empty {
+	margin: auto;
+}
+.sheet {
+	position: relative;
+	flex: none;
+}
+.frame-labels button {
+	position: absolute;
+	padding: 0 2px;
+	border: 0;
+	border-radius: 0;
+	background: none;
+	color: var(--muted);
+	font-size: 11px;
+	font-weight: 600;
+	text-align: left;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.frame-labels button:hover {
+	color: var(--fg);
+}
+.frame-labels button.on {
+	color: var(--accent);
+}
+.frame-labels button.linked::after {
+	content: " ·  together";
+	font-weight: 400;
 }
 #canvas {
 	display: block;
+	flex: none;
 	touch-action: none;
 	cursor: crosshair;
 }
@@ -206,9 +539,12 @@ kbd {
 	flex: none;
 	display: flex;
 	flex-direction: column;
-	gap: 14px;
+	gap: 12px;
+	overflow-y: auto;
+	min-height: 0;
 }
 .side section {
+	flex: none;
 	padding: 10px 12px;
 	border: 1px solid var(--line);
 	border-radius: 10px;
@@ -226,51 +562,104 @@ kbd {
 	min-height: 1.4em;
 	font-size: 12px;
 }
+/* A panel folded away: just its heading. */
+.side h2 .disclosure {
+	width: 100%;
+	text-align: left;
+}
+.panel.collapsed .panel-body {
+	display: none;
+}
+.side .panel.collapsed h2 {
+	margin: 0;
+}
+/*
+ * The colours, in one panel: the two you're painting with, then every one
+ * to choose from, the sprite's own and then every sprite's, which scrolls
+ * in the room left.
+ */
+.side .colour-panel:not(.collapsed) {
+	flex: 1 0 auto;
+	min-height: 300px;
+	display: flex;
+	flex-direction: column;
+}
+.colour-panel .panel-body {
+	flex: 1;
+	min-height: 0;
+	display: flex;
+	flex-direction: column;
+}
+.colour-panel hr {
+	width: 100%;
+	margin: 10px 0;
+	border: 0;
+	border-top: 1px solid var(--line);
+}
+.colour-panel h3 {
+	margin: 0 0 6px;
+	font-size: 12px;
+	font-weight: 600;
+	color: var(--muted);
+}
+.colour-panel h3:not(:first-of-type) {
+	margin-top: 12px;
+}
+#palette-all {
+	flex: 1 1 0;
+	min-height: 80px;
+	overflow-y: auto;
+	align-content: flex-start;
+}
+
+/* --- Colours ---------------------------------------------------------------- */
+
 .current {
 	display: flex;
 	align-items: center;
 	gap: 10px;
 }
-#custom {
-	margin-left: auto;
-	width: 36px;
-	height: 28px;
-	padding: 0;
-	border: 1px solid var(--line);
-	border-radius: 6px;
-	background: none;
+/* The first colour in front, the second behind it, down and to the right. */
+.colours {
+	position: relative;
+	width: 52px;
+	height: 52px;
+	flex: none;
+}
+.colours .swatch {
+	position: absolute;
 	cursor: pointer;
 }
-.previews {
-	display: flex;
-	gap: 14px;
-	align-items: flex-end;
-	margin-top: 8px;
-	overflow-x: auto;
+/* Clicked, the swatch's colour picker opens, over it. */
+.colours input {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	padding: 0;
+	border: 0;
+	opacity: 0;
+	cursor: pointer;
 }
-.previews figure {
-	margin: 0;
+.colours .first {
+	left: 0;
+	top: 0;
+	z-index: 1;
+	box-shadow: 0 0 0 2px var(--panel);
+}
+.colours .second {
+	right: 0;
+	bottom: 0;
+}
+.hexes {
 	display: flex;
 	flex-direction: column;
-	align-items: center;
-	gap: 4px;
-}
-.previews canvas {
-	image-rendering: pixelated;
-}
-.previews figcaption {
-	font-size: 12px;
-	color: var(--muted);
-}
-.palette {
-	display: flex;
-	flex-wrap: wrap;
 	gap: 3px;
+	min-width: 0;
 }
-.palette.small {
-	gap: 1px;
-	max-height: 360px;
-	overflow-y: auto;
+#swap {
+	margin-left: auto;
+	padding: 0 8px;
 }
 .swatch {
 	width: 22px;
@@ -279,96 +668,122 @@ kbd {
 	border: 1px solid rgba(0, 0, 0, 0.25);
 	border-radius: 4px;
 }
-.palette.small .swatch {
-	width: 14px;
-	height: 14px;
-	border-radius: 2px;
-}
 .swatch.big {
 	width: 36px;
 	height: 36px;
 	border-radius: 6px;
 }
+.palette {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 3px;
+}
+.palette.small {
+	gap: 1px;
+}
+.palette.small .swatch {
+	width: 14px;
+	height: 14px;
+	border-radius: 2px;
+}
+.palette .swatch {
+	position: relative;
+}
 .swatch.on {
 	outline: 2px solid var(--accent);
 	outline-offset: 1px;
-	position: relative;
 	z-index: 1;
 }
-@media (max-width: 860px) {
-	.layout {
-		flex-wrap: wrap;
-	}
-	.tools {
-		position: static;
-		flex-direction: row;
-		width: 100%;
-	}
-	.side {
-		width: 100%;
-	}
+.swatch.on2 {
+	outline: 2px dashed var(--muted);
+	outline-offset: 1px;
+	z-index: 1;
 }
+
+/* --- Previews: old and new, in the game, 1× ------------------------------- */
+
+/* A slim bar of what's shown and how, over the previews. */
 .compare {
-	margin: 0;
-	padding: 12px 14px;
+	flex: none;
+	max-height: 45%;
+	display: flex;
+	flex-direction: column;
+	overflow: hidden;
 	border: 1px solid var(--line);
 	border-radius: 10px;
 	background: var(--panel);
 }
 .compare header {
+	flex: none;
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
-	gap: 8px 16px;
-	margin-bottom: 12px;
-}
-.compare h2 {
-	margin: 0;
-	font-size: 13px;
-	text-transform: uppercase;
-	letter-spacing: 0.04em;
+	gap: 4px 10px;
+	min-height: 30px;
+	padding: 3px 10px;
+	border-bottom: 1px solid var(--line);
+	font-size: 12px;
 	color: var(--muted);
 }
 .compare header label {
 	display: flex;
-	gap: 6px;
+	gap: 5px;
 	align-items: center;
+}
+.compare header select {
+	height: 22px;
+	padding: 0 4px;
+	border-radius: 4px;
+	font-size: 12px;
+}
+.compare header .seg label {
+	padding: 1px 8px;
+	font-size: 12px;
+}
+.compare header input[type="checkbox"] {
+	margin: 0;
+}
+.sep {
+	align-self: stretch;
+	width: 1px;
+	margin: 2px 0;
+	background: var(--line);
+}
+.changed {
+	margin-left: auto;
+}
+.disclosure {
+	height: auto;
+	padding: 0;
+	border: 0;
+	background: none;
+	font: 600 12px / 1.4 system-ui, sans-serif;
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
 	color: var(--muted);
 }
-.compare [hidden] {
-	display: none;
+.disclosure::before {
+	content: "▾ ";
 }
-.seg {
-	display: flex;
-	border: 1px solid var(--line);
-	border-radius: 6px;
-	overflow: hidden;
+.disclosure[aria-expanded="false"]::before {
+	content: "▸ ";
 }
-.seg label {
-	padding: 4px 10px;
-	cursor: pointer;
-	color: var(--fg) !important;
+.compare.collapsed header {
+	border-bottom: 0;
 }
-.seg label:has(input:checked) {
-	background: color-mix(in srgb, var(--accent) 14%, var(--bg));
-	box-shadow: inset 0 -2px 0 var(--accent);
-}
-.seg label:has(input:disabled) {
-	opacity: 0.4;
-	cursor: default;
-}
-.seg input {
-	position: absolute;
-	opacity: 0;
-	pointer-events: none;
+.compare.collapsed header > :not(.disclosure),
+.compare.collapsed .pair {
+	display: none !important;
 }
 .pair {
 	display: flex;
-	flex-wrap: wrap;
 	gap: 24px;
 	align-items: flex-end;
+	padding: 10px 14px;
+	overflow: auto;
 }
 .pair figure {
+	flex: none;
 	margin: 0;
 	display: flex;
 	flex-direction: column;
@@ -376,13 +791,43 @@ kbd {
 	gap: 6px;
 }
 .pair figcaption {
-	font-weight: 600;
-	font-size: 13px;
+	display: flex;
+	align-items: center;
+	min-height: 22px;
+	font-size: 12px;
+	color: var(--muted);
 }
+.pair canvas {
+	image-rendering: pixelated;
+}
+/* Another of the runner's poses, after a line. */
+.pair .others {
+	align-self: stretch;
+	justify-content: flex-end;
+	padding-left: 24px;
+	border-left: 1px solid var(--line);
+}
+#other-poses canvas {
+	display: block;
+}
+/* A caption that's a choice: a quiet dropdown, as small as the others. */
+.pair figcaption select {
+	height: 22px;
+	padding: 0 2px;
+	border-color: transparent;
+	background: none;
+	color: var(--muted);
+	font-size: 12px;
+}
+.pair figcaption select:hover,
+.pair figcaption select:focus {
+	border-color: var(--line);
+	color: var(--fg);
+}
+
 /* What's behind the sprite: the editor, its previews, old and new. */
 body[data-background="checker"] canvas.bg {
-	background: repeating-conic-gradient(#d6d6d6 0 25%, #f2f2f2 0 50%) 0 0 / 12px
-		12px;
+	background: var(--checks);
 }
 body[data-background="black"] canvas.bg {
 	background: #000;
@@ -401,25 +846,168 @@ body[data-background="grass"] canvas.bg {
 		#77a15d 70%
 	);
 }
-.middle {
-	flex: 1;
-	min-width: 0;
-	display: flex;
-	flex-direction: column;
-	gap: 16px;
-}
 canvas.bg {
 	outline: 1px solid var(--line);
 }
-a.back {
-	font-weight: 600;
-	text-decoration: none;
-	padding: 4px 10px;
+
+/* A narrow window: the side panel under the sprite, and the window scrolls after all. */
+@media (max-width: 860px) {
+	html,
+	body {
+		height: auto;
+		overflow: auto;
+	}
+	.bar {
+		flex-wrap: wrap;
+	}
+	.layout {
+		flex-wrap: wrap;
+	}
+	.tools {
+		flex-direction: row;
+		flex-wrap: wrap;
+	}
+	.middle {
+		flex-basis: 100%;
+	}
+	.editor {
+		max-height: 70vh;
+	}
+	.side {
+		width: 100%;
+		overflow: visible;
+	}
+}
+
+/* --- The image: its canvas, or each frame's, made bigger or smaller ---------- */
+
+.canvas-target {
+	width: fit-content;
+	margin-bottom: 10px;
+}
+.canvas-target label {
+	padding: 3px 10px;
+	font-size: 12px;
+}
+.canvas-form {
+	display: flex;
+	gap: 16px;
+	align-items: flex-start;
+}
+.dims {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+}
+.dims label {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	font-size: 12px;
+	color: var(--muted);
+}
+.dims input {
+	width: 64px;
+	height: 26px;
+	padding: 0 6px;
 	border: 1px solid var(--line);
 	border-radius: 6px;
 	background: var(--bg);
+	color: var(--fg);
+	font: inherit;
+	font-variant-numeric: tabular-nums;
 }
-a.back:hover {
+.anchor-box {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	font-size: 12px;
+}
+/* Nine places to grow from: the one chosen a square, the rest dots. */
+.anchor {
+	display: grid;
+	grid-template-columns: repeat(3, 20px);
+	gap: 2px;
+}
+.anchor button {
+	width: 20px;
+	height: 20px;
+	padding: 0;
+	display: grid;
+	place-items: center;
+	border-radius: 3px;
+}
+.anchor button::after {
+	content: "";
+	width: 4px;
+	height: 4px;
+	border-radius: 50%;
+	background: var(--muted);
+}
+.anchor button[aria-checked="true"] {
 	border-color: var(--accent);
-	color: var(--accent);
+	background: color-mix(in srgb, var(--accent) 14%, var(--bg));
+}
+.anchor button[aria-checked="true"]::after {
+	width: 10px;
+	height: 10px;
+	border-radius: 2px;
+	background: var(--accent);
+}
+.note:empty {
+	display: none;
+}
+.canvas-actions {
+	display: flex;
+	justify-content: flex-end;
+	margin-top: 10px;
+}
+.canvas-actions button {
+	height: 28px;
+}
+
+/* A dialog over everything: the canvas size. */
+.dialog {
+	width: min(380px, calc(100vw - 32px));
+	padding: 18px 20px 16px;
+	border: 1px solid var(--line);
+	border-radius: 12px;
+	background: var(--panel);
+	color: var(--fg);
+	box-shadow: 0 18px 48px rgba(0, 0, 0, 0.25);
+}
+.dialog::backdrop {
+	background: rgba(10, 14, 18, 0.45);
+}
+.dialog h2 {
+	margin: 0 0 4px;
+	font-size: 16px;
+}
+.dialog #canvas-size-now {
+	margin: 0 0 12px;
+	font-size: 12px;
+}
+.dialog p.note {
+	min-height: 0;
+	margin: 12px 0 0;
+	font-size: 12px;
+	line-height: 1.45;
+}
+.dialog .canvas-actions {
+	gap: 8px;
+	margin-top: 16px;
+}
+#image-panel .panel-body {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px;
+}
+#image-size {
+	margin: 0;
+}
+#canvas-open {
+	height: 26px;
+	font-size: 12px;
 }
