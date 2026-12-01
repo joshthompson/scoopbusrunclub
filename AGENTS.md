@@ -115,11 +115,12 @@ mixpanel.init(MIXPANEL_TOKEN, {
 | Mixpanel Event | Trigger | Key Properties | File |
 |---|---|---|---|
 | `$mp_web_page_view` (automatic) | First load, then every change of route path (query-string-only changes don't count) | `current_url_path`, `current_page_title`, `current_url_search`, `$current_url`, UTM params | `apps/web/src/utils/analytics.ts` (`track_pageview`) |
-| `link_clicked` | Any `<a href>` clicked or middle-clicked, site-wide, from one capture-phase listener. Off-site links go by beacon. | `link_url` (path if internal, full URL if external, scheme only for `mailto:`/`tel:`), `link_text`, `link_area` (`header`, `mobile_navigation`, `page`, from `data-link-area`), `is_external` | `apps/web/src/utils/analytics.ts` |
+| `link_clicked` | Any `<a href>` clicked or middle-clicked, site-wide, from one capture-phase listener. Off-site links go by beacon. | `link_url` (path if internal, full URL if external, scheme only for `mailto:`/`tel:`), `link_text`, `link_area` (`header`, `mobile_navigation`, `page`, from `data-link-area`), `is_external`. A link's `data-link-url` replaces `link_url` (the Profile button sends `profile`, not whose page it is) | `apps/web/src/utils/analytics.ts` |
 | `header_runner_clicked` | A runner in the header canvas is clicked | `runner_type` (`member`, `guest`, `custom_racer`), `member_name` (members only; custom racer names are free text) | `components/header/ScoopBusHeader.tsx` |
 | `header_pumpkin_clicked` | A carved pumpkin lying on the header's path is clicked (goes to `/pumpkins`) | none (its name is free text) | `components/header/ScoopBusHeader.tsx` |
 | `header_background_clicked` | The header is clicked away from any runner (goes home) | none | `components/header/ScoopBusHeader.tsx` |
 | `mobile_menu_opened` | The mobile nav's "more pages" menu is opened | none | `components/MobileNav.tsx` |
+| `member_starred` / `member_unstarred` | A visitor confirms a member page is them (or disconnects it), which adds (or removes) the mobile nav's Profile button. Starring someone else while already starred swaps the profile over. Which member isn't sent: it would identify the visitor. | `is_swap` (`member_starred` only) | `pages/MemberPage.tsx` |
 | `custom_racer_created` | A custom racer is saved (after the API succeeds) | `racer_speed` | `pages/CustomRacerAddPage.tsx` |
 | `replay_played` | Play is pressed on a 2D replay | `parkrun_event`, `parkrun_event_number`, `replay_speed`, `is_restart`, `is_from_start` | `pages/ReplayPage.tsx` |
 | `replay_finished` | A 2D replay plays to the last finisher | `parkrun_event`, `parkrun_event_number`, `replay_speed` | `pages/ReplayPage.tsx` |

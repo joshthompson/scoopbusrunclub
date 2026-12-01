@@ -178,6 +178,8 @@ export interface WrappedStats {
 		name: string
 		country: string
 		discoveredBy: string
+		/** When the club first ran it. */
+		date: string
 	}[]
 
 	// Members who debuted this year (first-ever parkrun result)
@@ -1002,7 +1004,9 @@ export function computeWrappedStats(input: WrappedInput): WrappedStats {
 	// New events this year
 	const newEventsList: WrappedStats['newEventsList'] = []
 	const newEventsSet = new Set<string>()
-	for (const r of results) {
+	// Earliest first, so each is credited to whoever ran it first, on that day.
+	const byDate = [...results].sort((a, b) => a.date.localeCompare(b.date))
+	for (const r of byDate) {
 		if (!globalPriorEvents.has(r.event) && !newEventsSet.has(r.event)) {
 			newEventsSet.add(r.event)
 			const ev = getEvent(r.event)
@@ -1012,6 +1016,7 @@ export function computeWrappedStats(input: WrappedInput): WrappedStats {
 				country: ev?.country ?? '??',
 				discoveredBy:
 					parkrunIdToMeta.get(r.parkrunId)?.name ?? formatName(r.runnerName),
+				date: r.date,
 			})
 		}
 	}

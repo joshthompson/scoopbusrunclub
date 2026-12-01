@@ -1,6 +1,10 @@
 import { BackSignButton } from '@/components/BackSignButton'
 import { Emoji, EmojiString } from '@/components/ui/Emoji'
 import {
+	NewEventsSection,
+	NewRolesSection,
+} from '@/components/wrapped/WrappedLists'
+import {
 	type ShareTarget,
 	WrappedShareSheet,
 } from '@/components/wrapped/WrappedShare'
@@ -196,44 +200,11 @@ export function WrappedPage(props: WrappedPageProps) {
 						</For>
 					</div>
 
-					{/* New volunteer roles list */}
 					<Show when={stats().newRoleTries.length > 0}>
-						<div class={pageStyles.section}>
-							<h3 class={pageStyles.sectionTitle}>New Volunteer Roles</h3>
-							<div class={pageStyles.eventList}>
-								<For each={stats().newRoleTries}>
-									{(role) => (
-										<div class={pageStyles.eventRow}>
-											<span class={pageStyles.eventName}>{role.name}</span>
-											<span class={pageStyles.eventCountry}>{role.role}</span>
-											<span class={pageStyles.eventBy}>
-												{formatDateShort(role.date)}
-											</span>
-										</div>
-									)}
-								</For>
-							</div>
-						</div>
+						<NewRolesSection tries={stats().newRoleTries} />
 					</Show>
-
-					{/* New events list */}
 					<Show when={stats().newEventsList.length > 0}>
-						<div class={pageStyles.section}>
-							<h3 class={pageStyles.sectionTitle}>New Events Discovered</h3>
-							<div class={pageStyles.eventList}>
-								<For each={stats().newEventsList}>
-									{(ev) => (
-										<div class={pageStyles.eventRow}>
-											<span class={pageStyles.eventName}>{ev.name}</span>
-											<span class={pageStyles.eventCountry}>{ev.country}</span>
-											<span class={pageStyles.eventBy}>
-												by {ev.discoveredBy}
-											</span>
-										</div>
-									)}
-								</For>
-							</div>
-						</div>
+						<NewEventsSection events={stats().newEventsList} />
 					</Show>
 				</Show>
 			</FieldBlock>
@@ -333,20 +304,26 @@ const pageStyles = {
 		gap: '0.4rem',
 	}),
 	yearLink: css({
-		padding: '0.25rem 0.6rem',
-		background: 'var(--overlay-black-15)',
+		padding: '0.2rem 0.6rem',
+		background: '#fffdf7',
+		border: '2px solid #1a1014',
 		borderRadius: '4px',
+		cornerShape: 'notch',
+		boxShadow: '0 2px 0 #1a1014',
 		color: 'inherit',
 		textDecoration: 'none',
 		fontSize: '0.85rem',
 		'&:hover': {
-			background: 'var(--overlay-black-25)',
+			background: '#f9cf43',
 		},
 	}),
 	yearActive: css({
-		padding: '0.25rem 0.6rem',
+		padding: '0.2rem 0.6rem',
 		background: 'var(--green-brand)',
+		border: '2px solid #1a1014',
 		borderRadius: '4px',
+		cornerShape: 'notch',
+		boxShadow: '0 2px 0 #1a1014',
 		color: 'var(--color-white)',
 		textDecoration: 'none',
 		fontSize: '0.85rem',
@@ -361,8 +338,10 @@ const pageStyles = {
 		fontSize: '0.85rem',
 		padding: '0.4rem 0.8rem',
 		marginTop: '-1.4rem',
+		background: '#fffdf7',
+		border: '2px solid #1a1014',
 		borderRadius: '4px',
-		background: 'var(--overlay-black-15)',
+		cornerShape: 'notch',
 		alignSelf: 'center',
 	}),
 	/** Playing the year as a story, and sharing it, side by side. */
@@ -398,52 +377,17 @@ const pageStyles = {
 		flexDirection: 'column',
 		gap: '0.75rem',
 	}),
-	section: css({
-		marginTop: '1.5rem',
-	}),
-	sectionTitle: css({
-		fontSize: '1.1rem',
-		fontWeight: 'bold',
-		marginBottom: '0.5rem',
-		textAlign: 'center',
-	}),
-	eventList: css({
-		display: 'flex',
-		flexDirection: 'column',
-		gap: '0.3rem',
-		maxHeight: '300px',
-		overflow: 'auto',
-	}),
-	eventRow: css({
-		display: 'flex',
-		gap: '0.5rem',
-		alignItems: 'center',
-		padding: '0.2rem 0.5rem',
-		background: 'var(--overlay-black-8)',
-		borderRadius: '4px',
-		fontSize: '0.9rem',
-	}),
-	eventName: css({
-		flex: 1,
-		fontWeight: 'bold',
-	}),
-	eventCountry: css({
-		opacity: 0.7,
-		fontSize: '0.8rem',
-	}),
-	eventBy: css({
-		opacity: 0.6,
-		fontSize: '0.8rem',
-		fontStyle: 'italic',
-	}),
 	memberGrid: css({
 		display: 'grid',
 		gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))',
 		gap: '0.75rem',
 	}),
 	memberCard: css({
-		background: 'var(--overlay-black-10)',
-		borderRadius: '8px',
+		background: '#fffdf7',
+		border: '2px solid #1a1014',
+		borderRadius: '4px',
+		cornerShape: 'notch',
+		boxShadow: '0 3px 0 #1a1014',
 		padding: '0.75rem',
 		textAlign: 'center',
 		display: 'flex',

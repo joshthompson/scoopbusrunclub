@@ -5,6 +5,7 @@ import { A } from '@solidjs/router'
 import { css, cx } from '@style/css'
 import { For } from 'solid-js'
 import { WrappedGift } from './WrappedGift'
+import { PAPER } from './wrappingPaper'
 
 /**
  * Background glints, as percentages of the banner, each with its own delay so
@@ -76,14 +77,6 @@ export function WrappedBanner(props: { year: number }) {
 const OUTLINE = '#1a1014'
 const GOLD = '#f9cf43'
 const GOLD_SHADE = '#e09a18'
-
-/**
- * Wrapping paper: a tiny pixel cross and dot repeated, white on the gradient.
- * Drawn at 1 unit per pixel and doubled, so it matches the 2x art beside it.
- */
-const PAPER = `url("data:image/svg+xml,${encodeURIComponent(
-	'<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" shape-rendering="crispEdges" fill="white" fill-opacity="0.14"><rect x="2" y="1" width="1" height="3"/><rect x="1" y="2" width="3" height="1"/><rect x="8" y="8" width="1" height="1"/></svg>',
-)}")`
 
 const styles = {
 	banner: css({

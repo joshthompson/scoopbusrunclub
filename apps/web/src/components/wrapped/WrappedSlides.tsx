@@ -1,5 +1,7 @@
+import twinkle from '@/assets/wrapped/twinkle.png'
 import { CharacterImage } from '@/components/CharacterImage'
 import { Emoji, EmojiString } from '@/components/ui/Emoji'
+import { SnowShelf } from '@/components/ui/SnowShelf'
 import {
 	MILESTONE_GRADIENTS,
 	isBalloonMilestone,
@@ -26,6 +28,7 @@ import { css, cx } from '@style/css'
 import { For, type JSX, Show } from 'solid-js'
 import type { ClubRace } from './ClubRaceChart'
 import { RunnerPose, drawnFacing } from './RunnerPose'
+import { papered } from './wrappingPaper'
 
 /**
  * Wrapped's content, defined once as an ordered list of slides. The scrolling
@@ -73,7 +76,7 @@ const ROLE_POSES: Record<string, RunnerPose> = {
 	'Number Checker': 'numberChecker',
 }
 
-const rolePose = (role: string | undefined): RunnerPose =>
+export const rolePose = (role: string | undefined): RunnerPose =>
 	(role && ROLE_POSES[role]) || 'marshal'
 
 /**
@@ -175,7 +178,8 @@ export type Facing = 'left' | 'right'
 export interface SpotlightBlock {
 	title: string
 	subtitle: string
-	accent: string
+	/** Its wrapping paper's colour on the scrolling page. */
+	theme: SpotlightTheme
 	members: SpotlightMember[]
 }
 
@@ -189,7 +193,7 @@ type SlideContent =
 			kind: 'card'
 			id: string
 			emoji: string
-			/** Left-border accent on the scrolling page. */
+			/** Its band of wrapping paper on the scrolling page. */
 			color: string
 			body: () => JSX.Element
 			/**
@@ -273,12 +277,13 @@ export function WrappedCard(props: {
 	color?: string
 }) {
 	return (
-		<div
-			class={cardStyles.card}
-			style={{
-				'border-left': `4px solid ${props.color ?? 'var(--green-brand)'}`,
-			}}
-		>
+		<div class={cardStyles.card}>
+			{/* A band of wrapping paper down its side, in the card's colour. */}
+			<span
+				class={cardStyles.band}
+				style={{ background: papered(props.color ?? 'var(--green-brand)') }}
+				aria-hidden="true"
+			/>
 			<span class={cardStyles.emoji}>
 				<Emoji emoji={props.emoji} animation="none" />
 			</span>
@@ -287,14 +292,39 @@ export function WrappedCard(props: {
 	)
 }
 
+/** How wide a card's band of paper is. */
+const BAND_WIDTH = '22px'
+
+/** The dark of the pixel art's outlines, for borders and shadows. */
+const OUTLINE = '#1a1014'
+const GOLD = '#f9cf43'
+const GOLD_SHADE = '#e09a18'
+
 const cardStyles = {
 	card: css({
-		background: 'var(--overlay-black-12)',
-		borderRadius: '8px',
-		padding: '1rem 1.2rem',
+		position: 'relative',
+		// Solid, so the field's grass doesn't show through the words.
+		background: '#fffdf7',
+		border: `2px solid ${OUTLINE}`,
+		borderRadius: '4px',
+		cornerShape: 'notch',
+		boxShadow: `0 3px 0 ${OUTLINE}`,
+		overflow: 'hidden',
+		padding: `1rem 1.2rem 1rem calc(${BAND_WIDTH} + 1rem)`,
 		display: 'flex',
 		alignItems: 'flex-start',
 		gap: '0.75rem',
+	}),
+	band: css({
+		position: 'absolute',
+		top: 0,
+		bottom: 0,
+		left: 0,
+		width: BAND_WIDTH,
+		borderRight: `2px solid ${OUTLINE}`,
+		// A lit edge and a shaded one, like the banner's ribbon.
+		boxShadow:
+			'inset 3px 0 0 rgba(255,255,255,0.35), inset -3px 0 0 rgba(0,0,0,0.2)',
 	}),
 	emoji: css({
 		fontSize: '2rem',
@@ -406,15 +436,52 @@ export function SpotlightMembers(props: {
 	)
 }
 
+/** A spotlight's paper on the scrolling page: as bold as the Wrapped banner's. */
+export type SpotlightTheme = 'green' | 'red' | 'gold'
+
+const SPOTLIGHT_PAPER: Record<SpotlightTheme, string> = {
+	green: 'linear-gradient(135deg, #15803d 0%, #0d9488 100%)',
+	red: 'linear-gradient(135deg, #be123c 0%, #a21caf 100%)',
+	gold: 'linear-gradient(135deg, #b45309 0%, #d97706 100%)',
+}
+
+/** Background glints, as percentages of the block, each in its own time. */
+const SPOTLIGHT_TWINKLES = [
+	{ x: 6, y: 12, delay: 0 },
+	{ x: 90, y: 8, delay: 1100 },
+	{ x: 84, y: 46, delay: 600 },
+	{ x: 10, y: 70, delay: 1700 },
+	{ x: 93, y: 88, delay: 300 },
+]
+
+/**
+ * Who joined, debuted or took charge, on the scrolling page: wrapped like the
+ * Wrapped banner, in paper with a ribbon round it and a few glints.
+ */
 export function MemberSpotlight(props: { block: SpotlightBlock }) {
 	return (
 		<div
 			class={spotlightStyles.block}
-			style={{
-				background: `linear-gradient(135deg, ${props.block.accent}, rgba(37,99,235,0.15))`,
-				'border-color': props.block.accent,
-			}}
+			style={{ background: papered(SPOTLIGHT_PAPER[props.block.theme]) }}
 		>
+			<SnowShelf class={spotlightStyles.snow} />
+			<span class={spotlightStyles.ribbon} aria-hidden="true" />
+			<For each={SPOTLIGHT_TWINKLES}>
+				{(spot) => (
+					<img
+						src={twinkle}
+						alt=""
+						width={10}
+						height={10}
+						class={spotlightStyles.twinkle}
+						style={{
+							left: `${spot.x}%`,
+							top: `${spot.y}%`,
+							'animation-delay': `${spot.delay}ms`,
+						}}
+					/>
+				)}
+			</For>
 			<div class={spotlightStyles.title}>
 				<EmojiString text={props.block.title} />
 			</div>
@@ -426,20 +493,61 @@ export function MemberSpotlight(props: { block: SpotlightBlock }) {
 
 const spotlightStyles = {
 	block: css({
-		border: '2px solid',
-		borderRadius: '10px',
-		padding: '1rem 1.2rem',
+		position: 'relative',
+		// In from both sides past the ribbon, so the words clear it and stay
+		// centred.
+		padding: '1.25rem 2.75rem 1.5rem',
 		textAlign: 'center',
+		color: 'var(--color-white)',
+		border: `2px solid ${OUTLINE}`,
+		borderRadius: '4px',
+		cornerShape: 'notch',
+		boxShadow: `0 4px 0 ${OUTLINE}`,
+		// Names and captions on the paper, picked out the way its title is.
+		'& a, & strong': {
+			color: 'inherit',
+			textShadow: `1px 1px 0 ${OUTLINE}`,
+		},
+	}),
+	snow: css({
+		top: '-6px',
+		zIndex: 3,
+	}),
+	/** The ribbon round the parcel, down its left side. */
+	ribbon: css({
+		position: 'absolute',
+		top: 0,
+		bottom: 0,
+		left: '1rem',
+		width: '14px',
+		background: `linear-gradient(90deg, #fff3a8 0 3px, ${GOLD} 3px 10px, ${GOLD_SHADE} 10px)`,
+		borderLeft: `2px solid ${OUTLINE}`,
+		borderRight: `2px solid ${OUTLINE}`,
+		pointerEvents: 'none',
+	}),
+	twinkle: css({
+		position: 'absolute',
+		imageRendering: 'pixelated',
+		pointerEvents: 'none',
+		animation: 'giftTwinkle 2.6s ease-in-out infinite',
+		_motionReduce: { animation: 'none', opacity: 0.5 },
 	}),
 	title: css({
-		fontSize: '1.3rem',
-		fontWeight: 'bold',
-		marginBottom: '0.25rem',
+		position: 'relative',
+		fontFamily: '"Jersey 10", sans-serif',
+		fontSize: '2rem',
+		lineHeight: 1,
+		marginBottom: '0.4rem',
+		textShadow: `2px 2px 0 ${OUTLINE}`,
+		textWrap: 'balance',
 	}),
 	subtitle: css({
-		fontSize: '0.9rem',
-		opacity: 0.7,
+		position: 'relative',
+		fontSize: '0.95rem',
+		fontWeight: 600,
 		marginBottom: '0.75rem',
+		textShadow: `1px 1px 0 ${OUTLINE}`,
+		textWrap: 'balance',
 	}),
 	grid: css({
 		display: 'flex',
@@ -586,9 +694,7 @@ export function buildWrappedSlides(
 				subtitle: stats.isFoundingYear
 					? `Scoop Bus Run Club began in ${year}, thanks to these founding members`
 					: `${joiners.length === 1 ? 'This member' : 'These members'} joined Scoop Bus in ${year}`,
-				accent: stats.isFoundingYear
-					? 'rgba(245,158,11,0.4)'
-					: 'rgba(106,191,75,0.4)',
+				theme: stats.isFoundingYear ? 'gold' : 'green',
 				members: joiners.map((m) => ({
 					runnerKey: m.key,
 					parkrunId: m.parkrunId || undefined,
@@ -609,7 +715,7 @@ export function buildWrappedSlides(
 			spotlight: {
 				title: '🎉 Welcome to Parkrun!',
 				subtitle: `${debuts.length === 1 ? 'This member' : 'These members'} made their parkrun debut in ${year}`,
-				accent: 'rgba(106,191,75,0.4)',
+				theme: 'green',
 				members: debuts.map((m) => ({
 					parkrunId: m.parkrunId,
 					name: m.name,
@@ -629,7 +735,7 @@ export function buildWrappedSlides(
 			spotlight: {
 				title: '📢 Run Director debut!',
 				subtitle: `${rds.length === 1 ? 'This member took' : 'These members took'} charge of an event for the first time in ${year}`,
-				accent: 'rgba(220,38,38,0.35)',
+				theme: 'red',
 				members: rds.map((m) => ({
 					parkrunId: m.parkrunId,
 					runnerKey: m.key,

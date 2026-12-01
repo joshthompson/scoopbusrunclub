@@ -466,9 +466,10 @@ const styles = {
 		display: 'block',
 		maxWidth: '100%',
 		maxHeight: 'min(60dvh, 520px)',
-		borderRadius: '8px',
+		borderRadius: '4px',
+		cornerShape: 'notch',
 		border: `2px solid ${OUTLINE}`,
-		boxShadow: '0 6px 18px rgba(0,0,0,0.3)',
+		boxShadow: `0 4px 0 ${OUTLINE}`,
 	}),
 	buttons: css({
 		display: 'flex',
