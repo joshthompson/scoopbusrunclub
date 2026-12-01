@@ -1,0 +1,85 @@
+{
+  "kind": "course",
+  "id": "machu-picchu",
+  "name": "Machu Picchu",
+  "reviewed": "2026-11-30",
+  "commit": "40a22c6",
+  "summary": "Machu Picchu holds up well zoomed out. The Inca Trail's grass, forest and stone hills fill the screen to its bottom edge, the gorge and rope bridge, the Sun Gate, citadel and terraces all draw complete, and the cloud bank under the citadel, built to be seen zoomed out, covers the valley well. Only one course-specific thing is worth doing: the cliff at the edge has a hard left edge as a pillar under the cloud. The pits' art stopping partway down and the small, low backdrop are the shared problems written up on course-everest.",
+  "overview": [
+    {
+      "file": "start.png",
+      "caption": "The start at 2.8x: forest, mountains behind and the other player well back."
+    },
+    {
+      "file": "gorge-bridge.png",
+      "caption": "The gorge and its rope bridge at 2.9x."
+    },
+    {
+      "file": "sun-gate.png",
+      "caption": "The Sun Gate and the broken bridge, with the cloud bank starting, at 2.9x."
+    },
+    {
+      "file": "edge-cliff.png",
+      "caption": "The edge and cliff face over the cloud bank at 2.9x."
+    },
+    {
+      "file": "valley.png",
+      "caption": "The valley floor after the Leap at 2.9x."
+    }
+  ],
+  "changes": [
+    {
+      "id": "course-machu-picchu-1",
+      "title": "Fade the cliff face's left edge into the cloud",
+      "priority": "low",
+      "area": "art",
+      "effort": "small",
+      "status": "done",
+      "simple": "Zoomed out in a Round, the sheer cliff at the end of the citadel stands under the cloud bank as a tall green-and-grey pillar with a straight, hard left edge, against a big flat blue-grey slab of cloud-filled valley. For one player that edge sits next to the terraces and is never seen against anything else. After this the cliff's left side thins out into the cloud, a few columns at a time, so it dissolves into the cloud instead of ending in a ruler-straight line.",
+      "shots": [
+        {
+          "file": "cliff-zoomed.png",
+          "caption": "Zoomed out at the edge: the cliff face is a pillar with a hard vertical left edge against the empty cloud slab.",
+          "box": [
+            738,
+            235,
+            190,
+            305
+          ]
+        },
+        {
+          "file": "cliff-solo.png",
+          "caption": "One player at the same spot: the terraces run on to the cliff, so no edge shows."
+        }
+      ],
+      "where": [
+        {
+          "file": "src/courses/machuPicchu.ts",
+          "line": 471,
+          "match": "const cliffFace = (() => {",
+          "note": "cliffFace: draws the cliff sprite, its left edge ragged between columns 18 and 30"
+        },
+        {
+          "file": "src/courses/machuPicchu.ts",
+          "line": 795,
+          "match": "asset: cliffFace,",
+          "note": "the cliff placed at EDGE - CLIFF_WIDTH, down from the path front"
+        }
+      ],
+      "steps": [
+        "In `cliffFace`'s row loop (line ~474), after `rects.push([from, y, CLIFF_WIDTH - from, 2, ...])`, push a fade of the left edge: for `k` in 0..7, a 2 px wide column at `x = from + k * 2` (clipped to the row start) drawn with the same colour but with alpha `(k + 1) / 8` (use an `rgba(...)` colour or the pixelArt alpha form already used for `rgba(` fills in this file), and start the solid rect at `from + 16` instead of `from`. The existing 10 px stipple to the left of `from` stays.",
+        "The sprite is the same size (CLIFF_WIDTH 64); only its left 16 px go soft. Nothing else uses `cliffFace`. Single-player screens see the soft edge next to the terraces, which already blend there."
+      ],
+      "check": "Rerun `PORT=3517 npx tsx $Z machu-picchu <dir> 17900`: the cliff's left side should thin out into the cloud, with no straight vertical line from the cloud bank down."
+    }
+  ],
+  "fine": [
+    "Shared with course-everest, not raised again: (b) Gaps whose pit art ends partway down and shows the backdrop below it: the gorge (x 3400), the broken bridge (x 11500 and 13900) and the ravines (x 8400) all stop their dark granite and show mountains and forest or pale green below.",
+    "Shared with course-everest, not raised again: (c) the backdrop (sky, mountains, horizon) isn't scaled with the zoom, so it sits small and low with a big empty sky above, and behind the high ground on a climb the mountains vanish (x 6000, 8400).",
+    "The hills, the forest-covered mountain body and the paving all reach the bottom of every frame from x 800 to 17500, with no strip ending, and the climb up to the Sun Gate and the citadel's terraces draw complete at 2.9x.",
+    "Nobody is ever down a Secret here (the course has none), so (a) and the hidden-from-the-path check don't come up.",
+    "The cloud bank under the citadel (x 13900 to 18200) was made to be seen zoomed out: its edge fades in from the forest, it fills the valley under the ridge to the cliff, and the flat blue-grey below it reads as deep cloud. Fine as it is.",
+    "The valley after the Leap (x 18700 to 19700): the path, the clouds and the peaks beyond draw right to the frame's edges.",
+    "Not checked: the condors themselves (the driver pins the players on the ground or in the air and doesn't make them leap), and the finish zoomed out (the camera returns to 1x when the leader finishes)."
+  ]
+}

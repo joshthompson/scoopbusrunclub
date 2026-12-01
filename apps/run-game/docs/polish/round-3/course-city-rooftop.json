@@ -1,0 +1,109 @@
+{
+	"kind": "course",
+	"id": "city-rooftop",
+	"name": "City Rooftop",
+	"reviewed": "2026-11-30",
+	"commit": "40a22c6",
+	"summary": "City Rooftop holds up well zoomed out: the roofs, building fronts, scaffolds, fire escapes and signs are all real art all the way along, and the night city sits behind them. The one course-specific thing is the swinging girders, whose cables run up off the screen with nothing to hang from. The sky, moon and skyline being small and low is the shared backdrop scaling problem, written up on course-everest.",
+	"overview": [
+		{
+			"file": "start-zoomed.png",
+			"caption": "The start, other player 2150 px behind, 2.8x"
+		},
+		{
+			"file": "mid-city.png",
+			"caption": "Mid-course at 2.9x: roofs and facades all drawn"
+		},
+		{
+			"file": "near-finish.png",
+			"caption": "Near the finish at 2.9x, the ice-cream wall"
+		},
+		{
+			"file": "scaffolds-high.png",
+			"caption": "Scaffolds and a swinging girder with the other player up high, 1.2x"
+		}
+	],
+	"changes": [
+		{
+			"id": "course-city-rooftop-1",
+			"title": "Swinging girders hang from cables that go up into empty sky",
+			"priority": "low",
+			"area": "art",
+			"effort": "medium",
+			"status": "skipped",
+			"simple": "The girders that swing across the gaps hang from a thin cable that simply runs up off the top of the screen. On one player's screen that is fine, the crane is somewhere above. Zoomed out, the whole cable shows going up into an empty night sky with no crane at all, and at the widest zoom you nearly see where it ends. After the fix each of these girders hangs from a short cable that ends at a crane arm, so there's something holding it up at any zoom.",
+			"shots": [
+				{
+					"file": "cable-to-sky.png",
+					"caption": "Two swinging girders at 2.9x: their cables rise to the top edge of the screen with no crane",
+					"box": [
+						296,
+						0,
+						18,
+						430
+					]
+				},
+				{
+					"file": "cable-to-sky-2.png",
+					"caption": "The same at another place: a lone cable from the top of the screen to a girder",
+					"box": [
+						596,
+						0,
+						30,
+						430
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/draw/sprites.tsx",
+					"line": 2964,
+					"match": "? 1400",
+					"note": "createPlatforms > cableTo: a girder with no `hook` and no cave gets a 1400 px cable, 'up out of sight'"
+				},
+				{
+					"file": "src/draw/sprites.tsx",
+					"line": 3121,
+					"match": "ctx.fillRect(width / 2 - 2, -SLING_HEIGHT - cable(), 4, cable())",
+					"note": "the girder's draw: the cable is a plain 4 px line, nothing at its top"
+				},
+				{
+					"file": "src/courses/cityRooftop.ts",
+					"line": 120,
+					"match": "platforms.push({",
+					"note": "layOut/plan: the swinging crossing girder (and the lifting girder at line 136) are pushed with no `hook`"
+				},
+				{
+					"file": "src/courses/cityRooftop.ts",
+					"line": 441,
+					"match": "for (const crane of HIDEOUT?.cranes ?? [])",
+					"note": "where the hideout's cranes are added as scenery: the pattern to follow"
+				}
+			],
+			"steps": [
+				"Give each swinging and lifting girder (the two `platforms.push` calls in `plan()` for rolls < 0.7 and < 0.85) a `hook`: the world y of the crane arm it hangs from, 520 px over its line `top(...)` at `x` (so the cable is about 520 px, not 1400).",
+				"For each, add a crane to the scenery in `layOut` the same way the hideout's are added (`scenery.push({ x, asset: towerCrane(n).asset, scale: 2, setBack: CRANE_SET_BACK, onFloor: true })`), stood on the roof the girder swings from, its jib over the cable: size `towerCrane`'s mast so the jib (`JIB_TOP + JIB`) is at the hook's y, as `HIDEOUT` does at line 295-298. Skip a girder where no roof under the jib's reach is wide enough, as `HIDEOUT` does with its `continue`.",
+				"If cranes at every girder crowd the skyline, instead only lower the cable's length for all of them to 520 and cap it with a short dark jib arm drawn at the top of the cable in the girder's draw (line 3117): a 60 x 6 px beam, `cableColour`, centred on the cable, with a 10 x 10 pulley box. Pixel art: use the `pixel-art` skill.",
+				"`cableTo`'s 1400 default is shared with other courses' girders (any course whose Platform `look.cable` is set and has no Cave): changing the default would change those too, so set `hook` on this course's girders and leave the default alone."
+			],
+			"check": "Rerun `zoomtour.mts city-rooftop <dir> 6550 10550`: each hanging girder's cable ends at a crane arm (or jib cap) in view, not at the top of the frame. Also `solo:6550`: still reads as a girder on a crane.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "fine",
+					"text": "It’s fine as it is.",
+					"at": "2026-11-30T14:41",
+					"status": "skipped"
+				}
+			]
+		}
+	],
+	"fine": [
+		"Every 2000 px of the course at 2.9x and the start and the end: roofs, facades, fire escapes, chimneys, water tanks, signs, the SCOOP ICE CREAM wall and the pigeons are all drawn in their places, with no strips or tiles ending, and no gaps showing sky through a roof.",
+		"Gaps between roofs show the dark deep street and the city, never the sky, at every zoom looked at.",
+		"The scaffolding (steel frames and planks) with the other player high up (1.2x) reads as complete, as in single player.",
+		"No Secret on this course, so nothing to leak.",
+		"Shared with course-everest, not raised again: (c) the night backdrop (sky gradient, moon, clouds, skyline) isn't scaled with the zoom: at 2.9x the skyline and the moon sit small in the bottom third of the screen and the rest above is flat navy. The warm glow band stays on purpose (round 2).",
+		"Not checked: the hideout's lift and walkway up in the cranes (the hideout roof wasn't found by the frames I took); worth a look with `zoomtour.mts city-rooftop <dir> X@AX:AY` once you know where it is."
+	]
+}

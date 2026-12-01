@@ -35,6 +35,7 @@ import {
 	rememberRoom,
 	savePlayerName,
 	savedPlayerName,
+	showRoomInAddress,
 } from './guest'
 import {
 	CODE_LENGTH,
@@ -102,6 +103,8 @@ export default function Pad() {
 	 * to the Room they were last in. A typed code asks it alongside.
 	 */
 	const [askName, setAskName] = createSignal(!!code() && last?.code !== code())
+	// In its address, so reloading goes straight back into the Room.
+	createEffect(() => showRoomInAddress(code()))
 	const choose = (next: PadMode) => {
 		rememberMode(MODE_KEY, next)
 		setMode(next)
@@ -1436,8 +1439,9 @@ function nextLabel(view: PadView) {
 
 /**
  * The Starter's pause menu, on their phone, as the big screen has it:
- * carrying on, the Host's sound effects and music, back to the lobby, and
- * ending the Room, which takes a second tap to be sure.
+ * carrying on, the Host's sound effects and music, its Voice in a minigame
+ * with any, its Markers, back to the
+ * lobby, and ending the Room, which takes a second tap to be sure.
  */
 function PauseSheet(props: {
 	view: PadView
@@ -1468,6 +1472,24 @@ function PauseSheet(props: {
 				>
 					<span>Music</span>
 					<span>{onOff(props.view.sound?.music)}</span>
+				</button>
+				<Show when={props.view.sound?.voice !== undefined}>
+					<button
+						type="button"
+						style={styles.pauseItem}
+						onClick={() => props.onItem('voice')}
+					>
+						<span>Voice</span>
+						<span>{onOff(props.view.sound?.voice)}</span>
+					</button>
+				</Show>
+				<button
+					type="button"
+					style={styles.pauseItem}
+					onClick={() => props.onItem('markers')}
+				>
+					<span>Markers</span>
+					<span>{props.view.sound?.arrows ? 'Arrows' : 'Labels'}</span>
 				</button>
 				<button
 					type="button"
@@ -1627,7 +1649,7 @@ function Picker(props: {
 	return (
 		<div style={styles.picker}>
 			<div style={{ ...styles.pickerTop, background: props.colour }}>
-				<span>Who are you?</span>
+				<span>Select Character</span>
 				<Show when={props.onCancel}>
 					<button
 						type="button"

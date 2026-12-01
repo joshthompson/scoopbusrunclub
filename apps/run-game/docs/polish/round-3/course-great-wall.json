@@ -1,0 +1,31 @@
+{
+	"kind": "course",
+	"id": "great-wall",
+	"name": "Great Wall of China",
+	"reviewed": "2026-11-30",
+	"commit": "40a22c6",
+	"summary": "Toured zoomed out: the whole wall, the guard towers, the staircase and its scaffolding, the breaches, and the start and finish. The wall, its brick, parapets and the towers draw to both edges of the zoomed view and the breaches still show their V of broken brick with bushes. The only thing that goes wrong zoomed out is the shared backdrop one (hills small, or gone behind the high wall on the staircase climb), written up on course-everest. No changes of its own.",
+	"overview": [
+		{
+			"file": "widest-tower.png",
+			"caption": "Widest a Round gets: wall, tower and breach reach both edges."
+		},
+		{
+			"file": "widest-staircase.png",
+			"caption": "The staircase climb zoomed out: scaffolding, tower and the wall running on."
+		},
+		{
+			"file": "breach-close.png",
+			"caption": "A breach with a runner in it, zoom 1.06."
+		}
+	],
+	"changes": [],
+	"fine": [
+		"Whole wall at 2.9x every 2000 px: brick, walkway paving, parapets, lanterns, banners and tufts draw across the full width, and the towers keep their roofs, doors and slits from far off.",
+		"The six breaches in a wide frame (x4550 right edge, x14550) and close (x3000, x7900, x13100): the V of broken brick and the bushes in it still show, matching the solo frames. A breach's pit art ending partway down is the known shared one (course-everest, (b)).",
+		"The staircase and panda tower with the other player on the tower's roof or in the air (x10900, x10826 with the other at y100 and y-300): the tower, scaffolding and steps all draw, nothing hidden or detached.",
+		"On high stretches of wall the far hills and forest vanish behind the wall zoomed out (x12550). That is the shared backdrop cause: Same as course-everest's finding (c): the sky, horizon and distant bands are laid out for a one-screen view (`createSky`), so zoomed out they sit small in the bottom third of the screen with empty sky above. Written up on course-everest, not here. Round 2's note about the render dropping the backdrop on the steep climbs already covers the single-player case.",
+		"The finish arch and banner (x19800 and the finish frame): clean, wall running on past it.",
+		"No page errors in any frame."
+	]
+}

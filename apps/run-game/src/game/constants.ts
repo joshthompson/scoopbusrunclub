@@ -68,6 +68,12 @@ export const RUNNER_SCALE = 2
 export const RUN_TOP_SPEED = 6.5
 /** How quickly running closes the gap to top speed, as a share of it each tick. */
 export const RUN_GRIP = 0.03
+/**
+ * How quickly running the other way takes hold, holding against the way
+ * they're going: a share of the gap each tick, four times `RUN_GRIP`, so
+ * they turn round in a few ticks rather than skidding a third of a second.
+ */
+export const TURN_GRIP = 0.12
 /** Speed kept each tick with no key held. */
 export const COAST_KEEP = 0.97
 /** Speed kept each tick while ducking: a slide, so it barely slows. */

@@ -1,0 +1,228 @@
+{
+	"kind": "course",
+	"id": "everest",
+	"name": "Everest",
+	"reviewed": "2026-11-30",
+	"commit": "40a22c6",
+	"summary": "Zoomed out in a spread-out multiplayer race, most of Everest loses its backdrop: the snowy peaks, the frozen valley and the cloud sea all drop out of sight behind the mountain, leaving a flat blue (or, at night, flat dark) sky over everything. The crevasses look broken too: their dark insides stop partway down and the valley shows through underneath, like holes cut right through the mountain. Both are in drawing shared by every course, so fixing them here fixes them everywhere. The Yetis' den has just been moved up to only a little under the path and is now hidden until someone drops into it, so a race no longer has to zoom right out to keep someone down there in view; with someone in it, faint lines show inside it, and the bus's scoop can reach straight down through solid rock into it.",
+	"overview": [
+		{
+			"file": "x2550-trek.png",
+			"caption": "The trek, zoomed out as far as a spread-out race goes (about 2.9×): the valley and peaks still show behind the low start"
+		},
+		{
+			"file": "x8550-base-camp.png",
+			"caption": "Base Camp zoomed out: the backdrop has already gone, flat sky over the whole climb"
+		},
+		{
+			"file": "x12000-den-hidden.png",
+			"caption": "Over the Yetis' den with nobody in it: its crevasse looks like any other, and the den isn't drawn"
+		},
+		{
+			"file": "den-in-round.png",
+			"caption": "Someone down the den in a two-player race: the camera only zooms out about 2× now"
+		},
+		{
+			"file": "x16550-night.png",
+			"caption": "The night climb zoomed out: stars on flat dark, no horizon"
+		}
+	],
+	"changes": [
+		{
+			"id": "course-everest-1",
+			"title": "Shared: Scale the backdrop with the zoom",
+			"priority": "high",
+			"area": "art",
+			"effort": "medium",
+			"status": "done",
+			"simple": "When a multiplayer race spreads out and the view zooms out, the scenery behind the course (the sky's colours, the far mountains, the valley, the cloud sea, the clouds and sun) doesn't zoom with it: it stays the size of a normal screen and slides down into the bottom third of the picture. Up a mountain that's behind the slope, so it vanishes and leaves a plain flat sky over most of the race; on flat courses it's a thin strip along the bottom under a huge empty sky; and zoomed out furthest the sky even stops short of the top of the screen with a hard line. After this, the scenery always fills the screen behind the course, just as it does for one player, however far out the view goes. It's the first thing anyone notices zoomed out, and it's on every course.",
+			"shots": [
+				{
+					"file": "x10550-icefall.png",
+					"caption": "The Icefall zoomed out: flat sky where the peaks and frozen valley should be; the valley's just a sliver bottom left",
+					"box": [
+						0,
+						0,
+						960,
+						330
+					]
+				},
+				{
+					"file": "solo-x10550-icefall.png",
+					"caption": "The same spot for one player: peaks, frozen lake and seracs behind the course"
+				},
+				{
+					"file": "x14750-den-widest.png",
+					"caption": "Zoomed out furthest (someone in the den, someone far up the climb): the backdrop's sky stops short of the top, a paler band over it",
+					"box": [
+						0,
+						0,
+						960,
+						48
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/draw/backdropControllers.ts",
+					"line": 184,
+					"match": "y: () => backdropLift(world) - HORIZON_SKY_OVER,",
+					"note": "`createSky`: the Backdrop's controller, placed and sized as if the zoom were always 1"
+				},
+				{
+					"file": "src/draw/backdropControllers.ts",
+					"line": 195,
+					"match": "paint(ctx, image, camera().width(), height, skyHeight)",
+					"note": "`createSky`'s draw hook"
+				}
+			],
+			"steps": [
+				"In `createSky` (`src/draw/backdropControllers.ts`), add `const zoom = () => world.zoom()` next to `const camera = () => cameraOf(scene)`, and `/** The top of what the camera sees, zoomed out too (as `cameraTop` in RaceView.tsx, which imports this file, so it's not imported from there). */ const screenTop = () => Math.round(world.cameraY()) + VIEW_HEIGHT * (1 - zoom())`.",
+				"Change its `y` from `() => backdropLift(world) - HORIZON_SKY_OVER` to `() => screenTop() + (backdropLift(world) - Math.round(world.cameraY()) - HORIZON_SKY_OVER) * zoom()`. At zoom 1 that's what it is now (the top of the screen is `cameraY`); zoomed out, it's the same place on the screen, scaled up by the zoom.",
+				"Change its `y` from `() => backdropLift(world) - HORIZON_SKY_OVER` to `() => cameraTop(world) + (backdropLift(world) - world.cameraY() - HORIZON_SKY_OVER) * zoom()`. At zoom 1 that's what it is now (the top of the screen is `cameraY`); zoomed out, it's the same place on the screen, scaled up by the zoom.",
+				"Change its `height` from `() => height + HORIZON_SKY_OVER` to `() => (height + HORIZON_SKY_OVER) * zoom()`. Leave `x` and `width` as they are (the camera's, which already take the zoom in).",
+				"In its `draw` hook, before `ctx.translate(0, HORIZON_SKY_OVER)`, add `const z = zoom()` and `ctx.scale(z, z)`, and change `paint(ctx, image, camera().width(), height, skyHeight)` to `paint(ctx, image, camera().width() / z, height, skyHeight)`, so it paints one screen's worth of backdrop, scaled up to fill the zoomed-out view.",
+				"This changes every course's backdrop zoomed out (single player never zooms, so it's unchanged there), and the course preview's DOM `Backdrop` isn't touched. Check a flat course (Haga) as well as a climb: the horizon will now sit where it does for one player, with the backdrop's own ground colour under it down to the course. If on a flat course that reads as too big a gap of far fields, scale by `Math.sqrt(zoom())` in all three places instead of `zoom()` and compare."
+			],
+			"check": "From apps/run-game with a dev server on PORT: `npx tsx <scratchpad>/zoom/zoomtour.mts everest <dir> 8550 10550 16550 14750@12650:secret` and `... haga <dir> 6550 12550`. Everest's peaks, frozen valley and cloud sea fill the sky behind the course at every frame, like the single-player `solo:10550`; no hard line at the top of 14750@12650:secret; Haga's horizon is at a sensible height, not a thin strip at the bottom."
+		},
+		{
+			"id": "course-everest-2",
+			"title": "Shared: Paint walled pits all the way down",
+			"priority": "high",
+			"area": "bug",
+			"effort": "small",
+			"status": "done",
+			"simple": "Zoomed out, each crevasse's dark inside stops partway down and the frozen valley behind the mountain shows through underneath it, so the crevasses look like slots cut right through the mountain with daylight under them. It only shows zoomed out, and only on courses high up a mountain, because the crevasse's darkness is painted one screen's height deep and no more. After this, every crevasse is dark all the way down, as it is for one player.",
+			"shots": [
+				{
+					"file": "x10550-icefall.png",
+					"caption": "Three crevasses in the Icefall: their dark ends partway down, the valley showing through under each",
+					"box": [
+						360,
+						260,
+						600,
+						280
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/draw/backdropControllers.ts",
+					"line": 410,
+					"match": "const fill = cssGradient(ctx, gapFill, 0, VIEW_HEIGHT, resolve)",
+					"note": "`paintPit`, walled branch: the drop's fill, painted from the near bank's back edge"
+				},
+				{
+					"file": "src/draw/backdropControllers.ts",
+					"line": 413,
+					"match": "ctx.fillRect(0, 0, width, VIEW_HEIGHT)",
+					"note": "`paintPit`: the fill's rectangle, `VIEW_HEIGHT` tall from the bank, not down to world y `VIEW_HEIGHT`"
+				},
+				{
+					"file": "src/draw/backdropControllers.ts",
+					"line": 437,
+					"match": "ctx.fillRect(0, 0, width, VIEW_HEIGHT)",
+					"note": "`paintPit`: the walls' darkening, the same"
+				}
+			],
+			"steps": [
+				"In `paintPit`, after `const height = VIEW_HEIGHT - top`, add `/** From its slanting top down to where the Ground stops, at its deepest. */ const depth = VIEW_HEIGHT - Math.min(near, far)`. Inside `slanted`, y 0 is the near bank's back edge, so a rectangle `depth` tall reaches world y `VIEW_HEIGHT` all the way across, whichever bank is higher.",
+				"In the walled branch, change `ctx.fillRect(0, 0, width, VIEW_HEIGHT)` (the fill, line 413) to `ctx.fillRect(0, 0, width, depth)`. Leave the gradient's own length (`cssGradient(ctx, gapFill, 0, VIEW_HEIGHT, resolve)`) as it is: past its end it keeps its last, darkest colour.",
+				"In the darkening (line 437), change `ctx.fillRect(0, 0, width, VIEW_HEIGHT)` to `ctx.fillRect(0, 0, width, depth)` too.",
+				"The unwalled branch already fills to `VIEW_HEIGHT - top`, and on courses at ground level (banks near y 460) `depth` is about what `VIEW_HEIGHT` was, so only pits high up (Everest's crevasses, any on a climb) change."
+			],
+			"check": "`zoomtour.mts everest <dir> 10550 12550`: every crevasse is dark from its lip to the bottom of the screen, with no valley showing under it. `solo:10550` looks as before."
+		},
+		{
+			"id": "course-everest-3",
+			"title": "Shared: Snap a Secret's strips to whole pixels",
+			"priority": "medium",
+			"area": "art",
+			"effort": "small",
+			"status": "done",
+			"simple": "With someone down the Yetis' den in a multiplayer race, the view's usually zoomed out by an in-between amount, and faint vertical lines show through the den's ice walls every so often, where it's been painted in pieces side by side. After this the pieces meet exactly and the lines are gone. It's the same in every course's hidden place under the course (Gamla Stan's cellar, the Sewers, the crypt and the rest).",
+			"shots": [
+				{
+					"file": "den-in-round.png",
+					"caption": "The den at about 2× zoom: faint vertical lines through its wall, about a quarter of the screen apart",
+					"box": [
+						320,
+						375,
+						530,
+						115
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/draw/secret.tsx",
+					"line": 323,
+					"match": "ctx.drawImage(art, x, 0, STRIP, tall)",
+					"note": "`createSecret`'s `hollow` draw hook: each cached strip drawn where it goes, at a fractional size zoomed out"
+				}
+			],
+			"steps": [
+				"Import `drawSnapped` into `src/draw/secret.tsx`: `import { drawSnapped } from './paint/bands'` (it's what the Ground's tiles use, `src/draw/paint/tiles.ts`, for the same reason).",
+				"Replace `ctx.drawImage(art, x, 0, STRIP, tall)` with `drawSnapped(ctx, art, 0, 0, art.width, art.height, x, 0, STRIP, tall, { x: left - view.x(), y: top - view.y() })`. `view` is already in scope (`const view = $scene.canvas.get()` at the top of the hook), and `left` and `top` are the hollow's own position.",
+				"Only this one line in the hollow changes; the wide parts painted straight in (`paint(ctx, wide, ...)`) are one piece and have no seams."
+			],
+			"check": "`zoomtour.mts everest <dir> 12300@11700:secret 14750@12650:secret` (zooms about 1.9 and 3.7): no vertical lines in the den's ice wall. `zoomtour.mts gamla-stan` with someone in its cellar likewise."
+		},
+		{
+			"id": "course-everest-4",
+			"title": "Shared: Keep the scoop out of solid rock",
+			"priority": "low",
+			"area": "bug",
+			"effort": "small",
+			"status": "skipped",
+			"simple": "Now the Yetis' den can be on screen with the rest of the race, you can see the bus's scoop arm stretch straight down through solid mountain to reach for whoever's in the den when the bus catches up with them. It looks like a glitch. After this, the scoop doesn't reach for anyone underground: the bus still catches them as it passes over, as it always has, but nothing pokes through the rock. The same goes for any course's hidden place under the course.",
+			"shots": [
+				{
+					"file": "x14750-den-widest.png",
+					"caption": "The bus at Camp 2, its scoop's arm reaching down through the mountain to someone in the den",
+					"box": [
+						120,
+						295,
+						50,
+						245
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/game/step.ts",
+					"line": 3335,
+					"match": "target = Math.abs(off) > ARM_FROM ? off : 0",
+					"note": "`reachFor`: the Scoop Arm reaches for whoever's nearest ahead, however far above or below the bus they are"
+				}
+			],
+			"steps": [
+				"In `reachFor`, inside the `for (const racer of running)` loop, after `if (ahead < -HITBOX_HALF_WIDTH || ahead > nearest) continue`, add `// Down a Secret, under the course: not through the rock to them.` and `if (underground(world, racer.body)) continue`. `underground` is already imported into `step.ts` from `./secret`.",
+				"This only changes where the arm points (`bus.reach`); who's scooped is decided separately (`bus.frontX` passing them), so nobody's caught more or less than before."
+			],
+			"check": "`zoomtour.mts everest <dir> 14750@12650:secret`: no arm going down from the bus into the den; the scoop sits at the bus's front as usual.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "reject",
+					"text": "We still wanna visually represent the scoop so it's important we still see it even if it's a bit weird",
+					"at": "2026-11-30T14:54"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Closed it. The scoop arm reaching down for whoever the bus is catching, even through solid rock into a Secret, is on purpose: the scoop is always shown so you can see it working, even where that looks a bit odd. I've noted it as on purpose for the whole game, so reviews won't raise suppressing the arm underground again.",
+					"at": "2026-11-30T14:55",
+					"status": "skipped"
+				}
+			]
+		}
+	],
+	"fine": [
+		"The Yetis' den, moved up to 400 px under the crevasse's lip and hidden till someone's down it (`SecretLook['hidden']`, made this round): from the path, zoomed out or not, its crevasse looks like any other, dark all the way down, and the den isn't drawn; with someone in it, it fades in as they drop and back out once they've landed past Camp 2. A race with someone in it zooms out about 2× with the others nearby and 3.7× at most (it was 4.5×), now the most any Secret takes (`SECRET_MAX_ZOOM`).",
+		"The run in, the den and the Yeti's throw were played through: in down the crevasse, along the floor, thrown at 12580 and landing at about 13290 on the path past Camp 2, for one player and in a two-player race.",
+		"The start, the trek, the moraine, the camps, the night climb and the summit: the course's own ground, path, props and signs all hold up zoomed out; only the backdrop (change 1) and the crevasses (change 2) go wrong.",
+		"Someone thrown high over Camp 2 only zooms out about 1.1×: nothing missing."
+	]
+}

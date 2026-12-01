@@ -1,0 +1,30 @@
+{
+	"kind": "course",
+	"id": "huddinge",
+	"name": "Huddinge",
+	"reviewed": "2026-11-30",
+	"commit": "40a22c6",
+	"summary": "Toured zoomed out: the whole course, the harvester, the granite ledge and the finish. The autumn forest bands, the ground, the path, the leaf drifts and the ledge all draw across the full zoomed view, and the ledge reads the same with the other player on it or in the air. The only zoom oddity is the shared one of the small forest and sky strip, written up on course-everest. No changes of its own.",
+	"overview": [
+		{
+			"file": "widest-forest.png",
+			"caption": "Widest a Round gets: forest, ground and path to both edges."
+		},
+		{
+			"file": "widest-harvester.png",
+			"caption": "The harvester zoomed out."
+		},
+		{
+			"file": "ledge-occupied.png",
+			"caption": "The granite ledge with the other player up on it."
+		}
+	],
+	"changes": [],
+	"fine": [
+		"Whole course at 2.9x every 2000 px: the autumn palette, forest bands, ground and path run unbroken to both edges, and the falling leaves cover the whole view.",
+		"The granite ledge (x11575) with the other player on it (y150) or in the air (y-250), and from far behind (x13600): the ledge's art and the antlers are all there.",
+		"The harvester and its clearing (x8600), the km signs and the finish (x19700): fine, nothing ends short.",
+		"The forest and the sky sit small in the bottom third with empty sky above: Same as course-everest's finding (c): the sky, horizon and distant bands are laid out for a one-screen view (`createSky`), so zoomed out they sit small in the bottom third of the screen with empty sky above. Written up on course-everest, not here.",
+		"No page errors in any frame."
+	]
+}

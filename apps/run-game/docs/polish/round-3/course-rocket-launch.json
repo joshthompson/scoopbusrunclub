@@ -1,0 +1,23 @@
+{
+ "kind":"course","id":"rocket-launch","name":"Rocket Launch","reviewed":"2026-11-30","commit":"40a22c6",
+ "summary":"Zoomed out as a spread-out multiplayer Round frames it, Rocket Launch holds together: the pad, space, the planet's curved edge, the three domes, the chamber and its outer wall all keep their art right across a 2.9x view, and the dome and chamber covers reach as far as they should. The only thing that looks wrong zoomed out is the sky, stars and horizon sitting small in the bottom third with plain colour above, which is the shared backdrop problem written up on the Everest plan.",
+ "overview":[
+  {"file":"pad-and-rocket.png","caption":"The launch site at about 2x: gantry, rocket, stands and the space centre all drawn across the wider view."},
+  {"file":"space.png","caption":"Space at 2.9x: asteroids, satellites and Earths fill the width; the stars only reach part way up (the shared backdrop problem, see course-everest)."},
+  {"file":"planet.png","caption":"The planet's plain at 2.9x: ground bands, craters and scenery run unbroken to both edges."},
+  {"file":"dome.png","caption":"Inside the domes at 2.9x: the glass, the hill backdrop, columns and platforms across three domes, with the planet's sky showing only left of the cover."},
+  {"file":"chamber-from-dome.png","caption":"The leader in the boss's chamber with the other player back in the dome: the chamber's outer wall hides the boss from the dome side."}
+ ],
+ "changes":[],
+ "fine":[
+  "The sky, stars and horizon sit small in the bottom third of the screen with plain colour above, on the pad, in space and on the planet: the shared backdrop-not-scaled-with-zoom problem, written up on course-everest.",
+  "Space, zoomed out: asteroids, satellites, Earths, nebula and fika fill the whole width with no edge, and the planet's curved edge and atmosphere glow come up cleanly at the bottom.",
+  "The planet's dust bands, craters, geysers and scenery run unbroken to both sides of a 2.9x view, with the ground's darker layers reaching the bottom of the screen.",
+  "The domes and ramp: the dome cover starts where it does solo, and the glass, hill backdrop, columns, vines and platforms are drawn across all three domes at 2.9x with no seams or gaps.",
+  "The boss's chamber: its outer wall covers it solid from the domes (no boss visible from outside), and the chamber's inside is complete when the leader is in it, girders and bricks to the edges.",
+  "The start at 2.8x with the bus parked: the pad, gantry, stands, signs and rocket all there, nothing cut off at the left past the start.",
+  "A player up on the gantry walkway or high in space with the other low: the view stays complete.",
+  "The course has no Secret, Gaps or deep pits to check, and no page errors in any frame.",
+  "Tool quirk, not a course finding: the tour's finish frame lands in the shut chamber, as in round 2, so the real finish zoomed out wasn't seen."
+ ]
+}

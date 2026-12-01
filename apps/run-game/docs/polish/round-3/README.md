@@ -1,0 +1,3 @@
+# Polish round 3
+
+A focused pass, started 2026-11-30, on one thing only: **multiplayer zoom-out**. In a multiplayer Round the camera zooms out (up to about 3×) to keep everyone in view when they're far apart, and zoomed out there are often views with missing or broken art: things that end where a single player's screen would have stopped, gaps showing the sky through the ground, set pieces drawn only as far as one screen. Each course was toured as a spread-out Round really frames it, and everything that looks wrong zoomed out is written up here. Other polish waits for the next full round, with one exception: **Scoop Slam** (`minigame-scoop-slam`), which had never had a polish review, got a full one here on 2026-11-30, on request.

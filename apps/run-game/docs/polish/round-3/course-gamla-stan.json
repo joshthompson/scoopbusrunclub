@@ -1,0 +1,32 @@
+{
+	"kind": "course",
+	"id": "gamla-stan",
+	"name": "Gamla Stan",
+	"reviewed": "2026-11-30",
+	"commit": "40a22c6",
+	"summary": "Toured zoomed out as a spread-out Round frames it: the whole course at about 2.9x, the tavern with someone down it and with nobody in it, and the start and the finish. The street, houses, bridges and quays all reach the edge of what is seen, the tavern stays hidden from the path, and nothing breaks. The only zoom oddity is the shared one of the sky and horizon shrinking into a strip, written up on course-everest.",
+	"overview": [
+		{
+			"file": "widest-riksdag.png",
+			"caption": "Widest a Round gets, at the Riksdag: houses, bridge and water all reach both edges."
+		},
+		{
+			"file": "widest-well.png",
+			"caption": "Over the well with nobody in the tavern: nothing of it shows from the street."
+		},
+		{
+			"file": "tavern-occupied.png",
+			"caption": "Someone down the tavern: street above, vaults below, rock to the bottom of the screen."
+		}
+	],
+	"changes": [],
+	"fine": [
+		"Whole course at 2.9x every 2000 px (x2550 to x18550): the houses' skyline, spires, lamps, props, Riksbron, Stallbron, the quay and Guldbron all draw right across the zoomed-out view, with no strip, band or prop ending short.",
+		"The tavern from the path with nobody in it (x6700, other player 2150 px behind): the street's ground is solid, the shaft and vaults are not visible.",
+		"The tavern with a player down it, from the street and from another player up ahead (x7700 and x8000, other at 6900/7000 in the Secret, zoom 1.8 to 2.0): the vaults, well shaft and duct are all there, and rock fills the screen below, with no sky or street showing through.",
+		"The finish, the start and the high-up case (other player in the air above the street): fine, and the camera does not zoom further vertically there.",
+		"Frames show the Backdrop's sky and horizon shrunk into the bottom third with empty sky above, as at every wide frame: Same as course-everest's finding (c): the sky, horizon and distant bands are laid out for a one-screen view (`createSky`), so zoomed out they sit small in the bottom third of the screen with empty sky above. Written up on course-everest, not here.",
+		"The faint 512 px seams in a Secret's cavern at fractional zoom: see course-everest. It is faintly visible in the tavern frames here (x7700@6900:secret).",
+		"No page errors in any frame."
+	]
+}

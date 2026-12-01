@@ -57,8 +57,46 @@ export const isBombHat = (id: Collectable): id is `hat:${BombHat}` =>
 	id.startsWith('hat:') &&
 	(BOMB_HATS as readonly string[]).includes(id.slice('hat:'.length))
 
+/**
+ * Minigames' own hats, worn a while playing them, not hats of `HatKind`'s:
+ * Scoop Slam's hammer hat, metal helmet, bucket and sword hat, picked up
+ * in the ring, and Jughead's glass jug, on everyone's head.
+ */
+export const MINIGAME_HATS = [
+	'hammerHat',
+	'metalHelmet',
+	'slamBucket',
+	'slamSword',
+	'jug',
+] as const
+export type MinigameHat = (typeof MINIGAME_HATS)[number]
+
+/** Whether `id` is one of the minigames' own hats. */
+export const isMinigameHat = (id: Collectable): id is `hat:${MinigameHat}` =>
+	id.startsWith('hat:') &&
+	(MINIGAME_HATS as readonly string[]).includes(id.slice('hat:'.length))
+
+/**
+ * Minigames' own things to pick up that aren't fika or hats: Scoop Slam's
+ * power-ups, thrown into the ring (a boxing glove, spring shoes, an energy
+ * drink, a shield and the wooden chair), and Potato Rain's tulips.
+ */
+export const MINIGAME_ITEMS = [
+	'boxingGlove',
+	'springShoes',
+	'turboDrink',
+	'bubbleShield',
+	'woodenChair',
+	'tulip',
+] as const
+export type MinigameItem = (typeof MINIGAME_ITEMS)[number]
+
 export type Collectable =
 	| `fika:${FikaItem}`
+	/** A minigame's own thing to pick up: see `MINIGAME_ITEMS`. */
+	| `item:${MinigameItem}`
+	/** A minigame's own hat: see `MINIGAME_HATS`. */
+	| `hat:${MinigameHat}`
 	| `ride:${RideKind}`
 	| 'pumpkin'
 	| `hat:${PickupHat}`
@@ -139,6 +177,12 @@ export const COLLECTABLE_NAMES = {
 	'fika:spaceTube': 'Space food tube',
 	'fika:starfruit': 'Starfruit',
 	'fika:alienJelly': 'Alien jelly',
+	'item:boxingGlove': 'Boxing glove',
+	'item:springShoes': 'Spring shoes',
+	'item:turboDrink': 'Turbo drink',
+	'item:bubbleShield': 'Shield',
+	'item:woodenChair': 'Wooden chair',
+	'item:tulip': 'Tulip',
 	'ride:corgi': 'Corgi',
 	'ride:llama': 'Llama',
 	'ride:camel': 'Camel',
@@ -200,6 +244,11 @@ export const COLLECTABLE_NAMES = {
 	'hat:llamaBomb': 'Llama bomb',
 	'hat:mountainGoatBomb': 'Mountain goat bomb',
 	'hat:axolotlBomb': 'Axolotl bomb',
+	'hat:hammerHat': 'Hammer hat',
+	'hat:metalHelmet': 'Metal helmet',
+	'hat:slamBucket': 'Bucket',
+	'hat:slamSword': 'Short sword hat',
+	'hat:jug': 'Glass jug',
 	'hat:redTeamHat': 'Red Team Hat',
 	'hat:blueTeamHat': 'Blue Team Hat',
 	barcode: 'parkrun barcode',
@@ -279,6 +328,12 @@ export const PICKUP_WORD = {
 	'fika:spaceTube': 'Squeeze!',
 	'fika:starfruit': 'Starfruit!',
 	'fika:alienJelly': 'Wobble!',
+	'item:boxingGlove': 'Boxing glove!',
+	'item:springShoes': 'Spring shoes!',
+	'item:turboDrink': 'Turbo!',
+	'item:bubbleShield': 'Shield up!',
+	'item:woodenChair': 'Wooden chair!',
+	'item:tulip': 'Tulip!',
 	'ride:corgi': 'Giddy up!',
 	'ride:llama': 'Giddy up!',
 	'ride:camel': 'Giddy up!',
@@ -340,6 +395,11 @@ export const PICKUP_WORD = {
 	'hat:llamaBomb': 'Llama bomb!',
 	'hat:mountainGoatBomb': 'Mountain goat bomb!',
 	'hat:axolotlBomb': 'Axolotl bomb!',
+	'hat:hammerHat': 'Hammer time!',
+	'hat:metalHelmet': 'Metal helmet!',
+	'hat:slamBucket': 'Bucket head!',
+	'hat:slamSword': 'En garde!',
+	'hat:jug': 'Fill it up!',
 	'hat:redTeamHat': 'Go Red!',
 	'hat:blueTeamHat': 'Go Blue!',
 	barcode: 'Scanned!',
@@ -441,6 +501,16 @@ export const COLLECTABLE_ABOUT = {
 		'A starfruit, growing wild on an alien planet. Probably safe.',
 	'fika:alienJelly':
 		'A jelly, glowing green, from the aliens’ canteen. It wobbles on its own.',
+	'item:boxingGlove': 'A big red boxing glove, thrown into the ring.',
+	'item:springShoes': 'A coiled spring under each foot. Mind the lights.',
+	'item:turboDrink':
+		'A can of something fizzy and very, very strong. Not for children.',
+	'item:bubbleShield':
+		'A gold-rimmed shield, and a bubble all round you while it lasts.',
+	'item:woodenChair':
+		'A wooden chair, thrown into the ring. That is not allowed. Probably.',
+	'item:tulip':
+		'A tulip, picked in flower, before a giant potato could squash it.',
 	'ride:corgi': 'A corgi, sat on the track, barking for a rider.',
 	'ride:llama': 'A llama, humming for a rider.',
 	'ride:camel': 'A camel, grumbling for a rider.',
@@ -518,6 +588,15 @@ export const COLLECTABLE_ABOUT = {
 	'hat:llamaBomb': 'A papier-mache llama, its fuse lit. It hums as it burns.',
 	'hat:mountainGoatBomb': 'A papier-mache mountain goat, its fuse lit.',
 	'hat:axolotlBomb': 'A papier-mache axolotl, its fuse lit. Still grinning.',
+	'hat:hammerHat':
+		'A mallet on a pivot, on a headband, swinging over your head, front to back.',
+	'hat:metalHelmet': 'A steel dome, riveted round its rim. Dented already.',
+	'hat:slamBucket':
+		'A galvanised pail, over your whole head. It was meant for the mop.',
+	'hat:slamSword':
+		'Fruit Kebab’s sword hat, cut down to size. Look, but don’t land.',
+	'hat:jug':
+		'A big glass jug, on your head, mouth up, strapped on in your team’s colour.',
 	'hat:redTeamHat': 'A tall red top hat, for the red team.',
 	'hat:blueTeamHat': 'A big blue bowler, for the blue team.',
 	barcode: "Floating just before every parkrun's finish. Don't forget it!",
@@ -558,6 +637,23 @@ const RIDE_BEHAVIOUR = {
 		'Carries you off. Jump into it to send it after someone else. Jump to get out.',
 } satisfies Record<RideKind, string>
 
+/** What each of the minigames' own hats and things does, for a while, once had: see `collectableBehaviour`. */
+const MINIGAME_BEHAVIOUR = {
+	'hat:hammerHat': 'Bonks anyone near, either side, as it swings down.',
+	'hat:metalHelmet': 'Hits hurt less, and throw you less far.',
+	'hat:slamBucket': 'You can’t see a thing: slow, plodding about.',
+	'hat:slamSword': 'Anyone who bounces on your head is hurt instead of you.',
+	'item:boxingGlove': 'Run into someone to punch them a long way off.',
+	'item:springShoes': 'Jump much higher.',
+	'item:turboDrink': 'Run faster, and clothesline harder.',
+	'item:bubbleShield': 'Takes the next hit for you, then pops.',
+	'item:woodenChair': 'Smack the first person you get near with it.',
+	'item:tulip': 'Pick the most to win.',
+} satisfies Record<
+	Exclude<`hat:${MinigameHat}` | `item:${MinigameItem}`, 'hat:jug'>,
+	string
+>
+
 /** What a hat does while it's on, from its rules: nothing, if it just looks good. */
 function hatPowers(kind: HatKind): string[] {
 	const rules = HAT_RULES[kind]
@@ -591,6 +687,10 @@ export function collectableBehaviour(id: Collectable): string[] {
 	if (isBombHat(id))
 		return ['Heavy, so a bit slower.', 'Tag someone to pass it on!']
 	if (id === 'hat:crabHat') return ['Up to Pinch, down to Guard.']
+	if (id === 'hat:jug')
+		return ['Catch water in it.', 'Jump into someone else’s to steal theirs!']
+	if (isMinigameHat(id) || id.startsWith('item:'))
+		return [MINIGAME_BEHAVIOUR[id as keyof typeof MINIGAME_BEHAVIOUR]]
 	if (id === 'hat:redTeamHat' || id === 'hat:blueTeamHat')
 		return ['Shows which team you’re on.']
 	if (id.startsWith('hat:'))
@@ -602,13 +702,17 @@ export function collectableBehaviour(id: Collectable): string[] {
 
 /** What kind of thing `id` is. */
 export const collectableKind = (id: Collectable) =>
-	id.startsWith('fika:')
-		? 'Fika'
-		: id.startsWith('ride:')
-			? 'Ride'
-			: id === 'barcode'
-				? 'Token'
-				: 'Hat'
+	id === 'item:tulip'
+		? 'Flower'
+		: id.startsWith('item:')
+			? 'Power-up'
+			: id.startsWith('fika:')
+				? 'Fika'
+				: id.startsWith('ride:')
+					? 'Ride'
+					: id === 'barcode'
+						? 'Token'
+						: 'Hat'
 
 /** Every one, in order. */
 export const COLLECTABLES = Object.keys(COLLECTABLE_NAMES) as Collectable[]

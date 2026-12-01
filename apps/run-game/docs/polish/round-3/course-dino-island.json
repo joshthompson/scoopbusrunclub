@@ -1,0 +1,165 @@
+{
+	"kind": "course",
+	"id": "dino-island",
+	"name": "Dino Island",
+	"reviewed": "2026-11-30",
+	"commit": "40a22c6",
+	"summary": "Dino Island is the roughest course zoomed out. The worst is the black volcano stretch: with the leader in the sea and someone still on the black ridge, the whole screen goes black and the leader is lost. Over the forest floor, a small box of sky and hills floats on top of the green ground. The forest, pond, diplodocus, reef, shore and the underwater parts are otherwise drawn all the way down and across the zoomed-out view.",
+	"overview": [
+		{
+			"file": "forest.png",
+			"caption": "Forest start at 2.9x: path, trees and the floor under it"
+		},
+		{
+			"file": "volcano-climb.png",
+			"caption": "Climbing the volcano, 2.9x: the dark rock reaches the bottom of the frame"
+		},
+		{
+			"file": "cliff-sea.png",
+			"caption": "The cliff edge, sea and hanging rock shelf at 2.9x"
+		},
+		{
+			"file": "reef-shore.png",
+			"caption": "The reef and the shore up to the finish at 2.9x"
+		}
+	],
+	"changes": [
+		{
+			"id": "course-dino-island-1",
+			"title": "Stop the black silhouette from covering the sea and the diver ahead",
+			"priority": "high",
+			"area": "bug",
+			"effort": "small",
+			"status": "done",
+			"simple": "After the volcano erupts, the stretch down its far side is drawn in black against the red sky. The black is put on the whole screen, based on where the middle of the camera is. In a spread-out Round, the leader can already be off the cliff and in the sea while someone behind is still on the black ridge, and the camera's middle is somewhere between them. So the whole screen goes black, the sea and the cliff included, and the leader who has dived in can't be seen at all. After the fix, the black follows the leader: it's only on while the leader is on the ridge, so a diver in the sea is in colour, as in single player.",
+			"shots": [
+				{
+					"file": "black-sea.png",
+					"caption": "Leader in the sea past the cliff (right), other player on the ridge (left): the whole sea and cliff are black, the leader is lost",
+					"box": [
+						0,
+						95,
+						960,
+						445
+					]
+				},
+				{
+					"file": "black-cliff.png",
+					"caption": "Leader just past the cliff edge: same, only a red sliver over black",
+					"box": [
+						0,
+						50,
+						960,
+						490
+					]
+				},
+				{
+					"file": "solo-sea.png",
+					"caption": "Single player at the same place: the sea and the swimmer in colour",
+					"box": [
+						0,
+						0,
+						960,
+						540
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/draw/eruption.tsx",
+					"line": 81,
+					"match": "const x = world.camera() + world.viewWidth() * 0.35",
+					"note": "silhouetteOf: where the silhouette is judged from, the camera plus a third of its (zoomed-out) width"
+				},
+				{
+					"file": "src/draw/eruption.tsx",
+					"line": 60,
+					"match": "const x = world.camera() + world.viewWidth() * 0.35",
+					"note": "eruptionStrength: the same x for how far the smoke has cleared (only used for the sky; leave as it is)"
+				},
+				{
+					"file": "src/draw/RaceView.tsx",
+					"line": 523,
+					"match": "filter: silhouetteFilter(props.world),",
+					"note": "the filter put on the whole canvas"
+				}
+			],
+			"steps": [
+				"In `silhouetteOf` (`src/draw/eruption.tsx` line 75-85), replace `const x = world.camera() + world.viewWidth() * 0.35` with the leader's place: `const racing = world.racers.filter((r) => !isCaught(r.out))`, then `const x = racing.length ? Math.max(...racing.map((r) => r.body.x)) : world.camera() + world.viewWidth() * 0.35`. (`isCaught` is already imported in the file.) In single player this is the one runner, where the old line put the camera centre (`0.35` across, where the runner is), so nothing changes there.",
+				"Leave `eruptionStrength` (line 60) on the camera: the red sky clearing depends on where the camera's looking and isn't what hides the sea.",
+				"The fade (`SILHOUETTE_FADE` 500 px) stays: the leader at 15,000 is about half black, and from `CLIFF + 40` (15,240) the screen is back to colour.",
+				"Known cost: with the leader in the sea and another runner still on the ridge, that runner is drawn in colour on the unblackened ridge against the burning sky. That's better than losing the leader; it only happens while they are far apart."
+			],
+			"check": "Rerun `zoomtour.mts dino-island <dir> 15200 15500`: the sea, the cliff face and the leader in it are in colour; the other player is on the ridge to the left. Then `14400` and `15000` (leader still on the ridge): still black, as in `solo:14400`."
+		},
+		{
+			"id": "course-dino-island-2",
+			"title": "A box of sky and hills floats over the forest floor",
+			"priority": "medium",
+			"area": "art",
+			"effort": "medium",
+			"status": "done",
+			"simple": "Zoomed out over the forest floor and pond, a small rectangle of the backdrop (pale sky, the sun, far palm hills) is stuck on top of the green ground, like a picture lying on the grass. It is the course's sky and hills, drawn at the size of a single-player screen and sitting where the camera's backdrop would be, but here it shows on top of the ground and not behind it. After the fix there is no box, and the ground sits over the backdrop with the sky and hills behind the far trees. This comes from the backdrop not being scaled with the zoom (described in the course-everest plan), but on this course it shows as a box in front of the ground, so check it here once that is fixed.",
+			"shots": [
+				{
+					"file": "floating-sky.png",
+					"caption": "Other player 2150 px behind at 2.9x: a box of sky, sun and hills sits on the green floor, bottom right",
+					"box": [
+						740,
+						352,
+						220,
+						120
+					]
+				},
+				{
+					"file": "floating-sky-2.png",
+					"caption": "The same by the pond: a box of sky and hills in the floor",
+					"box": [
+						604,
+						176,
+						182,
+						62
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/draw/backdropControllers.ts",
+					"line": 184,
+					"match": "y: () => backdropLift(world) - HORIZON_SKY_OVER",
+					"note": "createSky: the backdrop controller, placed at the camera and a zoom-1 size, not the zoomed view"
+				},
+				{
+					"file": "src/draw/Backdrop.tsx",
+					"line": 346,
+					"match": "export function backdropLift(world: View) {",
+					"note": "how far down the backdrop is"
+				},
+				{
+					"file": "src/courses/dinoIsland.ts",
+					"line": 1028,
+					"match": "[-PATH_BACK - LAND, 'url(#d-land)', false, behindCrater, true],",
+					"note": "the forest floor layers behind the path, which the box is showing over"
+				}
+			],
+			"steps": [
+				"First fix course-everest's shared change (backdrop scaled to the zoomed view: `createSky` in `src/draw/backdropControllers.ts`). That should make the sky, horizon and hills fill the screen behind everything.",
+				"Then rerun the two frames. If a box of sky is still on the forest floor, the backdrop is being drawn over the land layers (`d-land`, `dino-forest-land`, line 1006-1012): the land should be drawn in front of the backdrop, so look at the order the `backdrop` and the ground layers get in `src/draw/RaceView.tsx` and make the ground come after.",
+				"Don't fix this by hiding the backdrop under the path: it's the same backdrop as on every course, which is meant to show through gaps between trees."
+			],
+			"check": "Rerun `zoomtour.mts dino-island <dir> 4550 6000`: no box on the green floor; sky and hills sit behind the far trees."
+		}
+	],
+	"fine": [
+		"Forest, pond and diplodocus at 2.9x (every 2000 px from the start): the trees, plants, triceratops and raptors, the km sign, the diplodocus's head and tail all draw in full along the whole path; the foothills' green floor fades to the volcano's ash smoothly.",
+		"The volcano climb and descent at 2.9x: the ash rock reaches the bottom of the frame, the path, dead trees and raptors on its skyline are drawn, and the rope bridge is whole.",
+		"Under the sea, with the other player on the seabed (460) and the leader above: the surface, the light shafts, the seabed, coral, jellyfish and the hanging shelf of rock are drawn across the whole frame to the bottom; the shelf is as in round 2 (on purpose: a floating slab to swim under).",
+		"The reef rising to the shore and the beach at the finish at 2.75x and 2.9x: sand and the reef reach the bottom of the frame, and the finish flag stands on the beach.",
+		"The volcano's crater (3 km): shared with course-everest, not raised again: (b) the lava and the crater's wall stop about 400 px below the rim, and under them the backdrop's pale sky and a grey ground band show through the rock (frame 12550 at 2.9x, other player 2150 px behind). It's the same fault as the pits on other courses, here the biggest one.",
+		"Shared with course-everest, not raised again: (c) the backdrop isn't scaled with the zoom: there's a flat teal sky over the sea and the forest. The floating box of it is change 2.",
+		"Dino Island has no Secret.",
+		"Not checked: the pond's fish schools and swimmers up close; a leader in the volcano's crater itself (the bridge) with someone far back.",
+		"A jellyfish drifting up out of the sea over the reef (x 19300, where the seabed rises to the shore, so its drift took its bell 225 px over the surface): fixed on 2026-11-30, each jellyfish's drift now capped to keep its bell under the surface. The reef-shore overview shot was retaken after.",
+		"The way down to the shelf's tunnel: added on 2026-11-30, a dive line just short of the shelf (a buoy with the diver-down flag at the surface, a rope down to an anchor at the tunnel's way in, yellow boards on it pointing down, down, and into the tunnel). Zoomed out it reads as a thin line with three small yellow boards, nothing broken."
+	]
+}

@@ -25,6 +25,9 @@ export type Sound =
 	| 'finished'
 	| 'stomp'
 	| 'whoosh'
+	/** Red Light, Green Light's: a bright rising go-chime for green, a sharp falling stop buzz for red. */
+	| 'green'
+	| 'red'
 	| 'woof'
 	| 'bleat'
 	| 'neigh'
@@ -91,6 +94,10 @@ export type Sound =
 	| 'clash'
 	/** A wrestling ring's bell, rung three times: ding, ding, ding. */
 	| 'bell'
+	/** Jump Rope's rope slapping the bridge, at the bottom of each turn. */
+	| 'ropeSlap'
+	/** And swishing through the air over the top of it. */
+	| 'ropeSwish'
 
 /**
  * [frequency in Hz, length in seconds, wave, how loud, out of the sound's
@@ -179,6 +186,24 @@ const SOUNDS: Record<Sound, SoundNotes> = {
 		slide: 1.4,
 	},
 	/** Someone else scooped: quieter and shorter than when it's you. */
+	green: {
+		notes: [
+			[659, 0.07, 'square'],
+			[880, 0.07, 'square'],
+			[1175, 0.07, 'square'],
+			[1568, 0.22, 'triangle'],
+		],
+		volume: 0.06,
+	},
+	red: {
+		notes: [
+			[520, 0.1, 'sawtooth'],
+			[330, 0.1, 'sawtooth'],
+			[196, 0.28, 'sawtooth'],
+		],
+		volume: 0.07,
+		slide: 0.8,
+	},
 	whoosh: { notes: [[520, 0.25, 'square']], volume: 0.04, slide: 0.3 },
 	/** A furby, landing on your head. */
 	furby: {
@@ -512,6 +537,18 @@ const SOUNDS: Record<Sound, SoundNotes> = {
 	 * over it, an airy hiss, bright and lingering, and a few bubbles coming
 	 * up in it.
 	 */
+	ropeSlap: {
+		notes: [
+			[1400, 0.07, 'noise', 0.9, 0.3],
+			[110, 0.09, 'sine', 0.8, 0.5],
+		],
+		volume: 0.07,
+		chord: true,
+	},
+	ropeSwish: {
+		notes: [[3000, 0.2, 'noise', 0.8, 0.45, 0, 0.1]],
+		volume: 0.035,
+	},
 	splash: { notes: SPLASH, volume: 0.16, chord: true },
 	/** Someone else's splash, or the egg's: the same, but quieter, as for `whoosh`. */
 	splashOther: { notes: SPLASH, volume: 0.08, chord: true },

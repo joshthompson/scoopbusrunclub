@@ -1,0 +1,23 @@
+{
+ "kind":"course","id":"slopes","name":"The Slopes","reviewed":"2026-11-30","commit":"40a22c6",
+ "summary":"Zoomed out as a spread-out Round frames it, The Slopes holds together. The piste, the hillside bands, the waffle hut, the kickers and rails, the ski jump and landing hill, the village and the finish all keep their art out to both sides of a 2.9x view, with no seams and no page errors. The only things that look wrong are shared ones written up on the Everest plan: the sky and horizon band sitting small and low, and the creeks' pits ending part way down.",
+ "overview":[
+  {"file":"start.png","caption":"The start with the bus parked and the other runner far back up the hill: snow, rack, signs and rock across the wide view."},
+  {"file":"hut-and-green-run.png","caption":"The green run and the waffle hut at 2.9x: the darker snow bands run unbroken down to the bottom of the screen."},
+  {"file":"first-creek.png","caption":"The first creek at 2.9x: its pit ends part way down (the known pit problem, see course-everest)."},
+  {"file":"ski-jump.png","caption":"The ski jump's inrun, the judges' tower, the distance boards and the landing hill at 2.9x."},
+  {"file":"dusk-and-village.png","caption":"The black run into dusk and the village: night sky, aurora and cabins in place."}
+ ],
+ "changes":[],
+ "fine":[
+  "The sky and the mountain horizon sit small and low, with plain blue or night sky above and, behind the piste's high points, no horizon at all: the shared backdrop-not-scaled-with-zoom problem, written up on course-everest.",
+  "The creeks' pits (a dark gradient that ends part way down, with the horizon's trees and sky showing under it): the shared Gap problem written up on course-everest.",
+  "The snow under the piste: the darker bands, their step lines and the pines run unbroken to the bottom of the screen on every stretch, with no seams at a fractional zoom.",
+  "The hillside behind the piste, the lifts' pylons, trees, flags and signs: all drawn across the 2.9x view with nothing only near the camera.",
+  "The waffle hut, the kickers, rails and gates, the moguls and the snow park, with the other runner far up or down the hill: nothing cut off.",
+  "The ski jump: inrun, lip, distance boards, K150 board and judges' tower, and the landing hill with the crowd, all in place at 2.9x.",
+  "The dusk and night changes, the village, the aurora and the finish: the colour changes are in the same places as single player and nothing shows through them.",
+  "The start at 2.5x with the bus parked: the rack, tricks sign, name rock and start line all there.",
+  "No Secret on this course, and no page errors in any frame. Tool quirk, not a course finding: the tour's finish frame is a plain single-player view at the line."
+ ]
+}

@@ -256,7 +256,7 @@ function house(
 	return pixelArt(width, height, rects)
 }
 
-/** The street's houses, one after another: ochre, rust, butter, pink, as along Götgatan. Their widths in cells. */
+/** The street's houses, one after another: ochre, rust, butter, pink, as along Götgatan. Their widths and heights in cells. */
 export const houses = (
 	[
 		[54, 96, '#d9a441', '#f1e2bf', '#5f4b45'],
@@ -268,6 +268,7 @@ export const houses = (
 ).map(([width, height, front, trim, roof]) => ({
 	asset: house(width, height, front, trim, roof),
 	width,
+	height,
 }))
 
 // --- More under the street -------------------------------------------------

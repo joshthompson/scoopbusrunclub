@@ -10,9 +10,11 @@ import {
 	MAX_SPEED,
 	PATH_BACK,
 	PATH_FRONT,
+	ROUND_MAX_SPEED,
 	STUMBLE_TICKS,
 	VIEW_HEIGHT,
 	hillPull,
+	roundCapped,
 } from './constants'
 import { bounceOff } from './pack'
 import { isHeld } from './portals'
@@ -154,6 +156,17 @@ export const CHASE_SPEED = BUS_TOP_SPEED + 1.3
 const CHASE_PICKUP = 0.35
 const CHASE_GRIP = 0.05
 const CHASE_MOST = MAX_SPEED + 0.5
+
+/**
+ * How fast it runs on the flat, and at most, here. In a multiplayer Round,
+ * where nobody can go faster than `ROUND_MAX_SPEED`, boosts and all, only
+ * as fast as that: it still catches anyone just running, slowly, but
+ * anyone boosted keeps it off, as a boost outruns it in Single Player.
+ */
+const chaseSpeed = (world: World) =>
+	roundCapped(world) ? ROUND_MAX_SPEED : CHASE_SPEED
+const chaseMost = (world: World) =>
+	roundCapped(world) ? ROUND_MAX_SPEED + 0.5 : CHASE_MOST
 /**
  * The top of it, over its feet, to come down on: its hunched shoulders and
  * the back of its head, a little under the top of its ears.
@@ -201,10 +214,11 @@ export function createBeast(
  */
 function chasePace(world: World, vx: number, x: number) {
 	const pulled = vx + hillPull(world.terrain.slope(x)) * HILL_PULL
-	const grip = pulled < CHASE_SPEED ? CHASE_GRIP : OVERSPEED_GRIP
+	const speed = chaseSpeed(world)
+	const grip = pulled < speed ? CHASE_GRIP : OVERSPEED_GRIP
 	return Math.max(
 		1,
-		Math.min(CHASE_MOST, pulled + (CHASE_SPEED - pulled) * grip),
+		Math.min(chaseMost(world), pulled + (speed - pulled) * grip),
 	)
 }
 
@@ -293,7 +307,7 @@ export function stepBeast(world: World) {
 		case 'chase':
 			// Off from standing, then running as the hills let it.
 			beast.vx =
-				beast.vx < CHASE_SPEED - CHASE_PICKUP
+				beast.vx < chaseSpeed(world) - CHASE_PICKUP
 					? beast.vx + CHASE_PICKUP
 					: chasePace(world, beast.vx, beast.x)
 			break

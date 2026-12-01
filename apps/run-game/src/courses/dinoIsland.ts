@@ -56,6 +56,7 @@ import {
 	SHELF_TILES,
 	SUNKEN_LOG,
 	TREASURE_CHEST,
+	diveLine,
 } from './kit/dinoSea'
 import { withHat } from './kit/hats'
 import { ropeBridgeArt } from './kit/machuPicchuScenery'
@@ -322,6 +323,12 @@ const shelf: Cave = {
  */
 const NEST_X = DIPLO - 650
 
+/** Where the dive line goes down, from the surface to the shelf's tunnel (see `diveLine`). */
+const DIVE_LINE_X = SHELF.from - 60
+
+/** How far under the surface a jellyfish's bell's bottom stays, at its highest: its bell, and a little water over it. */
+const JELLYFISH_UNDER = 60
+
 /** Where the snorkel mask lies, on the seabed. */
 const SNORKEL_X = 16120
 
@@ -363,13 +370,12 @@ function layOut(): Pick<CourseDefinition, 'obstacles' | 'boosts' | 'scenery'> {
 		{ kind: 'shark', x: 18150, height: 360 },
 		// Drifting up and down all through its depths.
 		...[15800, 16250, 17650, 18050, 18450, 18900, 19300].map((x): Obstacle => {
-			const low = 120 + Math.round(random() * 560)
-			return {
-				kind: 'jellyfish',
-				x,
-				low,
-				high: low + 160 + Math.round(random() * 160),
-			}
+			// No higher than keeps its bell under the surface: less, where
+			// the seabed's rising to the shore.
+			const room = seabed(x) - SURFACE - JELLYFISH_UNDER
+			const low = Math.min(120 + Math.round(random() * 560), room - 160)
+			const high = low + 160 + Math.round(random() * 160)
+			return { kind: 'jellyfish', x, low, high: Math.min(room, high) }
 		}),
 	]
 	const boosts: Boost[] = [
@@ -636,6 +642,17 @@ function scenery(random: () => number, clearOf: number[]): Scenery[] {
 		asset: SUNKEN_LOG,
 		scale: 2,
 		setBack: 2,
+		onFloor: true,
+	})
+	// The dive line, just short of the shelf: up against its rock, swimming
+	// along the top, its boards point the way on, down to its tunnel.
+	// Its foot's on the path's back edge, up off the seabed's line.
+	const line = diveLine(seabed(DIVE_LINE_X) - PATH_BACK - SURFACE)
+	pieces.push({
+		x: DIVE_LINE_X,
+		asset: line.asset,
+		scale: 2,
+		setBack: 0,
 		onFloor: true,
 	})
 	// Up the reef towards the shore: coral, thicker and thicker.
@@ -953,7 +970,12 @@ export const dinoIsland: CourseDefinition = {
 		depth: POND_DEPTH - 4,
 		pond: true,
 	},
-	deepWater: { from: CLIFF, to: SHORE.to, surface: SURFACE, busPace: 0.78 },
+	deepWater: {
+		from: CLIFF,
+		to: SHORE.to,
+		surface: SURFACE,
+		busPace: 0.78,
+	},
 	flyer: 'pterodactyl',
 	flyovers: [
 		{ x: 1900, count: 2 },

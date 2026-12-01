@@ -992,9 +992,12 @@ export const machuPicchu: CourseDefinition = {
 				depth: CLOUD_DEPTH,
 				// The valley under the citadel, filled with it: zoomed out,
 				// the ridge goes down into it, not out over the sky. Up to
-				// the cliff at the edge, a little over its face, and not past
-				// it, where the Leap goes down through it to the valley.
-				deep: { from: X(SUN_GATE - 100), to: X(EDGE - 470) },
+				// the cliff at the edge, and a little over its face: the
+				// mountain's side under the ridge (where `ridge` stops, at
+				// EDGE - 520) in full cloud, so it comes out of the cloud
+				// over the deck's thinning out, not as a straight line. Not
+				// past it, where the Leap goes down through it to the valley.
+				deep: { from: X(SUN_GATE - 100), to: X(EDGE - 380) },
 			},
 		},
 		skyFlyers: [

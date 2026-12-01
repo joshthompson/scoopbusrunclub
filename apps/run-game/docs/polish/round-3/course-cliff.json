@@ -1,0 +1,36 @@
+{
+  "kind": "course",
+  "id": "cliff",
+  "name": "The Cliff",
+  "reviewed": "2026-11-30",
+  "commit": "40a22c6",
+  "summary": "The Cliff has nothing of its own that breaks when zoomed out. The sea, the cliff face, the island and the beach are all drawn to the bottom of every zoomed-out frame, and the glide set pieces (rings, balloons, turbines, storm, whales, shipwreck) are real objects in the world so they show up complete. The sky, horizon, islands and sun being small and low is the shared backdrop problem written up on course-everest, and the course has no Secret.",
+  "overview": [
+    {
+      "file": "cliff-top.png",
+      "caption": "The cliff top with the other player on the field and the leader out over the sea, 2.9x"
+    },
+    {
+      "file": "open-sea.png",
+      "caption": "Open sea mid-glide at 2.0x: rings, balloons and the sea fill the frame"
+    },
+    {
+      "file": "wreck-glide.png",
+      "caption": "The shipwreck with the other player high in the air, 2.65x"
+    },
+    {
+      "file": "island-approach.png",
+      "caption": "Coming up to the island with the other player high, 2.75x"
+    }
+  ],
+  "changes": [],
+  "fine": [
+    "The cliff top at 2.9x (bus parked, windsock, gliders, runners): the grass top and the rock face are complete, the rock reaches the bottom of the frame, and the cliff's rough edge and surf are as in one player's screen.",
+    "Every 2000 px of the sea at 2.0x, and the other player gliding high up (-50 feet) at 2.65x: the sea (surface, lighter far water and the darker wave strip), rings, balloons, whales, ferries, turbines, storm cloud and bolt and the shipwreck all draw complete, with no strips or tiles ending, and no sky showing through the water.",
+    "The island's shelving beach, palms, umbrella and rocks, with the other player high over the sea, at 2.3x to 2.75x: the sand reaches the bottom of the frame, and the horizon islands (the backdrop's) don't clash with it.",
+    "The finish with the leader past the line (zoom back to 1.0x, as the Round ends): the same as a single-player finish.",
+    "The Cliff has no Secret.",
+    "Shared with course-everest, not raised again: (c) the backdrop (sky, horizon band and its far islands, sun, clouds) isn't scaled with the zoom: it sits small and low, with flat blue sky over it. At 2.0x the horizon is a little above the real water, so the swimmers appear to be on the far sea, and the darker wave strip at the very bottom is the real water.",
+    "Not checked: a Round where players actually glide (the driver pins them on the ground, in the sea or in the air at a given height, not in a glider): the gliders themselves at 2.9x weren't seen close up."
+  ]
+}

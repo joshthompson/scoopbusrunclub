@@ -4,6 +4,7 @@ import { CAMERA_LEAD, PX_PER_M, START_X, VIEW_WIDTH } from '../game/constants'
 import { droneOf } from '../game/drone'
 import { interviewOf } from '../game/interview'
 import type { World } from '../game/world'
+import { slamOf } from '../minigames/scoopSlam'
 import { showFrameMeter, toggleFrameMeter } from './FrameMeter'
 import { setDebugMenuOpen } from './debugOpen'
 
@@ -21,6 +22,8 @@ import { setDebugMenuOpen } from './debugOpen'
  * not back at the pause menu.
  *
  * While it's open, the game hears no keys: they're the menu's.
+ *
+ * And, closed, in Scoop Slam: Space gives you the chair, for testing it.
  */
 
 /** How quickly the second Esc has to follow the first, in ms. */
@@ -101,6 +104,19 @@ export function DebugMenu(props: {
 			}
 			if (!panel?.contains(event.target as Node))
 				event.stopImmediatePropagation()
+			return
+		}
+		// Scoop Slam, for testing: Space, and a chair for you (the first
+		// Player on this screen), not a jump.
+		// Not a menu's preview of it, still going behind the game: the game's.
+		const slam = props.world.preview ? undefined : slamOf(props.world)
+		if (event.key === ' ' && slam?.giveChair) {
+			event.preventDefault()
+			event.stopImmediatePropagation()
+			if (event.repeat) return
+			const you =
+				props.world.racers.find((r) => !r.bot) ?? props.world.racers[0]
+			if (you) slam.giveChair(you)
 			return
 		}
 		if (event.key !== 'Escape' || event.repeat) return

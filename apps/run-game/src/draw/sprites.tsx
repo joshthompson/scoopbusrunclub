@@ -66,6 +66,7 @@ import { DRAWN_FROM } from '../game/groundColumns'
 import type { Hat } from '../game/hats'
 import { CAUGHT_TICKS, inClutches, risingFromGrave } from '../game/haunted'
 import { jellyfishHeight } from '../game/jellyfish'
+import { sunkInLava } from '../game/lava'
 import { mummyAt } from '../game/mummies'
 import { type PlatformAt, platformAt, platformOut } from '../game/platforms'
 import { heldLook, pacerShrunk } from '../game/portals'
@@ -393,6 +394,11 @@ const SOAP_POP = 12
 const SOAR_BEFORE = 160
 const SOAR_AFTER = 80
 const SOAR_FLUTTER_MS = 160
+/** How far round two heads with a sword turn, a frame, of the 2 from one way to the other: 0.1 s, all told. */
+const TWIN_TURN_STEP = 1 / 3
+/** `from`, moved toward `to` by `step` at most. */
+const approach = (from: number, to: number, step: number) =>
+	from + Math.max(-step, Math.min(step, to - from))
 
 export function createPlayer(world: World, racer: Racer = world.racers[0]) {
 	/** Up on a corgi's back, or a llama's, riding one: or stood up on a skateboard. */
@@ -552,6 +558,16 @@ export function createPlayer(world: World, racer: Racer = world.racers[0]) {
 	let tilt = 0
 	/** On skis in the air, how far they're pitched, nose up or down, smoothed. */
 	let air = 0
+	/**
+	 * Two heads and a sword hat, in Fruit Kebab: turned round about the
+	 * sword, not their middle (see `onEnterFrame`); and how far round they
+	 * are, -1 to 1, as they turn.
+	 */
+	const swordTwins = () =>
+		!!sprite.twoHeads &&
+		body.hat?.kind === 'swordHat' &&
+		world.course.id === 'fruit-kebab'
+	let turnedTo: number | undefined
 	const [spray, setSpray] = createSignal(false)
 	const [sparks, setSparks] = createSignal(false)
 	/** The frame they're drawn in this tick, for where their head is in it. */
@@ -716,7 +732,8 @@ export function createPlayer(world: World, racer: Racer = world.racers[0]) {
 			if (xrayed(world) && racer.out !== 'scooped') {
 				const frames = $.frames?.() ?? []
 				// Only what's above the ground, sinking into it, as they are.
-				const under = buriedDepth(racer) || sunkIn(world, body)
+				const under =
+					buriedDepth(racer) || sunkIn(world, body) || sunkInLava(world, body)
 				ctx.save()
 				if (under) {
 					ctx.beginPath()
@@ -742,9 +759,9 @@ export function createPlayer(world: World, racer: Racer = world.racers[0]) {
 			}
 			// Knocked into the ground, in Potato Rain: only what's above it
 			// shows, a heap of earth round them where they went in. Or sinking
-			// into it in a coffin, with no heap.
+			// into it in a coffin, or into a volcano's lava, with no heap.
 			const buried = buriedDepth(racer)
-			const sunk = buried || sunkIn(world, body)
+			const sunk = buried || sunkIn(world, body) || sunkInLava(world, body)
 			if (sunk) {
 				const ground = $.height() - sunk
 				ctx.save()
@@ -854,7 +871,11 @@ export function createPlayer(world: World, racer: Racer = world.racers[0]) {
 						? headTops(frame, width, height, lying)
 						: undefined
 				if (both && both.length > 1) {
-					for (const one of both) {
+					// The sword hat: the one sword, always on the same twin's head,
+					// so it never jumps from one to the other as they turn round.
+					// In Fruit Kebab they turn about it, too (see `swordTwins`).
+					const heads = worn.kind === 'swordHat' ? [both[0]] : both
+					for (const one of heads) {
 						const paint = (x: number, y: number) => {
 							paintHat(ctx, image, worn, x, y, {
 								lit: true,
@@ -1154,6 +1175,27 @@ export function createPlayer(world: World, racer: Racer = world.racers[0]) {
 					'transform-origin': '50% 100%',
 				})
 			}
+			// Fruit Kebab's two-headed runners, the Miner Twins: turned round
+			// about their one sword, not about their middle, quickly, through
+			// side on, so the sword stays put over where fruit's caught (their
+			// `x`: see `swordPoint`) and they swing round under it.
+			if (swordTwins()) {
+				const facing = $.xScale()
+				turnedTo = approach(turnedTo ?? facing, facing, TWIN_TURN_STEP)
+				$.setXScale(turnedTo)
+				const sword = headTops(
+					frames[0] ?? shown() ?? '',
+					width,
+					$.height(),
+				)?.[0]
+				if (sword)
+					$.setX(
+						body.x +
+							(shift?.x ?? 0) -
+							width / 2 -
+							(sword.x - width / 2) * turnedTo,
+					)
+			} else turnedTo = undefined
 			// Where their head is, as they're drawn: for a hat knocked off it
 			// to fly off from.
 			const height = $.height()

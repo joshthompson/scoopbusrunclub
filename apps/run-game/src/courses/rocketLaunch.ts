@@ -19,6 +19,8 @@ import {
 	DOME_RIB,
 	DOME_SKY,
 	DOME_TILES,
+	JUMP_HERE_HEIGHT,
+	JUMP_HERE_WIDTH,
 	alienSign,
 	backTreeSilhouette,
 	backTreeSilhouette2,
@@ -32,6 +34,8 @@ import {
 	glowMushrooms,
 	hangingVines,
 	holoTable,
+	jumpHereLeft,
+	jumpHereRight,
 	pipeRun,
 	podPlant,
 	specimenTank,
@@ -717,6 +721,19 @@ function scenery(): Scenery[] {
 	] as const)
 		inside(x, asset)
 	for (const x of [12340, 14340, 16440, ROOM.from - 60]) inside(x, alienSign)
+	// In the boss's chamber, hanging from its roof either side of the
+	// boss's head, under its health bar: where to land on it, an arrow
+	// each pointing in at it.
+	for (const [side, asset] of [
+		[-1, jumpHereLeft],
+		[1, jumpHereRight],
+	] as const)
+		pieces.push({
+			x: BOSS_X + side * (BOSS_HALF + 4 + JUMP_HERE_WIDTH / 2),
+			asset,
+			scale: 2,
+			setBack: PATH_BACK_TO_ROOF - JUMP_HERE_HEIGHT,
+		})
 
 	// Outside again, to the finish, the locals out to cheer everyone home.
 	out(FINISH - 260, alienFlag, 6)
@@ -755,6 +772,8 @@ const underGantry = (offset: number) => (x: number) =>
 /** How far back the dome's ribs stand, against its glass, and how long its vines hang. */
 const RIB_BACK = 60
 const VINE_HEIGHT = 120
+/** From the path's back edge up to the boss's chamber's roof. */
+const PATH_BACK_TO_ROOF = ROOM_HEIGHT - PATH_BACK + 8
 
 /** In the domes, on their deck: not the chamber's. */
 const inDomes = (x: number) => x >= BASE.from && x < ROOM.from

@@ -199,10 +199,17 @@ export interface ShownReaction {
 
 /**
  * The pause menu's items, on the Starter's phone, as on the big screen: the
- * Host's sound effects and music, on or off; back to the lobby; and ending
- * the Room. Resuming is `pause`.
+ * Host's sound effects and music, on or off; its Voice, in a minigame with
+ * any (Scoop Slam's commentators); its Markers, arrows or names; back to
+ * the lobby; and ending the Room. Resuming is `pause`.
  */
-export type PauseItem = 'effects' | 'music' | 'lobby' | 'end'
+export type PauseItem =
+	| 'effects'
+	| 'music'
+	| 'voice'
+	| 'markers'
+	| 'lobby'
+	| 'end'
 
 /**
  * Pick and Choose: who's picking the next course, and how long they've got
@@ -341,9 +348,11 @@ export interface PadView {
 	starterNumber?: number
 	/**
 	 * The Starter's, through a Round: the Host's sound effects and music,
-	 * on or not, for the pause menu on their phone.
+	 * on or not, its Voice, on or not, only in a minigame with any (see
+	 * `Minigame['voiced']`), and whether its Markers are arrows (or names),
+	 * for the pause menu on their phone.
 	 */
-	sound?: { effects: boolean; music: boolean }
+	sound?: { effects: boolean; music: boolean; voice?: boolean; arrows: boolean }
 	/**
 	 * Pick and Choose, someone picking the next course: who, and whether it's
 	 * them, and so the courses to pick from, by name, in order.

@@ -1008,6 +1008,122 @@ const treasureChest = (() => {
  */
 export const TREASURE_CHEST = treasureChest
 
+// --- The dive line ---------------------------------------------------------
+
+const BUOY = '#e8473c'
+const BUOY_LIT = '#f06a5a'
+const BUOY_SHADE = '#b8342b'
+const BUOY_BAND = '#f6f7f8'
+const FLAG_POLE = '#7a7f86'
+const ROPE = '#e0cc98'
+const ROPE_SHADE = '#b39a62'
+const SIGN = '#f7d117'
+const SIGN_EDGE = '#1d1d1d'
+const ANCHOR = '#5d646d'
+const ANCHOR_LIT = '#8b939c'
+const ANCHOR_SHADE = '#3e434a'
+
+/** How wide the dive line is, and how far down its picture its buoy sits on the surface. */
+const DIVE_W = 18
+const DIVE_WATERLINE = 17
+/** Its boards: square, an arrow on each, a glyph's pixel 2 cells. */
+const DIVE_BOARD = 18
+
+/** An arrow, down or right, on a board: fat, to read at a glance. 7 by 7. */
+const ARROWS = {
+	down: [
+		'..###..',
+		'..###..',
+		'..###..',
+		'#######',
+		'.#####.',
+		'..###..',
+		'...#...',
+	],
+	right: [
+		'...#...',
+		'...##..',
+		'######.',
+		'#######',
+		'######.',
+		'...##..',
+		'...#...',
+	],
+}
+
+/** A yellow board, black edged, as the km signs are, its arrow pointing `way`, its top at `y`. */
+function diveBoard(g: Grid, y: number, way: keyof typeof ARROWS) {
+	fill(g, 0, y, DIVE_BOARD, DIVE_BOARD, SIGN_EDGE)
+	fill(g, 1, y + 1, DIVE_BOARD - 2, DIVE_BOARD - 2, SIGN)
+	const rows = ARROWS[way]
+	const across = rows[0].length * 2
+	const left = Math.floor((DIVE_BOARD - across) / 2)
+	const top = y + Math.floor((DIVE_BOARD - rows.length * 2) / 2)
+	rows.forEach((row, j) => {
+		for (let i = 0; i < row.length; i++)
+			if (row[i] === '#') fill(g, left + i * 2, top + j * 2, 2, 2, SIGN_EDGE)
+	})
+}
+
+/**
+ * A dive line, a way down marked for divers, just short of the shelf of
+ * rock, from the surface down to its tunnel: a red and white buoy afloat,
+ * as the km signs' are, the diver-down flag up on it (red, a white
+ * stripe across it corner to corner); a rope from it straight down to an
+ * anchor on the seabed, at the tunnel's way in; and tied to it, yellow
+ * boards like the km signs, arrows on them: down, down, and at the bottom,
+ * into the tunnel. Up against the rock, swimming along the top, there's
+ * no way on but down. `depth` is from the surface to the seabed, in
+ * pixels; its foot's on the seabed. 18 wide.
+ */
+export function diveLine(depth: number) {
+	const deep = Math.round(depth / 2)
+	const height = DIVE_WATERLINE + deep
+	const g = grid(DIVE_W, height)
+	const middle = DIVE_W / 2 - 1
+	// The rope, a twist in it every few cells, from the buoy to the anchor.
+	for (let y = DIVE_WATERLINE + 4; y < height - 10; y++) {
+		fill(g, middle, y, 1, 1, y % 4 ? ROPE : ROPE_SHADE)
+		fill(g, middle + 1, y, 1, 1, y % 4 === 2 ? ROPE : ROPE_SHADE)
+	}
+	// The diver-down flag on its pole, flying right, off the buoy.
+	fill(g, middle, 0, 1, 12, FLAG_POLE)
+	fill(g, middle + 1, 1, 8, 6, BUOY)
+	for (let i = 0; i < 8; i++)
+		fill(g, middle + 1 + i, 1 + Math.floor((i * 6) / 8), 1, 2, BUOY_BAND)
+	fill(g, middle + 1, 6, 8, 1, BUOY_SHADE)
+	// The buoy, half in the water, its corners rounded, a white band round it.
+	fill(g, middle - 5, 12, 12, 10, BUOY)
+	fill(g, middle - 5, 12, 1, 1, undefined)
+	fill(g, middle + 6, 12, 1, 1, undefined)
+	fill(g, middle - 4, 12, 10, 1, BUOY_LIT)
+	fill(g, middle - 5, 15, 12, 2, BUOY_BAND)
+	fill(g, middle + 6, 13, 1, 9, BUOY_SHADE)
+	fill(g, middle - 5, 21, 12, 1, BUOY_SHADE)
+	// Its boards: one just under the surface, where everyone swims, one
+	// halfway down, and one over the anchor, pointing into the tunnel.
+	diveBoard(g, DIVE_WATERLINE + 40, 'down')
+	diveBoard(g, DIVE_WATERLINE + Math.round(deep * 0.5), 'down')
+	diveBoard(g, height - 32, 'right')
+	// The anchor, on the seabed: its ring, its stock across, its shank
+	// down, and its arms curving up either side to their flukes.
+	const foot = height - 1
+	fill(g, middle - 1, foot - 13, 4, 1, ANCHOR)
+	fill(g, middle - 1, foot - 12, 1, 2, ANCHOR)
+	fill(g, middle + 2, foot - 12, 1, 2, ANCHOR)
+	fill(g, middle - 4, foot - 10, 10, 2, ANCHOR)
+	fill(g, middle - 4, foot - 10, 10, 1, ANCHOR_LIT)
+	fill(g, middle, foot - 8, 2, 7, ANCHOR)
+	fill(g, middle, foot - 8, 1, 7, ANCHOR_LIT)
+	fill(g, middle - 5, foot - 2, 12, 2, ANCHOR)
+	fill(g, middle - 5, foot - 1, 12, 1, ANCHOR_SHADE)
+	fill(g, middle - 7, foot - 5, 2, 4, ANCHOR)
+	fill(g, middle + 7, foot - 5, 2, 4, ANCHOR)
+	fill(g, middle - 8, foot - 6, 3, 2, ANCHOR_LIT)
+	fill(g, middle + 6, foot - 6, 3, 2, ANCHOR_LIT)
+	return { asset: picture(g), width: DIVE_W * 2, height: height * 2 }
+}
+
 // --- The shelf -----------------------------------------------------------
 
 const SHELF = '#3c4a5e'

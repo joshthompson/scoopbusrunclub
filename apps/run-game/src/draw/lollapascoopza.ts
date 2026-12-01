@@ -10,6 +10,8 @@ import {
 	GRADE_WORDS,
 	HELD_ON,
 	HOLDING,
+	LEVELS,
+	LEVEL_COLOURS,
 	type Lane,
 	MOST_MULTIPLIER,
 	type NeckWear,
@@ -17,10 +19,13 @@ import {
 	STREAK_STEP,
 	isBad,
 	isLong,
+	levelOf,
 	multiplierOf,
-	notesBetween,
+	notesFor,
 	pointsOf,
 	rockOf,
+	sectionAt,
+	sectionStart,
 	stepAt,
 	tickAt,
 } from '../minigames/lollapascoopza'
@@ -255,6 +260,9 @@ export function beatOf(world: World) {
 /** How far back, in steps, a long note's arrow can be and its tail still be to go past the line. */
 const HOLD_BACK = 32
 
+/** How long a change of level's news is up. */
+const LEVEL_NEWS_TICKS = 90
+
 /** How long a multiplier lost is seen falling away. */
 const LOST_TICKS = 30
 
@@ -418,22 +426,25 @@ export function createLollapascoopza(world: World) {
 		const yOf = (at: number) => LINE_Y - (at - step) * PX_PER_STEP
 		// What's coming, and what's just gone; a long one's, as long as its
 		// tail's still to go past.
-		const coming = running
-			? notesBetween(
-					show.song,
-					step - HOLD_BACK,
-					step + TRAVEL_STEPS + 2,
-				).filter(
-					(note) =>
-						note.step >= step - 6 || note.step + note.length >= step - 2,
-				)
-			: []
+		const comingFor = (levels: number[]) =>
+			running
+				? notesFor(
+						show.song,
+						levels,
+						step - HOLD_BACK,
+						step + TRAVEL_STEPS + 2,
+					).filter(
+						(note) =>
+							note.step >= step - 6 || note.step + note.length >= step - 2,
+					)
+				: []
 		const missed = (at: number) => now - tickAt(show.song, at) > GOOD_BY
 
 		for (const racer of world.racers) {
 			const r = show.rockers.get(racer.id)
 			if (!r) continue
 			const colour = racer.colour ?? '#ffffff'
+			const coming = comingFor(r.levels)
 			// Four times over: all blue, glowing.
 			const star = multiplierOf(r.combo) === MOST_MULTIPLIER
 			const coloursOf = (lane: number) => (star ? STAR : LANE_COLOURS[lane])
@@ -661,6 +672,8 @@ export function createLollapascoopza(world: World) {
 			ctx.restore()
 
 			paintScore(ctx, racer.id, r, star ? STAR[1] : colour, left, width, now)
+			if (running && !ended)
+				paintLevel(ctx, show.song, r.levels, left, width, now)
 
 			// Their multiplier: a bar filling ten notes at a time to the next,
 			// in its colour, and how many times over, at its end. Full and
@@ -699,6 +712,49 @@ export function createLollapascoopza(world: World) {
 		// Forgetting bursts long done.
 		for (const [key, when] of hitAt) if (now - when > 30) hitAt.delete(key)
 	})
+
+	/**
+	 * Their level, a small label over their score, in its colour; and when it
+	 * has just changed, "Level up!" or "Easier" floating up from it, fading.
+	 */
+	function paintLevel(
+		ctx: CanvasRenderingContext2D,
+		song: number,
+		levels: number[],
+		left: number,
+		width: number,
+		now: number,
+	) {
+		const section = sectionAt(song, now)
+		const level = levelOf(levels, section)
+		const y = TRACK_TOP - 60
+		const word = LEVELS[level]
+		paintText(
+			ctx,
+			word,
+			snap(left + (width - textWide(word, CELL)) / 2),
+			y,
+			CELL,
+			LEVEL_COLOURS[level],
+		)
+		const before = section > 0 ? levelOf(levels, section - 1) : level
+		const since = now - sectionStart(song, section)
+		if (before === level || since < 0 || since >= LEVEL_NEWS_TICKS) return
+		const up = level > before
+		let text = up ? 'LEVEL UP!' : 'EASIER'
+		if (textWide(text, CELL) > width - 4) text = up ? 'UP!' : 'EASY'
+		ctx.save()
+		ctx.globalAlpha = 1 - Math.max(0, since - 40) / (LEVEL_NEWS_TICKS - 40)
+		paintText(
+			ctx,
+			text,
+			snap(left + (width - textWide(text, CELL)) / 2),
+			snap(y - 6 - since * 0.15),
+			CELL,
+			up ? '#ffffff' : '#9fa8ff',
+		)
+		ctx.restore()
+	}
 
 	/**
 	 * Their score, big over their track, popping up white as it goes up;

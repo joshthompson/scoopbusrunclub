@@ -14,6 +14,7 @@ import {
 } from '../game/constants'
 import { type Racer, type World, bodyHeight } from '../game/world'
 import type { Controls } from '../input'
+import { collect } from '../saved/collected'
 import { play } from '../sfx'
 import { ARENA_WALLS, PLAIN_ARENA, arenaCourse, inRandomOrder } from './arena'
 import { clock } from './clock'
@@ -48,16 +49,18 @@ export const POTATO_TICKS = Math.round(60_000 / TICK_MS)
 
 /** How high over the path a potato starts falling: off the top of the screen. */
 const DROP_FROM = 600
-/** How fast it falls, once it does: fast. */
+/** How fast it falls, once it does: fast. By 30 seconds in; before, slower. */
 export const FALL_SPEED = 18
-/** How long it's falling, on the screen, before it lands. */
-export const FALL_TICKS = Math.ceil(DROP_FROM / FALL_SPEED)
+/** How fast the first ones fall, as a share of that, and how long it takes to build up to full speed: 30 seconds. */
+const FALL_SPEED_FIRST = 0.6
+const FALL_BUILDS_TICKS = Math.round(30_000 / TICK_MS)
 /**
  * How long its shadow's on the path before it lands, to begin with and by
- * the end: the warning, shorter as it goes on.
+ * the end: the warning, shorter as it goes on (0.4 s longer than it was, so
+ * the shadows show earlier).
  */
-const WARNING_FIRST = 110
-const WARNING_LAST = 55
+const WARNING_FIRST = 134
+const WARNING_LAST = 79
 /** How long between potatoes, to begin with and by the end, with a few Players. */
 const EVERY_FIRST = 60
 const EVERY_LAST = 13
@@ -110,8 +113,8 @@ export const tulipGrowth = (t: Tulip, now: number) =>
 
 /**
  * A potato, by the world's ticks: its shadow on the path from `shownAt`,
- * where it lands at `landsAt`, falling for the `FALL_TICKS` before; and
- * when it did, split open there.
+ * where it lands at `landsAt`, falling for the `fallTicksOf` before, at its
+ * `fallSpeedOf`; and when it did, split open there.
  */
 export interface Potato {
 	id: number
@@ -120,6 +123,31 @@ export interface Potato {
 	landsAt: number
 	landedAt?: number
 }
+
+/**
+ * How far into the game potato `p` was dropped, in ticks: worked out from
+ * how long its warning is (it shortens evenly from `WARNING_FIRST` to
+ * `WARNING_LAST` over `POTATO_TICKS`), so phones, which are sent only
+ * `shownAt` and `landsAt`, get the same answer as the Host.
+ */
+const droppedAfter = (p: Potato) =>
+	Math.max(
+		0,
+		Math.min(
+			1,
+			(WARNING_FIRST - (p.landsAt - p.shownAt)) /
+				(WARNING_FIRST - WARNING_LAST),
+		),
+	) * POTATO_TICKS
+
+/** How fast potato `p` falls, per tick: 60% of `FALL_SPEED` to begin with, building to all of it 30 seconds in. */
+export const fallSpeedOf = (p: Potato) =>
+	FALL_SPEED *
+	(FALL_SPEED_FIRST +
+		(1 - FALL_SPEED_FIRST) * Math.min(1, droppedAfter(p) / FALL_BUILDS_TICKS))
+
+/** How long potato `p` is falling on the screen before it lands, in ticks. */
+export const fallTicksOf = (p: Potato) => Math.ceil(DROP_FROM / fallSpeedOf(p))
 
 /**
  * Where potato `p` is, `now`: how near it is to landing, 0 to 1, for its
@@ -131,8 +159,12 @@ export function potatoAt(p: Potato, ground: number, now: number) {
 		Math.min(1, (now - p.shownAt) / Math.max(1, p.landsAt - p.shownAt)),
 	)
 	const left = p.landsAt - now
-	const falling = p.landedAt === undefined && left <= FALL_TICKS && left >= 0
-	const y = ground - POTATO_HEIGHT / 2 - Math.max(0, left) * FALL_SPEED
+	const speed = fallSpeedOf(p)
+	const falling =
+		p.landedAt === undefined &&
+		left <= Math.ceil(DROP_FROM / speed) &&
+		left >= 0
+	const y = ground - POTATO_HEIGHT / 2 - Math.max(0, left) * speed
 	return { near, falling, y }
 }
 
@@ -148,8 +180,13 @@ export const potatoRain: Minigame = {
 	tagline: 'Pick tulips, dodge potatoes',
 	blurb:
 		'Pick the tulips as they flower, and keep out from under the falling potatoes: watch for their shadows! Most tulips wins. The last one standing gets 5 seconds more to pick.',
+	goals: [
+		'Pick the tulips as they flower',
+		'Dodge the potatoes: watch for their shadows',
+		'Most tulips wins',
+	],
 	tune: 'cliff',
-	collectables: [],
+	collectables: ['item:tulip'],
 	course: arenaCourse(
 		'potato-rain',
 		'Potato Rain',
@@ -423,7 +460,7 @@ function startPotatoRain(world: World): MinigameRun {
 				// Onto anyone still up under it: anywhere it's come down past
 				// since last tick, it's that fast.
 				const bottom = at.y + POTATO_HEIGHT / 2
-				const was = bottom - FALL_SPEED - POTATO_HEIGHT
+				const was = bottom - fallSpeedOf(p) - POTATO_HEIGHT
 				// Not in the bonus: the last one standing's safe, then.
 				if (!world.order() && bonusEnd === undefined)
 					for (const racer of racers) {
@@ -471,6 +508,8 @@ function startPotatoRain(world: World): MinigameRun {
 						if (Math.abs(tulip.x - b.x) > PICK_REACH) continue
 						tulips.splice(t, 1)
 						picked[i]++
+						// Kept as a collectable: by a Player, not a bot, nor in a preview.
+						if (!world.preview && !racer.bot) collect('item:tulip')
 						world.popup('+1', tulip.x, ground - 70)
 						play('fika')
 					}

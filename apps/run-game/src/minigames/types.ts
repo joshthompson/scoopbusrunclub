@@ -35,8 +35,19 @@ export interface Minigame {
 	name: string
 	/** How it's played, where it's picked and on its start screen: three lines at most, there. */
 	blurb: string
+	/**
+	 * What you do, in one to three short bullets, the last how it's won:
+	 * "Catch flying fruit on the sword on your head", "First to 6 fruit
+	 * wins". Shown over `blurb`, wherever it is, to see the goal at a glance.
+	 */
+	goals: string[]
 	/** It in a few words, under its name in Single Player's list. */
 	tagline: string
+	/**
+	 * Whether anything in it's said out loud (Scoop Slam's commentators): its
+	 * pause menus have Voice in them, to switch it off, as Options does.
+	 */
+	voiced?: boolean
 	/** The most Players it's for: any more, and it's left out. Any, if not said. */
 	maxPlayers?: number
 	/**
@@ -116,6 +127,12 @@ export interface MinigameRun {
 	/** Whether `racer`'s out of it, still to see it through: buried, in Potato Rain. */
 	out(racer: Racer): boolean
 	/**
+	 * Decided, but still with something to finish before the Round's over:
+	 * Scoop Slam's commentators, wrapping it up. The Round's held on till
+	 * it's false, its winner dancing. On the Host only.
+	 */
+	holding?(): boolean
+	/**
 	 * Something big to say across the screen just now, if anything: "Penguins!".
 	 * Worked out from what every screen has, the race's ticks, so phones say it too.
 	 */
@@ -177,6 +194,8 @@ export interface MinigameFrame {
 	/** Iceberg Bump: the iceberg's [tilt, bob], and when each racer went in the sea (-1 not). */
 	berg?: [number, number]
 	inSea?: number[]
+	/** Its snow: a digit a cell across the top, 9 fresh to 0 melted. */
+	snow?: string
 	/** Its penguins: [id, x, y, vx, vy, stage (0 leaping, 1 sliding, 2 diving), emperor (1), scale]; and splashes, [x, at]. */
 	penguins?: [
 		number,
@@ -202,8 +221,8 @@ export interface MinigameFrame {
 	/** Beach Volleyball's puffs of snow, where the ball was hit or came down: [x, y, at, big (1 or 0)]. */
 	puffs?: [number, number, number, number][]
 	// Red Light, Green Light's fields, below this line.
-	/** Red Light, Green Light's balls: [who it's after (their place in the racers), when it was fired (the race's ticks)]. */
-	spots?: [number, number][]
+	/** Red Light, Green Light's balls: [who it's after (their place in the racers), when it was fired (the race's ticks), how long it flies for, what it did (0 on its way, 1 hit, 2 passed under)]. */
+	spots?: [number, number, number, number][]
 	/** Red Light, Green Light: the furthest each racer's got, by their place in the racers: [metres, when they first got there (the race's ticks)]. */
 	furthest?: [number, number][]
 	// Memory Dunk's fields, below this line.
@@ -258,7 +277,9 @@ export interface MinigameFrame {
 	/**
 	 * Lollapascoopza: each racer's [track and podium x, Rock Meter (out of
 	 * 1000), points, notes hit, notes there were, combo, booed off at (-1
-	 * not), last grade, graded at, last arrow pressed, pressed at], by the
+	 * not), last grade, graded at, last arrow pressed, pressed at, hold step,
+	 * hold end, hold state, then from the 15th number on, their level in
+	 * each section so far, the last their current], by the
 	 * race's ticks; the steps of the notes each has played lately; which
 	 * song it is (its place in `SONGS`); and when it was decided (-1 not yet).
 	 */
@@ -341,8 +362,8 @@ export interface MinigameFrame {
 	// Scoop Slam's fields, below this line.
 	/**
 	 * Scoop Slam: each racer's [HP, out at (-1 not), how (0 KO'd, 1 thrown
-	 * out), hat (0 none, 1 hammer, 2 metal helmet), on since, till, last hurt
-	 * at (-1 not)], by the race's ticks.
+	 * out), power (0 none, else its place in `SLAM_POWERS`, plus one), on
+	 * since, till, last hurt at (-1 not)], by the race's ticks.
 	 */
 	slam?: number[][]
 	/** Its things thrown in: [id, kind (its place in `SLAM_ITEMS`), x, y, landed at (-1 still falling)]. */
@@ -353,6 +374,13 @@ export interface MinigameFrame {
 	/** El Pingüino, if he's out: [x, vx, since]; and when the crowd last roared. */
 	slamPenguin?: [number, number, number]
 	slamRoar?: number
+	/** Buckets of ice spilled on its mat, [x, at]; and what the commentators are saying, [words, when it began, which of them (0 the left, 1 the right)]. */
+	slamIce?: [number, number][]
+	slamSays?: [string, number, number?]
+	/** The last one smacked with the chair, into the screen: [who, at, from x, from y, x, y, seed] (see `SlamSmack`). */
+	slamSmack?: [number, number, number, number, number, number, number]
+	/** The chair's pieces, once it's been used: [x, floor, at, seed] (see `SlamWreck`). */
+	slamWrecks?: [number, number, number, number][]
 }
 
 /** Nothing held: what a bot holds with nothing to do. */

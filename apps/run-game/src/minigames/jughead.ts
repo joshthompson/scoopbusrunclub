@@ -20,6 +20,7 @@ import { TEAM_COLOURS } from '../game/teams'
 import { type Racer, type World, bodyHeight, startingBody } from '../game/world'
 import type { Controls } from '../input'
 import { CLUB } from '../runners/playable'
+import { collect } from '../saved/collected'
 import { play } from '../sfx'
 import { ARENA_LEFT, ARENA_WALLS, arenaCourse, inRandomOrder } from './arena'
 import { TEAM_NAMES } from './beachVolleyball'
@@ -513,9 +514,14 @@ export const jughead: Minigame = {
 	tagline: 'Fill your team’s tank',
 	blurb:
 		'Fill the jug on your head and empty it under your team’s sucker. Run too fast or stop too hard and it sloshes out. Bounce on heads to spill theirs. First tank to the line wins!',
+	goals: [
+		'Fill the jug on your head',
+		'Empty it under your team’s sucker, without spilling',
+		'First team to fill their tank wins',
+	],
 	tune: 'sewers',
 	evenTeamsOf: FEWEST_ON_YOUR_OWN,
-	collectables: [],
+	collectables: ['hat:jug'],
 	course: arenaCourse(
 		'jughead',
 		'Jughead',
@@ -546,6 +552,8 @@ function pickBot(racers: Racer[]) {
 
 function startJughead(world: World): MinigameRun {
 	const { racers } = world
+	// Everyone's jug, kept as a collectable, worn.
+	if (!world.preview) collect('hat:jug')
 	// The teams made up, even and four at least (two, on your own), with
 	// bots. On a phone, they're there already, sent with everyone else.
 	const players = racers.filter((r) => !teamBot(r))

@@ -253,6 +253,11 @@ export const skateJam: Minigame = {
 	tagline: 'Kickflips for points',
 	blurb:
 		'Pump the ramp and fly! Up kickflips, down heelflips, left or right grabs. Up or down as you land to manual, any way on a rail to switch grinds. Keep landing them for a combo!',
+	goals: [
+		'Pump the ramp and do tricks in the air',
+		'Land them in a row for a combo',
+		'Most points after a minute wins',
+	],
 	tune: 'midnattsloppet:rock',
 	collectables: ['ride:skateboard'],
 	course: {

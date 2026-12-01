@@ -39,6 +39,7 @@ import { isUnlocked } from '../saved/progress'
 import { setSoloBots, soloBots } from '../saved/settings'
 import { play } from '../sfx'
 import { CoursePreview } from '../ui/CoursePreview'
+import { Goals } from '../ui/Goals'
 import { OUTLINED_FLAT, OUTLINED_SHORT, Panel } from '../ui/Menu'
 import { MinigamePreview } from '../ui/MinigamePreview'
 import { type Tab, Tabs } from '../ui/Tabs'
@@ -613,6 +614,10 @@ export function CourseSelect(props: {
 						<div style={styles.lower}>
 							<div style={styles.stats}>
 								<div style={styles.scoresLabel}>How to play</div>
+								{/* The goal at a glance, then the rest of it, smaller. */}
+								<div style={styles.goals}>
+									<Goals goals={game().goals} size={15} />
+								</div>
 								<div style={styles.howToPlay}>{game().blurb}</div>
 								{/* How many bots, fewer or more: the buttons, or left and right. */}
 								<div style={styles.bots}>
@@ -757,7 +762,9 @@ const ROW_OUTLINE = 3
 const GOAL_ICON = 16
 /** A minigame's How to play: how many lines it has room for, and each's height. */
 const GOAL_LINES = 3
-const GOAL_LINE = 24
+const GOAL_LINE = 18
+/** A minigame's goals' room, in px: three bullets, a line each. */
+const GOALS_TALL = 66
 
 const styles = {
 	screen: {
@@ -963,8 +970,11 @@ const styles = {
 	 * the preview's the same height for every one; cut short with "…" should
 	 * one ever run longer (keep `Minigame['blurb']` to three).
 	 */
+	/** A minigame's goals: three bullets' room, however few it has, so the preview's the same height for every one. */
+	goals: { height: `${GOALS_TALL}px` },
 	howToPlay: {
-		opacity: 0.9,
+		opacity: 0.7,
+		'font-size': '13px',
 		'line-height': `${GOAL_LINE}px`,
 		height: `${GOAL_LINES * GOAL_LINE}px`,
 		display: '-webkit-box',

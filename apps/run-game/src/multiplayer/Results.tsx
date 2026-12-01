@@ -26,6 +26,7 @@ export interface Placing {
  * nothing to their name yet, so not in the Standings.
  */
 const joining = (seat: Seat, placings: Placing[]) =>
+	!seat.dropped &&
 	seat.waiting &&
 	seat.points === 0 &&
 	!placings.some((p) => p.seatId === seat.id)
@@ -33,15 +34,23 @@ const joining = (seat: Seat, placings: Placing[]) =>
 /**
  * Everyone who's picked, most points first; level on points, whoever did
  * better in the last Round. The Podium goes by this too. Not anyone who's
- * only just joined (see `joiningOf`).
+ * only just joined (see `joiningOf`), nor anyone dropped who hadn't scored.
  */
 export function standingsOf(seats: Seat[], placings: Placing[]) {
 	const place = (seat: Seat) =>
 		placings.find((p) => p.seatId === seat.id)?.place ??
 		Number.POSITIVE_INFINITY
-	return [...seats]
-		.filter((s) => s.character && !joining(s, placings))
-		.sort((a, b) => b.points - a.points || place(a) - place(b))
+	return (
+		[...seats]
+			// Not anyone dropped with nothing to their name: they're gone.
+			.filter(
+				(s) =>
+					s.character &&
+					!joining(s, placings) &&
+					!(s.dropped && s.points === 0),
+			)
+			.sort((a, b) => b.points - a.points || place(a) - place(b))
+	)
 }
 
 /** Everyone who joined while the last Round was on, in from the next, in seat order. */

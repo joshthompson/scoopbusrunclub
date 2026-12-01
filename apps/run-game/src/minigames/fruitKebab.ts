@@ -37,9 +37,9 @@ import {
  * Fruit Kebab: everyone in a sword hat, a long sword sticking straight up
  * off their head, and a cannon either side firing fruit up into the air.
  * Get under it, or jump up into it, to skewer it on your sword's point: it
- * slides down the blade. The first to four, a whole kebab, wins; then the
- * next to, and so on. Whoever's not got there in a minute, the most fruit
- * first. With a whole kebab, stood still, they dance.
+ * slides down the blade. The first to six, a whole kebab, wins, and it's over
+ * there and then. Whoever's not got there in a minute, the most fruit
+ * wins. The winner dances; everyone else sits down.
  */
 
 /**
@@ -59,7 +59,7 @@ export const LIFT = 56
 /** How long it goes on: a minute. */
 export const KEBAB_TICKS = Math.round(60_000 / TICK_MS)
 /** How many pieces of fruit make a kebab. */
-export const KEBAB = 4
+export const KEBAB = 6
 
 /** How fast fruit falls: floatier than anyone jumping, so it can be got under. */
 const FRUIT_GRAVITY = 0.16
@@ -83,10 +83,11 @@ export const CANNON_IN = 4
 /** How long after "Go!" each cannon first fires, left then right. */
 const FIRST_SHOTS: [number, number] = [20, 80]
 /** How long between one cannon's shots, at most and at least: sooner the more there are playing. */
-const SHOT_EVERY = (players: number) => Math.max(60, 150 - players * 10)
+const SHOT_EVERY = (players: number) =>
+	Math.max(20, Math.round((150 - players * 10) / 3))
 const SHOT_SPREAD = 30
-/** At most this many pieces in the air at once, and more for each Player. */
-const MOST_IN_AIR = 3
+/** At most this many pieces in the air at once, and three times as many more for each Player. */
+const MOST_IN_AIR = 9
 /** How high fruit goes, its highest, up from the path: between these. */
 const APEX_LOW = 290
 const APEX_HIGH = 420
@@ -133,14 +134,18 @@ export const fruitKebab: Minigame = {
 	name: 'Fruit Kebab',
 	tagline: 'Skewer the flying fruit',
 	blurb:
-		'Cannons fire fruit into the air: catch it on the sword on your head. First to four wins!',
+		'Cannons fire fruit into the air: catch it on the sword on your head. First to six wins!',
+	goals: [
+		'Catch flying fruit on the sword on your head',
+		'First to 6 fruit wins',
+	],
 	tune: 'furby-fields',
 	// Its sword hat: everyone's put in one, playing it.
 	collectables: ['hat:swordHat'],
 	course: arenaCourse(
 		'fruit-kebab',
 		'Fruit Kebab',
-		'Catch fruit on your sword. First to four wins!',
+		'Catch fruit on your sword. First to six wins!',
 		// On a beach: the sea out to the horizon, coming in over the sand
 		// (see `arenaSets`), and a path of sand too.
 		{
@@ -265,12 +270,10 @@ function startFruitKebab(world: World): MinigameRun {
 		}
 	}
 
-	/** Over: everyone's got a kebab, or all but one have, or time's up. */
+	/** Over: the first kebab, or time's up. */
 	function decide() {
 		if (world.order()) return
-		const toGo = racers.filter((r) => !done(r)).length
-		const over =
-			ticksLeft() <= 0 || toGo === 0 || (racers.length > 1 && toGo <= 1)
+		const over = ticksLeft() <= 0 || racers.some(done)
 		if (!over) return
 		const order = racers
 			.map((racer, i) => ({ racer, i }))
@@ -383,7 +386,7 @@ function startFruitKebab(world: World): MinigameRun {
 				const flying = fruit.filter((f) => f.splatAt === undefined).length
 				for (const side of [0, 1] as const) {
 					if (world.raceTicks() < nextShot[side]) continue
-					if (flying >= MOST_IN_AIR + racers.length) continue
+					if (flying >= MOST_IN_AIR + racers.length * 3) continue
 					fire(side)
 					nextShot[side] =
 						world.raceTicks() +

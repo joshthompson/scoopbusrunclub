@@ -1,0 +1,97 @@
+{
+	"kind": "course",
+	"id": "halloween-town",
+	"name": "Halloween Town",
+	"reviewed": "2026-11-30",
+	"commit": "40a22c6",
+	"summary": "Toured zoomed out: the whole course, the open graves, the coffin hill and the vampire's crypt (with and without someone down it), the haunted house from outside and with players inside, and the start and finish. The house keeps its siding until someone is inside, then opens fully, the crypt stays hidden from the path, and the graves and gaps keep their fire. The one real problem is with someone down the crypt while another runs far ahead: the camera sees below the bottom of the ground and finds a second sky and horizon, then empty dark. It is a shared fix in the ground drawing. The shrunk sky strip is the shared one on course-everest.",
+	"overview": [
+		{
+			"file": "widest-coffin-hill.png",
+			"caption": "Widest a Round gets on the coffin hill."
+		},
+		{
+			"file": "widest-house.png",
+			"caption": "The haunted house from far: siding while nobody is inside it, open when someone is."
+		},
+		{
+			"file": "crypt-close.png",
+			"caption": "Someone down the crypt, close: the crypt under the hill reads correctly."
+		},
+		{
+			"file": "widest-graves.png",
+			"caption": "Open graves and bats at the widest zoom."
+		}
+	],
+	"changes": [
+		{
+			"id": "course-halloween-town-1",
+			"title": "Shared: Carry the ground's earth on down below the bottom of the course",
+			"priority": "medium",
+			"area": "art",
+			"effort": "medium",
+			"status": "done",
+			"simple": "When one player is down in the vampire's crypt and another is well ahead, the camera pulls back far enough to see below the bottom of the ground. There the earth just stops: under the crypt you see a second night sky, a second horizon and a second graveyard field in mid-screen, and further down plain dark nothing. After the fix the earth carries on down past the bottom of the screen, so you only ever see ground under the crypt. This happens wherever a Secret is shallow, so other courses will gain the same fix.",
+			"shots": [
+				{
+					"file": "crypt-second-horizon.png",
+					"caption": "Someone in the crypt, lead far to the right: below the crypt's ground, a second sky, horizon and field, then empty dark.",
+					"box": [
+						0,
+						168,
+						960,
+						372
+					]
+				},
+				{
+					"file": "crypt-void-below.png",
+					"caption": "Closer in on the crypt: the ground under it stops and the screen goes dark navy below.",
+					"box": [
+						0,
+						462,
+						960,
+						78
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/draw/Backdrop.tsx",
+					"line": 1542,
+					"match": "height={VIEW_HEIGHT + skyRoom}",
+					"note": "Ground: the ground strip is only VIEW_HEIGHT tall (the world bottom is y=540)"
+				},
+				{
+					"file": "src/draw/Backdrop.tsx",
+					"line": 1543,
+					"match": "viewBox={`0 ${-skyRoom} ${width} ${VIEW_HEIGHT + skyRoom}`}",
+					"note": "Ground: matching viewBox"
+				},
+				{
+					"file": "src/draw/crypt.tsx",
+					"line": 111,
+					"match": "const bottom = secret.floor + PATH_FRONT + 6",
+					"note": "createCryptCover: the crypt cover ends just under the crypt floor (fine: this is the cover only)"
+				}
+			],
+			"steps": [
+				"In `Ground` (`src/draw/Backdrop.tsx`), add a constant `BELOW_ROOM = 1500`: the room a fully zoomed-out Round can see below the world's bottom (`VIEW_HEIGHT * (3.75 - 1)` is about 1500, from the widest zoom with someone down a Secret).",
+				"Make the ground's SVG `height` `VIEW_HEIGHT + skyRoom + BELOW_ROOM` and its `viewBox` `0 ${-skyRoom} ${width} ${VIEW_HEIGHT + skyRoom + BELOW_ROOM}`, and draw each ground column's earth (the same `tops`-to-bottom fill) down to `VIEW_HEIGHT + BELOW_ROOM` instead of `VIEW_HEIGHT`, using the earth colour of the bottom row. Keep the scene's other layers as they are.",
+				"Check on other courses with the same wide frames that a Cave or Secret's own rock fill (e.g. `courses/kit` caves, the Gamla Stan tavern) still sits over the ground and the extra earth never shows through a Gap's pit (Gaps keep their `none` column tops).",
+				"This changes `Ground` on every course: only the area below y=540 is added, which the camera cannot see in single player, so single-player views are unchanged."
+			],
+			"check": "Rerun `PORT=3517 npx tsx zoomtour.mts halloween-town <dir> 8200@6500:secret 7600@7000:secret`: below the crypt's earth there should be only the dark ground, with no second sky or horizon and no navy void, down to the bottom of the screen."
+		}
+	],
+	"fine": [
+		"Whole course at 2.9x every 2000 px: graves and their fire, tombstones, railings, lanterns, ghosts, bats and the blood moon all draw across the full width.",
+		"The vampire's crypt from the path with nobody in it (x6900, x6300): its earth hides it, and the cave mouth at the foot of the drop is there.",
+		"The crypt with someone down it at close zoom (x7100@7000:secret, zoom 1.08): fine, matches single player. Only the wide-zoom case has trouble (change 1).",
+		"The haunted house: from outside it shows its siding and windows (x12900, x14000 with the other at the door); with a player inside it opens to hall, parlour, stairwell, bedroom, nursery and attic (x14550, and with the other in the attic at x17000@14900:ground and x17000@15000:150), and closes again from outside. It matches the solo frames.",
+		"The three Gaps (x2150, x12900@10890, x17300): the fire reaches the bottom of the pit and the ground does not show the sky through.",
+		"The finish arch and the start: fine.",
+		"The horizon and sky sit small in the bottom third with empty sky above: Same as course-everest's finding (c): the sky, horizon and distant bands are laid out for a one-screen view (`createSky`), so zoomed out they sit small in the bottom third of the screen with empty sky above. Written up on course-everest, not here.",
+		"The faint 512 px seams in a Secret's cavern at fractional zoom: see course-everest. Not noticed on the crypt.",
+		"No page errors in any frame."
+	]
+}

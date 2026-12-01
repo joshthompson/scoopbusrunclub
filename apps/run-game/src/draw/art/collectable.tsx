@@ -5,10 +5,17 @@ import {
 	BOMB_HATS,
 	type BombHat,
 	type Collectable,
+	type MinigameHat,
+	type MinigameItem,
 	isBombHat,
+	isMinigameHat,
 } from '../../game/collectables'
 import type { FikaItem } from '../../game/fika'
 import type { Hat, PickupHat } from '../../game/hats'
+import { TEAM_COLOURS } from '../../game/teams'
+import { POWER_COLLECTABLE, type SlamPower } from '../../minigames/scoopSlam'
+import { paintJugAt } from '../jughead'
+import { paintSlamPower } from '../scoopSlam'
 import { BloodCellArt } from './bloodCell'
 import { BOMB_HEADS, FUSE_BENDS, fuseCells, paintCord } from './bombHeads'
 import { BactrianArt, CamelArt } from './camel'
@@ -33,13 +40,23 @@ import { SkateboardArt } from './skateboard'
 import { StoodBoardArt } from './skis'
 import { SpaceBuggyArt } from './spaceBuggy'
 import { ToiletArt } from './toilet'
+import { TULIP_ART } from './tulip'
 import { UnicornArt } from './unicorn'
 
 const isFika = (id: Collectable): id is `fika:${FikaItem}` =>
 	id.startsWith('fika:')
 const isHat = (id: Collectable): id is `hat:${PickupHat}` =>
-	id.startsWith('hat:') && !isBombHat(id)
+	id.startsWith('hat:') && !isBombHat(id) && !isMinigameHat(id)
+const isMinigameItem = (id: Collectable): id is `item:${MinigameItem}` =>
+	id.startsWith('item:')
 
+/** Scoop Slam's powers, by the collectable each is had as. */
+const SLAM_POWER_OF = new Map<Collectable, SlamPower>(
+	Object.entries(POWER_COLLECTABLE).map(([power, id]) => [
+		id,
+		power as SlamPower,
+	]),
+)
 /** A collectable's picture, as it's seen on the course: its fika, its ride, sat waiting. */
 export function CollectableArt(props: { id: Collectable }): JSX.Element {
 	const { id } = props
@@ -51,6 +68,32 @@ export function CollectableArt(props: { id: Collectable }): JSX.Element {
 			/>
 		)
 	if (isHat(id)) return <HatIcon hat={id.slice('hat:'.length) as PickupHat} />
+	if (isMinigameHat(id) || isMinigameItem(id)) {
+		const power = SLAM_POWER_OF.get(id)
+		if (power)
+			return (
+				<PaintedIcon
+					paint={(ctx) => paintSlamPower(ctx, power, PAINT_X, PAINT_Y)}
+				/>
+			)
+		if (id === 'hat:jug')
+			return (
+				<PaintedIcon
+					paint={(ctx) =>
+						paintJugAt(ctx, {
+							middle: PAINT_X,
+							bottom: PAINT_Y,
+							fill: 0.6,
+							tilt: 0,
+							facing: 1,
+							colour: TEAM_COLOURS[0],
+						})
+					}
+				/>
+			)
+		// A tulip, in flower: the first of the field's colours.
+		return <PaintedIcon picture={TULIP_ART[0][3]} />
+	}
 	switch (id) {
 		case 'ride:corgi':
 			return <CorgiArt pose="sit" />
@@ -307,6 +350,76 @@ function BombHatIcon(props: { head: number }) {
 				display: 'block',
 				height: `${BOMB_ICON_TALL}px`,
 				width: `${(BOMB_ICON_TALL * box().width) / box().height}px`,
+			}}
+		/>
+	)
+}
+
+/** Where a `PaintedIcon` is painted on its canvas, at first: the bottom middle of it, with room all round. */
+const PAINT_X = 80
+const PAINT_Y = 140
+/** How much bigger a `PaintedIcon` is shown than it's drawn in the game, and how tall at most. */
+const PAINTED_SCALE = 1.4
+const PAINTED_TALLEST = 48
+
+/**
+ * A minigame's own thing, painted as it's drawn in the game (`paint`, its
+ * bottom middle at `PAINT_X`, `PAINT_Y`), or a `picture` of it, then
+ * cropped to what's drawn, and shown a little bigger, or smaller to fit
+ * its card.
+ */
+function PaintedIcon(props: {
+	paint?: (ctx: CanvasRenderingContext2D) => void
+	picture?: string
+}) {
+	const [box, setBox] = createSignal({ width: 1, height: 1 })
+	let canvas: HTMLCanvasElement | undefined
+	const show = (draw: (all: CanvasRenderingContext2D) => void) => {
+		const whole = document.createElement('canvas')
+		whole.width = PAINT_X * 2
+		whole.height = PAINT_Y + 20
+		const all = whole.getContext('2d')
+		const ctx = canvas?.getContext('2d')
+		if (!all || !canvas || !ctx) return
+		all.imageSmoothingEnabled = false
+		draw(all)
+		const drawn = drawnBox(all)
+		canvas.width = drawn.width
+		canvas.height = drawn.height
+		ctx.drawImage(
+			whole,
+			drawn.x,
+			drawn.y,
+			drawn.width,
+			drawn.height,
+			0,
+			0,
+			drawn.width,
+			drawn.height,
+		)
+		setBox(drawn)
+	}
+	onMount(() => {
+		if (props.paint) show(props.paint)
+		const src = props.picture
+		if (!src) return
+		const picture = new Image()
+		// Its picture's a pixel a cell: drawn at 2 px cells, as in the game.
+		picture.onload = () =>
+			show((all) =>
+				all.drawImage(picture, 0, 0, picture.width * 2, picture.height * 2),
+			)
+		picture.src = src
+	})
+	const scale = () => Math.min(PAINTED_SCALE, PAINTED_TALLEST / box().height)
+	return (
+		<canvas
+			ref={canvas}
+			class="pixelated"
+			style={{
+				display: 'block',
+				width: `${box().width * scale()}px`,
+				height: `${box().height * scale()}px`,
 			}}
 		/>
 	)

@@ -217,6 +217,55 @@ const ROAD_EDGE = '#3d3f45'
 const ROAD = '#55585f'
 const KERB = '#c2c0b8'
 
+/** The street lamp's size: its picture's own, as Scenery draws it. */
+const LAMP_WIDTH = 30
+const LAMP_HEIGHT = 110
+
+/**
+ * The street over the sewer, as it is either side (see `scenery`): its
+ * houses shoulder to shoulder, from past the road block to short of the
+ * Giant Vent's shaft, and its lamps in front of them, every 420 px as
+ * before the manhole. Stood on the Cave's surface, the back of its
+ * pavement, as Scenery can't: that stands on the sewer's floor, down here.
+ * Only ever seen in a Round zoomed out.
+ */
+const streetOverSewer = (() => {
+	const features: NonNullable<Cave['features']> = []
+	let h = 0
+	for (let x = MOUTH + ROAD_BLOCK_WIDTH + 20; ; ) {
+		const { asset, width, height } = houses[h++ % houses.length]
+		if (x + width * 2 > SEWER_END) break
+		// Its middle: width cells is half its width in px.
+		features.push({
+			asset,
+			x: x + width,
+			width: width * 2,
+			height: height * 2,
+			on: 'surface',
+			// Its foot on the path's back edge, as the street's houses' are.
+			sink: VERGE,
+		})
+		x += width * 2
+	}
+	// On in step with the street's lamps, every 420 px from -300.
+	const first = MOUTH + ROAD_BLOCK_WIDTH + 60
+	for (
+		let x = -300 + Math.ceil((first + 300) / 420) * 420;
+		x <= SEWER_END - 60;
+		x += 420
+	)
+		features.push({
+			asset: lamp,
+			x,
+			width: LAMP_WIDTH,
+			height: LAMP_HEIGHT,
+			on: 'surface',
+			// On the pavement's edge, by the road, as the street's lamps are.
+			sink: VERGE + 2,
+		})
+	return features
+})()
+
 const sewer: Cave = {
 	from: MOUTH,
 	to: SEWER_END,
@@ -227,8 +276,10 @@ const sewer: Cave = {
 	// The street over it, the back of its pavement.
 	surface: (x) =>
 		x >= MOUTH && x < SEWER_END ? STREET - PATH_BACK - VERGE : undefined,
-	// Brick all the way down in front of it.
-	foot: (x) => (x >= MOUTH && x < SEWER_END ? FLOOR + 200 : undefined),
+	// Brick all the way down in front of it: on down to the bottom of the
+	// proper sewers' own (`UNDER_FOOT` in sewerUnder.tsx), for a Round zoomed
+	// out with someone down there.
+	foot: (x) => (x >= MOUTH && x < SEWER_END ? FLOOR + 1000 : undefined),
 	features: [
 		// The road block across the street, just past the manhole.
 		{
@@ -262,6 +313,7 @@ const sewer: Cave = {
 			height: DUCK_SIGN_HEIGHT,
 			on: 'path' as const,
 		})),
+		...streetOverSewer,
 	],
 }
 

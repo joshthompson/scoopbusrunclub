@@ -34,9 +34,15 @@ const SIDE: Bricks = ['#3a2218', '#22140e', '#46291d']
 /** How far down its arches come at the ends of each bay, and how long a bay is. */
 const ARCH = 40
 const BAY = 260
-/** How far its brick goes on past either end, and down under its floor: further than the camera ever looks. */
-const BEYOND = 640
-const UNDER_FOOT = 400
+/**
+ * How far its brick goes on past either end, and down under its floor:
+ * further than the camera ever looks, a Round zoomed right out to
+ * `SECRET_MAX_ZOOM` (3.75) with someone down here included. Its widest
+ * view's 960 × 3.75 = 3600 px, so with someone down at either end it
+ * reaches 1800 px on past it.
+ */
+const BEYOND = 2000
+const UNDER_FOOT = 1000
 /** How deep its floor goes back, up the screen, and how far along it leans doing so. */
 const DEPTH = PATH_BACK + PATH_FRONT
 const SLANT = DEPTH_SLANT

@@ -12,8 +12,10 @@ import {
 	setEffectsOn,
 	setMenuTune,
 	setMusicOn,
+	voiceOn,
 } from '../saved/settings'
 import { play } from '../sfx'
+import { toggleVoice } from '../speech'
 import { Menu, Panel } from '../ui/Menu'
 import { IdentityEditor } from './IdentityEditor'
 
@@ -58,6 +60,11 @@ export function OptionsScreen(props: { onBack: () => void }) {
 									label: 'Music',
 									value: musicOn() ? 'On' : 'Off',
 									choose: () => setMusicOn(!musicOn()),
+								},
+								{
+									label: 'Voice',
+									value: voiceOn() ? 'On' : 'Off',
+									choose: toggleVoice,
 								},
 								{
 									label: 'Menu music',

@@ -225,6 +225,11 @@ export const mrClaws: Minigame = {
 	tagline: 'Pinch them into the sea',
 	blurb:
 		'Crab on your head: up to Pinch, down to Guard. Grab someone and Drop them in the Sea! Grabbed? Mash to wriggle free. Last one on top wins.',
+	goals: [
+		'Up to pinch someone, down to guard',
+		'Drop them in the sea',
+		'Last one left wins',
+	],
 	tune: 'dino-island:sea',
 	collectables: ['hat:crabHat'],
 	course: {

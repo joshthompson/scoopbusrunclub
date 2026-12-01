@@ -58,14 +58,20 @@ const LANDING_JOLT = 0.0035
  * quicker (`UNSTABLE_…`, more so as it goes on); and how much leaning the other way against it puts
  * them back (`LEAN`), steadied by `STEADY`.
  */
-const UNSTABLE_FIRST = 0.0012
+// About ten times slower to go off balance than they were, to begin with:
+// stood still, hands off, someone lasts about half a minute, not three seconds.
+// It gets worse on a cube of how far through it is, so it's gentle for a
+// while, then bites: a good player's beaten by the end of the minute.
+const UNSTABLE_FIRST = 0.000005
 const UNSTABLE_LAST = 0.0044
 const LEAN = 0.0021
 const STEADY = 0.965
 /** How much they wobble of their own accord, to begin with and by the end. */
-const WOBBLE_FIRST = 0.0006
+const WOBBLE_FIRST = 0.00003
 const WOBBLE_LAST = 0.0036
 /** How far over they can go before they're off it, about 56°: they topple from there. */
+/** How sharply it gets worse: progress to this power, so it's gentle at first and bites late. */
+const RAMP_POWER = 3
 export const FALLS_AT = 0.975
 /** How hard they topple, over the stick's foot, the further over the harder. */
 const TOPPLE = 0.006
@@ -131,6 +137,11 @@ export const pogoSticks: Minigame = {
 	tagline: 'Boing, balance, bump',
 	blurb:
 		'Keep your balance on a pogo stick: lean the other way when you tip. Hold jump as you land to bounce high, and land on heads to knock people over! Last one standing wins!',
+	goals: [
+		'Lean the other way to keep your balance',
+		'Land on heads to knock people off',
+		'Last one standing wins',
+	],
 	tune: 'city-rooftop',
 	// Its pogo stick: everyone's on one, playing it.
 	collectables: ['ride:pogoStick'],
@@ -446,9 +457,9 @@ function startPogoSticks(world: World): MinigameRun {
 				return
 			}
 			// Tippier and wobblier, the longer it goes on.
-			const wobble = WOBBLE_FIRST + (WOBBLE_LAST - WOBBLE_FIRST) * progress()
-			const unstable =
-				UNSTABLE_FIRST + (UNSTABLE_LAST - UNSTABLE_FIRST) * progress()
+			const worse = progress() ** RAMP_POWER
+			const wobble = WOBBLE_FIRST + (WOBBLE_LAST - WOBBLE_FIRST) * worse
+			const unstable = UNSTABLE_FIRST + (UNSTABLE_LAST - UNSTABLE_FIRST) * worse
 			const up = standing()
 
 			for (const racer of up) {

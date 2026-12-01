@@ -14,6 +14,8 @@ const CREDITS: { role: string; names: string[]; big?: boolean }[] = [
 			'Owen Pickering',
 			'Olga Drochkova',
 			'Melvin Valster',
+			'Maria Shendyapina',
+			'Roman Baev',
 		],
 	},
 ]
@@ -29,7 +31,7 @@ export function CreditsScreen(props: { onBack: () => void }) {
 					'align-items': 'center',
 				}}
 			>
-				{/* The names scroll within the panel if they ever outgrow it. */}
+				{/* Small enough that every name fits on one screen, with no scrolling. */}
 				<div style={styles.list}>
 					<For each={CREDITS}>
 						{(credit) => (
@@ -48,7 +50,7 @@ export function CreditsScreen(props: { onBack: () => void }) {
 											<div
 												style={{
 													...styles.name,
-													...(credit.big ? { 'font-size': '36px' } : {}),
+													...(credit.big ? { 'font-size': '28px' } : {}),
 												}}
 											>
 												{name}
@@ -98,7 +100,6 @@ const styles = {
 		'align-self': 'stretch',
 		gap: '10px',
 		'min-height': 0,
-		'overflow-y': 'auto',
 	},
 	buttons: {
 		'min-width': '260px',
@@ -123,9 +124,9 @@ const styles = {
 		'justify-items': 'center',
 	},
 	name: {
-		'font-size': '28px',
+		'font-size': '20px',
 		'white-space': 'nowrap',
 		color: 'white',
-		'text-shadow': '3px 3px 0 var(--bus-red)',
+		'text-shadow': '2px 2px 0 var(--bus-red)',
 	},
 } satisfies Record<string, JSX.CSSProperties>

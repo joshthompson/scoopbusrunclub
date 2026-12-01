@@ -51,7 +51,7 @@ import { backMerlonCaps, backMerlons } from './battlements'
  * The game's world, or the course select's preview of it.
  */
 export type View = Pick<World, 'camera' | 'course' | 'terrain'> &
-	Partial<Pick<World, 'cameraY' | 'ticks'>>
+	Partial<Pick<World, 'cameraY' | 'ticks' | 'viewWidth'>>
 
 /**
  * How much of the camera looking up or down the backdrop goes with: a
@@ -327,9 +327,17 @@ export function nearOf(
 /** How fast a horizon's textured field goes by: slower than the path, faster than the skyline. */
 export const FIELD_TEXTURE_PARALLAX = 0.5
 
-/** How far a voyage's next horizon has faded in, as the camera gets to `from`. */
-export const voyageFadeIn = (world: View, from: number) =>
-	Math.max(0, Math.min(1, (world.camera() - from) / VOYAGE_FADE + 1))
+/**
+ * How far a voyage's next horizon has faded in, as the camera gets to
+ * `from`: its left edge, moved on by half of what a Round's zoom adds to
+ * the screen's width, so zoomed out it's timed by the middle of the view,
+ * and one player's (zoom 1) is as it always was.
+ */
+export const voyageFadeIn = (world: View, from: number) => {
+	const at =
+		world.camera() + ((world.viewWidth?.() ?? VIEW_WIDTH) - VIEW_WIDTH) / 2
+	return Math.max(0, Math.min(1, (at - from) / VOYAGE_FADE + 1))
+}
 
 /** How much of the sun and clouds show: all, unless a voyage has left them behind (see `voyageHidesSky`). */
 export const voyageSkyShown = (world: View) => {
@@ -1069,9 +1077,17 @@ export const gapLook = (world: View) =>
 	'linear-gradient(to bottom, var(--dirt-darker-brown), #140b05 90px)'
 
 /**
+ * Room under the bottom of the screen for the ground's earth: what a Round
+ * zoomed right out (3.75×) can see below the world's bottom, with someone
+ * down a Secret, `VIEW_HEIGHT * (3.75 - 1)`. One player never sees it.
+ */
+const BELOW_ROOM = 1500
+
+/**
  * The course's ground, drawn once, in steps 4 px wide so its slopes come out
  * as pixel art: the dirt path with grass either side of it, like the header's
- * path, and the grass on down to the bottom of the screen in front.
+ * path, and the grass on down to the bottom of the screen in front, and on
+ * down under it, `BELOW_ROOM`, for a Round zoomed out.
  */
 export function Ground(props: { world: View }) {
 	const { terrain } = props.world
@@ -1088,6 +1104,8 @@ export function Ground(props: { world: View }) {
 		MOUNTAIN_ROOM -
 			Math.min(...tops.map((top) => top ?? Number.POSITIVE_INFINITY)),
 	)
+	/** How far down its earth goes: under the bottom of the screen. */
+	const deepest = VIEW_HEIGHT + BELOW_ROOM
 
 	/**
 	 * The ground's outline, `offset` px down from it, closed off along the
@@ -1113,7 +1131,7 @@ export function Ground(props: { world: View }) {
 	const bridgeGaps = () => {
 		if (bridged) return bridged
 		const across = [...tops]
-		const under = tops.map(() => VIEW_HEIGHT)
+		const under = tops.map(() => deepest)
 		for (let i = 0; i < across.length; ) {
 			if (across[i] !== undefined) {
 				i++
@@ -1174,8 +1192,9 @@ export function Ground(props: { world: View }) {
 	}
 
 	/**
-	 * Where the ground stops, under the path, every `STEP`: the bottom of the
-	 * screen, or under a rainbow, its bands' underside, nothing under it.
+	 * Where the ground stops, under the path, every `STEP`: well under the
+	 * bottom of the screen, or under a rainbow, its bands' underside, nothing
+	 * under it.
 	 */
 	const rainbow = props.world.course.look?.rainbow
 	const overRainbow = (x: number) =>
@@ -1197,7 +1216,7 @@ export function Ground(props: { world: View }) {
 		// Up on a ridge: only as far down as the mountain goes there.
 		const under = top !== undefined ? ridge?.(x) : undefined
 		return under === undefined || top === undefined
-			? VIEW_HEIGHT
+			? deepest
 			: Math.round(Math.max(top + PATH_FRONT + 2, under) / 2) * 2
 	})
 
@@ -1539,8 +1558,8 @@ export function Ground(props: { world: View }) {
 					display: terrain.blocks ? 'none' : undefined,
 				}}
 				width={width}
-				height={VIEW_HEIGHT + skyRoom}
-				viewBox={`0 ${-skyRoom} ${width} ${VIEW_HEIGHT + skyRoom}`}
+				height={deepest + skyRoom}
+				viewBox={`0 ${-skyRoom} ${width} ${deepest + skyRoom}`}
 				shape-rendering="crispEdges"
 				aria-hidden="true"
 			>

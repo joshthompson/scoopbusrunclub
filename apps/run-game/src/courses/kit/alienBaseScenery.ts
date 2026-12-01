@@ -1,5 +1,5 @@
 import type { CaveTiles } from '../types'
-import { svgUrl, tile } from './pixelArt'
+import { glyphRows, svgUrl, tile } from './pixelArt'
 import { seeded } from './seeded'
 
 /**
@@ -1410,6 +1410,91 @@ export const alienSign = (() => {
 		g.set(x, y, RIVET)
 	return g.url(1)
 })()
+
+/**
+ * How long the boss's signs' chains are, in cells, from the chamber's roof
+ * down to their boards: low enough to hang under the boss's health bar,
+ * beside its head.
+ */
+const SIGN_CHAIN = 62
+/** The signs' boards: "JUMP" over "HERE". */
+const BOARD = { w: 29, h: 22 }
+/** The arrow off a board's bottom corner, pointing in at the boss's head. */
+const ARROW = 18
+
+/**
+ * One of a pair of signs hanging on chains from the boss's chamber's roof,
+ * either side of its head: "JUMP" over "HERE", glowing green on dark metal,
+ * as the base's other signs glow, and off its bottom corner a big arrow
+ * pointing in and down at the boss's head. `toRight` for the one on its
+ * left, pointing right; the other's its mirror, its letters still the
+ * right way round. 45 by 100 cells.
+ */
+function jumpHereSign(toRight: boolean) {
+	const w = BOARD.w + ARROW - 2
+	const top = SIGN_CHAIN
+	const g = new Grid(w, top + BOARD.h + ARROW - 2)
+	// Its chains: links on end, then side on, down to its corners.
+	for (const x of [5, BOARD.w - 7])
+		for (let y = 0; y < top; y++)
+			if (y % 4 < 2) g.rect(x, y, 2, 1, y % 4 ? BAR_DARK : BAR_LIT)
+			else g.rect(x, y, 1, 1, BAR).set(x + 1, y, BAR_DARK)
+	// The arrow, coming out from behind the board's corner: a shaft on the
+	// slant, and its head, two arms in to its point. Lit along its tops.
+	const arrow = (x: number, y: number, c: string) =>
+		g.rect(BOARD.w - 4 + x, top + BOARD.h - 4 + y, 1, 1, c)
+	for (let i = 0; i < ARROW - 2; i++) {
+		arrow(i + 1, i, POD_CYAN)
+		arrow(i, i, SEAM)
+		arrow(i + 1, i + 1, SEAM)
+		arrow(i, i + 1, SEAM_DIM)
+	}
+	for (let i = 0; i < 9; i++) {
+		// Along its bottom, and up its side, to its point.
+		arrow(ARROW - 10 + i, ARROW - 3, POD_CYAN)
+		arrow(ARROW - 10 + i, ARROW - 2, SEAM)
+		arrow(ARROW - 10 + i, ARROW - 1, SEAM_DIM)
+		arrow(ARROW - 3, ARROW - 10 + i, POD_CYAN)
+		arrow(ARROW - 2, ARROW - 10 + i, SEAM)
+		arrow(ARROW - 1, ARROW - 10 + i, SEAM_DIM)
+	}
+	// The board, and its screen.
+	g.rect(0, top, BOARD.w, BOARD.h, STEEL)
+	g.rect(0, top, BOARD.w, 1, STEEL_LIT)
+	g.rect(0, top + BOARD.h - 1, BOARD.w, 1, STEEL_DARK)
+	g.rect(2, top + 2, BOARD.w - 4, BOARD.h - 4, METAL_WALL_DARK)
+	for (const [x, y] of [
+		[1, top + 1],
+		[BOARD.w - 2, top + 1],
+		[1, top + BOARD.h - 2],
+		[BOARD.w - 2, top + BOARD.h - 2],
+	])
+		g.set(x, y, RIVET)
+	// Turned round for the other side, before its letters go on.
+	if (!toRight)
+		for (let y = 0; y < g.h; y++) {
+			// A plain loop: its empty cells are holes, which `forEach` skips.
+			const row = g.cells.slice(y * w, (y + 1) * w)
+			for (let x = 0; x < w; x++) g.set(x, y, row[w - 1 - x])
+		}
+	const left = toRight ? 0 : w - BOARD.w
+	;[...'JUMP'].forEach((char, i) =>
+		stamp(g, left + 3 + i * 6, top + 3, glyphRows(char), SEAM),
+	)
+	;[...'HERE'].forEach((char, i) =>
+		stamp(g, left + 3 + i * 6, top + 12, glyphRows(char), SEAM),
+	)
+	return g.url(1)
+}
+
+/** The sign on the boss's left, pointing right at its head. */
+export const jumpHereLeft = jumpHereSign(true)
+/** The sign on the boss's right, pointing left at its head. */
+export const jumpHereRight = jumpHereSign(false)
+/** How tall the boss's signs are, chains, board and arrow, at 2 px a cell. */
+export const JUMP_HERE_HEIGHT = (SIGN_CHAIN + BOARD.h + ARROW - 2) * 2
+/** How wide, at 2 px a cell. */
+export const JUMP_HERE_WIDTH = (BOARD.w + ARROW - 2) * 2
 
 // --- The boss's chamber's doors ----------------------------------------------
 

@@ -233,6 +233,11 @@ export const bombHat: Minigame = {
 	tagline: 'Pass the bomb, quick!',
 	blurb:
 		"Got the bomb on your head? Touch someone to pass it on before the fuse burns down! It's heavy: you're a little slower. Last one not blown up wins!",
+	goals: [
+		'Touch someone to pass the bomb on',
+		'Don’t have it when it goes off',
+		'Last one left wins',
+	],
 	tune: 'huddinge',
 	collectables: BOMB_HATS.map((bomb) => `hat:${bomb}` as const),
 	course: {

@@ -358,6 +358,11 @@ export const fikaDefence: Minigame = {
 	tagline: 'Guard your team’s fika',
 	blurb:
 		'Thieves want your fika! Bounce on geese, jump into gulls, catch squirrels, shove the moose. Carry dropped fika home, and duck the sneaky seagull. Most fika wins!',
+	goals: [
+		'Stop the animals stealing your team’s fika',
+		'Carry any that’s dropped back to your table',
+		'Most fika wins',
+	],
 	tune: 'haga',
 	collectables: ['hat:redTeamHat', 'hat:blueTeamHat', 'ride:seagull'],
 	course: {

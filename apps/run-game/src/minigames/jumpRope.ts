@@ -1,5 +1,6 @@
 import { DINO, dinoIsland } from '../courses/dinoIsland'
-import { TICK_MS } from '../game/constants'
+import { GRAVITY, TICK_MS } from '../game/constants'
+import { sunkInLava } from '../game/lava'
 import { platformAt } from '../game/platforms'
 import { type Racer, type World, startingBody } from '../game/world'
 import { CLUB } from '../runners/playable'
@@ -19,7 +20,8 @@ import {
  * stands on the rims either end, turning a long rope, and everyone else is
  * in the middle, jumping it. It just brushes the bridge at the bottom of
  * each turn: not over it as it comes round under you, and you're tripped,
- * down on your bottom, out. Each turn's quicker than the last. The last one
+ * knocked off the bridge, down into the crater, and sunk without trace in
+ * its lava: out. Each turn's quicker than the last. The last one
  * still jumping wins; or after a minute, whoever still is.
  */
 
@@ -47,6 +49,11 @@ const SLACK = 14
  */
 const BOT_BLUNDERS = 0.05
 const BOT_FLUSTERED = 1.5
+/** Tripped: how hard they're knocked up, and back, off the bridge, before they fall. */
+const KNOCKED_UP = 7
+const KNOCKED_BACK = 1.2
+/** How quickly they sink into the lava, once they're in it: slowly, a little at a time. */
+const LAVA_SINK = 0.35
 /** How far over the rope someone's feet have to be, as it comes under them, to clear it. */
 const CLEARANCE = 6
 /** How high the holders' hands are, over their feet. */
@@ -64,26 +71,243 @@ const SAY_GAP = 70
 export const SAY_FOR = 110
 /** A good run: a line of encouragement every this many turns nobody trips on. */
 const CHEER_EVERY = 3
-/** What they call out: a good run, someone going down ({n}), and the rest. */
-const CHEERS = ['Nice rhythm!', 'Keep it up!', 'Quick feet!', 'Look at you go!']
-const KNOCKED = ['Down you go, {n}!', 'Ooh, {n}!', 'Rope got {n}!']
+/** How barely over the rope their feet are, to have had a close one, in px. */
+const CLOSE_CALL = 5
+/** How many jumps apart a player's milestones are. */
+const MILESTONE = 5
+/** How long of a name they'll say: the rest's cut off, for the bubble's room. */
+const NAME_MOST = 8
+/**
+ * What they call out. `{n}` and `{m}` are players' names, `{j}` a number of
+ * jumps and `{c}` a count of people: a line with one is only said when
+ * there's someone to put in it. Keep each to a bubble: about 26 letters,
+ * names and all.
+ */
+const CHEERS = [
+	'Nice rhythm!',
+	'Keep it up!',
+	'Quick feet!',
+	'Look at you go!',
+	'Bounce, bounce, bounce!',
+	'Spring in your step!',
+	'Smooth as butter',
+	'Like a field of kangaroos',
+	'Textbook jumping!',
+	'Don’t look down!',
+	'Lovely hops!',
+	'Keep those knees bent',
+	'Boing, boing, boing!',
+	'Everyone’s still in!',
+	'That’s the way!',
+	'Ooh, tidy!',
+	'Properly bouncy, you lot',
+	'You’re all so springy',
+	'Not a scorch mark yet',
+	'Like clockwork, this',
+]
+const KNOCKED = [
+	'Down you go, {n}!',
+	'Ooh, {n}!',
+	'Rope got {n}!',
+	'Bye bye, {n}!',
+	'Mind the lava, {n}!',
+	'{n} is toast!',
+	'Warm down there, {n}?',
+	'Oof. Sorry, {n}!',
+	'{n} took a dip!',
+	'Hot stuff, {n}!',
+	'Not {n}! Oh dear',
+	'Tripped up, {n}?',
+	'Rope wins that one!',
+	'And {n} is out!',
+	'Lava’s lovely, {n}!',
+]
+/** Someone going down without a single jump, and after a good run. */
+const EARLY_OUT = [
+	'Not even one, {n}?',
+	'Warm up first, {n}!',
+	'{n}! That was quick',
+	'Was {n} even ready?',
+	'{n} blinked, didn’t they?',
+]
+const LATE_OUT = [
+	'Great run, {n}!',
+	'{n} gave it a good go',
+	'Respect, {n}!',
+	'Well jumped, {n}!',
+	'{n} will be missed',
+]
+/** More than one going down: how many, in `{c}`. */
+const MANY_OUT = [
+	'{c} tripped!',
+	'{c} gone in one go!',
+	'Ooh, {c} at once!',
+	'Wipeout! That’s {c}',
+	'{c} down, rope’s winning',
+]
+/** Over the rope, but only just. */
+const CLOSE_CALLS = [
+	'Phew, close one {n}!',
+	'That was close, {n}!',
+	'{n} felt that breeze!',
+	'Hair’s breadth, {n}!',
+	'Scraped it, {n}!',
+	'Cutting it fine, {n}!',
+	'{n} nearly lost a sock!',
+]
+/** A compliment, for someone still jumping. */
+const COMPLIMENTS = [
+	'Nice jumping, {n}!',
+	'{n} is a natural',
+	'Go on, {n}!',
+	'{n} makes it look easy',
+	'{n}’s on fire! Not lava',
+	'Lovely form, {n}',
+	'Great socks, {n}',
+	'Very graceful, {n}',
+	'{n} is bouncing nicely',
+	'Strong hops, {n}!',
+	'Is {n} a kangaroo?',
+	'Tireless, {n}!',
+	'{n} has springs for legs',
+	'Look at {n} go!',
+]
+/** Every few jumps someone's done: `{j}` of them. */
+const MILESTONES = [
+	'{j} jumps for {n}!',
+	'{n}: {j} and counting',
+	'{j}! Go on, {n}!',
+	'{n} hits {j} jumps!',
+	'{j} already, {n}?',
+]
+/** Down to the last two: both their names. */
+const DUEL = [
+	'{n} versus {m}!',
+	'It’s {n} or {m}!',
+	'{n} and {m} left!',
+	'Final two! {n}, {m}',
+	'{n} v {m}: who cracks?',
+]
+/** The rope getting quicker, as it passes one pace and then the next. */
+const FASTER = [
+	'Faster now!',
+	'Picking up speed!',
+	'Hold on to your hats!',
+	'Here comes the quick bit',
+	'Wheee!',
+	'Getting spicy!',
+	'My arm’s going to fall off',
+	'Is that as fast as it goes?',
+]
+/** How quick the rope's turns are, in ticks, to say so at, slowest first. */
+const FASTER_AT = [75, 50, 34, 24]
 const FLAVOUR = [
 	'Lovely day for it',
 	'Mind the rope!',
 	'Higher!',
 	'Still going?',
+	'Don’t trip now!',
+	'Knees, knees, knees!',
+	'Land softly!',
+	'Long way down, mind',
+	'Hot down there!',
+	'Is the bridge wobbling?',
+	'Smells like sulphur',
+	'Keep going, keep going!',
+	'Time it right!',
+	'One more turn!',
+	'Rope’s getting quicker',
+	'Don’t blink!',
+	'Eyes on the rope!',
+	'Bridge is holding, just',
+	'Whose idea was this?',
+	'Wait for it...',
 ]
 const OFF_TOPIC = [
 	'Did you feed the cat?',
 	'I left the oven on',
 	'Is it Tuesday already?',
 	'Nice shoes',
+	'{n}, did you lock the car?',
+	'{n} owes me a fiver',
+	'{n} took my sandwich',
+	'{n}, your tea’s going cold',
+	'Is {n} up for parkrun?',
+	'{n} has great hair today',
+	'Is it lunch yet?',
+	'I could murder a bun',
+	'Anyone for fika?',
+	'About that bus, {n}...',
+	'My arms are tired',
+	'Did I hear a dog?',
+	'Where did I park?',
+	'Remind me why we’re here',
+	'Do you smell toast?',
+	'Who left the lava on?',
+	'Was that a cow?',
+	'{n} should run for mayor',
+	'Is it Friday, {n}?',
+	'Is {n} wearing new shoes?',
+	'Never trust {n} with rope',
+	'{n}, got any biscuits?',
+	'{n} reminds me of Gran',
+	'Has anyone seen my hat?',
+	'Is {n} from round here?',
+	'{n} and {m} look shifty',
+	'{n} cheats at Monopoly',
+	'{n}, your sock’s showing',
+	'{m} says hi, {n}',
+	'Is {n} secretly a goat?',
+	'Does {n} like jam?',
+	'I’m due a nap, {n}',
 ]
-/** The longest of them, for the bubble's room. */
+/** The longest of them, for the bubble's room: a name as long as `NAME_MOST`. */
 export const SAYS_MOST = Math.max(
-	...[...CHEERS, ...FLAVOUR, ...OFF_TOPIC].map((line) => line.length),
-	...KNOCKED.map((line) => line.length + 8),
+	...[
+		CHEERS,
+		KNOCKED,
+		EARLY_OUT,
+		LATE_OUT,
+		MANY_OUT,
+		CLOSE_CALLS,
+		COMPLIMENTS,
+		MILESTONES,
+		DUEL,
+		FASTER,
+		FLAVOUR,
+		OFF_TOPIC,
+	]
+		.flat()
+		.map(
+			(line) =>
+				line
+					.replace(/\{[nm]\}/g, 'x'.repeat(NAME_MOST))
+					.replace(/\{[jc]\}/g, '99').length,
+		),
 )
+
+/**
+ * Lines come out of a shuffled bag, each once before any comes round again,
+ * and not the same as the last line out of a bag as the next bag's first.
+ * Kept across games, so one Round doesn't open with the line the one before
+ * it did.
+ */
+const bags = new Map<readonly string[], { bag: string[]; last?: string }>()
+function fromBag(lines: readonly string[]) {
+	let held = bags.get(lines)
+	if (!held) {
+		held = { bag: [] }
+		bags.set(lines, held)
+	}
+	if (!held.bag.length) {
+		held.bag = inRandomOrder([...lines])
+		const top = held.bag.length - 1
+		if (top > 0 && held.bag[top] === held.last)
+			[held.bag[0], held.bag[top]] = [held.bag[top], held.bag[0]]
+	}
+	held.last = held.bag.pop()
+	return held.last as string
+}
 
 const { CRATER } = DINO
 /** Where the holders stand: on the rims, either end of the bridge. */
@@ -146,6 +370,7 @@ export const jumpRope: Minigame = {
 	name: 'Jump Rope',
 	tagline: 'Don’t trip on the rope',
 	blurb: BLURB,
+	goals: ['Jump the rope every time it comes round', 'Last one jumping wins'],
 	tune: 'dino-island:volcano',
 	collectables: [],
 	course,
@@ -261,6 +486,8 @@ function startJumpRope(world: World): MinigameRun {
 		b.facing = x < ROPE_MIDDLE ? 1 : -1
 	})
 
+	/** Who's gone into the lava, by id: a splash, the once. */
+	const sunk = new Set<string>()
 	/** How many times each's jumped it, by id. */
 	const jumps = new Map<string, number>()
 	const jumped = (racer: Racer) => jumps.get(racer.id) ?? 0
@@ -286,34 +513,103 @@ function startJumpRope(world: World): MinigameRun {
 		show.says = { who: nextHolder, text, at: now }
 		nextHolder = 1 - nextHolder
 	}
-	/** One of `lines`, picked by the race's tick: the same on every screen it's sent to. */
-	const pick = (lines: string[], salt: number) =>
-		lines[((world.raceTicks() >> 2) + salt) % lines.length]
+	/** A name to call someone, cut short for the bubble. */
+	const called = (racer: Racer) => racer.runner.name.slice(0, NAME_MOST).trim()
+	/**
+	 * A line from `lines`, its blanks filled in: `who` for `{n}` (anyone, if
+	 * not said), someone else for `{m}`, and `numbers` for `{j}` and `{c}`.
+	 */
+	function line(
+		lines: readonly string[],
+		who?: Racer,
+		numbers = '',
+		also?: Racer,
+	) {
+		const text = fromBag(lines)
+		const first = who ?? inRandomOrder(racers)[0]
+		const other = also ?? inRandomOrder(racers.filter((r) => r !== first))[0]
+		// On your own, nobody to be `{m}`: someone from the club will do.
+		const stranger = other ?? holders[0]
+		return text
+			.replace('{n}', called(first))
+			.replace('{m}', called(stranger))
+			.replace('{j}', numbers)
+			.replace('{c}', numbers)
+	}
+	/** Someone still jumping, at random. */
+	const someone = () => inRandomOrder(jumping())[0]
 	/** How many turns in a row nobody's tripped on. */
 	let cleanTurns = 0
-	/** What they call out after a turn, with `fell` tripped on it. */
-	function remark(fell: Racer[]) {
+	/** Whether the last two's been called out, and how fast the rope's been said to be. */
+	let duelled = false
+	let hurried = 0
+	/**
+	 * What they call out after a turn: `fell` tripped on it, `close` someone
+	 * who only just cleared it, `milestone` someone who's reached a round
+	 * number of jumps.
+	 */
+	function remark(fell: Racer[], close?: Racer, milestone?: Racer) {
 		if (fell.length >= 2) {
 			cleanTurns = 0
-			say(`${fell.length} tripped!`, true)
+			say(line(MANY_OUT, undefined, `${fell.length}`), true)
 		} else if (fell.length === 1) {
 			cleanTurns = 0
 			// On your own, the popup says how long you lasted.
-			if (!solo) say(pick(KNOCKED, 0).replace('{n}', fell[0].runner.name), true)
-		} else if (++cleanTurns % CHEER_EVERY === 0) {
-			// Going well: now and then a bit of flavour instead, and once in
-			// a blue moon, something else altogether.
-			const now = world.raceTicks()
-			if ((now >> 4) % 6 === 0)
-				say((now >> 2) % 5 === 0 ? pick(OFF_TOPIC, 1) : pick(FLAVOUR, 2))
-			else say(pick(CHEERS, cleanTurns / CHEER_EVERY))
+			if (solo) return
+			const [racer] = fell
+			const n = jumped(racer)
+			// Mostly said plainly, now and then it's about how it went.
+			const lines =
+				Math.random() < 0.4
+					? KNOCKED
+					: n === 0
+						? EARLY_OUT
+						: n >= 8
+							? LATE_OUT
+							: KNOCKED
+			say(line(lines, racer), true)
+		} else {
+			cleanTurns++
+			const left = jumping()
+			if (!solo && !duelled && left.length === 2) {
+				// The last two, once.
+				duelled = true
+				say(line(DUEL, left[0], '', left[1]), true)
+			} else if (
+				hurried < FASTER_AT.length &&
+				turnTicks <= FASTER_AT[hurried]
+			) {
+				hurried++
+				say(line(FASTER))
+			} else if (close) say(line(CLOSE_CALLS, close))
+			else if (milestone)
+				say(line(MILESTONES, milestone, `${jumped(milestone)}`))
+			else if (cleanTurns % CHEER_EVERY === 0) {
+				// Going well: something nice, or else a bit of flavour, and
+				// every now and then, something else altogether.
+				const roll = Math.random()
+				const who = someone()
+				if (roll < 0.2) say(line(OFF_TOPIC))
+				else if (roll < 0.4) say(line(FLAVOUR))
+				else if (roll < 0.65 && who) say(line(COMPLIMENTS, who))
+				else say(line(CHEERS))
+			}
 		}
 	}
 
 	function trip(racer: Racer) {
 		const b = racer.body
 		b.trippedAt = world.raceTicks()
-		b.vx = 0
+		// Knocked up and back off the bridge, to fall down into the crater:
+		// out, and falling, as anyone down a Gap is, nothing to stop them
+		// but the lava (see `step`). Phones are sent it with everyone else.
+		racer.out = 'fallen'
+		racer.outAt = world.ticks()
+		b.on = undefined
+		b.grounded = false
+		b.ducking = false
+		b.vx = -b.facing * KNOCKED_BACK
+		b.vy = -KNOCKED_UP
 		world.popup(
 			solo ? `Lasted ${clock(b.trippedAt, 'down')}` : 'Tripped!',
 			b.x,
@@ -417,16 +713,24 @@ function startJumpRope(world: World): MinigameRun {
 		out: tripped,
 		step() {
 			if (world.phase() !== 'running') return
-			// Nobody off the bridge; anyone tripped, sat where they fell.
+			// Nobody off the bridge but anyone tripped, falling into the lava,
+			// and once they're in it, sinking slowly out of sight.
 			for (const racer of racers) {
 				const b = racer.body
 				// Out some other way, off the bridge: as good as tripped.
 				if (racer.out && b.trippedAt === undefined)
 					b.trippedAt = world.raceTicks()
 				if (b.trippedAt !== undefined) {
-					b.held = 2
-					b.vx = 0
-					b.ducking = true
+					if (sunkInLava(world, b) > 0) {
+						if (!sunk.has(racer.id)) {
+							sunk.add(racer.id)
+							play('splash')
+						}
+						// Stopped, then down a little each tick: gravity's undone
+						// as the engine adds it (see `stepRunner`'s fallen).
+						b.vx = 0
+						b.vy = LAVA_SINK - GRAVITY
+					}
 					continue
 				}
 				if (b.x < walls.left) {
@@ -445,22 +749,35 @@ function startJumpRope(world: World): MinigameRun {
 			const windUp = Math.min(1, (world.raceTicks() + 1) / WIND_UP)
 			show.turn += ((Math.PI * 2) / turnTicks) * windUp
 			const turns = Math.floor(show.turn / (Math.PI * 2))
+			/** How many times it's been up over the top, by `turn`: half a turn before each time it's down. */
+			const tops = (turn: number) =>
+				Math.floor((turn - Math.PI) / (Math.PI * 2))
+			if (tops(show.turn) > tops(was) && !world.order()) play('ropeSwish')
 			if (turns > Math.floor(was / (Math.PI * 2)) && !world.order()) {
 				// Under everyone: anyone whose feet aren't up over it, where they
 				// are, is tripped; anyone's that are has jumped it. Lowest in the
 				// middle, so out towards the ends it takes less of a jump.
-				play('whoosh')
+				play('ropeSlap')
 				turnTicks = Math.max(TURN_QUICKEST, turnTicks * TURN_SPEEDUP)
 				const fell: Racer[] = []
+				let close: Racer | undefined
+				let milestone: Racer | undefined
 				for (const racer of jumping()) {
 					// At the bottom, a turn on: taut.
 					const under = HANDS_Y + ropeDrop(racer.body.x, Math.PI * 2)
-					if (racer.body.feetY > under - CLEARANCE) {
+					// How far over it their feet are, to clear it.
+					const clear = under - CLEARANCE - racer.body.feetY
+					if (clear < 0) {
 						trip(racer)
 						fell.push(racer)
-					} else jumps.set(racer.id, jumped(racer) + 1)
+					} else {
+						const n = jumped(racer) + 1
+						jumps.set(racer.id, n)
+						if (clear < CLOSE_CALL && n > 1) close = racer
+						if (n % MILESTONE === 0) milestone = racer
+					}
 				}
-				remark(fell)
+				remark(fell, close, milestone)
 			}
 			// Said and done with: gone.
 			if (show.says && world.raceTicks() - show.says.at > SAY_FOR)

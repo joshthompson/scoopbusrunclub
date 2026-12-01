@@ -92,6 +92,7 @@ import {
 	START_X,
 	STUMBLE_SPEED,
 	STUMBLE_TICKS,
+	TURN_GRIP,
 	VIEW_HEIGHT,
 	VIEW_WIDTH,
 	hillPull,
@@ -100,6 +101,7 @@ import {
 import { MUMMY_HEIGHT } from './constants'
 import { scoopCorgis, stepCorgis } from './corgis'
 import { cyclistAt, deckAt, deckUnder } from './cyclists'
+import { danceAndSit } from './decided'
 import { stepDrone } from './drone'
 import { soundEruption } from './eruptionSounds'
 import { FIKA_SIZE, type FikaItem } from './fika'
@@ -119,7 +121,7 @@ import { DRAWN_FROM } from './groundColumns'
 import { stepHarvester } from './harvester'
 import { HAT_RULES, type Hat, WORN_FIKA, sameHat } from './hats'
 import { hearHouse, stepHaunt } from './haunted'
-import { ICE_COAST_KEEP, ICE_GRIP, ICE_SLIDE, onIce } from './ice'
+import { ICE_COAST_KEEP, ICE_GRIP, ICE_SLIDE, iceAt } from './ice'
 import { interviewUnderway, interviewing, stepInterview } from './interview'
 import {
 	BELL_UP,
@@ -353,6 +355,8 @@ export function stepWorld(world: World) {
 		stepInterview(world)
 		// A minigame: its own goings-on, and no bus.
 		world.minigame?.step()
+		// Decided: the winner dances, everyone else sits, till it ends.
+		danceAndSit(world)
 		startleGeese(world)
 		if (!busHeld(world) && !world.minigame) stepBus(world)
 		// Rocket Launch's aliens' bolts, its cage and its boss; the bus
@@ -645,7 +649,9 @@ export function roundOver(world: World) {
 		!!world.order() &&
 		world.ticks() - world.decidedAt > WINNER_RUN_TICKS &&
 		// Kristineberg's winner, still being interviewed.
-		!interviewUnderway(world)
+		!interviewUnderway(world) &&
+		// A minigame still finishing off: Scoop Slam's commentators.
+		!world.minigame?.holding?.()
 	)
 }
 
@@ -942,7 +948,8 @@ function stepRunner(world: World, racer: Racer) {
 				((rideLook(world.course).speed ?? CORGI_GALLOP) - b.vx) * CORGI_GRIP
 		} else if (knockedDown) {
 			// Sat down, bounced on: coming to a stop, sliding on any ice.
-			b.vx *= onIce(world.course, b.x) ? ICE_COAST_KEEP : COAST_KEEP
+			b.vx *=
+				COAST_KEEP + (ICE_COAST_KEEP - COAST_KEEP) * iceAt(world.course, b.x)
 			b.vx += hillPull(slope) * HILL_PULL
 		} else if (b.ducking) {
 			// A slide: hardly slows on the flat, and gathers speed downhill.
@@ -981,29 +988,38 @@ function stepRunner(world: World, racer: Racer) {
 				? Number(right) - Number(left) || (catchUp > 0 ? 1 : 0)
 				: 0
 			// On ice: slow to get going, sliding on, and down any slope.
-			const icy = onIce(world.course, b.x)
+			const ice = iceAt(world.course, b.x)
+			const icy = ice > 0
 			if (finished) b.vx += (RUN_OFF_SPEED - b.vx) * RUN_GRIP * 2
 			else if (drive) {
 				const target = drive * top
 				// Boosted past top speed the way they're going: let it last.
 				const boosted = b.vx * drive > top
+				// Holding against the way they're going: digging in, turning
+				// round quickly, not slowing gradually to a stop first.
+				const turning = b.vx * drive < 0
 				b.vx +=
 					(target - b.vx) *
-					(boosted ? OVERSPEED_GRIP : RUN_GRIP) *
-					(icy ? ICE_GRIP : 1)
+					(boosted ? OVERSPEED_GRIP : turning ? TURN_GRIP : RUN_GRIP) *
+					(1 + (ICE_GRIP - 1) * ice)
+				// Dug in hard enough to go past a standstill: stopped there, this
+				// tick, and off the other way from it at a run's pace. A tap the
+				// other way, to stop short, stops them; it doesn't fling them
+				// backwards (Red Light, Green Light's bots drifted back so).
+				if (turning && b.vx * drive > 0) b.vx = 0
 			} else
 				b.vx *= icy
-					? ICE_COAST_KEEP
+					? COAST_KEEP + (ICE_COAST_KEEP - COAST_KEEP) * ice
 					: b.celebrating
 						? CELEBRATING_KEEP
 						: COAST_KEEP
 			// On ice: holding a way, running that way, legs going, whichever
 			// way they're sliding; holding nothing, stood, sliding.
-			if (icy && !finished) {
+			if (ice > 0.5 && !finished) {
 				b.icePose = drive ? 'run' : 'stand'
 				if (drive) b.facing = drive > 0 ? 1 : -1
 			}
-			b.vx += hillPull(slope) * HILL_PULL * (icy ? ICE_SLIDE : 1)
+			b.vx += hillPull(slope) * HILL_PULL * (1 + (ICE_SLIDE - 1) * ice)
 			if (slowTo !== undefined && Math.abs(b.vx) > slowTo) b.vx *= 0.93
 			if (b.squashed > 0 && Math.abs(b.vx) > SQUASHED_TOP_SPEED) b.vx *= 0.95
 			b.vx = slowToDance(racer, b.vx)
@@ -3841,10 +3857,12 @@ const BUS_IN_VIEW = 520
 /** How far the camera zooms out to keep everyone in, at most. */
 export const MAX_ZOOM = 3
 /**
- * And further, to keep in anyone down a Secret, deep under everyone else,
- * as well as them: Everest's Yetis' den is deeper than `MAX_ZOOM` looks.
+ * And a little further, to keep in anyone down a Secret, under everyone
+ * else, as well as them: someone at the far end of Everest's Yetis' den,
+ * with someone else far on up the climb past it, takes about 3.7. No
+ * further, though: zoomed right out, there's a lot to draw.
  */
-const SECRET_MAX_ZOOM = 4.5
+const SECRET_MAX_ZOOM = 3.75
 /** How quickly it zooms, a share a tick. */
 const ZOOM_EASE = 0.04
 

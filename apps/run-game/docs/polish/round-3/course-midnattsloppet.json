@@ -1,0 +1,87 @@
+{
+  "kind": "course",
+  "id": "midnattsloppet",
+  "name": "Midnattsloppet",
+  "reviewed": "2026-11-30",
+  "commit": "40a22c6",
+  "summary": "Midnattsloppet is mostly fine zoomed out: the night street, the docks and water, the stage, the park, church and Hornsgatan all draw to the screen's edges with no ends, seams or holes. The one thing that shows is the searchlight beams, which are cut off flat at a fixed length so the tips are visible in the sky when zoomed out. The small, low skyline is the shared backdrop problem written up on course-everest.",
+  "overview": [
+    {
+      "file": "start.png",
+      "caption": "The start at 2.8x: the street, banner and moon, a beam cut flat behind."
+    },
+    {
+      "file": "docks-band.png",
+      "caption": "Hammarby kaj and the band stage at 2.9x."
+    },
+    {
+      "file": "church.png",
+      "caption": "The church on the park hill at 2.9x."
+    },
+    {
+      "file": "hornsgatan.png",
+      "caption": "Hornsgatan and the banana supporters at 2.9x."
+    }
+  ],
+  "changes": [
+    {
+      "id": "course-midnattsloppet-1",
+      "title": "Fade the searchlight beams out at their tips",
+      "priority": "medium",
+      "area": "art",
+      "effort": "small",
+      "status": "done",
+      "simple": "The searchlights along the road each throw a long beam up into the night. A beam is cut off flat at a fixed length, which one player never sees because it's above the top of their screen. Zoomed out in a Round the sky is taller, so every beam on the course visibly stops in a square end partway up the sky. After this each beam fades away over its last quarter, so it melts into the dark the way a real searchlight does, and a single player sees no difference.",
+      "shots": [
+        {
+          "file": "beams-cut.png",
+          "caption": "Two beams end in flat tops in the middle of the sky.",
+          "box": [
+            130,
+            255,
+            310,
+            30
+          ]
+        },
+        {
+          "file": "beams-cut-streets.png",
+          "caption": "Two more at the streets, again flat at the tip.",
+          "box": [
+            430,
+            235,
+            270,
+            30
+          ]
+        }
+      ],
+      "where": [
+        {
+          "file": "src/draw/nightRace.ts",
+          "line": 222,
+          "match": "const BEAM_LONG = 720",
+          "note": "BEAM_LONG: how long a beam is"
+        },
+        {
+          "file": "src/draw/nightRace.ts",
+          "line": 273,
+          "match": "for (let y = lens - BEAM_CELL; y > tipY; y -= BEAM_CELL) {",
+          "note": "createSearchlights draw: the cone is filled a row at a time up to tipY, and just stops"
+        }
+      ],
+      "steps": [
+        "Inside that loop (line 273), after `const t = (lens - y) / (lens - tipY)`, set `ctx.globalAlpha = t < 0.75 ? 1 : (1 - t) / 0.25` before the `fillRect`, and set `ctx.globalAlpha = 1` after both passes of the outer `for ... of` loop (before the trailer is drawn at `// The trailer, on its wheels`). The fade only starts three quarters of the way up (540 px of the 720), above anything one player can see, so single player stays as it is.",
+        "Optionally lengthen `BEAM_LONG` (line 222) from `720` to `1100` so the beam reaches further up the sky zoomed out; `reach` (line 250), the controller's box, grows with it, so the draw area follows. Only Midnattsloppet has `look.searchlights`, so no other course changes."
+      ],
+      "check": "Rerun `PORT=3517 npx tsx $Z midnattsloppet <dir> 9800`: the beams should thin out to nothing before their tips, not end in a flat edge."
+    }
+  ],
+  "fine": [
+    "Shared with course-everest, not raised again: (c) the backdrop (sky, moon, horizon skyline) isn't scaled with the zoom, so the skyline sits small and low with a big empty night sky above it.",
+    "Shared with course-karolinska change 1 (a voyage horizon is switched by the screen's left edge): e.g. at x 9800 the leader is in the park but the whole screen still has the dock-side horizon, and the park's one arrives a screen late. It is faint at night, so not raised again here.",
+    "The street, the pavement, the road asphalt, the buildings' facades and shop windows along the whole course (x 800 to 17900): the repeating rows reach both screen edges and the road and pavement run to the bottom, with no strip ending.",
+    "The docks: the water, boats, buoys and the lit city across it (x 3500 to 8300) draw right to the edges, and the road is raised above the water with no sky showing through.",
+    "The park and church (x 9800 to 13600): the grass, gravel path, candles, trees and Sofiakyrkan with its choir all draw complete as the road fades into the park and out again; the park's dark body fills to the bottom of the frame.",
+    "No Secret, no Gaps and no deep water to fall in, so (a) and (b) don't come up. The stage, towers and monitor stack (platforms, x 6500) draw complete.",
+    "Not checked: the finish zoomed out (the camera returns to 1x when the leader finishes)."
+  ]
+}

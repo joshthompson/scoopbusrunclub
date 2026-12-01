@@ -22,7 +22,7 @@ import { PATH_BACK, START_X, VIEW_HEIGHT, VIEW_WIDTH } from '../game/constants'
 import type { World } from '../game/world'
 import { ARENA_LEFT } from '../minigames/arena'
 import {
-	BALL_TICKS,
+	BALL_DODGED,
 	DOLL_X,
 	FINISH_X,
 	FIRE_TICKS,
@@ -388,17 +388,18 @@ export function createRedLightGreenLight(world: World) {
 		const t = world.raceTicks()
 		const mouthX = dollLeft + (DOLL_MOUTH[0] - 32) * CELL + DOLL_WIDTH / 2
 		const mouthY = dollTop + DOLL_MOUTH[1] * CELL
-		for (const [i, at] of show.spots) {
+		for (const [i, at, flight, result] of show.spots) {
 			const racer = show.racers[i]
 			if (!racer) continue
 			const b = racer.body
 			const age = t - at
-			if (age < 0 || age > BALL_TICKS + 24) continue
+			if (age < 0 || age > flight + 24) continue
 			const shift = show.shift(racer)
 			const tx = b.x + shift.x - ARENA_LEFT
-			const ty = b.feetY + shift.y - 34 * (b.scale ?? 1)
-			if (age < BALL_TICKS) {
-				const u = age / BALL_TICKS
+			// It comes in low, along the floor, at their feet: jump and it's under you.
+			const ty = floorY(show.depths.get(racer.id) ?? 0) - 7
+			if (age < flight) {
+				const u = age / flight
 				const at = (u: number) => ({
 					x: mouthX + (tx - mouthX) * u,
 					y: mouthY + (ty - mouthY) * u - Math.sin(Math.PI * u) * 34,
@@ -420,11 +421,15 @@ export function createRedLightGreenLight(world: World) {
 					BALL_SIZE,
 				)
 			} else {
-				// Landed: a burst where it hit, and the ball bouncing off.
-				const s = age - BALL_TICKS
-				if (s < 8) paintBurst(ctx, tx, ty, s)
-				const bx = tx + s * 2.2
-				const by = ty + 24 - Math.abs(Math.sin(s * 0.32)) * (30 - s)
+				// Landed: a burst where it hit, and the ball bouncing off; or, if
+				// it was jumped, rolling on past, bouncing away the other side.
+				const s = age - flight
+				const dodged = result === BALL_DODGED
+				if (!dodged && s < 8) paintBurst(ctx, tx, ty, s)
+				const bx = dodged ? tx - s * 3 : tx + s * 2.2
+				const by = dodged
+					? ty - Math.abs(Math.sin(s * 0.4)) * (24 - s)
+					: ty + 4 - Math.abs(Math.sin(s * 0.32)) * (30 - s) * 0.8
 				paintPicture(
 					ctx,
 					image,

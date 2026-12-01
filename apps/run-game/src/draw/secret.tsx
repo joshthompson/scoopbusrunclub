@@ -2,10 +2,11 @@ import { createController, createObjectSignal } from 'scoopjs'
 import { type JSX, createSignal } from 'solid-js'
 import { seeded } from '../courses/kit/seeded'
 import type { Secret, SecretLook } from '../courses/types'
-import { VIEW_HEIGHT } from '../game/constants'
+import { TICK_MS, VIEW_HEIGHT } from '../game/constants'
 import { DRAWN_FROM } from '../game/groundColumns'
-import { comingAtLaunch, secretRoof } from '../game/secret'
-import type { World } from '../game/world'
+import { comingAtLaunch, secretRoof, underground } from '../game/secret'
+import type { Racer, World } from '../game/world'
+import { COVER_FADE_MS } from './Backdrop'
 import { bubbleReach, paintBubble } from './Bubble'
 import { cachedArt } from './canvasArt'
 import { createCryptCover, cryptBounds, paintCrypt } from './crypt'
@@ -15,6 +16,7 @@ import {
 	engineRoomTop,
 	paintEngineRoom,
 } from './engineRoom'
+import { drawSnapped } from './paint/bands'
 import { rectFiller } from './paint/snappedRect'
 import { createSludge, paintSewer, sewerBounds } from './sewerUnder'
 
@@ -98,8 +100,21 @@ type Part =
 /** How wide a strip of it's painted at a time, and kept. */
 const STRIP = 512
 
-/** How far down under its floor it's drawn: off the bottom of the screen, looking at it. */
-const DEEP = 400
+/**
+ * How far down under its floor it's drawn: off the bottom of the screen,
+ * looking at it, even zoomed right out. A Round's camera, with someone
+ * down here, sits about a screen above the floor, and at its widest
+ * (3.75×) a screen's 2000 px tall: about 1000 px under the floor is seen.
+ */
+const DEEP = 1100
+
+/**
+ * How far down under its floor its strips are painted and kept: as far as
+ * one player's screen looks. Under that, only seen zoomed out, it's
+ * painted as it's seen (see `createSecret`), so the strips kept are no
+ * taller for going on down to `DEEP`.
+ */
+const KEPT_DEEP = 400
 
 /** How far back from the path, up the floor, its things stand: against the back wall. */
 const SET_BACK = 6
@@ -138,6 +153,25 @@ export function createSecret(world: World) {
 	const { gap } = secret
 	const roof = secretRoof(world)
 	const floor = secret.floor
+	// Hidden, it's shown only while someone's down it (see `SecretLook['hidden']`).
+	const reveal = art.hidden ? createReveal(world) : undefined
+	const shown = reveal?.shown ?? (() => 1)
+	/** Anyone thrown up out of it, on their way up over the course. */
+	const flying =
+		reveal?.thrown ??
+		(() =>
+			world.racers.some(
+				(r) =>
+					r.body.x > secret.launch - 30 &&
+					r.body.x < secret.land + 200 &&
+					r.body.feetY < floor - 40 &&
+					r.body.feetY > groundY(r.body.x) - 900,
+			))
+	/** A Sprite's style, shown that much: not drawn at all, hidden. */
+	const faded = (): JSX.CSSProperties => {
+		const amount = shown()
+		return amount > 0 ? { opacity: amount } : { visibility: 'hidden' }
+	}
 	// Ice goes all the way up its shaft, from under the crevasse's lip; a
 	// cellar's earth from the bottom of the Ground, where the camera only
 	// goes after someone down it, and on either side; its shafts are drawn
@@ -235,13 +269,27 @@ export function createSecret(world: World) {
 	const apart = firstNarrow < 0 || !parts.slice(firstNarrow).some(isWide)
 	const wide = apart ? parts.filter(isWide) : []
 	const narrow = apart ? parts.filter((part) => !isWide(part)) : parts
+	// The rest, cut where its strips stop (`KEPT_DEEP`): what's under that,
+	// a pit's foot, earth far down, painted as it's seen, as the great
+	// sweeps are.
+	const tall = Math.min(bottom, floor + KEPT_DEEP) - top
+	const kept: Part[] = []
+	const deep: Part[] = []
+	for (const part of narrow) {
+		if ('glow' in part || part.y + part.height <= tall) kept.push(part)
+		else if (part.y >= tall) deep.push(part)
+		else {
+			kept.push({ ...part, height: tall - part.y })
+			deep.push({ ...part, y: tall, height: part.y + part.height - tall })
+		}
+	}
 	/** Where there's any of the rest, along: no strips kept of nothing. */
 	const reach = (part: Part) =>
 		'glow' in part
 			? [part.glow[0] - part.reach, part.glow[0] + part.reach]
 			: [part.x, part.x + part.width]
-	const narrowFrom = Math.min(...narrow.map((part) => reach(part)[0]))
-	const narrowTo = Math.max(...narrow.map((part) => reach(part)[1]))
+	const narrowFrom = Math.min(...kept.map((part) => reach(part)[0]))
+	const narrowTo = Math.max(...kept.map((part) => reach(part)[1]))
 
 	const hollow = createController({
 		init: () => ({
@@ -251,8 +299,10 @@ export function createSecret(world: World) {
 			y: () => top,
 			width: () => right - left,
 			height: () => bottom - top,
+			style: faded,
 		}),
 		draw: ({ ctx, $scene, image }) => {
+			if (shown() <= 0) return
 			const view = $scene.canvas.get()
 			const from = view.x() - left
 			const to = from + view.width()
@@ -272,17 +322,17 @@ export function createSecret(world: World) {
 				return { rock, wall }
 			}
 			// Its great sweeps of earth or rock, painted as they're seen: a
-			// fill or two, however wide.
-			paint(ctx, wide, from, to, patterns(ctx))
+			// fill or two, however wide; and the rest, under its strips, only
+			// seen zoomed out.
+			paint(ctx, [...wide, ...deep], from, to, patterns(ctx))
 			// The rest, hundreds of little blocks: painted once, a strip at a
 			// time, as each comes into view, and drawn from there. Not till
 			// its tiles are in, or it'd be kept without them.
 			if (tiles && !pictures.every((picture) => picture)) {
-				paint(ctx, narrow, from, to, patterns(ctx))
+				paint(ctx, kept, from, to, patterns(ctx))
 				return
 			}
 			ctx.imageSmoothingEnabled = false
-			const tall = bottom - top
 			for (
 				let strip = Math.max(0, Math.floor(Math.max(from, narrowFrom) / STRIP));
 				strip * STRIP < Math.min(to, narrowTo, right - left);
@@ -295,10 +345,13 @@ export function createSecret(world: World) {
 					tall,
 					(on) => {
 						on.translate(-x, 0)
-						paint(on, narrow, x, x + STRIP, patterns(on))
+						paint(on, kept, x, x + STRIP, patterns(on))
 					},
 				)
-				ctx.drawImage(art, x, 0, STRIP, tall)
+				drawSnapped(ctx, art, 0, 0, art.width, art.height, x, 0, STRIP, tall, {
+					x: left - view.x(),
+					y: top - view.y(),
+				})
 			}
 		},
 	})
@@ -319,6 +372,7 @@ export function createSecret(world: World) {
 				y: () => floor - setBack - (prop.hung ?? 0) - prop.height,
 				width: () => prop.width,
 				height: () => prop.height,
+				style: faded,
 				// A telly's screen or a candle flickering; anything else, as it is.
 				...createObjectSignal(
 					(prop.frames.length > 1 ? 'play' : 'pause') as 'play' | 'pause',
@@ -338,14 +392,6 @@ export function createSecret(world: World) {
 	/** Whoever says hello, if not whoever's at its far end: one of its furnishings. */
 	const greeter =
 		art.greeter === undefined ? undefined : furnishings[art.greeter]
-	const flying = () =>
-		world.racers.some(
-			(r) =>
-				r.body.x > secret.launch - 30 &&
-				r.body.x < secret.land + 200 &&
-				r.body.feetY < floor - 40 &&
-				r.body.feetY > groundY(r.body.x) - 900,
-		)
 	const thrower =
 		launcher &&
 		createController({
@@ -359,6 +405,7 @@ export function createSecret(world: World) {
 				...createObjectSignal(launcher.kneelHeight, 'height'),
 				...createObjectSignal(0, 'frame'),
 				...createObjectSignal('pause' as 'play' | 'pause', 'state'),
+				style: faded,
 			}),
 			onEnterFrame({ $ }) {
 				const up = flying()
@@ -398,7 +445,37 @@ export function createSecret(world: World) {
 			: [],
 	)
 
+	/**
+	 * Hidden, its shaft's a crevasse like any other while it's not shown,
+	 * dark all the way down, as far as the Ground's drawn, with no den at
+	 * the bottom of it: under the den, as it shows, the mountain's face
+	 * again, under its floor.
+	 */
+	const crevasse =
+		art.hidden &&
+		createController({
+			init: () => ({
+				id: 'secret-crevasse',
+				type: 'secret',
+				x: () => gap.from,
+				y: () => top,
+				width: () => gap.to - gap.from,
+				height: () => VIEW_HEIGHT - top,
+			}),
+			draw: ({ ctx }) => {
+				const width = gap.to - gap.from
+				ctx.fillStyle = SHAFT
+				ctx.fillRect(0, 0, width, VIEW_HEIGHT - top)
+				const amount = shown()
+				if (amount <= 0) return
+				ctx.globalAlpha *= amount
+				ctx.fillStyle = FACE
+				ctx.fillRect(0, floor - top, width, VIEW_HEIGHT - floor)
+			},
+		})
+
 	return [
+		...(crevasse ? [crevasse] : []),
 		hollow,
 		...firelight,
 		...things,
@@ -410,6 +487,42 @@ export function createSecret(world: World) {
 		...createCryptCover(world, secret, art),
 		...createSludge(world, secret, art),
 	]
+}
+
+/**
+ * A hidden Secret (see `SecretLook['hidden']`): how much of it's `shown`,
+ * from 0 to 1, fading in while anyone's down in it, or thrown up out of it
+ * and not yet back on the Ground, and back out once nobody is; and whether
+ * anyone's been `thrown` out of it. By where everyone is and whether
+ * they're on the Ground, which every screen knows, and by ticks, so it's
+ * held, paused.
+ */
+function createReveal(world: World) {
+	/** Down it, or thrown out of it and still in the air. */
+	const below = new Set<Racer>()
+	let shown = 0
+	let last = world.ticks()
+	const update = () => {
+		const now = world.ticks()
+		if (now === last) return
+		const step = (Math.max(0, now - last) * TICK_MS) / COVER_FADE_MS
+		last = now
+		for (const racer of world.racers) {
+			if (underground(world, racer.body)) below.add(racer)
+			else if (racer.out || racer.body.grounded) below.delete(racer)
+		}
+		shown = Math.max(0, Math.min(1, shown + (below.size ? step : -step)))
+	}
+	return {
+		shown: () => {
+			update()
+			return shown
+		},
+		thrown: () => {
+			update()
+			return [...below].some(({ body }) => !underground(world, body))
+		},
+	}
 }
 
 /** How big the words in a launcher's bubble are. */
@@ -588,12 +701,23 @@ function paintVaults(painting: Painting, art: SecretLook) {
 	STREET_FOOT.forEach((fill, i) =>
 		rect(left, top + i * 8, right - left, 8, fill),
 	)
-	for (let i = 0; i < (right - left) / 12; i++) {
-		const x = Math.round((left + random() * (right - left)) / 2) * 2
-		const yy = Math.round((top + 20 + random() * (bottom - top - 20)) / 2) * 2
-		const w = 6 + Math.round(random() * 4) * 2
-		rect(x, yy, w, 4, EARTH_STONE)
+	// As thick with them all the way down: as many again for each depth of
+	// earth one player's screen sees, down to `KEPT_DEEP`, and further down,
+	// seen only zoomed out, on their own throw of the dice, so the ones
+	// higher up stay where they were.
+	const stones = (from: number, to: number, roll: () => number) => {
+		const count =
+			((right - left) / 12) * ((to - from) / (KEPT_DEEP + floor - top))
+		for (let i = 0; i < count; i++) {
+			const x = Math.round((left + roll() * (right - left)) / 2) * 2
+			const yy = Math.round((from + 20 + roll() * (to - from - 20)) / 2) * 2
+			const w = 6 + Math.round(roll() * 4) * 2
+			rect(x, yy, w, 4, EARTH_STONE)
+		}
 	}
+	const kept = Math.min(bottom, floor + KEPT_DEEP)
+	stones(top, kept, random)
+	if (bottom > kept) stones(kept - 20, bottom, seeded(4127))
 	// The well's shaft, down through the rock to the vault: the rest of
 	// it's drawn while someone's in it.
 	if (secret.well) {

@@ -490,7 +490,8 @@ const BAR_AFTER = 90
 
 /**
  * The boss's health, over the top of the screen, once it's woken: its name,
- * and a bar, red, going down with every hit.
+ * and a bar, red, going down with every hit; and under it, till it's
+ * beaten, how to hit it.
  */
 export function BossBar(props: { world: World }) {
 	const boss = props.world.course.boss
@@ -501,7 +502,7 @@ export function BossBar(props: { world: World }) {
 		if (!run || run.awake === undefined) return undefined
 		if (run.downAt !== undefined && now - run.downAt > BAR_AFTER)
 			return undefined
-		return { hp: run.hp, max: run.max }
+		return { hp: run.hp, max: run.max, down: run.downAt !== undefined }
 	})
 	return (
 		<Show when={shown()}>
@@ -516,6 +517,9 @@ export function BossBar(props: { world: World }) {
 							}}
 						/>
 					</div>
+					<Show when={!bar().down}>
+						<div style={styles.how}>Jump on Gloop’s head!</div>
+					</Show>
 				</div>
 			)}
 		</Show>
@@ -525,7 +529,9 @@ export function BossBar(props: { world: World }) {
 const styles = {
 	bar: {
 		position: 'absolute',
-		top: '64px',
+		// Right up at the top, clear of the boss's chamber's roof over its
+		// head, where its "Jump here" sign hangs (see `jumpHereSign`).
+		top: '8px',
 		left: '50%',
 		transform: 'translateX(-50%)',
 		width: '420px',
@@ -546,6 +552,14 @@ const styles = {
 		background: '#14102a',
 		border: '3px solid #14102a',
 		'box-shadow': '0 0 0 2px #f4f8ff',
+	},
+	how: {
+		'margin-top': '4px',
+		color: '#5af0b0',
+		'font-family': 'var(--font-pixel)',
+		'font-size': '16px',
+		'text-shadow':
+			'2px 0 #14102a, -2px 0 #14102a, 0 2px #14102a, 0 -2px #14102a',
 	},
 	fill: {
 		height: '100%',

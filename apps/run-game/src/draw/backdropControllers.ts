@@ -170,6 +170,10 @@ export function createWeather(world: World, scene: Scene) {
 function createSky(world: World, scene: Scene, resolve: Resolve) {
 	const paint = createBackdropPainter(world, resolve)
 	const camera = () => cameraOf(scene)
+	const zoom = () => world.zoom()
+	/** The top of what the camera sees, zoomed out too (as `cameraTop` in RaceView.tsx, which imports this file, so it's not imported from there). */
+	const screenTop = () =>
+		Math.round(world.cameraY()) + VIEW_HEIGHT * (1 - zoom())
 	const look = world.course.look ?? {}
 	/** Its sky's height, from the top of the screen: risen up a mountain, on down as far again. */
 	const skyHeight = VIEW_HEIGHT + (look.horizonRise ?? 0)
@@ -180,10 +184,14 @@ function createSky(world: World, scene: Scene, resolve: Resolve) {
 			id: 'backdrop',
 			type: 'backdrop',
 			x: () => camera().x(),
-			// Its sky goes on up over the top of the screen.
-			y: () => backdropLift(world) - HORIZON_SKY_OVER,
+			// Its sky goes on up over the top of the screen. Zoomed out, the
+			// same place on the screen, scaled up to fill it.
+			y: () =>
+				screenTop() +
+				(backdropLift(world) - Math.round(world.cameraY()) - HORIZON_SKY_OVER) *
+					zoom(),
 			width: () => camera().width(),
-			height: () => height + HORIZON_SKY_OVER,
+			height: () => (height + HORIZON_SKY_OVER) * zoom(),
 		}),
 		draw: ({ ctx, image }) => {
 			// A volcano gone off: fading away, its burning sky behind (see
@@ -191,8 +199,11 @@ function createSky(world: World, scene: Scene, resolve: Resolve) {
 			const left = 1 - eruptionStrength(world)
 			if (left <= 0) return
 			ctx.globalAlpha *= left
+			// One screen's worth of it, scaled up to fill the view zoomed out.
+			const z = zoom()
+			ctx.scale(z, z)
 			ctx.translate(0, HORIZON_SKY_OVER)
-			paint(ctx, image, camera().width(), height, skyHeight)
+			paint(ctx, image, camera().width() / z, height, skyHeight)
 		},
 	})
 }
@@ -228,9 +239,13 @@ function createGroundArt(world: World, resolve: Resolve) {
 	const holder = document.createElement('div')
 	const dispose = render(() => createComponent(Ground, { world }), holder)
 	const svg = holder.querySelector(':scope > div > svg')
-	const [, viewTop = 0, width = 0] = (svg?.getAttribute('viewBox') ?? '')
+	const [, viewTop = 0, width = 0, viewHeight = VIEW_HEIGHT - viewTop] = (
+		svg?.getAttribute('viewBox') ?? ''
+	)
 		.split(' ')
 		.map(Number)
+	/** Where its `<svg>` ends: under the bottom of the screen, for a Round zoomed out. */
+	const viewBottom = viewTop + viewHeight
 	const key = `ground:${world.course.id}:${terrain.finishX}`
 	const drawing: SvgDrawing | undefined =
 		svg && (svg as SVGElement).style.display !== 'none'
@@ -285,7 +300,7 @@ function createGroundArt(world: World, resolve: Resolve) {
 			c * TILE,
 			c * TILE,
 			Math.max(viewTop, bounds.top),
-			Math.min(VIEW_HEIGHT, bounds.bottom),
+			Math.min(viewBottom, bounds.bottom),
 		)
 	for (const pit of pits)
 		extend(pit.left, pit.left + pit.width, pit.top, VIEW_HEIGHT)
@@ -342,7 +357,7 @@ function createGroundArt(world: World, resolve: Resolve) {
 			// Cut off where its `<svg>` ends.
 			ctx.save()
 			ctx.beginPath()
-			ctx.rect(0, viewTop, width, VIEW_HEIGHT - viewTop)
+			ctx.rect(0, viewTop, width, viewBottom - viewTop)
 			ctx.clip()
 			drawing.paint(ctx, c, image)
 			ctx.restore()
@@ -386,6 +401,8 @@ function paintPit(
 ) {
 	const { left, width, top, near, far } = pit
 	const height = VIEW_HEIGHT - top
+	/** From its slanting top down to where the Ground stops, at its deepest. */
+	const depth = VIEW_HEIGHT - Math.min(near, far)
 	ctx.save()
 	ctx.beginPath()
 	if (walled) {
@@ -410,7 +427,7 @@ function paintPit(
 			const fill = cssGradient(ctx, gapFill, 0, VIEW_HEIGHT, resolve)
 			if (!fill) return
 			ctx.fillStyle = fill
-			ctx.fillRect(0, 0, width, VIEW_HEIGHT)
+			ctx.fillRect(0, 0, width, depth)
 		})
 	else {
 		const fill = cssGradient(ctx, gapFill, top, height, resolve)
@@ -434,7 +451,7 @@ function paintPit(
 			)
 			if (!dark) return
 			ctx.fillStyle = dark
-			ctx.fillRect(0, 0, width, VIEW_HEIGHT)
+			ctx.fillRect(0, 0, width, depth)
 		})
 	}
 	ctx.restore()

@@ -105,6 +105,44 @@ const PENGUIN_REACH = 16
 const TRIPPED_TICKS = 40
 
 /**
+ * Snow: a thin layer over the iceberg's top, in cells across it, each a
+ * depth from 1 (fresh) to 0 (bare ice). Under snow it's only `SNOW_ICE` as
+ * slippery as ice; it melts away under anyone stood on it, a spot clear
+ * after `MELT_TICKS` of someone on it, and under penguins sliding over,
+ * leaving the slippery ice.
+ */
+export const SNOW_CELL = 20
+export const SNOW_CELLS = (BERG_HALF * 2) / SNOW_CELL
+const SNOW_ICE = 0.1
+const MELT_TICKS = Math.round(10_000 / TICK_MS)
+/** How far either side of their middle someone's feet melt it. */
+const FEET_MELT = 14
+/** A penguin melts it much quicker, as it only passes: per tick, and emperors wider. */
+const PENGUIN_MELT = 0.07
+const PENGUIN_MELT_REACH = 12
+
+/** The snow on the iceberg, cell by cell from its left: shared, like `berg`. */
+export const snow: number[] = Array(SNOW_CELLS).fill(1)
+
+/** The snow's depth `x` along, smoothed between cells' middles. */
+export const snowAt = (x: number) => {
+	const at = (x - (BERG_MIDDLE - BERG_HALF)) / SNOW_CELL - 0.5
+	const i = Math.floor(at)
+	const t = at - i
+	const cell = (k: number) => snow[Math.max(0, Math.min(SNOW_CELLS - 1, k))]
+	return cell(i) * (1 - t) + cell(i + 1) * t
+}
+
+/** Melts the snow within `reach` of `x`, `amount`. */
+const melt = (x: number, reach: number, amount: number) => {
+	const left = BERG_MIDDLE - BERG_HALF
+	const first = Math.floor((x - reach - left) / SNOW_CELL)
+	const last = Math.floor((x + reach - left) / SNOW_CELL)
+	for (let i = Math.max(0, first); i <= Math.min(SNOW_CELLS - 1, last); i++)
+		snow[i] = Math.max(0, snow[i] - amount)
+}
+
+/**
  * A penguin: leaping up out of the sea onto the iceberg, tobogganing along
  * it on its belly, then diving off the far end. `x`, `y` its middle, at
  * the bottom.
@@ -175,6 +213,11 @@ export const icebergBump: Minigame = {
 	tagline: 'Last one on the iceberg',
 	blurb:
 		'Stay on the iceberg! It tips wherever everyone stands, and it’s slippery. Bump the others into the sea. Last one on wins!',
+	goals: [
+		'Stay on the slippery iceberg',
+		'Bump the others into the sea',
+		'Last one on wins',
+	],
 	tune: 'slopes',
 	collectables: [],
 	course: {
@@ -198,8 +241,9 @@ export const icebergBump: Minigame = {
 			},
 		),
 		terrain,
-		// All of it icy.
+		// All of it icy, but under snow, till that melts.
 		ice: [{ from: -1_000_000, to: 1_000_000 }],
+		iceStrength: (x) => SNOW_ICE + (1 - SNOW_ICE) * (1 - snowAt(x)),
 	},
 	start: startIcebergBump,
 }
@@ -209,6 +253,7 @@ function startIcebergBump(world: World): MinigameRun {
 	berg.tilt = 0
 	berg.turning = 0
 	berg.bob = 0
+	snow.fill(1)
 	/** When each went in the sea, by the race's ticks. */
 	const inSeaAt = new Map<string, number>()
 	const show: BergShow = { penguins: [], splashes: [] }
@@ -369,6 +414,12 @@ function startIcebergBump(world: World): MinigameRun {
 				if (Math.abs(p.vx) < slide) p.vx = Math.sign(p.vx || 1) * slide
 				p.x += p.vx
 				p.y = bergTop(p.x)
+				if (over)
+					melt(
+						p.x,
+						PENGUIN_MELT_REACH * (p.scale ?? 1) * (p.emperor ? 1.5 : 1),
+						PENGUIN_MELT * (p.emperor ? 1.5 : 1),
+					)
 				if (!over) {
 					p.stage = 'dive'
 					p.vy = -2
@@ -542,7 +593,10 @@ function startIcebergBump(world: World): MinigameRun {
 			let weight = 0
 			for (const racer of onBerg()) {
 				const b = racer.body
-				if (b.grounded) weight += (b.x - BERG_MIDDLE) * each
+				if (b.grounded) {
+					weight += (b.x - BERG_MIDDLE) * each
+					melt(b.x, FEET_MELT, 1 / MELT_TICKS)
+				}
 			}
 			berg.turning +=
 				weight -
@@ -596,6 +650,8 @@ function startIcebergBump(world: World): MinigameRun {
 					Math.round((p.scale ?? 1) * 100) / 100,
 				]),
 				splashes: show.splashes.map((s) => [Math.round(s.x), s.at]),
+				// Its snow, a digit a cell: 9 fresh to 0 bare.
+				snow: snow.map((d) => Math.round(d * 9)).join(''),
 			}
 		},
 		apply(a, b, share) {
@@ -620,6 +676,12 @@ function startIcebergBump(world: World): MinigameRun {
 				}
 			})
 			show.splashes = (a.splashes ?? []).map(([x, at]) => ({ x, at }))
+			// Smoothed towards the next, as the iceberg is.
+			for (let i = 0; i < SNOW_CELLS; i++) {
+				const from = Number(a.snow?.[i] ?? 9) / 9
+				const to = Number(b?.snow?.[i] ?? a.snow?.[i] ?? 9) / 9
+				snow[i] = from + (to - from) * share
+			}
 			racers.forEach((racer, i) => {
 				const at = a.inSea?.[i] ?? -1
 				if (at < 0) inSeaAt.delete(racer.id)

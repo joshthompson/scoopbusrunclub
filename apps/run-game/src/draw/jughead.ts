@@ -775,63 +775,17 @@ export function createJughead(world: World) {
 	function paintJug(ctx: CanvasRenderingContext2D, racer: Racer, now: number) {
 		const jug = show.jugs.get(racer.id)
 		if (!jug) return
-		const b = racer.body
 		// On the top of their head, as it's drawn just now, bobbing with it as
 		// they run: or, till they've been drawn, where it'd be.
 		const foot = jugFootOf(racer)
-		const bottom = snap(foot.y)
-		const top = bottom - JUG_TALL
-		const middle = snap(across(foot.x))
-		const inside = JUG_ROWS.length - 2
-		const level = jug.fill * inside
-		const tip = jug.tilt * inside
-		JUG_ROWS.forEach((wide, row) => {
-			const y = top + row * JUG_CELL
-			const left = snap(middle - (wide * JUG_CELL) / 2)
-			if (row === 0) {
-				ctx.fillStyle = GLASS_LIP
-				ctx.fillRect(left, y, wide * JUG_CELL, JUG_CELL)
-				ctx.fillStyle = GLASS_SHADE
-				ctx.fillRect(left + (wide - 1) * JUG_CELL, y, JUG_CELL, JUG_CELL)
-				return
-			}
-			if (row === JUG_ROWS.length - 1) {
-				ctx.fillStyle = GLASS_FOOT
-				ctx.fillRect(left, y, wide * JUG_CELL, JUG_CELL)
-				ctx.fillStyle = GLASS_LIT
-				ctx.fillRect(left, y, JUG_CELL * 2, JUG_CELL)
-				return
-			}
-			// Inside: the glass, and water, as high as it comes in each column.
-			const fromBottom = JUG_ROWS.length - 1 - row - 0.5
-			for (let c = 1; c < wide - 1; c++) {
-				const u = (c - (wide - 1) / 2) / ((wide - 1) / 2)
-				const surface = level + tip * u
-				const x = left + c * JUG_CELL
-				if (fromBottom <= surface) {
-					const top = fromBottom > surface - 1
-					ctx.fillStyle = top ? WATER_LIT : fromBottom < 2 ? WATER_DEEP : WATER
-				} else ctx.fillStyle = GLASS_INSIDE
-				ctx.fillRect(x, y, JUG_CELL, JUG_CELL)
-			}
-			ctx.fillStyle = GLASS_LIT
-			ctx.fillRect(left, y, JUG_CELL, JUG_CELL)
-			ctx.fillStyle = GLASS_SHADE
-			ctx.fillRect(left + (wide - 1) * JUG_CELL, y, JUG_CELL, JUG_CELL)
-			// A shine down its left, on the glass.
-			if (row >= 5 && row <= 11) {
-				ctx.fillStyle = GLASS_SHINE
-				ctx.fillRect(left + JUG_CELL * 2, y, JUG_CELL, JUG_CELL)
-			}
+		paintJugAt(ctx, {
+			middle: snap(across(foot.x)),
+			bottom: snap(foot.y),
+			fill: jug.fill,
+			tilt: jug.tilt,
+			facing: racer.body.facing,
+			colour: sideColour(show.teams.get(racer.id) ?? 0),
 		})
-		paintStraps(
-			ctx,
-			middle,
-			top,
-			bottom,
-			b.facing,
-			sideColour(show.teams.get(racer.id) ?? 0),
-		)
 	}
 
 	/** Team `team`'s colour, as their straps and tank are. */
@@ -1207,62 +1161,132 @@ export function createJughead(world: World) {
 		}
 	}
 
-	/**
-	 * The jug strapped on: a sweatband round their head, just under its foot,
-	 * tied at the back, its ends hanging; a strap up each side from it to a
-	 * band round the jug, low on its body.
-	 */
-	function paintStraps(
-		ctx: CanvasRenderingContext2D,
-		middle: number,
-		top: number,
-		bottom: number,
-		facing: 1 | -1,
-		colour: string,
-	) {
-		const { band: BAND, lit: BAND_LIT, shade: BAND_SHADE } = bandsOf(colour)
-		const ring = JUG_ROWS.length - RING_UP
-		const ringY = top + ring * JUG_CELL
-		const ringHalf = (JUG_ROWS[ring] * JUG_CELL) / 2
-		const ringTall = RING_THICK * JUG_CELL
-		// The band round the jug, thick: lit along its top, shaded under.
-		ctx.fillStyle = BAND
-		ctx.fillRect(middle - ringHalf, ringY, ringHalf * 2, ringTall)
-		ctx.fillStyle = BAND_LIT
-		ctx.fillRect(middle - ringHalf, ringY, ringHalf * 2 - CELL, CELL)
-		ctx.fillStyle = BAND_SHADE
-		ctx.fillRect(middle + ringHalf - CELL, ringY, CELL, ringTall)
-		ctx.fillRect(middle - ringHalf, ringY + ringTall - CELL, ringHalf * 2, CELL)
-		// The straps, down from it, either side, to the headband.
-		for (const side of [-1, 1]) {
-			const from = middle + side * (ringHalf - CELL)
-			const to = middle + side * (BAND_HALF - CELL)
-			for (let y = ringY + ringTall; y < bottom; y += CELL) {
-				const share = (y - ringY) / Math.max(CELL, bottom - ringY)
-				ctx.fillStyle = side < 0 ? BAND : BAND_SHADE
-				ctx.fillRect(
-					snap(from + (to - from) * share) - (side < 0 ? 0 : CELL),
-					y,
-					CELL,
-					CELL,
-				)
-			}
-		}
-		// The headband, lit along its top, round their forehead.
-		ctx.fillStyle = BAND
-		ctx.fillRect(middle - BAND_HALF, bottom, BAND_HALF * 2, CELL * 2)
-		ctx.fillStyle = BAND_LIT
-		ctx.fillRect(middle - BAND_HALF, bottom, BAND_HALF * 2, CELL)
-		ctx.fillStyle = BAND_SHADE
-		ctx.fillRect(middle - BAND_HALF, bottom + CELL, CELL, CELL)
-		// Tied at the back, its ends hanging down behind.
-		const back = facing > 0 ? middle - BAND_HALF - CELL : middle + BAND_HALF
-		ctx.fillStyle = BAND
-		ctx.fillRect(back, bottom, CELL, CELL * 2)
-		ctx.fillRect(back - facing * CELL, bottom + CELL * 2, CELL, CELL * 2)
-		ctx.fillStyle = BAND_SHADE
-		ctx.fillRect(back - facing * CELL * 2, bottom + CELL * 3, CELL, CELL * 2)
-	}
-
 	return [room, water, flood, jugs]
+}
+
+/**
+ * A glass jug, its foot's middle at `middle`, `bottom`, `fill` of it full
+ * (0 to 1), its water tipped `tilt` (-1 to 1), and its straps down from it
+ * to a headband, in `colour`, tied at the back of whoever's `facing` that
+ * way: on a head in the game, or on its own, on its collectable's card.
+ */
+export function paintJugAt(
+	ctx: CanvasRenderingContext2D,
+	{
+		middle,
+		bottom,
+		fill,
+		tilt,
+		facing,
+		colour,
+	}: {
+		middle: number
+		bottom: number
+		fill: number
+		tilt: number
+		facing: 1 | -1
+		colour: string
+	},
+) {
+	const top = bottom - JUG_TALL
+	const inside = JUG_ROWS.length - 2
+	const level = fill * inside
+	const tip = tilt * inside
+	JUG_ROWS.forEach((wide, row) => {
+		const y = top + row * JUG_CELL
+		const left = snap(middle - (wide * JUG_CELL) / 2)
+		if (row === 0) {
+			ctx.fillStyle = GLASS_LIP
+			ctx.fillRect(left, y, wide * JUG_CELL, JUG_CELL)
+			ctx.fillStyle = GLASS_SHADE
+			ctx.fillRect(left + (wide - 1) * JUG_CELL, y, JUG_CELL, JUG_CELL)
+			return
+		}
+		if (row === JUG_ROWS.length - 1) {
+			ctx.fillStyle = GLASS_FOOT
+			ctx.fillRect(left, y, wide * JUG_CELL, JUG_CELL)
+			ctx.fillStyle = GLASS_LIT
+			ctx.fillRect(left, y, JUG_CELL * 2, JUG_CELL)
+			return
+		}
+		// Inside: the glass, and water, as high as it comes in each column.
+		const fromBottom = JUG_ROWS.length - 1 - row - 0.5
+		for (let c = 1; c < wide - 1; c++) {
+			const u = (c - (wide - 1) / 2) / ((wide - 1) / 2)
+			const surface = level + tip * u
+			const x = left + c * JUG_CELL
+			if (fromBottom <= surface) {
+				const top = fromBottom > surface - 1
+				ctx.fillStyle = top ? WATER_LIT : fromBottom < 2 ? WATER_DEEP : WATER
+			} else ctx.fillStyle = GLASS_INSIDE
+			ctx.fillRect(x, y, JUG_CELL, JUG_CELL)
+		}
+		ctx.fillStyle = GLASS_LIT
+		ctx.fillRect(left, y, JUG_CELL, JUG_CELL)
+		ctx.fillStyle = GLASS_SHADE
+		ctx.fillRect(left + (wide - 1) * JUG_CELL, y, JUG_CELL, JUG_CELL)
+		// A shine down its left, on the glass.
+		if (row >= 5 && row <= 11) {
+			ctx.fillStyle = GLASS_SHINE
+			ctx.fillRect(left + JUG_CELL * 2, y, JUG_CELL, JUG_CELL)
+		}
+	})
+	paintStraps(ctx, middle, top, bottom, facing, colour)
+}
+
+/**
+ * The jug strapped on: a sweatband round their head, just under its foot,
+ * tied at the back, its ends hanging; a strap up each side from it to a
+ * band round the jug, low on its body.
+ */
+function paintStraps(
+	ctx: CanvasRenderingContext2D,
+	middle: number,
+	top: number,
+	bottom: number,
+	facing: 1 | -1,
+	colour: string,
+) {
+	const { band: BAND, lit: BAND_LIT, shade: BAND_SHADE } = bandsOf(colour)
+	const ring = JUG_ROWS.length - RING_UP
+	const ringY = top + ring * JUG_CELL
+	const ringHalf = (JUG_ROWS[ring] * JUG_CELL) / 2
+	const ringTall = RING_THICK * JUG_CELL
+	// The band round the jug, thick: lit along its top, shaded under.
+	ctx.fillStyle = BAND
+	ctx.fillRect(middle - ringHalf, ringY, ringHalf * 2, ringTall)
+	ctx.fillStyle = BAND_LIT
+	ctx.fillRect(middle - ringHalf, ringY, ringHalf * 2 - CELL, CELL)
+	ctx.fillStyle = BAND_SHADE
+	ctx.fillRect(middle + ringHalf - CELL, ringY, CELL, ringTall)
+	ctx.fillRect(middle - ringHalf, ringY + ringTall - CELL, ringHalf * 2, CELL)
+	// The straps, down from it, either side, to the headband.
+	for (const side of [-1, 1]) {
+		const from = middle + side * (ringHalf - CELL)
+		const to = middle + side * (BAND_HALF - CELL)
+		for (let y = ringY + ringTall; y < bottom; y += CELL) {
+			const share = (y - ringY) / Math.max(CELL, bottom - ringY)
+			ctx.fillStyle = side < 0 ? BAND : BAND_SHADE
+			ctx.fillRect(
+				snap(from + (to - from) * share) - (side < 0 ? 0 : CELL),
+				y,
+				CELL,
+				CELL,
+			)
+		}
+	}
+	// The headband, lit along its top, round their forehead.
+	ctx.fillStyle = BAND
+	ctx.fillRect(middle - BAND_HALF, bottom, BAND_HALF * 2, CELL * 2)
+	ctx.fillStyle = BAND_LIT
+	ctx.fillRect(middle - BAND_HALF, bottom, BAND_HALF * 2, CELL)
+	ctx.fillStyle = BAND_SHADE
+	ctx.fillRect(middle - BAND_HALF, bottom + CELL, CELL, CELL)
+	// Tied at the back, its ends hanging down behind.
+	const back = facing > 0 ? middle - BAND_HALF - CELL : middle + BAND_HALF
+	ctx.fillStyle = BAND
+	ctx.fillRect(back, bottom, CELL, CELL * 2)
+	ctx.fillRect(back - facing * CELL, bottom + CELL * 2, CELL, CELL * 2)
+	ctx.fillStyle = BAND_SHADE
+	ctx.fillRect(back - facing * CELL * 2, bottom + CELL * 3, CELL, CELL * 2)
 }

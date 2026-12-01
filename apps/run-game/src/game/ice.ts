@@ -18,3 +18,13 @@ export const ICE_SLIDE = 1.8
 /** Whether `x` along `course` is on its ice. */
 export const onIce = (course: Pick<Course, 'ice'>, x: number) =>
 	!!course.ice?.some((stretch) => x >= stretch.from && x <= stretch.to)
+
+/**
+ * How icy `x` along `course` is, 0 (not at all) to 1 (fully): its `ice`
+ * stretches' `iceStrength`, a minigame's snow thinning, say. Slipperiness
+ * blends from ground (0) to `ICE_GRIP`, `ICE_COAST_KEEP`, `ICE_SLIDE` (1).
+ */
+export const iceAt = (
+	course: Pick<Course, 'ice' | 'iceStrength'>,
+	x: number,
+) => (onIce(course, x) ? (course.iceStrength?.(x) ?? 1) : 0)

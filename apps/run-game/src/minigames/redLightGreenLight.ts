@@ -92,8 +92,28 @@ export const laneDepth = (i: number, n: number) => (i + 0.5) / n
 const JOG = 1.3
 /** How fast is moving: slower than this, on the ground, is stood still. */
 const MOVING = 0.45
-/** How long a ball takes to fly from her mouth to whoever it's after. */
+/** How long her first ball takes to fly from her mouth to whoever it's after. */
 export const BALL_TICKS = 22
+/** The quickest a ball ever flies, and how much quicker each throw is than the last. */
+const BALL_TICKS_LEAST = 12
+const BALL_TICKS_FASTER = 2
+/**
+ * How high off the floor someone's feet must be as a ball gets to them,
+ * for it to pass under: it comes in low, along the floor.
+ */
+export const DODGE_LIFT = 10
+/** How soon the next throw comes, after the last ball's been jumped. */
+const HUNT_GAP = 6
+/** How far apart the balls of one throw are, once she throws more than one. */
+const SALVO_GAP = 7
+/** How many balls a throw has, by how many she's thrown: one, then two, then three. */
+const salvoOf = (throws: number) => (throws <= 2 ? 1 : throws <= 4 ? 2 : 3)
+const flightOf = (throws: number) =>
+	Math.max(BALL_TICKS_LEAST, BALL_TICKS - (throws - 1) * BALL_TICKS_FASTER)
+/** What a ball did on getting there: still on its way, hit them, or passed under. */
+export const BALL_FLYING = 0
+export const BALL_HIT = 1
+export const BALL_DODGED = 2
 /** How long she keeps her mouth open after a shot, and the least time between two. */
 export const FIRE_TICKS = 16
 const FIRE_GAP = 9
@@ -184,8 +204,11 @@ export interface LightsShow {
 	racers: Racer[]
 	/** What she's doing at race tick `t`. */
 	lightAt(t: number): Light
-	/** Each ball, [who's it after (their place in `racers`), when it was fired (the race's ticks)]. */
-	spots: [number, number][]
+	/**
+	 * Each ball, [who's it after (their place in `racers`), when it was fired
+	 * (the race's ticks), how long it flies for, and what it did: see `BALL_HIT`].
+	 */
+	spots: [number, number, number, number][]
 	/** When each racer crossed the line, by id. */
 	crossedAt: Map<string, number>
 	/** Each racer's lane, by id, as a depth: 0 the nearest, 1 the farthest. */
@@ -204,6 +227,11 @@ export const redLightGreenLight: Minigame = {
 	tagline: 'Freeze when she turns',
 	blurb:
 		'Run for the line while the doll sings, and freeze the moment she turns round! If she sees you move, you get a ball in the face. First across wins!',
+	goals: [
+		'Run while she sings',
+		'Freeze when she turns round',
+		'First across the line wins',
+	],
 	tune: 'haga',
 	collectables: [],
 	course: arenaCourse(
@@ -309,10 +337,20 @@ function startRedLight(world: World): MinigameRun {
 		outAt.has(racer.id) || racer.body.trippedAt !== undefined
 	const out = (racer: Racer) =>
 		spotted(racer) || timedOut.has(racer.id) || !!racer.out
-	/** Who's got a ball on the way, or has had. */
-	const targeted = new Set<string>()
-	/** Whose ball's been dealt with. */
-	const landed = new Set<number>()
+	/**
+	 * Who she's after, by id: once she's caught someone moving she keeps
+	 * throwing, quicker and more at a time, until one hits. How many throws
+	 * so far, how many balls of the last are still to land, when the next
+	 * throw's due (if it's waiting on one), and how many she's missed with.
+	 */
+	const hunted = new Map<
+		string,
+		{ throws: number; open: number; next: number; dodges: number }
+	>()
+	/** Balls still to be thrown, from a throw of several: [who, when, how long it flies]. */
+	const queued: [string, number, number][] = []
+	/** Which balls have landed. */
+	const landed = new Set<string>()
 	let lastFire = Number.NEGATIVE_INFINITY
 	/** Which of her stretches has had its sound: a whoosh as she turns, a blip as she glares, a note on each new green. */
 	let heard = -1
@@ -389,11 +427,65 @@ function startRedLight(world: World): MinigameRun {
 		play('stomp')
 	}
 
-	function fire(racer: Racer, now: number) {
-		show.spots.push([racers.indexOf(racer), now])
-		targeted.add(racer.id)
+	/** A ball out of her mouth, now. */
+	function lob(racer: Racer, now: number, flight: number) {
+		show.spots.push([racers.indexOf(racer), now, flight, BALL_FLYING])
 		lastFire = now
 		play('pop')
+	}
+
+	/** A throw at `racer`: one ball, or in a salvo a few, a beat apart, each throw quicker. */
+	function fire(racer: Racer, now: number) {
+		const hunt = hunted.get(racer.id) ?? {
+			throws: 0,
+			open: 0,
+			next: Number.POSITIVE_INFINITY,
+			dodges: 0,
+		}
+		hunted.set(racer.id, hunt)
+		hunt.throws++
+		hunt.next = Number.POSITIVE_INFINITY
+		// Out of time, there's no dodging: the one ball each.
+		const balls = timedOut.has(racer.id) ? 1 : salvoOf(hunt.throws)
+		const flight = flightOf(hunt.throws)
+		hunt.open = balls
+		lob(racer, now, flight)
+		for (let k = 1; k < balls; k++)
+			queued.push([racer.id, now + k * SALVO_GAP, flight])
+	}
+
+	/** A ball's got there: knocks them flat, or passes under them if they're up in the air. */
+	function land(
+		racer: Racer,
+		spot: [number, number, number, number],
+		now: number,
+	) {
+		const b = racer.body
+		const hunt = hunted.get(racer.id)
+		if (hunt) hunt.open--
+		if (crossed(racer) || spotted(racer)) {
+			spot[3] = BALL_HIT
+			return
+		}
+		const lift = world.terrain.groundY(b.x) - b.feetY
+		if (!timedOut.has(racer.id) && lift >= DODGE_LIFT) {
+			spot[3] = BALL_DODGED
+			if (hunt) {
+				hunt.dodges++
+				popupOver(
+					racer,
+					hunt.dodges === 1 ? 'Dodged!' : `Dodged x${hunt.dodges}!`,
+					100,
+				)
+				// That was the last of the throw: she's cross, and throws again.
+				if (hunt.open <= 0) hunt.next = now + HUNT_GAP
+			}
+			play('select')
+			return
+		}
+		spot[3] = BALL_HIT
+		hunted.delete(racer.id)
+		knock(racer)
 	}
 
 	/**
@@ -404,7 +496,7 @@ function startRedLight(world: World): MinigameRun {
 	function volley(now: number) {
 		if (now - lastFire < FIRE_GAP) return
 		const next = racers
-			.filter((r) => timedOut.has(r.id) && !targeted.has(r.id) && !spotted(r))
+			.filter((r) => timedOut.has(r.id) && !hunted.has(r.id) && !spotted(r))
 			.sort((a, b) => b.body.x - a.body.x)[0]
 		if (next) fire(next, now)
 	}
@@ -419,7 +511,13 @@ function startRedLight(world: World): MinigameRun {
 		const order = [...racers].sort((a, b) => standing(b) - standing(a))
 		world.setOrder(order)
 		world.decidedAt = world.ticks()
-		for (const r of waiting) timedOut.add(r.id)
+		// Out of time, no more dodging: whatever she's thrown lands, and then
+		// the last volley.
+		for (const r of waiting) {
+			timedOut.add(r.id)
+			hunted.delete(r.id)
+		}
+		queued.length = 0
 		// She turns round one last time, and starts on them.
 		volley(world.raceTicks())
 		const winner = order[0]
@@ -454,6 +552,8 @@ function startRedLight(world: World): MinigameRun {
 			fooled: boolean
 			stopping: boolean
 			changedAt: number
+			/** When to jump each ball, by when it was thrown: how many ticks before it gets there, or -1 to let it hit. */
+			jumps: Map<string, number>
 		}
 	>()
 	const botOf = (racer: Racer) => {
@@ -466,6 +566,7 @@ function startRedLight(world: World): MinigameRun {
 				fooled: true,
 				stopping: false,
 				changedAt: 0,
+				jumps: new Map(),
 			}
 			bots.set(racer.id, bot)
 		}
@@ -529,6 +630,27 @@ function startRedLight(world: World): MinigameRun {
 			const b = racer.body
 			const now = world.raceTicks()
 			const light = lightAt(now)
+			// A ball coming at it: jump, the better ones in good time, some
+			// not at all, or too late.
+			const mine = racers.indexOf(racer)
+			const coming = show.spots.find(
+				([i, at, flight, result]) =>
+					i === mine && result === BALL_FLYING && at + flight > now,
+			)
+			if (coming) {
+				const key = `${coming[1]}:${mine}`
+				let plan = bot.jumps.get(key)
+				if (plan === undefined) {
+					plan =
+						Math.random() < 0.25 + bot.skill * 0.6
+							? 8 + Math.random() * 12 - bot.skill * 3
+							: -1
+					bot.jumps.set(key, plan)
+				}
+				// Held down through the jump, or it's cut short.
+				if (plan >= 0 && coming[1] + coming[2] - now <= plan)
+					return { ...IDLE, up: true }
+			}
 			// A fake-out takes in some bots, the hopeless more.
 			if (light.kind === 'fake' && bot.index !== light.index)
 				bot.fooled = Math.random() < 0.15 + (1 - bot.skill) * 0.6
@@ -570,13 +692,13 @@ function startRedLight(world: World): MinigameRun {
 			// once it's over.
 			if (light.index !== heard && !world.order()) {
 				heard = light.index
-				if (light.kind === 'turn') play('whoosh')
+				if (light.kind === 'turn') play('red')
 				else if (light.kind === 'red') play('scan')
 				else if (
 					light.kind === 'green' &&
 					schedule[light.index - 1]?.kind === 'away'
 				)
-					play('go')
+					play('green')
 			}
 			// Anyone moving while she's watching, once she's had time to look.
 			if (
@@ -586,19 +708,40 @@ function startRedLight(world: World): MinigameRun {
 				now - lastFire >= FIRE_GAP
 			)
 				for (const racer of racers) {
-					if (crossed(racer) || out(racer) || targeted.has(racer.id)) continue
+					if (crossed(racer) || out(racer) || hunted.has(racer.id)) continue
 					if (!moving(racer)) continue
 					fire(racer, now)
 					break
 				}
 			// Out of time: everyone left on the floor, one after another.
 			if (world.order() && timedOut.size > 0) volley(now)
+			// Balls of a salvo, as each one's turn comes.
+			for (let k = queued.length - 1; k >= 0; k--) {
+				const [id, at, flight] = queued[k]
+				if (at > now) continue
+				queued.splice(k, 1)
+				const racer = racers.find((r) => r.id === id)
+				if (racer && !spotted(racer) && !crossed(racer)) lob(racer, at, flight)
+				else {
+					const hunt = hunted.get(id)
+					if (hunt) hunt.open--
+				}
+			}
+			// Another throw, for whoever's been dodging: until she gets them.
+			if (!world.order())
+				for (const [id, hunt] of hunted) {
+					if (hunt.next > now || now - lastFire < FIRE_GAP) continue
+					const racer = racers.find((r) => r.id === id)
+					if (racer && !crossed(racer) && !spotted(racer)) fire(racer, now)
+					else hunted.delete(id)
+				}
 			// Any ball that's landed.
-			for (const [i, at] of show.spots) {
-				if (now - at < BALL_TICKS || landed.has(at * 16 + i)) continue
-				landed.add(at * 16 + i)
+			for (const spot of show.spots) {
+				const [i, at, flight] = spot
+				if (now - at < flight || landed.has(`${at}:${i}`)) continue
+				landed.add(`${at}:${i}`)
 				const racer = racers[i]
-				if (racer && !crossed(racer) && !spotted(racer)) knock(racer)
+				if (racer) land(racer, spot, now)
 			}
 			for (const racer of racers) {
 				const b = racer.body
@@ -639,7 +782,12 @@ function startRedLight(world: World): MinigameRun {
 		},
 		frame(): MinigameFrame {
 			return {
-				spots: show.spots.map(([i, at]) => [i, at]),
+				spots: show.spots.map(([i, at, flight, result]) => [
+					i,
+					at,
+					flight,
+					result,
+				]),
 				doneAt: racers.map((r) => show.crossedAt.get(r.id) ?? -1),
 				tripped: racers.map((r) => r.body.trippedAt ?? -1),
 				furthest: racers.map((r) => {
@@ -650,7 +798,8 @@ function startRedLight(world: World): MinigameRun {
 		},
 		apply(a) {
 			show.spots.length = 0
-			for (const spot of a.spots ?? []) show.spots.push([spot[0], spot[1]])
+			for (const spot of a.spots ?? [])
+				show.spots.push([spot[0], spot[1], spot[2], spot[3]])
 			racers.forEach((racer, i) => {
 				const crossedAt = a.doneAt?.[i] ?? -1
 				if (crossedAt < 0) show.crossedAt.delete(racer.id)

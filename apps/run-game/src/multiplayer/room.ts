@@ -17,7 +17,7 @@ import {
 	type Playable,
 	customPlayable,
 } from '../runners/playable'
-import { effectsOn, musicOn } from '../saved/settings'
+import { effectsOn, musicOn, showsArrows, voiceOn } from '../saved/settings'
 import { openRoom } from './connection'
 import {
 	type Choosing,
@@ -79,8 +79,18 @@ export interface Seat {
 	/** What they go by, if they've said: their runner's name otherwise. */
 	name?: string
 	ready: boolean
-	/** A phone that's dropped out, and when. Its seat's kept a while (see `LOST_SEAT_MS`). */
+	/**
+	 * A phone that's dropped out, and when. Its seat's kept for it, and its
+	 * Player number, till it's back, unless the Room fills up meanwhile (see
+	 * `LOST_SEAT_MS`).
+	 */
 	lostAt?: number
+	/**
+	 * Gone too long (see `LOST_SEAT_MS`): dropped, as far as everyone else
+	 * can tell, its box empty and its runner free for anyone. Only the Host
+	 * keeps it, Player number and all, for if they come back.
+	 */
+	dropped?: boolean
 	/** Their Standings: a point for each Player they've outlasted. */
 	points: number
 	/** Joined while a Round was on: in from the next. */
@@ -89,7 +99,15 @@ export interface Seat {
 	hat?: Hat
 }
 
-/** How long a phone that drops out keeps its seat, for coming back. */
+/**
+ * How long a phone that drops out shows as reconnecting. After that it's
+ * dropped (see `Seat.dropped`), as far as anyone else can see: but the
+ * Host keeps its seat, its Player number and all, unless someone new joins
+ * and there's no other place for them, when they get it, the longest
+ * gone's first. Whoever's back gets their seat again, or if it's been
+ * given away, gets back in as who they were whenever there's room, on a
+ * new number. Dropped as a Round starts, they sit it out.
+ */
 export const LOST_SEAT_MS = 60_000
 /** How long an ended Room waits for every phone to hear so, before it's left. */
 const END_GRACE_MS = 800
@@ -161,10 +179,11 @@ export function createRoom(code: string) {
 	/** A Round on its start screen: its Starter's Player number (see `PadView`). */
 	const [waitingForStarter, setWaitingForStarter] = createSignal<number>()
 	const [course, setCourse] = createSignal('')
-	/** The Round on, or just had, if it's a minigame: its name and what to do in it, for phones. */
+	/** The Round on, or just had, if it's a minigame: its name and what to do in it, for phones; and whether it has Voice, for the Starter's pause menu. */
 	const [minigame, setMinigame] = createSignal<{
 		name: string
 		tagline: string
+		voiced?: boolean
 	}>()
 	/** How each seat's doing in the Round, for their phone: the Party says. */
 	let statusOf: (
@@ -277,53 +296,76 @@ export function createRoom(code: string) {
 			produce((seat) => change(seat)),
 		)
 
-	const freeColour = () =>
-		COLOURS.find((c) => !seats.some((s) => s.colour === c)) ?? COLOURS[0]
+	/** A colour nobody has, but `seat`. */
+	const freeColour = (seat?: Seat) =>
+		COLOURS.find((c) => !seats.some((s) => s !== seat && s.colour === c)) ??
+		COLOURS[0]
 
-	/** Picked by anyone but `seat`. */
+	/** Picked by anyone but `seat`: not by anyone dropped, whose runner's free. */
 	const taken = (seat?: Seat) =>
 		seats
-			.filter((s) => s !== seat && s.character)
+			.filter((s) => s !== seat && s.character && !s.dropped)
 			.map((s) => s.character as string)
 
 	function addSeat(
 		seat: Omit<Seat, 'colour' | 'points' | 'ready' | 'waiting'>,
 	) {
-		if (seats.length >= MAX_PLAYERS) return undefined
+		// Full: the seat of whoever's been gone longest, if they're dropped,
+		// given to them in its place, its Player number too.
+		const given =
+			seats.length < MAX_PLAYERS
+				? undefined
+				: seats
+						.filter((s) => s.dropped)
+						.sort((a, b) => (a.lostAt ?? 0) - (b.lostAt ?? 0))[0]
+		if (seats.length >= MAX_PLAYERS && !given) return undefined
+		if (given) depart(given)
 		// Back again: their points, and who they were, if nobody's taken them since.
 		const was = departed.get(seat.id)
 		departed.delete(seat.id)
 		const character =
-			was?.character && !taken().includes(was.character)
+			was?.character && !taken(given).includes(was.character)
 				? was.character
 				: undefined
 		const added: Seat = {
 			...seat,
 			colour:
-				was && !seats.some((s) => s.colour === was.colour)
+				was && !seats.some((s) => s !== given && s.colour === was.colour)
 					? was.colour
-					: freeColour(),
+					: freeColour(given),
 			points: was?.points ?? 0,
 			name: seat.name ?? was?.name,
 			ready: false,
 			waiting: stage() !== 'lobby' && stage() !== 'starting',
 			...(character ? { character, custom: was?.custom } : {}),
 		}
-		setSeats(seats.length, added)
+		// On the end, with the next number: or in the seat they were given.
+		// Nobody else's number ever changes for it.
+		if (given)
+			setSeats((all) => all.map((s) => (s.id === given.id ? added : s)))
+		else setSeats(seats.length, added)
 		return added
 	}
 
-	function removeSeat(id: string) {
-		held.delete(id)
-		const seat = seats.find((s) => s.id === id)
-		// Kept, as they were, for the Standings and for coming back.
-		if (seat?.character || seat?.points)
-			departed.set(id, {
+	/**
+	 * `seat` kept, as they were, for the Standings and for coming back: a
+	 * phone always, so the same device is the same Player when it's back.
+	 */
+	function depart(seat: Seat) {
+		held.delete(seat.id)
+		if (seat.character || seat.points || seat.device)
+			departed.set(seat.id, {
 				...seat,
 				peer: undefined,
 				lostAt: undefined,
+				dropped: undefined,
 				ready: false,
 			})
+	}
+
+	function removeSeat(id: string) {
+		const seat = seats.find((s) => s.id === id)
+		if (seat) depart(seat)
 		setSeats((all) => all.filter((s) => s.id !== id))
 	}
 
@@ -332,6 +374,7 @@ export function createRoom(code: string) {
 	 * left keeps their points on them.
 	 */
 	const everyone = (): Seat[] => [
+		// Not anyone dropped with nothing to their name (see `standingsOf`).
 		...seats,
 		...[...departed.values()].filter(
 			(gone) => gone.points > 0 && !seats.some((s) => s.id === gone.id),
@@ -412,15 +455,26 @@ export function createRoom(code: string) {
 			// What they go by, as the device has it saved: blank, their runner's name.
 			const said = message.name !== undefined
 			const name = cleanPlayerName(message.name ?? '') || undefined
-			if (back)
+			if (back) {
+				// Dropped meanwhile, and someone else has picked their runner:
+				// they pick again.
+				const lostRunner =
+					back.dropped &&
+					!!back.character &&
+					taken(back).includes(back.character)
 				update(id, (s) => {
 					s.peer = peer
 					s.lostAt = undefined
+					s.dropped = undefined
+					if (lostRunner) {
+						s.character = undefined
+						s.custom = undefined
+					}
 					s.mode = message.mode
 					s.screen = message.screen
 					if (said) s.name = name
 				})
-			else if (
+			} else if (
 				!addSeat({
 					id,
 					kind: 'phone',
@@ -491,14 +545,6 @@ export function createRoom(code: string) {
 		})
 	})
 
-	/** Gone too long: their seat's given up, unless a Round's on (see `dropLost`). */
-	function dropLost(evenMidRound = false) {
-		if (stage() === 'round' && !evenMidRound) return
-		const now = Date.now()
-		for (const seat of [...seats])
-			if (seat.lostAt && now - seat.lostAt > LOST_SEAT_MS) removeSeat(seat.id)
-	}
-
 	const fullView = (): PadView => ({
 		full: true,
 		mode: 'controller',
@@ -565,7 +611,14 @@ export function createRoom(code: string) {
 			isStarter: starter() === seat,
 			...progress(),
 			...(starter() === seat && stage() === 'round'
-				? { sound: { effects: effectsOn(), music: musicOn() } }
+				? {
+						sound: {
+							effects: effectsOn(),
+							music: musicOn(),
+							...(minigame()?.voiced ? { voice: voiceOn() } : {}),
+							arrows: showsArrows(!!minigame()),
+						},
+					}
 				: {}),
 			...(picking
 				? {
@@ -605,6 +658,17 @@ export function createRoom(code: string) {
 		dropLost()
 		tellPhones()
 	}, VIEW_EVERY_MS)
+
+	/** Gone too long: dropped, as far as anyone else can see (see `Seat.dropped`). */
+	function dropLost() {
+		const now = Date.now()
+		for (const seat of seats)
+			if (!seat.dropped && seat.lostAt && now - seat.lostAt > LOST_SEAT_MS)
+				update(seat.id, (s) => {
+					s.dropped = true
+					s.ready = false
+				})
+	}
 
 	/** Ended, every phone told: left already, or about to be. */
 	let ended = false
@@ -666,6 +730,7 @@ export function createRoom(code: string) {
 		},
 		course,
 		setCourse,
+		minigame,
 		setMinigame,
 		taken,
 		addSeat,
@@ -678,7 +743,6 @@ export function createRoom(code: string) {
 		},
 		pick,
 		setReady,
-		dropLost,
 		controlsFor,
 		tellPhones,
 		/** A Round's begun: told to every phone watching, or to `peer`, just started watching. */

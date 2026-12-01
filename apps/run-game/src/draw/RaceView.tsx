@@ -78,6 +78,7 @@ import { ScreenWashes, pictureStyle } from './screenFilters'
 import { createSecret } from './secret'
 import { createToiletSpray } from './sewerUnder'
 import { createSkateJam } from './skateJam'
+import { SlamSmackView } from './slamSmack'
 import { BossBar, createSpaceFx } from './space'
 import {
 	createBanner,
@@ -564,6 +565,11 @@ export function RaceCanvas(props: {
 				<div style={styles.shade} />
 			</Show>
 			{props.overlay}
+			{/* Scoop Slam's chair: someone smacked into the screen, cracking it,
+			    over everything, the HUD too; not over the pause menu. */}
+			<Show when={!props.scene.modal.get()}>
+				<SlamSmackView world={props.world} />
+			</Show>
 			<Show when={showFrameMeter()}>
 				<FrameMeter />
 			</Show>

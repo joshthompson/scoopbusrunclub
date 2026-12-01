@@ -9,6 +9,7 @@ import {
 import type { Controls } from '../input'
 import { play } from '../sfx'
 import { CoursePreview } from '../ui/CoursePreview'
+import { Goals } from '../ui/Goals'
 import { OUTLINED, Panel } from '../ui/Menu'
 import { onHover } from '../ui/hover'
 import { PLAYS } from './plays'
@@ -123,7 +124,16 @@ export function CoursePick(props: {
 					<div style={styles.previewName}>
 						{PLAYS[props.cursor]?.course.name}
 					</div>
-					<div style={styles.blurb}>
+					{/* A minigame's goal at a glance, then the rest of it, smaller. */}
+					<Show when={PLAYS[props.cursor]?.minigame} keyed>
+						{(minigame) => <Goals goals={minigame.goals} size={14} />}
+					</Show>
+					<div
+						style={{
+							...styles.blurb,
+							...(PLAYS[props.cursor]?.minigame ? styles.blurbUnder : {}),
+						}}
+					>
 						{PLAYS[props.cursor]?.minigame?.blurb ??
 							PLAYS[props.cursor]?.course.blurb}
 					</div>
@@ -220,6 +230,8 @@ const styles = {
 	},
 	previewName: { 'font-size': '22px', color: '#ffd23f' },
 	blurb: { 'font-size': '13px', 'line-height': 1.3, opacity: 0.9 },
+	/** Under a minigame's goals: smaller, and fainter. */
+	blurbUnder: { 'font-size': '12px', opacity: 0.65 },
 	grid: {
 		flex: 1,
 		display: 'grid',

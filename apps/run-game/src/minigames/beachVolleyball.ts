@@ -133,6 +133,11 @@ export const beachVolleyball: Minigame = {
 	tagline: 'Two teams, one floaty ball',
 	blurb:
 		'Two teams, a net and a big floaty ball: run or jump into it to send it over. If it lands on your side, they score. It shrinks and speeds up as a point goes on. First to 3 wins!',
+	goals: [
+		'Hit the ball over the net',
+		'Don’t let it land on your side',
+		'First team to 3 wins',
+	],
 	tune: 'slopes',
 	collectables: ['hat:redTeamHat', 'hat:blueTeamHat'],
 	course: arenaCourse(

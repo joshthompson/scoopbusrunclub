@@ -13,8 +13,16 @@ import type { Hat } from '../game/hats'
 import type { Racer, RacerEntry, World } from '../game/world'
 import { playableBy } from '../minigames'
 import { playMenu, playTune } from '../music/music'
-import { effectsOn, musicOn, setEffectsOn, setMusicOn } from '../saved/settings'
+import {
+	effectsOn,
+	musicOn,
+	setEffectsOn,
+	setMusicOn,
+	setPlayerMarks,
+	showsArrows,
+} from '../saved/settings'
 import { play } from '../sfx'
+import { toggleVoice } from '../speech'
 import { MenuBackdrop } from '../ui/MenuBackdrop'
 import { Stage } from '../ui/Stage'
 import { CoursePick } from './CoursePick'
@@ -348,7 +356,8 @@ export default function Party(props: { onLeave: () => void }) {
 	const waitingFor = () => {
 		const short = MIN_PLAYERS - picked().length
 		const starter = room.starter()
-		if (!room.seats.length) return 'Waiting for Players to join…'
+		if (!room.seats.some((s) => !s.dropped))
+			return 'Waiting for Players to join…'
 		if (short > 0)
 			return `Waiting for ${short} more Player${short === 1 ? '' : 's'}…`
 		const number = starter ? room.seats.indexOf(starter) + 1 : 0
@@ -539,6 +548,9 @@ export default function Party(props: { onLeave: () => void }) {
 				play('select')
 			}
 			if (item === 'music') setMusicOn(!musicOn())
+			if (item === 'voice') toggleVoice()
+			if (item === 'markers')
+				setPlayerMarks(showsArrows(!!room.minigame()) ? 'labels' : 'arrows')
 			if (item === 'lobby') toLobby()
 			if (item === 'end') end()
 			room.tellPhones()
@@ -581,6 +593,13 @@ export default function Party(props: { onLeave: () => void }) {
 		})
 	})
 
+	/**
+	 * Whether `seat` is in the next Round: they've picked, and they're not
+	 * dropped (a phone that's lost touch for a moment races on, and picks
+	 * up where it was when it's back).
+	 */
+	const racesNext = (seat: Seat) => !!seatPlayable(seat) && !seat.dropped
+
 	function startRound() {
 		stopTimer()
 		setStartingIn(undefined)
@@ -589,10 +608,10 @@ export default function Party(props: { onLeave: () => void }) {
 		raced.push(courseIndex())
 		played[courseIndex()]++
 		setPickedAhead(undefined)
-		// Anyone who's still picking sits this one out.
+		// Anyone who's still picking, or long gone, sits this one out.
 		for (const seat of room.seats)
 			room.update(seat.id, (s) => {
-				s.waiting = !seatPlayable(s)
+				s.waiting = !racesNext(s)
 			})
 		room.setPaused(false)
 		room.setCourse(current().course.name)
@@ -611,7 +630,7 @@ export default function Party(props: { onLeave: () => void }) {
 	 */
 	function fitPlayers() {
 		const { minigame } = current()
-		const players = room.seats.filter((s) => seatPlayable(s)).length
+		const players = room.seats.filter(racesNext).length
 		if (!minigame || playableBy(minigame, players)) return
 		const instead = minigamesFor(players)
 		const from = instead.length ? instead : RACES
@@ -734,7 +753,6 @@ export default function Party(props: { onLeave: () => void }) {
 
 	function nextRound() {
 		stopTimer()
-		room.dropLost()
 		if (picked().length < MIN_PLAYERS) return toLobby()
 		// The last of the go's courses: on to the Podium.
 		if (lastCourse()) return toPodium()

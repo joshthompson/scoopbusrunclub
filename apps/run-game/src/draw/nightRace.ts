@@ -218,8 +218,14 @@ export function createPyro(world: World) {
 	)
 }
 
-/** How long a searchlight's beam is, and how wide at its far end. */
-const BEAM_LONG = 720
+/**
+ * How long a searchlight's beam is, and how wide at its far end: on up the
+ * sky of a Round zoomed out, fading away over its last stretch
+ * (`BEAM_FADE`), well over the top of one player's screen.
+ */
+const BEAM_LONG = 1100
+/** How far up it, as a share of it, it starts fading away to nothing at its tip. */
+const BEAM_FADE = 0.75
 const BEAM_WIDE = 84
 /** A beam's cells: big, it being big, and faint. */
 const BEAM_CELL = 4
@@ -264,7 +270,8 @@ export function createSearchlights(world: World) {
 				const tipX = x + Math.sin(swing) * BEAM_LONG
 				const tipY = lens - Math.cos(swing) * BEAM_LONG
 				// The beam, a row of cells at a time up from the lens: wide and
-				// faint, and its brighter heart.
+				// faint, and its brighter heart, both fading out at its tip.
+				const alphaBefore = ctx.globalAlpha
 				for (const [share, alpha] of [
 					[1, '14'],
 					[0.45, '1e'],
@@ -276,9 +283,14 @@ export function createSearchlights(world: World) {
 						const half = (2 + ((BEAM_WIDE / 2) * t) / Math.cos(swing)) * share
 						const left = Math.round((middle - half) / BEAM_CELL) * BEAM_CELL
 						const right = Math.round((middle + half) / BEAM_CELL) * BEAM_CELL
+						ctx.globalAlpha =
+							t < BEAM_FADE
+								? alphaBefore
+								: (alphaBefore * (1 - t)) / (1 - BEAM_FADE)
 						if (right > left) ctx.fillRect(left, y, right - left, BEAM_CELL)
 					}
 				}
+				ctx.globalAlpha = alphaBefore
 				// The trailer, on its wheels, at the road's far edge.
 				ctx.fillStyle = UNIT.tyre
 				ctx.fillRect(x - 12, ground - 4, 6, 4)

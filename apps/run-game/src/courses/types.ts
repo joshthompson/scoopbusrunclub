@@ -1680,6 +1680,11 @@ export interface Course {
 	/** A haunted house on the course, to run through: see `HauntedHouse`. */
 	/** Icy stretches, `from` to `to` along: slippery, underfoot (see `game/ice`). */
 	ice?: { from: number; to: number }[]
+	/**
+	 * How icy the ice is at `x`, 0 (no slipperier than ground) to 1 (full
+	 * ice, the default): snow on it, say. Read live, every tick.
+	 */
+	iceStrength?: (x: number) => number
 	haunted?: HauntedHouse
 }
 
@@ -1876,6 +1881,14 @@ export interface Coaster {
  */
 export interface SecretLook {
 	walls: 'ice' | 'vaults' | 'mine' | 'engine' | 'crypt' | 'sewer'
+	/**
+	 * Drawn only while anyone's down in it (or being thrown out of it),
+	 * fading in and out: otherwise the Ground's own rock shows where it is,
+	 * and its shaft's just a crevasse, dark all the way down. So it can be
+	 * shallow, not far under the course, and still not be seen from up
+	 * there by a Round's camera, zoomed right out. The Yetis' den.
+	 */
+	hidden?: boolean
 	/**
 	 * A door across it at `x`, `shut`, and what's past it hidden behind the
 	 * Cave's front, as the rest of the hull is, till anyone down there gets

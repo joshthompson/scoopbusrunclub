@@ -37,9 +37,13 @@ import type { Minigame } from '../minigames'
 import { clock } from '../minigames/clock'
 import { buriedDepth } from '../minigames/potatoRain'
 import type { MinigameRun } from '../minigames/types'
-import { playerMarks, setPlayerMarks } from '../saved/settings'
-import { PauseMenu, SOUND_ITEMS } from '../screens/PauseMenu'
+import {
+	showsArrows as marksWithArrows,
+	setPlayerMarks,
+} from '../saved/settings'
+import { PauseMenu, SOUND_ITEMS, VOICE_ITEM } from '../screens/PauseMenu'
 import { CourseProgress } from '../ui/CourseProgress'
+import { Goals } from '../ui/Goals'
 import { RaceStartOverlay, createRaceStart } from '../ui/RaceStart'
 import { Stage } from '../ui/Stage'
 import { MinigameBoard } from './MinigameBoard'
@@ -57,6 +61,9 @@ import {
 } from './NameTag'
 import type { ShownReaction } from './protocol'
 import { ReactionsLayer } from './reactions'
+
+/** Show the description paragraph under the goals on a minigame's start card. Hidden for now; the goal bullets carry it. Flip to compare, or to A/B test. */
+const SHOW_START_BLURB = false
 
 /**
  * One Round: a course raced by every Player at once on the one screen,
@@ -210,22 +217,17 @@ export function Round(props: {
 						>
 							<Show when={props.minigame}>
 								{(minigame) => (
-									<div style={styles.blurb}>
-										{/* A sentence a line, so the goal and the moves stand
-										    out; how it's won in yellow. */}
-										<For each={sentences(minigame().blurb)}>
-											{(sentence) => (
-												<div
-													style={
-														/\bwins\b/i.test(sentence)
-															? { color: '#ffd23f' }
-															: undefined
-													}
-												>
-													{sentence}
-												</div>
-											)}
-										</For>
+									<div style={styles.howTo}>
+										{/* The goal at a glance, how it's won in yellow; then
+										    the rest of how it's played, smaller. */}
+										<Goals goals={minigame().goals} size={20} />
+										<Show when={SHOW_START_BLURB}>
+											<div style={styles.blurb}>
+												<For each={sentences(minigame().blurb)}>
+													{(sentence) => <div>{sentence}</div>}
+												</For>
+											</div>
+										</Show>
 									</div>
 								)}
 							</Show>
@@ -241,6 +243,7 @@ export function Round(props: {
 									],
 									[
 										...SOUND_ITEMS,
+										...(props.minigame?.voiced ? [VOICE_ITEM] : []),
 										{
 											label: 'Markers',
 											value: () => (showsArrows(world) ? 'Arrows' : 'Labels'),
@@ -758,13 +761,9 @@ export function RoundHud(props: {
 }
 
 /** A minigame's news just now, if any: read with the tick, so it keeps up. */
-/**
- * Whether everyone's marked with arrows, after the countdown's names, or
- * their names all the way: as picked in the pause menu (Markers),
- * or, not picked, arrows in a minigame and names in a race.
- */
+/** Whether everyone's marked with arrows here (see `marksWithArrows`). */
 function showsArrows(world: World) {
-	return (playerMarks() ?? (world.minigame ? 'arrows' : 'labels')) === 'arrows'
+	return marksWithArrows(!!world.minigame)
 }
 
 function announcement(world: World) {
@@ -913,14 +912,22 @@ const styles = {
 		left: '10px',
 		'z-index': 3,
 	},
+	/** A minigame's goals, and under them, the rest of how it's played. */
+	howTo: {
+		display: 'flex',
+		'flex-direction': 'column',
+		'align-items': 'center',
+		gap: '14px',
+		'max-width': '480px',
+	},
 	blurb: {
 		display: 'flex',
 		'flex-direction': 'column',
-		gap: '8px',
-		'font-size': '18px',
-		'max-width': '480px',
+		gap: '4px',
+		'font-size': '14px',
 		'text-align': 'center',
 		'line-height': 1.3,
+		opacity: 0.7,
 	},
 	popup: {
 		position: 'absolute',

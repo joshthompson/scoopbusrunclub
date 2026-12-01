@@ -6,6 +6,7 @@ import {
 	MAX_ROUNDS,
 	type RockShow,
 	isLong,
+	isOnAnyTrack,
 	noteAt,
 	notesBetween,
 	roundStep,
@@ -187,12 +188,16 @@ export function createLollapascoopzaSong(world: World, show: RockShow) {
 		}
 		// Let by, by everyone: a dead string, plucked.
 		if (ended === undefined && now - GOOD_BY > duddedTo) {
+			const levels = [...show.rockers.values()].map((r) => r.levels)
 			for (const note of notesBetween(
 				show.song,
 				stepAt(show.song, duddedTo),
 				stepAt(show.song, now - GOOD_BY),
 			))
-				if (!show.played.has(note.step))
+				if (
+					!show.played.has(note.step) &&
+					isOnAnyTrack(show.song, levels, note)
+				)
 					playVoice(context, master, 'pluck', song.home, soon, 0.05, 0.025)
 			duddedTo = now - GOOD_BY
 		}

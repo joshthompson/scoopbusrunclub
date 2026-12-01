@@ -1,0 +1,716 @@
+{
+	"kind": "minigame",
+	"id": "scoop-slam",
+	"name": "Scoop Slam",
+	"reviewed": "2026-11-30",
+	"commit": "40a22c6",
+	"summary": "Scoop Slam's first polish review, added to round 3 on request. It's in good shape. Every power-up and hazard reads clearly, El Pingüino's entrance lands, the commentators are funny, the bots play it properly, and the result card gets places, medals and 'Lasted' times right. What most needs doing is what everyone sees all game. The packed crowd reads as rows of empty blue seats. Anyone knocked out or thrown out lies feet in the air, head down into the mat, crumpled against the corner post. Then there are rules that don't do what they say: a pie freezes you for four seconds instead of slowing you, and when the last two are knocked out together, whoever's listed first is named champion over their own unconscious body. Hats and pies also miss the head of anyone whose picture has something with them, such as a buggy. The start card says the same thing twice, the commentary runs under the phone's buttons, and big hits don't shake the screen. Line numbers are from the working tree on top of 40a22c6: Scoop Slam has uncommitted work in progress, and its commentary file was being edited during this review, so find each spot by its `match` text.",
+	"overview": [
+		{
+			"file": "countdown.png",
+			"caption": "The countdown: four in the ring, the gantries and the rig above, the commentators at their table below"
+		},
+		{
+			"file": "every-power-up.png",
+			"caption": "Staged: hammer, helmet, shield and glove worn, a pie in the face, ice, a lit bomb, a shaking light and El Pingüino sliding in"
+		},
+		{
+			"file": "el-pinguino.png",
+			"caption": "El Pingüino comes, 15 s in, announced in pink"
+		},
+		{
+			"file": "result.png",
+			"caption": "The result card on your own: 2nd of 4, Lasted 1:17, a silver medal"
+		}
+	],
+	"changes": [
+		{
+			"id": "minigame-scoop-slam-1",
+			"title": "Make the crowd read as people, not empty seats",
+			"priority": "high",
+			"area": "art",
+			"effort": "medium",
+			"status": "skipped",
+			"simple": "The arena's meant to be packed, rows and rows of fans in the dark going wild at the big hits. But each fan's head is a rounded block almost as wide as their shoulders, and the fans with their arms up hold them straight up at the edges of their shoulders. So every one of them looks like a stadium seat with armrests, and the whole arena reads as empty blue seats. The front row along the bottom of the screen looks the same. After this, each fan has a smaller head on a neck, shoulders twice as wide that slope off, and arms up in a V with hands above their heads. A few have a cap or a bun so the rows aren't all the same. It reads at a glance as a crowd, and it looks properly wild when they all throw their arms up after a big hit.",
+			"shots": [
+				{
+					"file": "crowd-and-ko.png",
+					"caption": "Just after a knockout, the crowd at its wildest: rows of what look like empty seats",
+					"box": [
+						0,
+						60,
+						960,
+						220
+					]
+				},
+				{
+					"file": "crowd-close.png",
+					"caption": "Close up (2×): rounded seat backs with armrests, not heads and raised arms",
+					"box": [
+						0,
+						120,
+						620,
+						120
+					]
+				},
+				{
+					"file": "crowd-and-ko.png",
+					"caption": "The front row at the bottom: the same seat shapes",
+					"box": [
+						0,
+						500,
+						360,
+						40
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/draw/scoopSlam.ts",
+					"line": 1323,
+					"match": "const wide = snap(head * 1.8)",
+					"note": "paintCrowd, inside createScoopSlam: how wide each fan's shoulders are"
+				},
+				{
+					"file": "src/draw/scoopSlam.ts",
+					"line": 1327,
+					"match": "ctx.fillRect(left + CELL, hy + head + CELL, wide - CELL * 2, CELL)",
+					"note": "paintCrowd: the shoulders (this line and the next)"
+				},
+				{
+					"file": "src/draw/scoopSlam.ts",
+					"line": 1330,
+					"match": "if (lively > 0.75 - wild * 0.55) {",
+					"note": "paintCrowd: the arms up and fists"
+				},
+				{
+					"file": "src/draw/scoopSlam.ts",
+					"line": 1343,
+					"match": "ctx.fillRect(hx, hy, head, head)",
+					"note": "paintCrowd: the head and its rim"
+				},
+				{
+					"file": "src/draw/scoopSlam.ts",
+					"line": 1716,
+					"match": "ctx.fillRect(x - CELL * 2, hy + 14, 22, 20)",
+					"note": "the `front` layer: the front row's shoulders, arms (from line 1717) and head (line 1722)"
+				}
+			],
+			"steps": [
+				"Draw it with the `pixel-art` skill, and look at it at 2× in a calm moment and a wild one before calling it done.",
+				"In `paintCrowd`, widen the shoulders: change `const wide = snap(head * 1.8)` to `const wide = snap(head * 2.4)`. Neighbours' shoulders will overlap a little, which is right for a packed crowd.",
+				"Give each fan a neck and sloped shoulders. Change the first shoulders line `ctx.fillRect(left + CELL, hy + head + CELL, wide - CELL * 2, CELL)` to `ctx.fillRect(left + CELL * 2, hy + head + CELL * 2, wide - CELL * 4, CELL)`. Change the next line `ctx.fillRect(left, hy + head + CELL * 2, wide, shoulders - hy - head)` to `ctx.fillRect(left, hy + head + CELL * 3, wide, shoulders - hy - head - CELL)`. Then add the neck: `ctx.fillRect(hx + snap(head / 4), hy + head, snap(head / 2), CELL * 2)`.",
+				"Raise the arms in a V, hands above the head, in place of the two uprights and fists (the four `ctx.fillRect` calls inside `if (lively > …)`). Keep `wave` as it is. Add `const shoulderY = hy + head + CELL * 3` and `const handY = hy - CELL * 2 - wave`. Draw `cellLine(ctx, left + CELL, shoulderY, left - CELL * 2, handY, CROWD[r])` and `cellLine(ctx, left + wide - CELL * 2, shoulderY, left + wide + CELL, handY, CROWD[r])`. Then draw the hands, 2 × 2 cells: `ctx.fillRect(snap(left - CELL * 3), handY - CELL, CELL * 2, CELL * 2)` and `ctx.fillRect(snap(left + wide), handY - CELL, CELL * 2, CELL * 2)`. `const arm` is no longer used, so remove it.",
+				"Fewer arms up when it's calm, so the V reads as excitement: change `if (lively > 0.75 - wild * 0.55)` to `if (lively > 0.88 - wild * 0.6)`. That's about 1 in 8 calm and most of them at a big hit, where now it's 1 in 4 and nearly all.",
+				"Variety: after the head's two `fillRect`s, while `fillStyle` is still `CROWD[r]`, add `if (hash(seed + 11) < 0.2) ctx.fillRect(hx + CELL, hy - CELL, head - CELL * 2, CELL)`, a cap or a bun on one head in five. The rim line `ctx.fillRect(hx, hy, head, CELL)` then sits just under it, which is fine.",
+				"The front row, in the `front` layer's loop. Change the shoulders `ctx.fillRect(x - CELL * 2, hy + 14, 22, 20)` to `ctx.fillRect(x - CELL * 4, hy + 18, 30, 20)`, and add the slope `ctx.fillRect(x - CELL * 2, hy + 16, 22, CELL)` and a neck `ctx.fillRect(x + 4, hy + 13, 6, CELL * 2)`. Make the head a little shorter: `ctx.fillRect(x, hy, 14, 16)` to `ctx.fillRect(x, hy, 14, 14)` and `ctx.fillRect(x - CELL, hy + CELL, 18, 12)` to `ctx.fillRect(x - CELL, hy + CELL, 18, 10)`. Replace the two arm `fillRect`s with V arms two cells thick: `cellLine(ctx, x - CELL * 3, hy + 18, x - CELL * 7 - wave, hy - 10, FRONT_ROW, CELL * 2)` and `cellLine(ctx, x + 18, hy + 18, x + 22 + wave, hy - 10, FRONT_ROW, CELL * 2)`. Change their threshold `lively > 0.6 - wild * 0.5` to `lively > 0.8 - wild * 0.6`. `cellLine` sets `fillStyle` itself, so set `ctx.fillStyle = FRONT_ROW` again before the head.",
+				"Only Scoop Slam draws this crowd. Nothing else changes."
+			],
+			"check": "Run `npx tsx .claude/skills/minigame/play.mts shot scoop-slam <s> --players 8 --at 30 900` with a bot file of `return world.minigame.bot(racer)` (`--bot`). At t30 (calm) and t900 (just after a knockout, wild), the rows should read as heads and shoulders, a few with arms up at t30 and many at t900, and nothing should look like a seat. Enlarge part of each to check.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "reject",
+					"text": "its nice. there is subtle movement that registers as people to me without stealing any focus",
+					"at": "2026-11-30T15:31"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Closed it. The crowd's drawn as simple shapes on purpose: the slight movement reads as a packed stand without pulling your eye away from the ring. I've noted that as on purpose for this arena in the plan's fine list, so a later review won't raise it again.",
+					"at": "2026-11-30T17:09",
+					"status": "skipped"
+				}
+			]
+		},
+		{
+			"id": "minigame-scoop-slam-2",
+			"title": "Lay the knocked-out out flat, spread around the ringside",
+			"priority": "medium",
+			"area": "bug",
+			"effort": "medium",
+			"status": "done",
+			"simple": "Once someone's knocked out, or thrown out of the ring, they stay on screen for the rest of the game, lying there with dizzy stars over them. Two things are wrong now. They lie feet-up with their head down into the mat, at an angle, as if they'd dived in head first (they're drawn in their sat-down picture turned on its side), and on the right someone pushing a buggy hangs head-down over the front of the stage for the same reason. And everyone thrown out is pushed into the same narrow strip at the screen's edge, so the out pile up on top of each other in a heap against the corner post. After this, they lie flat on their back with the stars kept, spaced out along the apron rather than stacked, and a few come to rest down on the floor in front of the stage, either side of the commentators. It reads at once as 'out cold', spread around the ringside, not as a glitch or a heap in the corner.",
+			"shots": [
+				{
+					"file": "thrown-out-head-down.png",
+					"caption": "Thrown out on the right: hanging head-down over the stage front, against the corner post",
+					"box": [
+						880,
+						330,
+						64,
+						95
+					]
+				},
+				{
+					"file": "thrown-out-close.png",
+					"caption": "Close up (3×): the buggy in the air, the runner upside down below it",
+					"box": [
+						270,
+						90,
+						130,
+						280
+					]
+				},
+				{
+					"file": "out-both-sides.png",
+					"caption": "Thrown out on the left: feet up, head down into the mat, crumpled against the post",
+					"box": [
+						26,
+						360,
+						48,
+						46
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/scoopSlam.ts",
+					"line": 1622,
+					"match": "b.knockedDown = Math.max(b.knockedDown, 2)",
+					"note": "the run's step(), the `was.outAt >= 0` branch: what makes them drawn sat down"
+				},
+				{
+					"file": "src/minigames/scoopSlam.ts",
+					"line": 1623,
+					"match": "b.tilt = -80 * b.facing",
+					"note": "the same branch: how far they're turned"
+				},
+				{
+					"file": "src/minigames/scoopSlam.ts",
+					"line": 1715,
+					"match": "racer.body.tilt = was.outAt >= 0 ? -80 * racer.body.facing : undefined",
+					"note": "apply(): the same turn on Remote Players' screens"
+				},
+				{
+					"file": "src/minigames/scoopSlam.ts",
+					"line": 90,
+					"match": "const OUTSIDE_IN = 14",
+					"note": "how near the screen's edge the thrown out can lie"
+				},
+				{
+					"file": "src/minigames/scoopSlam.ts",
+					"line": 1627,
+					"match": "const from = left ? ARENA_LEFT + OUTSIDE_IN : ROPE_RIGHT + 12",
+					"note": "step()'s out branch: where on the apron the thrown out are settled (this line and the next)"
+				},
+				{
+					"file": "src/minigames/scoopSlam.ts",
+					"line": 615,
+					"match": "function goOut(racer: Racer, how: 'ko' | 'thrown') {",
+					"note": "goOut(): where someone's marked out; the place to record their resting spot"
+				},
+				{
+					"file": "src/minigames/scoopSlam.ts",
+					"line": 363,
+					"match": "export interface Wrestler {",
+					"note": "the per-player state: where to add the resting spot's fields"
+				},
+				{
+					"file": "src/minigames/scoopSlam.ts",
+					"line": 56,
+					"match": "export const STAGE_RAISE = 96",
+					"note": "how far the stage is raised up the screen, leaving the floor in front of it (where the commentators sit) for a few to lie on"
+				}
+			],
+			"steps": [
+				"Lie them flat, not head-down. In the out branch of `step()`, change `b.knockedDown = Math.max(b.knockedDown, 2)` to `b.knockedDown = 0`. Being knocked down makes them duck, and ducking draws the sat-down picture, which turned 80° lies feet up and head down. `b.held = 2` already stops anything they press from doing anything. `LYING_DOWN` (16) was worked out for the standing picture turned flat, so it fits as it is.",
+				"Turn them right over: change `b.tilt = -80 * b.facing` to `b.tilt = -90 * b.facing`, and in `apply()` change `-80 * racer.body.facing` to `-90 * racer.body.facing` to match.",
+				"Record a resting spot when they go out, so they don't all stack. Add two fields to `Wrestler`: `/** Where they come to rest once out: x across the world, and the floor's y (the apron's, or the stage-front floor's). */ restX: number` and `restY: number`, both defaulted to `-1` where the others are set up (next to `outAt: -1`). Clear of the corner posts (the front post's at 68 px in from the left, 892 from the right), change `const OUTSIDE_IN = 14` to `const OUTSIDE_IN = 30`.",
+				"In `goOut`, after `was.how = how`, work out the spot. Count how many are already out (`const n = racers.filter((r) => r !== racer && w(r).outAt >= 0 && w(r).how === how).length`). For the thrown out, lay them along the apron on their side, a body's width (56 px) apart, stepping inward from the cleared edge: on the left `const edge = ARENA_LEFT + OUTSIDE_IN`, on the right `const edge = ARENA_LEFT + 960 - OUTSIDE_IN`, and `was.restX = edge + (racer.body.x < START_X ? 1 : -1) * (OUTSIDE_IN + n * 56)`. Set `was.restY = mat` (the apron). For every third one (`n % 3 === 2`), send them down to the floor in front of the stage instead: `was.restY = mat + STAGE_RAISE - 6` and `was.restX = racer.body.x < START_X ? ARENA_LEFT + 40 : ARENA_LEFT + 920`, well out at the side, clear of the commentators' table in the middle. For the knocked out (not thrown), leave `restX`/`restY` at `-1`: they already lie where they fell inside the ropes, which is spread out, not in the corner.",
+				"Settle them at that spot in the out branch of `step()`. Replace the thrown-out block (`const left = b.x < START_X` down to the `else` that clamps to the ropes) with: if `was.restX >= 0`, ease them to it (`b.x += (was.restX - b.x) * 0.2`, `b.feetY = was.restY`, `b.vx = 0`); else keep the knocked-out inside the ropes as now (`b.x = Math.max(ROPE_LEFT, Math.min(ROPE_RIGHT, b.x))`). Setting `b.feetY` puts the stage-front ones down on the lower floor.",
+				"The dizzy stars over them (the `if (was.outAt >= 0)` block in the `over` layer of `draw/scoopSlam.ts`) stay at their head's side as now, and follow `b.feetY`, so they go with the stage-front ones too. If they sit off the head once lying flat, change `const hx = x - b.facing * 18` to suit. Change 5 moves them onto the drawn head anyway.",
+				"Only Scoop Slam sets `tilt` and these spots. Nothing else changes."
+			],
+			"check": "Run `npx tsx .claude/skills/minigame/play.mts shot scoop-slam <s> --players 8 --at 1500 2400 3200` with the game's own bots (`--bot` file `return world.minigame.bot(racer)`), and the polish recipe `npx tsx .claude/skills/polish/app.mts minigame:scoop-slam <s>/out`. Everyone out should lie flat on their back with their stars, head and feet level. Those thrown out should be spread along the apron a body's width apart, clear of the corner posts, with a few lying down on the floor in front of the stage at the sides, not stacked in a heap in the corner.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "Can they land in this pose with knocked out stars but also not all be clumped up in the sides. We can have a few on the floor below the stage also.",
+					"at": "2026-11-30T16:58"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Reworked it to do that. They still land flat on their back with the dizzy stars, but instead of all being pushed into the same strip at the edge, each thrown-out is laid along the apron a body's width apart as they go out, and every third one drops down onto the floor in front of the stage, out at the side and clear of the commentators. The knocked-out (not thrown over the ropes) already lie spread where they fell inside the ring, so those are left as they are. Left open to make.",
+					"at": "2026-11-30T17:09"
+				}
+			]
+		},
+		{
+			"id": "minigame-scoop-slam-3",
+			"title": "Replace the cream pie with a bucket over the head",
+			"priority": "medium",
+			"area": "gameplay",
+			"effort": "medium",
+			"status": "done",
+			"simple": "There's a cream pie thrown into the ring: catch it in the face and you're splashed, and so is anyone next to you. The owner wants nothing messy in the game, so the pie goes. In its place is a bucket that drops over your head, worn like the metal helmet. After this, the cream pie, its splat and its splash are gone, and the bucket is one of the things thrown in: grab it and it's stuck on your head for a few seconds. While it's on, your character is slowed, plodding about at a fraction of your speed until it comes off; a hit still throws you as far as usual.",
+			"shots": [
+				{
+					"file": "pie-close.png",
+					"caption": "The cream pie in the face now (staged, 3×): the messy splat the owner wants gone, to be replaced by a bucket",
+					"box": [
+						90,
+						90,
+						170,
+						190
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/scoopSlam.ts",
+					"line": 139,
+					"match": "export const SLAM_ITEMS = [",
+					"note": "the things thrown in: `'pie'` to be removed, `'bucket'` added"
+				},
+				{
+					"file": "src/minigames/scoopSlam.ts",
+					"line": 154,
+					"match": "export const SLAM_POWERS = [",
+					"note": "the worn hats (and POWER_TICKS/POWER_SAYS/POWER_TANNOY under it): where the bucket is registered as a hat"
+				},
+				{
+					"file": "src/minigames/scoopSlam.ts",
+					"line": 1203,
+					"match": "} else if (item.kind === 'pie') {",
+					"note": "stepItems(): the pie's splash-and-stumble handler, to be removed"
+				},
+				{
+					"file": "src/minigames/scoopSlam.ts",
+					"line": 203,
+					"match": "export const PIE_TICKS = 240",
+					"note": "the pie's constants (PIE_TICKS, PIE_SPLASH, piedTill on `Wrestler`): to go with it"
+				},
+				{
+					"file": "src/draw/scoopSlam.ts",
+					"line": 851,
+					"match": "/** A cream pie in its tin: a dome of cream with a cherry on top. */",
+					"note": "the pie's art (PIE_ROWS) and the face splat (SPLAT_ROWS, line 954; the `was.piedTill > race` block, line 1521): to be removed"
+				},
+				{
+					"file": "src/draw/scoopSlam.ts",
+					"line": 1451,
+					"match": "if (showing && was.power === 'helmet') paintHelmet(ctx, x, top + 8, ticks)",
+					"note": "the over layer: where worn hats are drawn on the head, for the bucket to join"
+				}
+			],
+			"steps": [
+				"Take the cream pie out. Remove `'pie'` from `SLAM_ITEMS`, the whole `else if (item.kind === 'pie')` block in `stepItems()`, the `PIE_TICKS`/`PIE_SPLASH` constants and the `piedTill` field on `Wrestler` (and anywhere it's read). In `draw/scoopSlam.ts` remove the pie-in-tin art (`PIE_ROWS`/`PIE_PALETTE`), the face splat (`SPLAT_ROWS`/`SPLAT_PALETTE`), the `was.piedTill > race` splat block and the `PIE_TICKS` import. Check nothing else refers to `'pie'` or `piedTill` (the bot's bomb-dodge list at `stepBots()` also lists `'pie'`; drop it there too).",
+				"Add the bucket as a worn hat. Add `'bucket'` to `SLAM_ITEMS`, and to `SLAM_POWERS` so it's worn like the helmet. Give it a `POWER_TICKS` entry (a few seconds, say `240`), a `POWER_SAYS` line (`'Bucket head!'`) and a `POWER_TANNOY` kind (`'pickBucket'`, with lines added to `slamTannoy.ts` as the other picks have).",
+				"Draw the bucket over the head. Next to the helmet's line in the over layer, add `if (showing && was.power === 'bucket') paintBucket(ctx, x, top + 8, ticks)`, and write `paintBucket` with the `pixel-art` skill: a metal pail upside-down over the head, about 18 × 18 px, its rim near the chin so the face is hidden. Change 5 (minigame-scoop-slam-5) puts it on the drawn head, so it sits right even on a runner with a buggy.",
+				"Slow them while the bucket's on (the owner's call: it just slows your character). Add `const BUCKET_SLOW = 0.7` by the other item constants, and in `boots()`, after the turbo line, add `if (power === 'bucket' && b.grounded && !flung) b.vx *= BUCKET_SLOW`. Dragging their ground speed down each tick drops their running to a plod, the way the clothesline's `b.vx *= 0.75` damps a hit. Guarding on `!flung` (and that `boots()` only runs for the standing) keeps a hit, a bomb or a throw flinging them as far as ever: those set `b.vx` directly and send them clear."
+			],
+			"check": "Stage the bucket on a player (throw a `'bucket'` item in and walk them into it, as the other hats are staged in the review) and shoot it: the bucket should sit over their head hiding their face, bob with the run, and come off after a few seconds, with no pie, splat or splash anywhere in the game. While it's on, the player should move noticeably slower than normal, but a clothesline, bomb or throw should still send them as far as ever.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "I don't want cream pie in the game at all... lets replace with something that isn't messy",
+					"at": "2026-11-30T17:01"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Reworked the whole change around the bucket you described on the hats change: the cream pie, its splat and its splash are taken out, and a bucket is thrown in instead and worn on the head like the helmet (change 5 draws it on the head). One thing I can't settle on my own: since everyone watches the same screen, a bucket over your head can't literally stop *you* seeing it — so 'can't see' has to become a handicap. My suggestion is that while the bucket's on (a few seconds) your steering is scrambled: left and right are swapped, so you stumble about blind, but you can still move and jump, and a hit still throws you as far as usual. Shall I go with that, or did you have something else in mind (e.g. just slow them down, or wander on their own)?",
+					"at": "2026-11-30T17:09",
+					"asks": true
+				},
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "No, it just slows your character",
+					"at": "2026-11-30T17:17"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Settled on that: while the bucket's on, your character is slowed, plodding at a fraction of your speed until it comes off. I've written it into the plan as a short slow in boots() (where the worn power is read), guarded so a hit, a bomb or a throw still flings you as far as ever. The blind idea is dropped. Left open to make.",
+					"at": "2026-11-30T17:18"
+				}
+			]
+		},
+		{
+			"id": "minigame-scoop-slam-4",
+			"title": "Call it a draw when the last two go out together",
+			"priority": "medium",
+			"area": "bug",
+			"effort": "medium",
+			"status": "done",
+			"simple": "When the last two left are knocked out at the same moment (by one bomb, say, or running into each other flat out), the game has to pick a winner. It just takes whoever's first in the list of players, every time. So that player (on your own, always you) is named 'Champion!' and gets '[name] wins!' over their own unconscious body, while the commentators call the knockout and never the result. The same happens if time runs out with the leaders on the same HP. After this, both share first place. The screen says 'Double K.O.!' (or 'A draw!' if they're both standing), and the commentators use the draw lines they already have but never get to say. Points in Multi Player are shared fairly, as they are in Mr Claws.",
+			"shots": [
+				{
+					"file": "double-ko.png",
+					"caption": "Staged: the last two, on 5 HP, both blown up by one bomb. In three tries, the first player was named 'Champion!' every time",
+					"box": [
+						415,
+						40,
+						135,
+						85
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/scoopSlam.ts",
+					"line": 731,
+					"match": "const order = [...racers].sort((a, b) => {",
+					"note": "decide(): the order, with ties left as the racers happen to be listed"
+				},
+				{
+					"file": "src/minigames/scoopSlam.ts",
+					"line": 740,
+					"match": "const winner = order[0]",
+					"note": "decide(): the one winner, its popup, and `say('winner', winner)` at line 715"
+				},
+				{
+					"file": "src/minigames/scoopSlam.ts",
+					"line": 1592,
+					"match": "if (world.order()?.[0] === racer) return `Champion!${kosNote}`",
+					"note": "the run's note(): 'Champion!' for whoever's first in the order"
+				},
+				{
+					"file": "src/minigames/scoopSlam.ts",
+					"line": 1559,
+					"match": "chip: (racer) => {",
+					"note": "the run's returned object: where `placeOf` goes"
+				}
+			],
+			"steps": [
+				"In `startScoopSlam`, after `const up = …`, add a ranking that knows about ties: `/** Whether a did better than b: standing over out; standing, more HP; out, out later. */ const ahead = (a: Racer, b: Racer) => out(a) !== out(b) ? !out(a) : !out(a) ? w(a).hp > w(b).hp : w(a).outAt > w(b).outAt` and `/** Where they came: shared with anyone who did just as well. */ const placeOf = (racer: Racer) => 1 + racers.filter((r) => r !== racer && ahead(r, racer)).length`.",
+				"Add `placeOf,` to the object `startScoopSlam` returns (next to `chip`). The Minigame type already has an optional `placeOf` (`src/minigames/types.ts`). Multi Player's points (`Party.tsx`), its results and `game/decided.ts` already use it, so players who tie get the same place and the same points.",
+				"In `decide()`, after `const winner = order[0]`, add `const tied = order.filter((r) => placeOf(r) === 1)` and `const shared = tied.length > 1`. Change the popup's text from `` `${winner.runner.name} wins!` `` to `shared ? (tied.every(out) ? 'Double K.O.!' : 'A draw!') : `${winner.runner.name} wins!``, and put it over the middle of the tied, with x `shared ? tied.reduce((n, r) => n + r.body.x, 0) / tied.length : winner.body.x`. Change `if (!solo) say('winner', winner)` to `if (!solo) shared ? say('draw') : say('winner', winner)`. The `draw` lines exist in `slamTannoy.ts` but nothing says them yet.",
+				"In `note()`, change `if (world.order()?.[0] === racer) return `Champion!${kosNote}`` to `if (world.order() && !out(racer) && placeOf(racer) === 1) return `Champion!${kosNote}``. A double knockout then reads 'KO’d' for both, and a draw on HP reads 'Champion!' for both.",
+				"Single Player: on your own, `SoloMinigame` takes `placeOf` as your place, so tying first reads 'You won!' with the gold medal, as it does in Mr Claws. Leave that as it is."
+			],
+			"check": "Stage the last two on 5 HP either side of a bomb going off (as in the review, with `play.mts sim scoop-slam <s> --players 2 --bot <file>`). Both notes should read 'KO’d' and neither 'Champion!', the screen should say 'Double K.O.!', and the commentators should say a `draw` line. An ordinary game's winner should be unchanged."
+		},
+		{
+			"id": "minigame-scoop-slam-5",
+			"title": "Put the worn hats on the drawn head, not the picture's corner",
+			"priority": "medium",
+			"area": "bug",
+			"effort": "small",
+			"status": "done",
+			"simple": "The metal helmet and the hammer hat — and the bucket that's replacing the cream pie — are drawn over the middle and top of each runner's picture. That's fine for most runners. But for anyone whose picture has something with them, such as a buggy being pushed, the middle of the picture isn't their head, so their helmet floats well above them. After this, all of these go where the runner's head was actually drawn, as Jughead's jugs already do, so they sit on the head and bob along with the run.",
+			"shots": [
+				{
+					"file": "pie-close.png",
+					"caption": "Staged (3×): a runner with a buggy. What's worn lands on the picture's corner, not the head — the helmet (top) floats far above them",
+					"box": [
+						170,
+						0,
+						260,
+						150
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/draw/scoopSlam.ts",
+					"line": 1429,
+					"match": "const x = local(b.x)",
+					"note": "the `over` layer, per racer: `x` and `top` (next line), what everything over their head is placed by"
+				},
+				{
+					"file": "src/draw/scoopSlam.ts",
+					"line": 1291,
+					"match": "const headTop = (racer: Racer) =>",
+					"note": "the top of the picture, worked out from the sprite's height: the fallback"
+				},
+				{
+					"file": "src/draw/jughead.ts",
+					"line": 50,
+					"match": "import { headFromFeetOf } from './sprites'",
+					"note": "how Jughead puts a jug on the drawn head: copy it"
+				}
+			],
+			"steps": [
+				"Import it as Jughead does: add `import { headFromFeetOf } from './sprites'` to `src/draw/scoopSlam.ts`. It gives how far from a runner's feet the top of their head was last drawn, its middle, turned with them.",
+				"In the `over` layer, replace `const x = local(b.x)` and `const top = headTop(racer)` with: `// Their head, as it was last drawn: not the middle and top of their picture, which can have a buggy in it.` then `const head = headFromFeetOf(b)`, `const x = local(b.x + (head?.x ?? 0))` and `const top = head ? b.feetY + head.y : headTop(racer)`. Before anyone's been drawn, it falls back to the picture as now.",
+				"The shield's bubble goes round the whole picture, buggy and all: in its block (`if (showing && was.power === 'shield')`) use `const mid = local(b.x)` in place of `x`. Everything else (helmet, hammer, the bucket, glove, coils, turbo flames, HP bar, the hit's burst and the dizzy stars) follows `x` and `top` to the person.",
+				"`headTop` is still used by `pushedIn`, for the ropes. Leave it. Nothing outside Scoop Slam changes."
+			],
+			"check": "Stage the worn hats as in the review (`play.mts shot scoop-slam <s> --players 4 --at 205 230 --bot <file>`, one of the four being the runner with a buggy, and the bucket from change 3 included once it exists). Their helmet and bucket should sit on their head, and everyone else's hats should look as they do now.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "yes, but also as stated in another comment... no pies. I just decided instead lets have a bucket that goes on your head so you can't see, that can replace the pies. It should be treated as a hat.",
+					"at": "2026-11-30T17:03"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Kept the fix (worn things go on the drawn head, so they sit right even on a runner with a buggy) and swapped the cream pie out of it for the bucket, which this now places like the helmet. Removing the pie and adding the bucket as a hat is tracked on change 3. Left open to make.",
+					"at": "2026-11-30T17:09"
+				}
+			]
+		},
+		{
+			"id": "minigame-scoop-slam-6",
+			"title": "Hide the start card's description, keeping it in code",
+			"priority": "medium",
+			"area": "text",
+			"effort": "small",
+			"status": "done",
+			"simple": "Every minigame's start card shows its goals as bullets, then a paragraph of description under them. The owner wants only the bullets for now, and the description hidden — kept in the code so the two can be compared (perhaps A/B tested) later. After this, the start card shows just the goal bullets; the paragraph is gone from the screen but still there in the code behind a switch. This is the same on every minigame's start card, not only Scoop Slam's.",
+			"shots": [
+				{
+					"file": "start-card.png",
+					"caption": "The start card now: the goal bullets, then the description paragraph under them, to be hidden",
+					"box": [
+						245,
+						300,
+						470,
+						92
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/multiplayer/Round.tsx",
+					"line": 221,
+					"match": "<div style={styles.blurb}>",
+					"note": "the minigame start card: the description paragraph, under the goal bullets (`<Goals>` on line 220)"
+				},
+				{
+					"file": "src/multiplayer/Round.tsx",
+					"line": 270,
+					"match": "const sentences = (blurb: string) =>",
+					"note": "splits the blurb into sentences for the paragraph: kept in code"
+				},
+				{
+					"file": "src/minigames/scoopSlam.ts",
+					"line": 442,
+					"match": "'Bounce on heads and clothesline people, running flat out. The ropes sling you back.",
+					"note": "the minigame's `blurb`: left in the code as it is, just no longer shown on the start card"
+				}
+			],
+			"steps": [
+				"Near the top of `Round.tsx`, add a switch with a comment: `/** Show the description paragraph under the goals on a minigame's start card. Hidden for now; the goal bullets carry it. Flip to compare, or to A/B test. */ const SHOW_START_BLURB = false`.",
+				"In the start card, gate the description on it: wrap the `<div style={styles.blurb}>…</div>` (the `<For each={sentences(minigame().blurb)}>` block) in `<Show when={SHOW_START_BLURB}>…</Show>`. The `<Goals>` bullets above it stay. `sentences`, `styles.blurb` and every minigame's `blurb` field stay in the code, referenced inside the `Show`, so nothing is dropped.",
+				"This is the minigame start card for every minigame, so the description goes from all of them at once, leaving the goal bullets. Leave each minigame's `blurb` and `goals` as they are; the blurb still shows under How to play in the course list (`CourseSelect.tsx`), which this doesn't touch."
+			],
+			"check": "Run `npx tsx .claude/skills/polish/app.mts minigame:scoop-slam <s>/out`: `start.png` and `phone-start.png` should show the goal bullets with no description paragraph under them. Flipping `SHOW_START_BLURB` to `true` should bring the paragraph back.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "I asked to add 1-3 bullets for each minigame. Lets hide the description text fully for now, but keep it in code so we can try both later perhaps AB test",
+					"at": "2026-11-30T17:02"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Changed it from rewriting the paragraph to hiding it. The start card will show just the goal bullets; the description is put behind a `SHOW_START_BLURB = false` switch so it stays in the code and can be flipped back on or A/B tested later. Since the start card is shared, this hides the description on every minigame at once, not only Scoop Slam, and leaves each blurb untouched (it still shows in the course list). Left open to make.",
+					"at": "2026-11-30T17:09"
+				}
+			]
+		},
+		{
+			"id": "minigame-scoop-slam-7",
+			"title": "Keep the commentary clear of the phone's buttons and the monitors",
+			"priority": "medium",
+			"area": "phone",
+			"effort": "medium",
+			"status": "done",
+			"simple": "What the commentators say goes up on a plate under the stage, sized to fit each line, up to nearly the whole width of the screen. On a phone, the arrow buttons cover the bottom corners, so a long line runs under the buttons and its first or last words are hidden. On any screen, the plate sits right on top of the commentators' monitors, touching them. After this, the plate stays in the middle, clear of the buttons. A long line wraps onto two lines rather than running wide, and the plate sits a little higher, clear of the monitors.",
+			"shots": [
+				{
+					"file": "phone-commentary.png",
+					"caption": "On a phone: the start line runs under the → button",
+					"box": [
+						150,
+						325,
+						450,
+						55
+					]
+				},
+				{
+					"file": "commentary-on-monitors.png",
+					"caption": "On a computer: the plate's bottom edge sits on the monitors",
+					"box": [
+						168,
+						458,
+						545,
+						42
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/draw/scoopSlam.ts",
+					"line": 184,
+					"match": "const SAYS_TOP = 556",
+					"note": "the plate's top and height (this line and the next)"
+				},
+				{
+					"file": "src/draw/scoopSlam.ts",
+					"line": 1078,
+					"match": "while (size > 10 && ctx.measureText(says.text).width > VIEW_WIDTH - 120) {",
+					"note": "paintSays: shrinking the text to fit"
+				},
+				{
+					"file": "src/draw/scoopSlam.ts",
+					"line": 1086,
+					"match": "Math.max(16, Math.min(VIEW_WIDTH - 16 - wide, at - wide / 2)),",
+					"note": "paintSays: where the plate goes across"
+				},
+				{
+					"file": "src/draw/scoopSlam.ts",
+					"line": 1101,
+					"match": "SAYS_TOP + SAYS_TALL + k * CELL - CELL,",
+					"note": "paintSays: the point down at the speaker"
+				},
+				{
+					"file": "src/draw/scoopSlam.ts",
+					"line": 1108,
+					"match": "ctx.fillText(says.text, left + 12, SAYS_TOP + SAYS_TALL / 2 + 1)",
+					"note": "paintSays: the words"
+				}
+			],
+			"steps": [
+				"Replace `const SAYS_TOP = 556` and `const SAYS_TALL = 26` with: `const SAYS_BOTTOM = 576` (4 px clear of the monitors, whose tops are at `TABLE_TOP - 18`, 580), `const SAYS_LINE = 16` (a line of words), `const SAYS_PAD = 4` (above and below the words), and `const SAYS_MOST = 560` (the plate's widest, clear of the phone's arrow buttons, which cover about 190 px in from each side at 960 wide).",
+				"In `paintSays`, shrink from 15 to no less than 13 while `measureText(text).width > SAYS_MOST - 24`. If it's still too wide, split it into two lines at the space nearest its middle (compare `text.lastIndexOf(' ', mid)` and `text.indexOf(' ', mid)`, with `mid` half its length), and shrink again from 15, no lower than 12, by the wider of the two.",
+				"Size the plate by its lines: `wide = snap(widest + 24)`, `tall = lines.length * SAYS_LINE + SAYS_PAD * 2` (24 for one line, 40 for two), `top = SAYS_BOTTOM - tall`. Use `top` and `tall` in place of `SAYS_TOP` and `SAYS_TALL` for the plate and its edging. Two lines' top (536) is still under the stage's lettering, which ends at about 522.",
+				"Keep it in the middle: change `Math.max(16, Math.min(VIEW_WIDTH - 16 - wide, at - wide / 2))` to `Math.max(200, Math.min(VIEW_WIDTH - 200 - wide, at - wide / 2))`. The commentators sit at 440 and 524, so it still sits over the speaker.",
+				"The point: change `SAYS_TOP + SAYS_TALL + k * CELL - CELL` to `SAYS_BOTTOM + k * CELL - CELL`. It stays between the monitors (at 378, 482 and 582) and down to the heads at 586.",
+				"The words: draw each line at `left + 12`, its middle at `top + SAYS_PAD + SAYS_LINE * (i + 0.5) + 1`, with `textBaseline = 'middle'` as now.",
+				"Only Scoop Slam's commentators use this. Nothing else changes."
+			],
+			"check": "Run `npx tsx .claude/skills/polish/app.mts minigame:scoop-slam <s>/out`: on `phone-playing.png` the start line ('Ladies and gentlemen…') should sit between the arrow buttons, every word showing. On `go.png` and `early.png` there should be a gap between the plate and the monitors. A long filler line (such as the blue bicycle one) should wrap to two lines, not overlap the 'SCOOP SLAM' on the stage."
+		},
+		{
+			"id": "minigame-scoop-slam-8",
+			"title": "Jolt the screen on knockouts and big hits",
+			"priority": "medium",
+			"area": "feel",
+			"effort": "small",
+			"status": "done",
+			"simple": "A bomb or a falling light shakes the screen, but the biggest moments in the ring don't. Being thrown over the top rope, a knockout, a big punch from the boxing glove, a hit of 20 or more: the crowd goes wild and the commentators shout, but the ring itself doesn't budge, so the hits feel weightless. After this, each of those moments gives the screen a short, small jolt, half a bomb's and a bit shorter, so you feel it land without it getting in the way.",
+			"shots": [
+				{
+					"file": "crowd-and-ko.png",
+					"caption": "A knockout just now ('And Adam is down!'): the cameras are flashing, the ring's stock-still",
+					"box": [
+						600,
+						330,
+						80,
+						70
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/draw/scoopSlam.ts",
+					"line": 1255,
+					"match": "if (since < 0 || since > 14) return 0",
+					"note": "slamShake: the shake, only for blasts and smashed lights"
+				},
+				{
+					"file": "src/minigames/scoopSlam.ts",
+					"line": 713,
+					"match": "if (hurts >= 20) show.roarAt = now()",
+					"note": "hurt(): the crowd's roar, also set by a knockout or a throw out (goOut), a glove's punch and the bell (decide)"
+				}
+			],
+			"steps": [
+				"In `slamShake`, replace the last two lines (`if (since < 0 || since > 14) return 0` and the `return Math.round(Math.sin(since * 2.1) * 6 * (1 - since / 14))` after it) with: `if (since >= 0 && since <= 14) return Math.round(Math.sin(since * 2.1) * 6 * (1 - since / 14))`, then `// A big hit, a knockout, someone out of the ring: a smaller jolt, as the crowd roars.`, `const roar = race - show.roarAt`, `if (roar >= 0 && roar <= 10) return Math.round(Math.sin(roar * 2.1) * 3 * (1 - roar / 10))` and `return 0`.",
+				"`roarAt` is already set for exactly these moments and already sent to Remote Players (`slamRoar`), so nothing in the game logic changes. It's also set at the final bell, which gets the same little jolt: that's fine.",
+				"`slamShake` is only used for Scoop Slam, in `RaceView.tsx`'s shake. Nothing else changes."
+			],
+			"check": "Play it with the recipe (`npx tsx .claude/skills/polish/app.mts minigame:scoop-slam <s>/out`) or in the browser: a clothesline at speed, a glove punch, a knockout and a throw out should each nudge the screen a few px for about a sixth of a second. Bombs and lights should shake as hard as now."
+		},
+		{
+			"id": "minigame-scoop-slam-9",
+			"title": "Draw camera flashes as twinkles, not grey squares",
+			"priority": "low",
+			"area": "art",
+			"effort": "small",
+			"status": "done",
+			"simple": "Cameras flashing in the crowd are meant to sparkle, lots of them after a big hit. Each is drawn as a see-through square with a white dot in it, which on the dark crowd looks like a grey box or a die floating in mid-air. After this, a flash is a little white twinkle, a bright dot with short rays fading out in four directions, like the twinkles over the things in the ring.",
+			"shots": [
+				{
+					"file": "flashes-close.png",
+					"caption": "Close up (2×): flashes as grey squares with a dot",
+					"box": [
+						310,
+						82,
+						36,
+						34
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/draw/scoopSlam.ts",
+					"line": 1357,
+					"match": "ctx.fillStyle = glow('#ffffff', 0.3)",
+					"note": "paintCrowd: a flash's glow square and dot (to line 1360)"
+				}
+			],
+			"steps": [
+				"Replace the glow square and dot (`ctx.fillStyle = glow('#ffffff', 0.3)`, `ctx.fillRect(fx - 4, fy - 4, 10, 10)`, `ctx.fillStyle = '#ffffff'`, `ctx.fillRect(fx, fy, CELL, CELL)`) with a twinkle: rays one cell out each way in `glow('#ffffff', 0.55)` (`fx ± CELL, fy` and `fx, fy ± CELL`), two cells out in `glow('#ffffff', 0.2)`, then the middle cell in `'#ffffff'`. It's 5 cells across, like `paintStar`, but fading.",
+				"Leave how many there are and when they flash as they are."
+			],
+			"check": "Shoot an 8-player game just after a knockout (`play.mts shot scoop-slam <s> --players 8 --at 900` with the game's own bots) and enlarge the crowd: the flashes should be small white twinkles, with no grey squares."
+		},
+		{
+			"id": "minigame-scoop-slam-10",
+			"title": "Lower a new light into place, not pop it back",
+			"priority": "low",
+			"area": "animation",
+			"effort": "small",
+			"status": "done",
+			"simple": "When a loose light falls and smashes, a new one goes up 18 seconds later. Right now the wreck on the floor vanishes and the new light just appears on the rig in the same instant. After this, the new light is let down on a cable from the dark above, swinging slightly as it comes, and lights up once it's in place, so the change is something you see happen rather than a jump.",
+			"shots": [
+				{
+					"file": "late-smashed-lights.png",
+					"caption": "Two lights down and smashed on the mat, gaps on the rig where they'll pop back",
+					"box": [
+						110,
+						175,
+						740,
+						35
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/draw/scoopSlam.ts",
+					"line": 550,
+					"match": "function paintLight(",
+					"note": "paintLight: a hanging, shaking or falling light, drawn at `light.y`"
+				},
+				{
+					"file": "src/minigames/scoopSlam.ts",
+					"line": 1282,
+					"match": "} else if (light.state === 'smashed' && t - light.since > REHUNG_AFTER) {",
+					"note": "stepLights(): it's hung again, `since` set to now"
+				}
+			],
+			"steps": [
+				"In `paintLight`, for a hanging light hung again lately (`light.state === 'hanging' && light.since > 0 && race - light.since < 40`; the first ones have `since` 0 and aren't lowered), work out `u = (race - light.since) / 40`, and draw it `snap((1 - u) ** 2 * 120)` px higher than `light.y`, swayed `snap(Math.sin(u * 9) * 3 * (1 - u))` px across.",
+				"While it's being lowered, draw its cable: `CHAIN` one cell wide from the top of the layer (y 0) down to the middle of its yoke. Draw its lens unlit (`'#6a6250'`, as a falling one is) and no glow, till it's in place.",
+				"No change to the game itself: it's hung again at the same moment as now, and can be shaken loose as soon as it's back (a light that's still being lowered when shaken shakes from where it's drawn, which is fine)."
+			],
+			"check": "Stage a smashed light near the end of its wait (set `state` `'smashed'` and `since` to `REHUNG_AFTER` ticks ago in a bot file) and shoot 10, 25 and 45 ticks on: the new light should come down on a cable, swaying a little, and be lit and in place by the last."
+		}
+	],
+	"fine": [
+		"The crowd drawn as simple shapes rather than detailed people (paintCrowd, the `front` layer): on purpose. The subtle movement reads as a packed stand without stealing focus from the ring (owner, round 3, minigame-scoop-slam-1).",
+		"Bots play it properly: in sims of 1, 2, 4 and 8 players (four games each, with the game's own bots), every game ended sensibly with everyone placed and noted ('Champion! · 2 KOs', 'KO’d · 1 KO', 'Thrown out', 'Lasted 1:25', 'Still standing, 69 HP'). On your own the 1:30 clock usually runs out; 2 to 8 players finish in 20 to 46 s. No errors in the page.",
+		"Every power-up and hazard reads clearly when worn or lying about: the hammer swinging, the helmet, the glove out in front, spring coils, turbo flames, the shield's bubble, the pie splat, the ice, the lit bomb, the shaking light's sparks and El Pingüino with his cape and dust. Each is announced by a popup and a commentator line.",
+		"Every event has a sound in the code: the bell, groan or whoosh and a cheer for going out, pound for hits, boing off the ropes, pop for pick-ups, squelch, stumble, smash, rubble, fuse and blast for bombs, honk for El Pingüino.",
+		"Games with bots end long before the later escalation (more bombs, harder hits, more El Pingüino) shows much. That's fine: people will hold out longer than bots, and the 1:30 clock is the backstop.",
+		"The start card, countdown, pause menu and result card match the rest of the game. The result card's '2nd of 4', 'Lasted 1:17' and silver medal are right, and the board's 'OUT' and 'KO' chips read clearly.",
+		"The arrows stay over players once they're out. That's how markers work in every minigame (on purpose).",
+		"Once you're out on your own, you watch the bots finish the game. That's how Single Player minigames all work; if it's to change, it belongs in the Single Player minigame screen's plan, not here.",
+		"The ropes bow under whoever's in them and sling them back, and the thrown-out go over the top rope as the rules say.",
+		"The commentators: their lines are funny, the speaker's plate is edged in their jacket's colour and points at them, and the speaker nods along.",
+		"On a phone the four arrows fit the game, and the buttons don't cover the ring or the apron.",
+		"The El Pingüino unlock (last a whole game against seven bots) is hinted on the runner select."
+	]
+}

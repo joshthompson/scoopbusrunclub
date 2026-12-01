@@ -33,14 +33,15 @@ const GAP = 6
 const HEADING = 30
 
 /**
- * The grid's groups, in order: fika and the barcode, things to pick up;
- * hats, a Pumpkin among them; and Rides.
+ * The grid's groups, in order: fika, minigames' power-ups and the barcode,
+ * things to pick up; hats, a Pumpkin among them; and Rides.
  */
 const GROUPS: { title: string; ids: Collectable[] }[] = [
 	{
 		title: 'Items',
 		ids: COLLECTABLES.filter(
-			(id) => id.startsWith('fika:') || id === 'barcode',
+			(id) =>
+				id.startsWith('fika:') || id.startsWith('item:') || id === 'barcode',
 		),
 	},
 	{

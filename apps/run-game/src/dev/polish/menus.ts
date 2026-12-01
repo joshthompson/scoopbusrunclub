@@ -1193,6 +1193,11 @@ const MINIGAME_MOMENTS: Record<
 		if (await runAboutUntil(d, /Double points/, 70000))
 			await d.shot('double', `${name}: double points`)
 	},
+	'scoop-slam': async (d, name) => {
+		// El Pingüino first comes 15 s in, "¡El Pingüino!" up as he does.
+		if (await runAboutUntil(d, /Pingüino/, 20000))
+			await d.shot('el-pinguino', `${name}: El Pingüino comes`)
+	},
 	'potato-rain': async (d, name) => {
 		if (await runAboutUntil(d, /Bonus time/, 60000))
 			await d.shot('bonus-time', `${name}: bonus time`)
@@ -1213,6 +1218,9 @@ const minigameSteps = (id: string) => async (d: Driver) => {
 	const about = (ms: number) =>
 		standStill ? d.wait(ms) : runAbout(d, ms, jumpOnly)
 	await toCourses(d)
+	// The list opens on the races: over to the minigames' tab.
+	await d.click(/^Minigames/)
+	await d.wait(300)
 	await d.click(name)
 	await d.wait(1500)
 	await d.shot('start', `${name}: its start, on your own`)
@@ -1252,6 +1260,8 @@ const minigameSteps = (id: string) => async (d: Driver) => {
 	await d.touch('Single Player')
 	await d.key('Enter')
 	await d.wait(800)
+	await d.touch(/^Minigames/)
+	await d.wait(300)
 	await d.touch(name)
 	await d.wait(500)
 	if ((await d.buttons()).some((b) => /^(Run|Play) ▶/i.test(b)))

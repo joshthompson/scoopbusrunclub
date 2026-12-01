@@ -23,10 +23,12 @@ import {
 	BERG_HALF,
 	BERG_MIDDLE,
 	BERG_TOP,
+	SNOW_CELLS,
 	SPLASH_TICKS,
 	WATERLINE,
 	berg,
 	bergShowOf,
+	snowAt,
 } from '../minigames/icebergBump'
 import {
 	EMPEROR_PENGUIN,
@@ -43,6 +45,12 @@ import { paintPicture } from './paint/picture'
 const CELL = 2
 /** How see-through the sea is, over what's under it: the iceberg's bulk, anyone swimming. */
 const SEA_OVER = 0.45
+/** The snow on the iceberg: columns this wide, up to this thick, white with a shaded foot. */
+const SNOW_COLUMN = CELL * 2
+const SNOW_COLUMNS = 20 / SNOW_COLUMN
+const SNOW_THICK = 8
+const SNOW = '#ffffff'
+const SNOW_SHADE = '#d4e6f2'
 /** Floes drifting by, out on the water behind: [x, y, how fast]. */
 const FLOES = [
 	[90, 372, 0.05],
@@ -135,6 +143,29 @@ export function createIcebergBump(world: World) {
 			ICEBERG_WIDTH,
 			ICEBERG_HEIGHT,
 		)
+		ctx.restore()
+		// The snow over its top, in the same tilt: columns of it, thinning and
+		// patching away as it melts, till bare ice shows.
+		ctx.save()
+		ctx.translate(BERG_MIDDLE - ARENA_LEFT, BERG_TOP + berg.bob)
+		ctx.rotate(berg.tilt)
+		const cells = cellBatch(ctx)
+		for (let i = 0; i < SNOW_CELLS * SNOW_COLUMNS; i++) {
+			const x = -BERG_HALF + i * SNOW_COLUMN
+			const depth = snowAt(x + SNOW_COLUMN / 2 + BERG_MIDDLE)
+			// Each column goes at its own point in the melt: a ragged edge.
+			const own = ((i * 7919) % 101) / 101
+			if (depth < 0.02 || own > depth * 1.6 + 0.2) continue
+			const height = Math.max(
+				CELL,
+				Math.round((SNOW_THICK * Math.min(1, depth * 1.2)) / CELL) * CELL,
+			)
+			cells.fillStyle = SNOW
+			cells.fillRect(x, -height, SNOW_COLUMN, height)
+			cells.fillStyle = SNOW_SHADE
+			cells.fillRect(x, -CELL, SNOW_COLUMN, CELL)
+		}
+		cells.flush()
 		ctx.restore()
 	})
 

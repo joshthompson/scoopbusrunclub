@@ -1,0 +1,53 @@
+{
+ "kind": "course",
+ "id": "scoop-line",
+ "name": "Scoop Cruises",
+ "reviewed": "2026-11-30",
+ "commit": "40a22c6",
+ "summary": "Zoomed out as a spread-out Round frames it, Scoop Cruises holds together: the quay, the ship's hull and rooms, the sun deck, the buffet, the bow, Turku and the below-decks Secret all keep their art across a 2.9x view with no gaps, seams or errors, and the below-decks rooms stay hidden from the deck. The one thing that looks wrong is the sky and sea backdrop not scaling with the zoom (shared, written up on the Everest plan), which is most visible when someone is down below decks and the ship seems to hang over bare sky.",
+ "overview": [
+  {
+   "file": "start-quay.png",
+   "caption": "The start with the bus parked and the other runner far back: quay, skyline, river and lamps run unbroken across the wider view."
+  },
+  {
+   "file": "ship-stern.png",
+   "caption": "The stern, ramp and corridor at 2.9x: hull bands, stern edge, lifeboats and aerials all drawn right to both sides."
+  },
+  {
+   "file": "buffet.png",
+   "caption": "The buffet's glazed wall and the sun deck's stairs: windows, lifeboats and the dance bar's edge all in place."
+  },
+  {
+   "file": "bow-and-turku.png",
+   "caption": "The bow, its ramp and Turku's quay: the hull ends cleanly and the sea and skyline continue beyond it."
+  },
+  {
+   "file": "hull-hole-from-deck.png",
+   "caption": "The sun deck with nobody below decks: the hull's hole and fire glow show at the bottom, on purpose; nothing of the engine rooms does.",
+   "box": [
+    740,
+    490,
+    100,
+    45
+   ]
+  },
+  {
+   "file": "below-decks-someone-down.png",
+   "caption": "Someone down in the engine rooms with the other on the sun deck: the whole Secret is there, but bare sky shows under the hull (the shared backdrop problem)."
+  }
+ ],
+ "changes": [],
+ "fine": [
+  "The sky, sun, clouds and sea horizon sit small and low with a big empty sky above them, and with someone below decks the hull hangs over bare sky: the shared backdrop-not-scaled-with-zoom problem, written up on course-everest.",
+  "The hole in the hull's side, with its fire glow and the lifeboat in it, is seen from the deck when zoomed out. It is drawn there to see all along on purpose (see the comment over the hull cover in createEngineDoor), so it is not a Secret showing through.",
+  "Below decks seen from the deck with nobody down there: the hull cover, the passage and the engine rooms stay hidden at 2.9x, with only the hull and its hole showing.",
+  "Below decks with someone down the passage or the engine rooms at 2.1x: walls, roof, panels, engines, fire, catwalk and bulkhead are all complete, with no gaps at the edges of the view.",
+  "The ship's hull, its windows, stripe and rooms run unbroken for all 15,800 px at 2.9x, with no seams between tile strips.",
+  "The Stockholm quay, river and skyline behind the start, to the left of the bus, with the other runner far back: all drawn out to the edge.",
+  "The stern ramp, car deck, corridor, shop, stairwells, sun deck, buffet, dance bar and bow hall, each with its lifeboats, funnel and signs: nothing is drawn only near the camera.",
+  "The bow ramp, the raised bow visor and Turku's quay, river and skyline: the same as the single-player view, only wider.",
+  "Another runner up on the sun deck's roof lifeboats or down on the quay with the leader far away: the view stays complete.",
+  "No page errors in any frame. Tool quirk, not a course finding: the tour's finish frame is taken as the leader just crosses the line, so it only shows Turku's quay."
+ ]
+}

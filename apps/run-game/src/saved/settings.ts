@@ -19,6 +19,11 @@ interface Settings {
 	effects: boolean
 	/** The music: the beat, and each course's tune over it. */
 	music: boolean
+	/**
+	 * Voices, said out loud: for now, only Scoop Slam's commentators (see
+	 * `speech`). Not saved till it's first switched, so on, as it's always been.
+	 */
+	voice?: boolean
 	/** The runner last picked, by their id: highlighted first next time. */
 	lastRunner?: string
 	/** And the run last chosen: Endless, or a course's id. */
@@ -84,10 +89,19 @@ export const effectsOn = () => settings().effects
 export const setEffectsOn = (effects: boolean) =>
 	store({ ...settings(), effects })
 export const musicOn = () => settings().music
+export const voiceOn = () => settings().voice ?? true
+export const setVoiceOn = (voice: boolean) => store({ ...settings(), voice })
 export const setMusicOn = (music: boolean) => store({ ...settings(), music })
 export const playerMarks = () => settings().playerMarks
 export const setPlayerMarks = (playerMarks: PlayerMarks) =>
 	store({ ...settings(), playerMarks })
+/**
+ * Whether everyone's marked with arrows, after the countdown's names, or
+ * their names all the way: as picked in the pause menu (Markers), or, not
+ * picked, arrows in a minigame and names in a race.
+ */
+export const showsArrows = (minigame: boolean) =>
+	(playerMarks() ?? (minigame ? 'arrows' : 'labels')) === 'arrows'
 
 export const menuTune = () => settings().menuTune
 export const setMenuTune = (menuTune: string) =>

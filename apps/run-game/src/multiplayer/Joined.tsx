@@ -18,7 +18,7 @@ import { MINIGAMES } from '../minigames'
 import { playMenu, playTune } from '../music/music'
 import type { Playable } from '../runners/playable'
 import { lastRunner } from '../saved/settings'
-import { PauseMenu, SOUND_ITEMS } from '../screens/PauseMenu'
+import { PauseMenu, SOUND_ITEMS, VOICE_ITEM } from '../screens/PauseMenu'
 import { play } from '../sfx'
 import { Key } from '../ui/Key'
 import { OUTLINED, OUTLINED_FLAT, Panel } from '../ui/Menu'
@@ -46,6 +46,7 @@ import {
 	rememberMode,
 	savePlayerName,
 	savedPlayerName,
+	showRoomInAddress,
 } from './guest'
 import {
 	CODE_LENGTH,
@@ -87,6 +88,10 @@ export default function Joined(props: {
 	createEffect(() => {
 		if (!code()) playMenu()
 	})
+	// In its address, so reloading goes straight back into the Room; out of
+	// it, back to the game's menus, once they've left.
+	createEffect(() => showRoomInAddress(code() || undefined))
+	onCleanup(() => showRoomInAddress(undefined))
 	return (
 		<Show
 			when={code()}
@@ -282,9 +287,30 @@ function InRoom(props: {
 		return COURSES.find((c) => c.name === v.course)?.id ?? 'menu'
 	})
 	createEffect(() => (tune() === 'menu' ? playMenu() : playTune(tune())))
+	/** Voice, in the menus, in a minigame with any said out loud (Scoop Slam's commentators): this phone's own, as its sound is. */
+	const voiceItems = () => {
+		const v = view()
+		const game = MINIGAMES.find((m) => m.name === v?.minigame)
+		return v?.stage === 'round' && game?.voiced ? [VOICE_ITEM] : []
+	}
 	createEffect(() => {
 		if (stage() !== 'round') setMenu(false)
 	})
+	/**
+	 * The Starter's pause menu, as the big screen has it: the Room paused,
+	 * from here, with Esc or P, and the menu over it till it carries on.
+	 */
+	const starterMenu = () =>
+		!!racingHere() && !!view()?.isStarter && !!view()?.paused
+	/** Whether the Starter can pause the Round from here: in it and under way. */
+	const canPause = () => {
+		const v = view()
+		return !!v?.isStarter && v.status !== 'waiting' && !v.waitingForStarter
+	}
+	const pauseRoom = (paused: boolean) => {
+		play(paused ? 'select' : 'back')
+		send({ type: 'pause', paused })
+	}
 
 	/** Their own runners first, then the club: who they can be. */
 	const taken = () => view()?.taken ?? []
@@ -354,8 +380,11 @@ function InRoom(props: {
 		if (reaction && spectating()) react(reaction)
 		if (v.stage === 'round') {
 			const key = event.key
-			if (racingHere() && (key === 'Escape' || key === 'p' || key === 'P'))
-				setMenu(!menu())
+			if (racingHere() && (key === 'Escape' || key === 'p' || key === 'P')) {
+				if (starterMenu()) pauseRoom(false)
+				else if (canPause() && !menu()) pauseRoom(true)
+				else setMenu(!menu())
+			}
 			return
 		}
 		if (v.stage !== 'lobby' && v.stage !== 'starting') return
@@ -462,11 +491,46 @@ function InRoom(props: {
 								</div>
 							)}
 						</Show>
-						<Show when={view()?.paused && !menu()}>
+						<Show when={view()?.paused && !menu() && !starterMenu()}>
 							<div style={styles.paused}>Paused at the big screen</div>
 						</Show>
 						<Show when={reconnecting() && !menu()}>
 							<Reconnecting onLeave={leave} />
+						</Show>
+						<Show when={starterMenu() && !menu()}>
+							<PauseMenu
+								hint="Esc or P to resume"
+								groups={[
+									[{ label: 'Resume', choose: () => pauseRoom(false) }],
+									[
+										...SOUND_ITEMS,
+										...voiceItems(),
+										{
+											label: 'Markers',
+											value: () =>
+												view()?.sound?.arrows ? 'Arrows' : 'Labels',
+											choose: () => send({ type: 'menu', item: 'markers' }),
+										},
+									],
+									[
+										{
+											label: 'Back to the lobby',
+											choose: () => send({ type: 'menu', item: 'lobby' }),
+										},
+										{
+											label: 'End the Room',
+											choose: () => send({ type: 'menu', item: 'end' }),
+										},
+									],
+									[
+										{
+											label: 'Watch the big screen',
+											choose: () => switchMode('controller'),
+										},
+										{ label: 'Leave the Room', choose: leave },
+									],
+								]}
+							/>
 						</Show>
 						<Show when={menu()}>
 							<PauseMenu
@@ -474,7 +538,7 @@ function InRoom(props: {
 								hint="Esc to go back · the race goes on"
 								groups={[
 									[{ label: 'Back to the race', choose: () => setMenu(false) }],
-									SOUND_ITEMS,
+									[...SOUND_ITEMS, ...voiceItems()],
 									[
 										{
 											label: 'Watch the big screen',

@@ -1,0 +1,93 @@
+{
+  "kind": "course",
+  "id": "caves",
+  "name": "The Caves",
+  "reviewed": "2026-11-30",
+  "commit": "40a22c6",
+  "summary": "The Caves hold up very well zoomed out: the hill is one big mass of rock with the tunnels, chambers, stacks, rope bridge, climb and the mole's ledge all drawn at every height, and nothing is cut off in the rock changes (brown, grey, red). The only course-specific problem is in the Secret: with someone down the mine the camera drops with them, and the rock under the mine ends a little below the floor with flat sky under it.",
+  "overview": [
+    {
+      "file": "start-zoomed.png",
+      "caption": "The start, one player 2150 px behind, 2.9x: meadow, mountain mouth and the cave"
+    },
+    {
+      "file": "stack-rope.png",
+      "caption": "Mid-course stacks and the rope bridge area, 2.9x"
+    },
+    {
+      "file": "late-tunnels.png",
+      "caption": "Late tunnels under the red deep rock, 2.9x"
+    },
+    {
+      "file": "climb.png",
+      "caption": "The climb to the mole with the other player on a stone, 1.1x"
+    }
+  ],
+  "changes": [
+    {
+      "id": "course-caves-1",
+      "title": "Shared: carry a Secret's rock down past the bottom of a zoomed-out screen",
+      "priority": "medium",
+      "area": "art",
+      "effort": "small",
+      "status": "done",
+      "simple": "When someone is down the mine and the camera pulls back to keep everyone in view, the rock under the mine floor stops a short way down and a band of plain sky (and a strip of meadow) shows beneath it, so the mine looks like it floats. After the fix the rock carries on well past the bottom of the screen, so you only ever see rock under the mine. The same cut-off will be there in the other courses' Secrets that use this drawing.",
+      "shots": [
+        {
+          "file": "secret-below.png",
+          "caption": "Other player down the mine at the widest zoom (2.6x): the rock and the jump pit stop and flat sky shows under them",
+          "box": [
+            0,
+            425,
+            960,
+            115
+          ]
+        },
+        {
+          "file": "secret-lift-end.png",
+          "caption": "Zoom 2.8x with the other player in the mine: a green strip of meadow backdrop shows under the rock, then sky",
+          "box": [
+            0,
+            470,
+            960,
+            70
+          ]
+        }
+      ],
+      "where": [
+        {
+          "file": "src/draw/secret.tsx",
+          "line": 103,
+          "match": "const DEEP = 400",
+          "note": "how far down under its floor a Secret is drawn: the rock, the pit under a leap and the crevasse face all stop here"
+        },
+        {
+          "file": "src/draw/secret.tsx",
+          "line": 192,
+          "match": "(engine ? (secret.lifeboat?.water ?? floor) + 24 : floor + DEEP)",
+          "note": "createSecret: `bottom`, the foot of the painted cavern"
+        },
+        {
+          "file": "src/draw/secret.tsx",
+          "line": 776,
+          "match": "tiled(left, top, right - left, bottom - top, 'rock')",
+          "note": "paintMine: the hill rock fills the whole cavern down to `bottom`"
+        }
+      ],
+      "steps": [
+        "In `src/draw/secret.tsx` change `const DEEP = 400` to `1100`, and update its comment to say it covers the lowest a zoomed-out camera can look: the camera sits about a screen above the floor, and at 3.75x a screen is 2000 px tall, so about 1000 px under the floor is seen.",
+        "Nothing else needs touching for the mine: `bottom` (line 192), the rock `tiled(...)` in `paintMine` (line 776) and the leap's pit (lines 861-865, which use `DEEP`) all follow it, so the pit meets the new bottom of the rock.",
+        "Shared: every Secret that isn't an engine room (ice den, cellar, crypt, mine) takes its `bottom` from `DEEP`, so they all get deeper rock. Check the painted strips' memory use in `createSecret` isn't a problem at the new height (strips are 512 wide), and that the ice and cellar earth still look right at the new depth.",
+        "Leave the engine room alone: it has its own bottom (`water + 24`)."
+      ],
+      "check": "Rerun `zoomtour.mts caves <dir> 9300@11000:secret`: rock (and the pit's dark shaft) fill the frame to the bottom, with no sky or meadow under it. Also `9420@11900:secret`."
+    }
+  ],
+  "fine": [
+    "Every 2000 px of the course at 2.9x (zoom frames 2550 to 18550 and the finish): the hill's top, the three rock colours and their changes, the stacks, chambers, floor pits, the rope bridge and chasm, the climb and the long tunnel before the way out are all drawn, with no gaps or missing strips.",
+    "The start with the bus parked and a player 2150 px behind: the meadow, the mouth and the first cave read the same as one player's screen, just smaller.",
+    "From the path with nobody in the Secret (zoomed out and solo at the chasm): the mine isn't visible under the bridge; only the shaft's top, as in one player's screen.",
+    "The climb with the other player on the ledge stones (1.1x), the secret line's gallery (1.08x), and the mine ride, loop, hump and lift with someone in it: all drawn complete.",
+    "Shared with course-everest, not raised again: (a) faint vertical seams every 512 px in the mine's rock at fractional zoom; (b) the jump pit's shaft ends where the rock ends (see change 1 for the rock itself); (c) the backdrop (sky, meadow, hills) isn't scaled with the zoom: it's small and low at the start, and over the hill there's flat cyan sky above the rock."
+  ]
+}

@@ -1,0 +1,62 @@
+{
+ "kind":"course","id":"sewers","name":"The Sewers","reviewed":"2026-11-30","commit":"40a22c6",
+ "summary":"Zoomed out as a spread-out Round frames it, the Sewers' tunnels, caverns, catwalks and the Giant Vent all hold together. Two things break. Along the whole sewer, a zoomed-out view shows the street over it as a bare grey strip under empty sky, with no houses or lamps, because the houses are only placed before the manhole and after the vent. And when someone is down the proper sewers, the view drops below the brick and shows a grey band, then bare sky underneath, and bare sky beside the brick's far end.",
+ "overview":[
+  {"file":"start-manhole.png","caption":"The start and the manhole at 2.9x: houses on the street up to the manhole, then bare road and sky over the sewer."},
+  {"file":"cavern-channels.png","caption":"The second cavern and its first channels at 2.9x: bricks, catwalks, lamps and lights across the view; the street above is bare."},
+  {"file":"giant-vent-end.png","caption":"The Giant Vent and the way out to the street: houses come back only after the vent."}
+ ],
+ "changes":[
+  {
+   "id":"course-sewers-1","title":"Line the street over the whole sewer with houses and lamps","priority":"medium","area":"art","effort":"medium","status":"done",
+   "simple":"Zoom out in a spread-out Round and you can see the street above the sewers. For the whole length between the manhole and the Giant Vent, about 17,000 pixels, it is just a flat grey strip with empty pale sky above it. The old-town houses and street lamps stop at the manhole and only start again after the vent. After this change the same houses and lamps stand along the street the whole way, so the street above looks like the street at the start and finish. Nobody in a single-player game ever sees up there, so nothing else changes.",
+   "shots":[{"file":"street-bare-over-sewer.png","caption":"Mid-course: grey street, sky, no houses or lamps.","box":[0,0,960,300]},{"file":"start-manhole.png","caption":"Houses stop at the manhole and the road block.","box":[495,200,465,95]}],
+   "where":[
+    {"file":"src/courses/sewers.ts","line":668,"match":"if (x < MANHOLE || x + width > EXIT)","note":"scenery(): the street's houses are skipped for the whole sewer"},
+    {"file":"src/courses/sewers.ts","line":674,"match":"if (x < MANHOLE - 60 || x > EXIT + 60)","note":"scenery(): the street's lamps are skipped for the whole sewer"},
+    {"file":"src/courses/sewers.ts","line":232,"match":"features: [","note":"the sewer Cave's features: where the houses over the sewer are added, as on-the-surface features"},
+    {"file":"src/courses/kit/sewerScenery.ts","line":260,"match":"export const houses = (","note":"houses: add each one's height in cells, so a feature can use it"}
+   ],
+   "steps":[
+    "Scenery stands on groundY, which is the sewer's floor (FLOOR), not the street, between the manhole and EXIT, so the houses can't just be placed there. Place them as Cave features on the street's surface instead (Cave surface(x) is STREET - PATH_BACK - VERGE there).",
+    "In src/courses/kit/sewerScenery.ts, houses: keep the first two numbers of each row but also return them: change the map to `.map(([width, height, front, trim, roof]) => ({ asset: house(width, height, front, trim, roof), width, height }))`.",
+    "In src/courses/sewers.ts, scenery(): leave the two loops as they are for the street before the manhole and after the vent, so those stay scenery.",
+    "In the sewer Cave's features (the array at line 232), after the DUCK! signs, add the street over the sewer: `let h = 0; for (let x = MOUTH + ROAD_BLOCK_WIDTH + 20; x < SEWER_END; ) { const { asset, width, height } = houses[h++ % houses.length]; features.push({ asset, x: x + width, width: width * 2, height: height * 2, on: 'surface' as const }); x += width * 2 }` (the middle of a house is x plus half its width in pixels, which is width cells). Build it in an IIFE or a const above the Cave and spread it in.",
+    "Stop the last house short of the Giant Vent's shaft: skip any house with x + width * 2 > SEWER_END. Over the manhole nothing is added, since it starts at MOUTH plus the road block.",
+    "Lamps: in the same loop, add a lamp feature (the `lamp` asset the file already imports, scale 2 so its width and height are double its pixel size) every 420 px, on: 'surface', x between MOUTH + ROAD_BLOCK_WIDTH + 60 and SEWER_END - 60, drawn after the houses so they stand in front.",
+    "If a house sinks into the pavement or floats off it, set `sink` on the feature (a few px, as the road block does with VERGE + PATH_BACK) until its foot sits on the pavement like the houses at the start."
+   ],
+   "check":"Run zoomtour for sewers frames 8550, 12550 and 2550: the street over the sewer should have houses and lamps from the road block to the vent, with none over the manhole's shaft or the vent's. Then run solo:8550 and solo:2550 to check nothing new shows in single player."
+  },
+  {
+   "id":"course-sewers-2","title":"Carry the brick of the proper sewers down and out far enough for a zoomed-out view","priority":"medium","area":"bug","effort":"small","status":"done",
+   "simple":"When someone is down in the proper sewers and the others are up top, the camera zooms right out. Under the sewer tunnel the brick stops, a plain grey band follows, and then it is just empty sky, as if the underground floated in the air. At the right end of the tunnel the brick also stops short, with sky and the town skyline beside it. After this change the brick carries on down and out well past anything the camera can reach, so the underground has no edges.",
+   "shots":[{"file":"secret-bottom-sky.png","caption":"Under the tunnel: brick, a grey band, then pale sky.","box":[0,355,960,185]},{"file":"secret-right-edge-sky.png","caption":"The brick's far end shows sky and the skyline beside it, as well as the grey band and sky under it.","box":[873,110,87,225]}],
+   "where":[
+    {"file":"src/draw/sewerUnder.tsx","line":38,"match":"const BEYOND = 640","note":"how far the Secret's brick goes on past either end: not as far as a zoomed-out camera sees"},
+    {"file":"src/draw/sewerUnder.tsx","line":39,"match":"const UNDER_FOOT = 400","note":"how far it goes down under the Secret's floor: too short for a zoomed-out camera"},
+    {"file":"src/courses/sewers.ts","line":231,"match":"foot: (x) => (x >= MOUTH && x < SEWER_END ? FLOOR + 200 : undefined)","note":"the sewer Cave's foot: where its brick stops under the main sewer, above the Secret's own"}
+   ],
+   "steps":[
+    "src/draw/sewerUnder.tsx: change UNDER_FOOT from 400 to 1000, and update its comment ('further than the camera ever looks') to say it covers a view zoomed out to SECRET_MAX_ZOOM.",
+    "src/draw/sewerUnder.tsx: change BEYOND from 640 to 2000. The widest view is 960 x 3.75 = 3600 px, so with someone down at either end the camera can reach 1800 px past it. The comment on BEYOND says the same.",
+    "src/courses/sewers.ts: change the Cave's foot from FLOOR + 200 to FLOOR + 1000 so the main sewer's brick also reaches the Secret's new bottom between the Secret's ends and below the Cave: the sky beside the brick's far end is this gap.",
+    "Check the cost: the Secret's brick is painted in cached strips, so a bigger area is a few more strips, not more per frame. If the frame time moves, keep UNDER_FOOT at 800.",
+    "The faint vertical lines every 512 px in the brick are the known strip seams from the Everest plan (a), not part of this."
+   ],
+   "check":"Run zoomtour for sewers 12700@11000:secret and 15500@14000:secret: brick should fill the whole bottom of the view and run off both sides, with no grey band or sky anywhere under or beside the Secret. Compare with solo:12700, which shouldn't change."
+  }
+ ],
+ "fine":[
+  "The sky above the street is one flat colour, with no skyline behind the sewer's street: the shared backdrop-not-scaled-with-zoom problem, written up on course-everest.",
+  "Faint vertical seams every 512 px inside the proper sewers' brick at a fractional zoom: the known strip seams written up on course-everest.",
+  "The tunnels, slides, caverns and halls: brick, pipes, vents, lamps and the DUCK! lintels are drawn across the whole 2.9x view, with no bare patches or edges.",
+  "The building site cavern's and the town cavern's walls and catwalks at 2.9x: the two walls meet cleanly where the town cavern starts.",
+  "The proper sewers seen from the path with nobody down: nothing of them shows through the channels or the cavern's floor.",
+  "The manhole's shaft and the Giant Vent's shaft: both show whole at 2.9x, with the ladder, arrows and grate in place.",
+  "The channels in the second cavern, zoomed out with the other player on the far side: the pits show brick, no sky.",
+  "The start with the bus parked, the street's houses, lamps and the roadworks to the left of the manhole, and the finish arch: all there, with nothing cut off.",
+  "A runner up on the street (y -300) with the leader in the sewer: the view stays complete.",
+  "No page errors in any frame. Tool quirk, not a course finding: the tour's finish frame is a plain single-player view at the line."
+ ]
+}

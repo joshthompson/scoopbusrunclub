@@ -269,6 +269,11 @@ export const memoryDunk: Minigame = {
 	tagline: 'Remember, or get dunked',
 	blurb:
 		'Remember the shapes! Be on the right platform when the trapdoors open, or it’s a dunk in the sea. Every round’s one shape longer.',
+	goals: [
+		'Remember the shapes, in order',
+		'Stand on the right one when the trapdoors open',
+		'Last one dry wins',
+	],
 	tune: 'haga',
 	collectables: [],
 	course: {

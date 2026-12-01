@@ -307,7 +307,9 @@ export function stackTags<K>(
 	for (const tag of order) {
 		const half = tag.wide / 2
 		let lift = 0
-		for (;;) {
+		// Never more goes than there are tags in the way: however they're
+		// crowded, it can't hang the Host.
+		for (let tries = 0; tries <= boxes.length; tries++) {
 			const bottom = tag.y - lift
 			const top = bottom - tall
 			const inWay = boxes.filter(
@@ -318,8 +320,10 @@ export function stackTags<K>(
 					top - TAG_SPACE < b.bottom,
 			)
 			if (!inWay.length) break
-			// Just over the highest in its way.
-			lift = tag.y - (Math.min(...inWay.map((b) => b.top)) - TAG_SPACE)
+			// Just over the highest in its way: a hair more than that, or
+			// rounding can leave it touching, and this go round for ever (it
+			// did, with six or eight tags crowded together).
+			lift = tag.y - (Math.min(...inWay.map((b) => b.top)) - TAG_SPACE) + 0.01
 		}
 		lifts.set(tag.key, lift)
 		const bottom = tag.y - lift

@@ -1,0 +1,92 @@
+{
+  "kind": "course",
+  "id": "karolinska",
+  "name": "The Hospital",
+  "reviewed": "2026-11-30",
+  "commit": "40a22c6",
+  "summary": "Zoomed out, The Hospital holds up well. The hospital interior, the corridor, the shrink ray, the lab bench, the face, the lungs, the heart and the slide are all real objects or covers drawn right to the edge of the screen, the body's flat flesh cover goes up to the top of the frame with no sky showing, and the finish and exit read the same as for one player. The one course-specific fault is the changing horizon (outdoor skyline, then the giant lab): it's timed by the left edge of the screen, so zoomed out the lab shows the wrong scenery for about a screen too long. The small, low sky is the shared backdrop problem written up on course-everest.",
+  "overview": [
+    {
+      "file": "start-plaza.png",
+      "caption": "The start plaza at 2.8x: car park, hedges and the bus, with the other player well back."
+    },
+    {
+      "file": "shrink-ray.png",
+      "caption": "Corridor and shrink ray at 2.95x: the hospital wall of windows fills the top."
+    },
+    {
+      "file": "mouth.png",
+      "caption": "The mouth at 2.9x: the face against the lab, with the body's flesh cover beginning."
+    },
+    {
+      "file": "lungs-heart.png",
+      "caption": "Lungs and heart at 2.9x, the other player on an airway platform."
+    },
+    {
+      "file": "slide.png",
+      "caption": "The slime slide down to the sneeze at 2.8x."
+    }
+  ],
+  "changes": [
+    {
+      "id": "course-karolinska-1",
+      "title": "Shared: switch a voyage horizon by where the view is, not its left edge",
+      "priority": "medium",
+      "area": "bug",
+      "effort": "medium",
+      "status": "done",
+      "simple": "The Hospital changes its distant scenery as you shrink: outdoor Solna skyline, then the giant lab's mugs and flasks. The switch is timed by the left edge of the screen. Zoomed out in a multiplayer Round the left edge is a long way behind the leader, so when the leader is already in the shrunk lab (and the screen is mostly the lab) the whole screen still shows the outdoor skyline, sun and blue sky, and the giant lab only turns up a screen later. After this the switch is timed by the middle of what's actually on screen, so zoomed out the lab scenery arrives when the lab does. A single player sees no change. Any course with a changing horizon along its way gets the same fix.",
+      "shots": [
+        {
+          "file": "lab-horizon-zoomed.png",
+          "caption": "Leader in the shrunk lab at 2.9x: the right of the screen is the lab, but the sky and skyline behind it are still the outdoor ones, with the sun.",
+          "box": [
+            402,
+            350,
+            558,
+            95
+          ]
+        },
+        {
+          "file": "lab-horizon-solo.png",
+          "caption": "The same spot for one player: the giant lab (mug, flask, microscope) fills the background."
+        }
+      ],
+      "where": [
+        {
+          "file": "src/draw/Backdrop.tsx",
+          "line": 331,
+          "match": "export const voyageFadeIn = (world: View, from: number) =>",
+          "note": "voyageFadeIn: fades the next horizon in by world.camera(), the screen's left edge"
+        },
+        {
+          "file": "src/draw/backdropPaint.ts",
+          "line": 214,
+          "match": "(leg.from === undefined ? 1 : voyageFadeIn(world, leg.from)) *",
+          "note": "the horizon legs use it"
+        },
+        {
+          "file": "src/courses/karolinska.ts",
+          "line": 973,
+          "match": "from: MICRO_FROM - 400, horizon: GIANT_LAB",
+          "note": "the first voyage leg (5700)"
+        }
+      ],
+      "steps": [
+        "In src/draw/Backdrop.tsx line 53, add `'viewWidth'` to the optional part of `View`: `Partial<Pick<World, 'cameraY' | 'ticks' | 'viewWidth'>>` (`World.viewWidth()` is `VIEW_WIDTH * zoom()`, the world px the screen shows).",
+        "In `voyageFadeIn` (line 331) replace `world.camera()` with `world.camera() + ((world.viewWidth?.() ?? VIEW_WIDTH) - VIEW_WIDTH) / 2`: the camera's left edge, moved right by half of what zoom adds to the screen's width. At zoom 1 that is exactly `world.camera()`, so single player and the course select's preview don't change; zoomed out the horizon is timed by the middle of the screen, not its left edge. Import `VIEW_WIDTH` from game/constants if it isn't already imported.",
+        "`voyageSkyShown` (line 335) and the horizon legs in backdropPaint.ts (line 214) both call `voyageFadeIn`, so the sun, clouds and every leg follow. The same change affects every course with a `look.voyage` (dino-island, everest, karolinska, machu-picchu, scoop-line, midnattsloppet, rocket-launch, slopes), only when zoomed out."
+      ],
+      "check": "Rerun `PORT=3517 npx tsx $Z karolinska <dir> 7300`: the right half's backdrop should be the pale giant lab (mug, flask, microscope), like `solo:7300`, not the blue sky with the sun."
+    }
+  ],
+  "fine": [
+    "Shared with course-everest, not raised again: (c) the backdrop (sky, horizon band, sun, clouds) isn't scaled with the zoom, so on the plaza the Solna skyline sits small and low with a big empty sky over it.",
+    "The hospital interior (x 800 to 5300): the wall of windows above the corridor and atrium fills the frame to its top and the ceiling steps are as one player sees them; the escalator, reception desk, doors and signs all draw at every distance.",
+    "The body (x 8800 to 17000): the flesh cover reaches the top of every zoomed-out frame, the rooms' domes, the lungs' airways and the heart all draw complete, and the tint changes between rooms are the same hard edges one player sees at the ground. No sky, backdrop or ground shows through.",
+    "The face over the mouth (x 8300 to 9800) is cut at the lips by the body's cover as in a single-player view, with the sliced edge at the same place.",
+    "The finish: with the leader across, the Round ends and the camera is back at 1x, so there is no zoomed-out finish. The exit at x 17000 (body cover ending against the hospital wall) is a clean vertical join.",
+    "No Secret, so nothing to hide from the path; and no gaps or pits, so (b) doesn't come up.",
+    "Not checked: the finish zoomed out (the driver's pinned finish frames drop to zoom 1 as soon as the leader finishes) and a player in the air over the slide's hole."
+  ]
+}

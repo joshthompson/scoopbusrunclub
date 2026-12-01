@@ -33,17 +33,27 @@ import {
  * round, the first at random; and everyone's dressed for it (see
  * `OUTFITS`).
  *
+ * Each of them plays at a level of their own, Easy, Medium, Hard or Expert,
+ * a section (half a round) at a time: see `LEVELS`. Easy has only the
+ * song's beats; Expert has all of it, and double notes. A little before each
+ * section, the level it'll be is decided from how they've done: up one for
+ * hitting `LEVEL_UP_AT` of the notes they've had, down one for hitting less
+ * than `LEVEL_DOWN_AT`. A note played scores more the higher the level
+ * it's on (`LEVEL_TIMES`). The last two sections are never harder than Hard
+ * to play, whatever the level, and the band speeds up less than it did.
+ *
  * Each note played scores 10 points, times the multiplier: two times over
  * after ten in a row, three after twenty, four after thirty, when their
  * track goes blue and glows; a miss or a wrong arrow, back to one. A long
  * note scores on as it's held, a point every 100 ms; and from halfway, a
- * double note, two arrows at once (see `isDouble`), 25. Every 15 seconds the band speeds up, by an
- * eighth of its tempo, for a minute. The highest score wins.
+ * double note, two arrows at once (see `isDouble`), 25. Every 15 seconds the band speeds up, by a
+ * sixteenth of its tempo, for a minute. The highest score wins.
  *
  * Everything on the clock is the song's, worked out from the race's ticks
- * (`stepAt`, `tickAt`), and its notes are its lead riff's, so Remote
- * Players' screens need only which song, who's played what, who's holding
- * what, and their scores.
+ * (`stepAt`, `tickAt`), and its notes are its lead riff's, thinned by each
+ * player's levels (`notesFor`), so Remote Players' screens need only which
+ * song, each player's levels so far, who's played what, who's holding what,
+ * and their scores.
  */
 
 // --- The song's timeline -------------------------------------------------
@@ -54,9 +64,9 @@ export const ROUND_TICKS = Math.round(15_000 / TICK_MS)
 export const MAX_ROUNDS = 4
 /** Song `song`'s own tempo, in BPM: the intro's, and the first round's. */
 const baseBpm = (song: number) => (SONGS[song] ?? SONGS[0]).bpm
-/** Its round `r`'s (from 0): an eighth faster every 15 seconds. */
+/** Its round `r`'s (from 0): a sixteenth faster every 15 seconds. */
 export const bpmOf = (song: number, round: number) =>
-	baseBpm(song) * (1 + Math.max(0, round) / 8)
+	baseBpm(song) * (1 + Math.max(0, round) / 16)
 /** Bars in round `r`: as many as fit 15 seconds at its tempo. */
 const barsOf = (song: number, round: number) =>
 	(bpmOf(song, round) * 15) / 60 / 4
@@ -78,6 +88,20 @@ export const roundAt = (song: number, tick: number) =>
 	tick < introTicks(song)
 		? -1
 		: Math.floor((tick - introTicks(song)) / ROUND_TICKS)
+/** A section: half a round, 7.5 seconds. Each has its own level for each player. */
+export const SECTION_TICKS = ROUND_TICKS / 2
+export const SECTIONS = MAX_ROUNDS * 2
+/** When section `s` starts, by the race's ticks. */
+export const sectionStart = (song: number, section: number) =>
+	introTicks(song) + section * SECTION_TICKS
+/** Which section tick `tick`'s in: -1 the intro. */
+export const sectionAt = (song: number, tick: number) =>
+	tick < introTicks(song)
+		? -1
+		: Math.min(
+				SECTIONS - 1,
+				Math.floor((tick - introTicks(song)) / SECTION_TICKS),
+			)
 /** When it's all over, at the latest. */
 export const lastTick = (song: number) => roundStart(song, MAX_ROUNDS)
 
@@ -130,13 +154,13 @@ export interface Note {
 export const HOLD_FROM = 8
 export const isLong = (note: Note) => note.length >= HOLD_FROM
 /**
- * Double notes: two arrows at once, both to be pressed. From the third
- * round on, some of the riff's quarter notes (not its long ones) come
+ * Double notes: two arrows at once, both to be pressed. From the second
+ * round on, at Expert only, some of the riff's quarter notes (not its long ones) come
  * with a second arrow, two lanes over: picked from where they are in the
  * song, so every screen has the same.
  */
-const DOUBLES_FROM = 2
-const DOUBLE_SHARE = 0.45
+const DOUBLES_FROM = 1
+const DOUBLE_SHARE = 0.3
 export const isDouble = (note: Note) => note.pair !== undefined
 /** The longest a note's held for, in steps: a bar. */
 const LONGEST = 16
@@ -187,6 +211,98 @@ export function notesBetween(song: number, from: number, to: number): Note[] {
 			})
 		}
 	return out
+}
+
+/**
+ * Levels, from 0: how much of the riff a player's track has. A level has the
+ * notes that fall on a grid of steps, a power of two wide enough that its
+ * notes are at least `LEVEL_GAPS` seconds apart at the song's own tempo:
+ * Easy a note a beat or two, Medium eighths or quarters, Hard eighths or
+ * everything, Expert all of it, and the doubles. Long notes are as much
+ * on the grid as the others.
+ */
+export const LEVELS = ['EASY', 'MEDIUM', 'HARD', 'EXPERT']
+export const LEVEL_COLOURS = ['#5cd858', '#36c4f8', '#ffa22c', '#f04fd0']
+export const TOP_LEVEL = LEVELS.length - 1
+const LEVEL_GAPS = [0.6, 0.3, 0.15, 0]
+/** What each level's notes score, times over. */
+export const LEVEL_TIMES = [1, 1.5, 2, 3]
+/** Hit this share of the notes you've had to go up a level; less than the other, down one. */
+export const LEVEL_UP_AT = 0.85
+export const LEVEL_DOWN_AT = 0.6
+/** The fewest notes to judge from: fewer, and they stay as they are. */
+const LEVEL_MIN_NOTES = 4
+/** How long before a section starts its levels are decided, in ticks: so its first notes can be on the track in good time. */
+export const LEVEL_LEAD = 120
+/** The last two sections: the hardest they're played at, however good they are. */
+const END_SECTIONS = 2
+const END_LEVEL = 2
+
+/** The level a player's on in `section`, from their `levels` so far (a section each), till they're told. */
+export const levelOf = (levels: number[], section: number) =>
+	levels[Math.min(Math.max(0, section), levels.length - 1)] ?? 0
+/** Which section song `song`'s `step` is in. */
+const sectionOfStep = (song: number, step: number) =>
+	Math.max(0, sectionAt(song, tickAt(song, step)))
+/** How hard a section's played, in the notes it has: the end's capped. */
+const chartLevel = (section: number, level: number) =>
+	section >= SECTIONS - END_SECTIONS ? Math.min(level, END_LEVEL) : level
+
+/** The steps a level's notes are on a multiple of, in song `song`. */
+const gridOf = (song: number, level: number) => {
+	const stepSeconds = 15 / baseBpm(song)
+	let grid = 1
+	while (grid * stepSeconds < LEVEL_GAPS[level]) grid *= 2
+	return grid
+}
+
+/** `note` as it's on the track of a player with `levels`, if it is: a double only at the top. */
+function onTrack(song: number, levels: number[], note: Note): Note | undefined {
+	const section = sectionOfStep(song, note.step)
+	const level = chartLevel(section, levelOf(levels, section))
+	if (note.step % gridOf(song, level) !== 0) return undefined
+	return level === TOP_LEVEL || note.pair === undefined
+		? note
+		: { ...note, pair: undefined }
+}
+
+/** What a note's worth, times over, to a player with `levels`. */
+export const timesOf = (song: number, levels: number[], step: number) =>
+	LEVEL_TIMES[levelOf(levels, sectionOfStep(song, step))] ?? 1
+
+/**
+ * Song `song`'s notes from step `from` up to, not including, `to`, as a
+ * player with `levels` (their level for each section so far) has them:
+ * the same on every screen.
+ */
+export function notesFor(
+	song: number,
+	levels: number[],
+	from: number,
+	to: number,
+): Note[] {
+	const out: Note[] = []
+	for (const note of notesBetween(song, from, to)) {
+		const mine = onTrack(song, levels, note)
+		if (mine) out.push(mine)
+	}
+	return out
+}
+
+/** Whether `note` is on any of these players' tracks. */
+export const isOnAnyTrack = (song: number, levelss: number[][], note: Note) =>
+	levelss.some((levels) => onTrack(song, levels, note))
+
+/**
+ * The level for the next section: up a level for hitting `LEVEL_UP_AT` of
+ * `played` notes, down for less than `LEVEL_DOWN_AT`.
+ */
+export function nextLevel(level: number, hits: number, played: number) {
+	if (played < LEVEL_MIN_NOTES) return level
+	const share = hits / played
+	if (share >= LEVEL_UP_AT) return Math.min(TOP_LEVEL, level + 1)
+	if (share < LEVEL_DOWN_AT) return Math.max(0, level - 1)
+	return level
 }
 
 /** A number 0 to 1 from `n`, the same everywhere. */
@@ -254,6 +370,10 @@ export interface Rocker {
 	/** The last arrow they pressed, and when: the pose they strike. */
 	move: Lane
 	moveAt: number
+	/** Their level in each section so far, the last their current; and what they've had of notes since it was last decided. */
+	levels: number[]
+	levelHits: number
+	levelPlayed: number
 	/** The steps of the notes they've played lately: gone off their track. */
 	notesHit: Set<number>
 	/** The long note they've last been holding, if any: its step, the step its tail ends on, and how it's gone. */
@@ -303,6 +423,7 @@ export const lollapascoopza: Minigame = {
 	tagline: 'Hit the notes, rock out',
 	blurb:
 		'Press each arrow as it hits the line. Hold the long ones, and press double arrows together. Ten in a row doubles your points. Highest score wins!',
+	goals: ['Press each arrow as it hits the line', 'Highest score wins'],
 	tune: 'lollapascoopza',
 	// The disco ball's found at Midnattsloppet too.
 	collectables: ['hat:punkCap', 'hat:discoBall'],
@@ -417,11 +538,16 @@ function startLollapascoopza(world: World): MinigameRun {
 			gradeAt: -99,
 			move: 0,
 			moveAt: -99,
+			levels: [0],
+			levelHits: 0,
+			levelPlayed: 0,
 			notesHit: new Set(),
 		})
 	})
 	const rockerOf = (racer: Racer) => rockers.get(racer.id) as Rocker
-	const notes = (from: number, to: number) => notesBetween(show.song, from, to)
+	/** `racer`'s notes, at their levels. */
+	const notes = (racer: Racer, from: number, to: number) =>
+		notesFor(show.song, rockerOf(racer).levels, from, to)
 
 	/** Which notes each of them has had judged, played or let by, by step. */
 	const judged = new Map<string, Set<number>>()
@@ -438,7 +564,13 @@ function startLollapascoopza(world: World): MinigameRun {
 	/** Up to which tick notes have been looked at, to be let by. */
 	let sweptTo = 0
 
-	function grade(racer: Racer, g: number, tick: number, worth = NOTE_POINTS) {
+	function grade(
+		racer: Racer,
+		g: number,
+		tick: number,
+		worth = NOTE_POINTS,
+		times = 1,
+	) {
 		const r = rockerOf(racer)
 		r.grade = g
 		r.gradeAt = tick
@@ -446,12 +578,15 @@ function startLollapascoopza(world: World): MinigameRun {
 		else if (g === MISS) {
 			r.combo = 0
 			r.played++
+			r.levelPlayed++
 		} else {
 			r.combo++
 			r.best = Math.max(r.best, r.combo)
 			r.played++
 			r.hits++
-			r.score += worth * multiplierOf(r.combo)
+			r.levelPlayed++
+			r.levelHits++
+			r.score += worth * multiplierOf(r.combo) * times
 		}
 	}
 
@@ -475,6 +610,7 @@ function startLollapascoopza(world: World): MinigameRun {
 		let best: Note | undefined
 		let off = Number.POSITIVE_INFINITY
 		for (const note of notes(
+			racer,
 			stepAt(show.song, tick - GOOD_BY) - 1,
 			stepAt(show.song, tick + GOOD_BY) + 1,
 		)) {
@@ -490,6 +626,7 @@ function startLollapascoopza(world: World): MinigameRun {
 			// Pressed with nothing near to play: wrong, if there's anything
 			// at all to play just now; just dancing about, if not.
 			const near = notes(
+				racer,
 				stepAt(show.song, tick) - 4,
 				stepAt(show.song, tick) + 4,
 			)
@@ -521,6 +658,7 @@ function startLollapascoopza(world: World): MinigameRun {
 			off <= PERFECT_BY ? PERFECT : off <= GREAT_BY ? GREAT : GOOD,
 			tick,
 			best.pair !== undefined ? DOUBLE_POINTS : NOTE_POINTS,
+			timesOf(show.song, r.levels, best.step),
 		)
 	}
 
@@ -541,15 +679,22 @@ function startLollapascoopza(world: World): MinigameRun {
 			return
 		}
 		if (tick > tickAt(show.song, h.step))
-			r.score += HOLD_POINTS_A_TICK * multiplierOf(r.combo)
+			r.score +=
+				HOLD_POINTS_A_TICK *
+				multiplierOf(r.combo) *
+				timesOf(show.song, r.levels, h.step)
 	}
 
 	/** The notes gone past the line too far to be played, since last time: missed by whoever didn't. */
 	function sweep(tick: number) {
 		const to = tick - GOOD_BY
 		if (to <= sweptTo) return
-		for (const note of notes(stepAt(show.song, sweptTo), stepAt(show.song, to)))
-			for (const racer of racers) {
+		for (const racer of racers)
+			for (const note of notes(
+				racer,
+				stepAt(show.song, sweptTo),
+				stepAt(show.song, to),
+			)) {
 				const done = judgedBy(racer)
 				if (done.has(note.step)) continue
 				done.add(note.step)
@@ -564,6 +709,22 @@ function startLollapascoopza(world: World): MinigameRun {
 		for (const r of rockers.values())
 			for (const step of r.notesHit) if (step < gone) r.notesHit.delete(step)
 		for (const step of show.played) if (step < gone) show.played.delete(step)
+	}
+
+	/**
+	 * A little ahead of each section, its level for each of them: up or down
+	 * one from how they've done with the notes since the last was decided.
+	 */
+	function decideLevels(tick: number) {
+		const next = sectionAt(show.song, tick + LEVEL_LEAD)
+		for (const r of rockers.values()) {
+			while (r.levels.length <= Math.min(next, SECTIONS - 1)) {
+				const was = r.levels[r.levels.length - 1]
+				r.levels.push(nextLevel(was, r.levelHits, r.levelPlayed))
+				r.levelHits = 0
+				r.levelPlayed = 0
+			}
+		}
 	}
 
 	/** Over: the song's done; the highest score first. */
@@ -640,6 +801,8 @@ function startLollapascoopza(world: World): MinigameRun {
 
 	/** How each bot plays: how good it is, out of 1. */
 	const skillOf = (racer: Racer) => 0.74 + 0.24 * hash(hashText(racer.id))
+	/** A bot's less sure the higher the level it's at: the worse ones settle lower down. */
+	const LEVEL_NERVES = 0.06
 
 	return {
 		id: 'lollapascoopza',
@@ -667,13 +830,16 @@ function startLollapascoopza(world: World): MinigameRun {
 			const round = Math.max(0, roundAt(show.song, now))
 			const seed = hashText(racer.id)
 			const held = { ...IDLE }
+			const levels = rockerOf(racer).levels
 			// Those near the line, and long ones still going past it.
 			for (const note of notes(
+				racer,
 				stepAt(show.song, now - 20) - LONGEST,
 				stepAt(show.song, now + 20) + 1,
 			)) {
 				const roll = (k: number) => hash(seed + note.step * 7919 + k)
-				if (roll(1) > skill - 0.07 * round) continue
+				const level = levelOf(levels, sectionOfStep(show.song, note.step))
+				if (roll(1) > skill - 0.07 * round - LEVEL_NERVES * level) continue
 				const spread = 3 + 2.4 * round
 				const off = Math.round((roll(2) + roll(3) - 1) * spread)
 				const at = Math.round(tickAt(show.song, note.step)) + off
@@ -712,6 +878,7 @@ function startLollapascoopza(world: World): MinigameRun {
 					holding(racer, held, now)
 				}
 				sweep(now)
+				decideLevels(now)
 				decide(now)
 			}
 			for (const racer of racers) place(racer, now)
@@ -736,6 +903,8 @@ function startLollapascoopza(world: World): MinigameRun {
 						r.hold?.step ?? -1,
 						r.hold?.end ?? -1,
 						r.hold?.state ?? -1,
+						// From here, their level in each section so far.
+						...r.levels,
 					]
 				}),
 				rockHits: racers.map((racer) =>
@@ -758,6 +927,7 @@ function startLollapascoopza(world: World): MinigameRun {
 				r.gradeAt = f[8]
 				r.move = f[9] as Lane
 				r.moveAt = f[10]
+				if (f.length > 14) r.levels = f.slice(14)
 				r.hold =
 					f[11] === undefined || f[11] < 0
 						? undefined

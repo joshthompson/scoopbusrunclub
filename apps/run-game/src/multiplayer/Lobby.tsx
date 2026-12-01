@@ -108,7 +108,7 @@ export function Lobby(props: {
 	const [confirming, setConfirming] = createSignal(false)
 	/** Back to the menu: at once with nobody else here, or once it's asked. */
 	const leave = () => {
-		if (room.seats.length < 2) return props.onLeave()
+		if (room.seats.filter((s) => !s.dropped).length < 2) return props.onLeave()
 		setConfirming(true)
 	}
 	/** How the Room goes is set once it's counting down: see `OptionPicker`'s `locked`. */
@@ -356,7 +356,8 @@ export function LobbyView(props: {
 						<For each={Array.from({ length: MAX_PLAYERS }, (_, i) => i)}>
 							{(i) => (
 								<Show
-									when={props.seats[i]}
+									// Dropped: an empty box, as far as anyone can see.
+									when={!props.seats[i]?.dropped && props.seats[i]}
 									fallback={
 										<div style={styles.emptySlot}>
 											P{i + 1}

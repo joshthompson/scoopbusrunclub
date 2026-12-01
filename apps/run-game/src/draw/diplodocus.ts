@@ -29,8 +29,12 @@ const NECK_TOP = 44
 const CHEST = { x: 44, y: 36 }
 /** How far into its head's picture, from its left and down from its top, the neck joins it. */
 const HEAD_JOIN = { x: 44, y: 22 }
-/** How far on down under its line the ground under it's drawn. */
-const FLOOR_DOWN = 500
+/**
+ * How far on down under its line the ground under it's drawn: past the
+ * bottom of a Round zoomed right out, where the Ground under it, see-through
+ * on its back, would show the backdrop through it.
+ */
+const FLOOR_DOWN = 1400
 /** How far apart its sections are, along it. */
 const SECTION = 22
 /** Its crease, where one section overlaps the last: how much of its back edge. */
@@ -143,11 +147,16 @@ export function createDiplodocus(world: World) {
 			draw({ ctx }) {
 				// Each layer's columns filled as one: no hairlines between them.
 				const cells = cellBatch(ctx)
+				// Each column on down to its box's bottom, FLOOR_DOWN under its line.
+				const bottom = FLOOR_DOWN - floorTop
 				for (const [offset, fill, edge] of floor.layers) {
 					cells.fillStyle = fill
 					for (let x = 0; x < floor.to - floor.from; x += 2) {
-						const top = offset - floorTop + (edge?.(floor.from + x) ?? 0)
-						cells.fillRect(x, Math.round(top / 2) * 2, 2, FLOOR_DOWN - top)
+						const top =
+							Math.round(
+								(offset - floorTop + (edge?.(floor.from + x) ?? 0)) / 2,
+							) * 2
+						cells.fillRect(x, top, 2, bottom - top)
 					}
 					cells.flush()
 				}

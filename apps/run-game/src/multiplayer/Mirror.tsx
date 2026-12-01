@@ -1,6 +1,7 @@
 import { type JSX, createSignal } from 'solid-js'
 import { RaceCanvas, createRaceScene } from '../draw/RaceView'
 import { VIEW_HEIGHT, VIEW_WIDTH } from '../game/constants'
+import { danceAndSit } from '../game/decided'
 import { hatCode, hatFromCode } from '../game/hats'
 import { applyBeastFrame } from '../game/manBearPig'
 import { waitingLifts } from '../game/platforms'
@@ -488,6 +489,8 @@ export default function Mirror(props: {
 			world.setOrder(
 				a.order.flatMap((id) => world.racers.filter((r) => r.id === id)),
 			)
+		// Decided: the winner dances, everyone else sits.
+		danceAndSit(world)
 	}
 
 	const scene = createRaceScene(world, playBack)

@@ -1,8 +1,15 @@
 import { For, type JSX, Show, createSignal, onCleanup } from 'solid-js'
 import { debugMenuOpen } from '../draw/debugOpen'
 import { touchScreen } from '../input'
-import { effectsOn, musicOn, setEffectsOn, setMusicOn } from '../saved/settings'
+import {
+	effectsOn,
+	musicOn,
+	setEffectsOn,
+	setMusicOn,
+	voiceOn,
+} from '../saved/settings'
 import { play } from '../sfx'
+import { toggleVoice } from '../speech'
 import { onHover } from '../ui/hover'
 
 export interface MenuItem {
@@ -29,6 +36,13 @@ export const SOUND_ITEMS: MenuItem[] = [
 		choose: () => setMusicOn(!musicOn()),
 	},
 ]
+
+/** Voice, said out loud, switched on and off: only where something is (see `Minigame['voiced']`). */
+export const VOICE_ITEM: MenuItem = {
+	label: 'Voice',
+	value: () => (voiceOn() ? 'On' : 'Off'),
+	choose: toggleVoice,
+}
 
 /**
  * The pause menu, its items in groups with a line between each: up and

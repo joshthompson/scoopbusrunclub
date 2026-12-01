@@ -103,6 +103,23 @@ export function rememberRoom(
 }
 
 /**
+ * The Room this page is in, kept in its address (`?pad=`), so reloading it
+ * goes straight back in, as the same Player (see `index.tsx`). `undefined`
+ * takes it out: a computer's back to the game's menus. A phone keeps an
+ * empty one, which is what makes it a phone's page.
+ */
+export function showRoomInAddress(code: string | undefined) {
+	try {
+		const url = new URL(location.href)
+		if (code === undefined) url.searchParams.delete('pad')
+		else url.searchParams.set('pad', code)
+		if (url.href !== location.href) history.replaceState(history.state, '', url)
+	} catch {
+		// Reloading asks for the code again, that's all.
+	}
+}
+
+/**
  * Into Room `code` again from scratch, as a new page: what Try Again and
  * Rejoin do. Joining again within the page doesn't do it: trystero knows a
  * page by one id for as long as it's open, and a Host still holding on to

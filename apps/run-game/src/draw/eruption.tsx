@@ -77,8 +77,13 @@ export function silhouetteOf(world: World) {
 	if (!eruption) return 0
 	const burnt = eruptionStrength(world)
 	if (!burnt) return 0
-	// Where the camera's looking: a third of the way across, where the runner is.
-	const x = world.camera() + world.viewWidth() * 0.35
+	// Where the leader is: in a Round zoomed out, with someone still back on
+	// the ridge, a leader already in the sea isn't lost in the black. One
+	// runner's where the camera's looking, a third of the way across.
+	const racing = world.racers.filter((r) => !isCaught(r.out))
+	const x = racing.length
+		? Math.max(...racing.map((r) => r.body.x))
+		: world.camera() + world.viewWidth() * 0.35
 	const { from, to } = eruption.silhouette
 	const into = Math.min(x - from, to - x) / SILHOUETTE_FADE
 	return burnt * Math.max(0, Math.min(1, into))

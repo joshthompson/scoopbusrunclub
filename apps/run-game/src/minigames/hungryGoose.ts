@@ -214,6 +214,11 @@ export const hungryGoose: Minigame = {
 	tagline: 'Egg heist, team against team',
 	blurb:
 		'A giant goose is laying eggs! Carry them to your team’s nest, or steal them from theirs. Bounce on a carrier to make them drop it. Golden eggs are worth 3. Most eggs wins!',
+	goals: [
+		'Carry the goose’s eggs to your team’s nest',
+		'Steal theirs; golden eggs are worth 3',
+		'Most eggs wins',
+	],
 	tune: 'haga',
 	collectables: ['hat:redTeamHat', 'hat:blueTeamHat'],
 	course: {
