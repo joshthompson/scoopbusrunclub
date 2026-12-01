@@ -1,4 +1,5 @@
 import twinkle from '@/assets/wrapped/twinkle.png'
+import { Emoji } from '@/components/ui/Emoji'
 import { SnowShelf } from '@/components/ui/SnowShelf'
 import { A } from '@solidjs/router'
 import { css, cx } from '@style/css'
@@ -64,7 +65,10 @@ export function WrappedBanner(props: { year: number }) {
 					The club's whole year of parkrun, all wrapped up
 				</span>
 			</span>
-			<span class={styles.cta}>Unwrap it ▶</span>
+			<span class={styles.cta}>
+				{/* Ours, as on "Watch Replay": iOS would draw ▶ as its own emoji. */}
+				Unwrap it <Emoji emoji="▶" animation="none" />
+			</span>
 		</A>
 	)
 }

@@ -24,7 +24,8 @@ import { CLUB_MEMBERS } from '@shared/members'
 import { A } from '@solidjs/router'
 import { css, cx } from '@style/css'
 import { For, type JSX, Show } from 'solid-js'
-import { RunnerPose } from './RunnerPose'
+import type { ClubRace } from './ClubRaceChart'
+import { RunnerPose, drawnFacing } from './RunnerPose'
 
 /**
  * Wrapped's content, defined once as an ordered list of slides. The scrolling
@@ -106,6 +107,51 @@ function membersNamed(
 	})
 }
 
+/**
+ * The year's five most-volunteered members in a row, all in their volunteer
+ * poses: the most in the middle as Run Director, the next two stood at the
+ * post they kept most either side of them, the two after sat in their tail
+ * walker's vests at the ends. The left pair face left and the right pair right.
+ */
+function volunteerLineup(
+	top: { parkrunId: string; name: string; count: number }[],
+	mainRoles: Record<string, string>,
+): SpotlightMember[] | undefined {
+	if (top.length === 0) return undefined
+	/** At their post, stood: a tail walker's walks, so they marshal instead. */
+	const stood = (parkrunId: string): RunnerPose => {
+		const pose = rolePose(mainRoles[parkrunId])
+		return pose === 'tailWalk' ? 'marshal' : pose
+	}
+	// Rank (0 the most) for each place, left to right.
+	const places: {
+		rank: number
+		pose: (parkrunId: string) => RunnerPose
+		facing: Facing
+	}[] = [
+		{ rank: 3, pose: () => 'tailSit', facing: 'left' },
+		{ rank: 1, pose: stood, facing: 'left' },
+		{ rank: 0, pose: () => 'runDirector', facing: 'right' },
+		{ rank: 2, pose: stood, facing: 'right' },
+		{ rank: 4, pose: () => 'tailSit', facing: 'right' },
+	]
+	return places.flatMap(({ rank, pose, facing }) => {
+		const member = top[rank]
+		if (!member) return []
+		const known = memberByName.get(member.name)
+		return [
+			{
+				name: member.name,
+				parkrunId: member.parkrunId,
+				runnerKey: known?.key,
+				pose: pose(member.parkrunId),
+				facing,
+				caption: `${member.count} times`,
+			},
+		]
+	})
+}
+
 // ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------
@@ -119,7 +165,12 @@ export interface SpotlightMember {
 	caption?: string
 	/** How they're pictured: sitting, unless said otherwise. */
 	pose?: RunnerPose
+	/** Which way they look: left, as all the art is drawn, unless said otherwise. */
+	facing?: Facing
 }
+
+/** Which way a member's pictured facing. */
+export type Facing = 'left' | 'right'
 
 export interface SpotlightBlock {
 	title: string
@@ -163,6 +214,13 @@ type SlideContent =
 			 */
 			course?: { event: string; date: string; results: RunResultItem[] }
 			/**
+			 * Its members stood in one row, in their order, in place of its emoji
+			 * in the stories view.
+			 */
+			lineup?: boolean
+			/** Our club against a rival through the year, drawn in place of its emoji. */
+			clubRace?: ClubRace
+			/**
 			 * A backdrop of this slide's own, for the ones whose subject has a
 			 * colour. Everything else takes its turn from {@link SLIDE_GRADIENTS}.
 			 */
@@ -198,6 +256,9 @@ const SLIDE_GRADIENTS = [
 	'linear-gradient(160deg, #E0245E, #3B4FDB)',
 	'linear-gradient(160deg, #D97706, #0E9488)',
 ]
+
+/** A night sky, for the club league's race, so both lines read on it. */
+const CLUB_RACE_GRADIENT = 'linear-gradient(160deg, #1e1b4b, #3b0764)'
 
 /** Gold, for the hand-picked awards, so they read as a set of their own. */
 const AWARD_GRADIENT = 'linear-gradient(160deg, #D4A017, #B45309)'
@@ -291,6 +352,8 @@ export function RunnerArtwork(props: {
 export function SpotlightMembers(props: {
 	members: SpotlightMember[]
 	compact?: boolean
+	/** One row, in their order, however narrow: see `lineup` on a slide. */
+	lineup?: boolean
 }) {
 	// Anyone stood up reaches higher than a sitter's head, a dancer's arms
 	// higher still, so a row with them in needs the room above it.
@@ -300,6 +363,7 @@ export function SpotlightMembers(props: {
 			class={cx(
 				props.compact ? spotlightStyles.gridCompact : spotlightStyles.grid,
 				standing() && spotlightStyles.gridStanding,
+				props.lineup && spotlightStyles.lineup,
 			)}
 		>
 			<For each={props.members}>
@@ -307,7 +371,16 @@ export function SpotlightMembers(props: {
 					// Falls back to the name, which covers members without an id.
 					const route = getMemberRoute(member.parkrunId, member.name)
 					return (
-						<div class={spotlightStyles.member}>
+						<div
+							class={cx(
+								spotlightStyles.member,
+								// Turned round to face the way asked, if it's drawn the other way:
+								// the picture, not the name.
+								member.facing &&
+									member.facing !== drawnFacing(member.pose ?? 'sit') &&
+									spotlightStyles.flipped,
+							)}
+						>
 							<RunnerArtwork
 								parkrunId={member.parkrunId}
 								runnerKey={member.runnerKey}
@@ -403,6 +476,19 @@ const spotlightStyles = {
 		// Clear of the captions in the row above, arms up and all.
 		rowGap: '5.5rem',
 	}),
+	/**
+	 * A row that doesn't wrap: closer together, names smaller, and the whole of
+	 * it a little smaller on a phone, so five fit across.
+	 */
+	lineup: css({
+		flexWrap: 'nowrap',
+		columnGap: '0.25rem',
+		'& strong': { fontSize: '0.85rem' },
+		'@media (max-width: 440px)': { zoom: 0.8 },
+	}),
+	flipped: css({
+		'& > :first-child': { scale: '-1 1' },
+	}),
 	member: css({
 		display: 'flex',
 		flexDirection: 'column',
@@ -440,6 +526,18 @@ export function buildWrappedSlides(
 	year: number,
 ): WrappedSlide[] {
 	const slides: SlideContent[] = []
+
+	/**
+	 * Shows the slide just added's members in one row, in their order, in place
+	 * of its emoji, and its full line (`body`) under them.
+	 */
+	const lineUp = () => {
+		const last = slides[slides.length - 1]
+		if (last?.kind === 'card') {
+			last.lineup = true
+			last.storyBody = undefined
+		}
+	}
 
 	/** Replays `event` on `date` behind the slide just added. */
 	const withCourse = (event: string, date: string) => {
@@ -777,6 +875,13 @@ export function buildWrappedSlides(
 				</>
 			),
 		)
+		// The race itself, drawn across the year, on a night sky so our pink
+		// line reads as it does on the largest clubs graph.
+		const last = slides[slides.length - 1]
+		if (league.race && last?.kind === 'card') {
+			last.clubRace = league.race
+			last.gradient = CLUB_RACE_GRADIENT
+		}
 	}
 
 	// --- Performance ---
@@ -921,18 +1026,10 @@ export function buildWrappedSlides(
 			),
 			undefined,
 			undefined,
-			// Whoever led it, at the post they kept most.
-			top ? membersNamed(top.names, atTheirPost) : undefined,
-			top
-				? () => (
-						<>
-							The club volunteered{' '}
-							<strong>{stats.volunteerSessions} times</strong>. Thank you for
-							leading with {top.count} sessions!
-						</>
-					)
-				: undefined,
+			volunteerLineup(stats.topVolunteers, stats.memberMainRoles),
 		)
+		// The five of them stand in for the emoji, so the line names whoever led.
+		lineUp()
 	}
 
 	if (stats.newRoleMemberCount > 0) {

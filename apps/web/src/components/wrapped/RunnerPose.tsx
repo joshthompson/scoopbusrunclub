@@ -37,6 +37,8 @@ export type RunnerPose =
 	| 'runDirector'
 	| 'numberChecker'
 	| 'tailWalk'
+	/** Sat down in their tail walker's vest. */
+	| 'tailSit'
 
 /** A picture's size, in its own pixels. */
 interface PictureSize {
@@ -109,11 +111,11 @@ for (const [urls, sizes] of [
 	],
 	[
 		import.meta.glob<string>(
-			'../../assets/runners/*/{scanner,marshal,photographer,run-director,number-checker}.png',
+			'../../assets/runners/*/{scanner,marshal,photographer,run-director,number-checker,tail-sit}.png',
 			{ eager: true, import: 'default' },
 		),
 		import.meta.glob<PictureSize>(
-			'../../assets/runners/*/{scanner,marshal,photographer,run-director,number-checker}.png',
+			'../../assets/runners/*/{scanner,marshal,photographer,run-director,number-checker,tail-sit}.png',
 			{ eager: true, query: '?size', import: 'default' },
 		),
 	],
@@ -158,13 +160,23 @@ function restBeats(key: string, count: number): number[] {
 	]
 }
 
-/** The volunteer post's picture, from the runner's frames. */
+/**
+ * Which way each pose is drawn looking: left, like the runners, but for the
+ * volunteer posts, stood facing out of the screen with their heads turned
+ * right. Sat in the tail walker's vest is a sitter, so left.
+ */
+export function drawnFacing(pose: RunnerPose): 'left' | 'right' {
+	return pose in POSTS && pose !== 'tailSit' ? 'right' : 'left'
+}
+
+/** The volunteer post's picture (or the vest sat in), from the runner's frames. */
 const POSTS = {
 	scanner: 'scanner',
 	marshal: 'marshal',
 	photographer: 'photographer',
 	runDirector: 'runDirector',
 	numberChecker: 'numberChecker',
+	tailSit: 'tailSit',
 } as const
 
 // Members made from a look (Mia, David) have no drawn dance or rest: theirs

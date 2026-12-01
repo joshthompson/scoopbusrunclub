@@ -27,6 +27,9 @@ import {
 import { Portal } from 'solid-js/web'
 import { type WrappedPageProps, fetchClubSnapshots } from './WrappedPage'
 
+/** How far a progress segment's hit area reaches above and below its bar, in px. */
+const SEGMENT_REACH = 7
+
 /** How long each slide holds before advancing on its own. */
 const SLIDE_MS = 4500
 
@@ -196,6 +199,11 @@ export function WrappedExplorePage(props: WrappedPageProps) {
 		if (sharing()) return
 		setIndex((i) => Math.max(0, i - 1))
 	}
+	/** Straight to a slide, from its segment of the progress bar. */
+	const jumpTo = (at: number) => {
+		if (sharing()) return
+		setIndex(at)
+	}
 
 	// Nothing to play — an unviewable year, or a year with no data at all.
 	createEffect(() => {
@@ -356,23 +364,34 @@ export function WrappedExplorePage(props: WrappedPageProps) {
 					)}
 				</Show>
 
-				{/* Progress — one segment per slide, filling as each one plays. */}
+				{/* Progress — one segment per slide, filling as each one plays, and a
+				    button to jump straight to it. */}
 				<div class={styles.progress}>
 					<For each={slides()}>
 						{(_slide, i) => (
-							<div class={styles.progressTrack}>
-								<Show when={i() < index()}>
-									<div class={styles.progressDone} />
-								</Show>
-								<Show when={i() === index()} keyed>
-									<div
-										class={styles.progressFill}
-										style={{
-											'animation-play-state': sharing() ? 'paused' : 'running',
-										}}
-									/>
-								</Show>
-							</div>
+							<button
+								type="button"
+								class={styles.progressSegment}
+								onClick={() => jumpTo(i())}
+								aria-label={`Go to slide ${i() + 1} of ${slides().length}`}
+								aria-current={i() === index() ? 'step' : undefined}
+							>
+								<div class={styles.progressTrack}>
+									<Show when={i() < index()}>
+										<div class={styles.progressDone} />
+									</Show>
+									<Show when={i() === index()} keyed>
+										<div
+											class={styles.progressFill}
+											style={{
+												'animation-play-state': sharing()
+													? 'paused'
+													: 'running',
+											}}
+										/>
+									</Show>
+								</div>
+							</button>
 						)}
 					</For>
 				</div>
@@ -535,20 +554,36 @@ const styles = {
 	}),
 	progress: css({
 		position: 'absolute',
-		top: 'max(0.75rem, env(safe-area-inset-top))',
+		// The bar where it always was; its segments' taller hit areas reach
+		// `SEGMENT_REACH` above and below it.
+		top: `calc(max(0.75rem, env(safe-area-inset-top)) - ${SEGMENT_REACH}px)`,
 		left: '0.75rem',
 		right: '0.75rem',
+		// Above the tap zones, so a press on a segment jumps rather than pages.
+		zIndex: 3,
 		display: 'flex',
 		// The 2px spacing between sections.
 		gap: '2px',
-		height: '3px',
+	}),
+	/** A segment's button: the bar, with room round it to hit on a phone. */
+	progressSegment: css({
+		flex: 1,
+		appearance: 'none',
+		border: 'none',
+		background: 'transparent',
+		padding: `${SEGMENT_REACH}px 0`,
+		cursor: 'pointer',
+		'&:hover > div, &:focus-visible > div': { transform: 'scaleY(3)' },
+		'&:focus-visible': { outline: 'none' },
 	}),
 	progressTrack: css({
 		position: 'relative',
-		flex: 1,
+		height: '3px',
 		borderRadius: '2px',
 		overflow: 'hidden',
 		background: 'rgba(255,255,255,0.5)',
+		transition: 'transform 150ms ease-out',
+		_motionReduce: { transition: 'none' },
 	}),
 	progressDone: css({
 		position: 'absolute',

@@ -5,6 +5,7 @@ import {
 import { Emoji, EmojiString } from '@/components/ui/Emoji'
 import { css, cx } from '@style/css'
 import { Match, Show, Switch } from 'solid-js'
+import { ClubRaceChart } from './ClubRaceChart'
 import {
 	WrappedCourseRun,
 	hasCourse,
@@ -75,9 +76,21 @@ export function StorySlide(props: {
 						<Show
 							when={cardSlide().balloons}
 							fallback={
-								<div class={styles.emoji}>
-									<Emoji emoji={cardSlide().emoji} animation="none" />
-								</div>
+								// A lineup of members, or the club race, stands in for the emoji.
+								<Show
+									when={cardSlide().clubRace}
+									fallback={
+										<Show when={!cardSlide().lineup}>
+											<div class={styles.emoji}>
+												<Emoji emoji={cardSlide().emoji} animation="none" />
+											</div>
+										</Show>
+									}
+								>
+									{(race) => (
+										<ClubRaceChart race={race()} still={props.still} />
+									)}
+								</Show>
 							}
 						>
 							{(milestone) => (
@@ -99,7 +112,13 @@ export function StorySlide(props: {
 							)}
 						</Show>
 						<Show when={cardSlide().members}>
-							{(members) => <SpotlightMembers members={members()} compact />}
+							{(members) => (
+								<SpotlightMembers
+									members={members()}
+									compact
+									lineup={cardSlide().lineup}
+								/>
+							)}
 						</Show>
 						<div class={styles.body}>
 							{(cardSlide().storyBody ?? cardSlide().body)()}

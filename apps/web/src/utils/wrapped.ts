@@ -150,6 +150,8 @@ export interface WrappedStats {
 	} | null
 	mostExploredMember: { names: string[]; events: number } | null
 	mostVolunteeredMember: { names: string[]; count: number } | null
+	/** The members who volunteered most, most first. */
+	topVolunteers: { parkrunId: string; name: string; count: number }[]
 	newEventsDiscovered: number
 	closeFinishes: number
 	mostCommonCloseFinishPair: {
@@ -295,6 +297,17 @@ export interface WrappedStats {
 		overtaken: string[]
 		becameLargest: boolean
 		isLargest: boolean
+		/**
+		 * Our runs and one rival's, week by week, to race the two lines: the club
+		 * we overtook to take our place, if we overtook anyone; otherwise the top
+		 * two, if we're one of them, or else the club just ahead of us.
+		 */
+		race: {
+			weeks: string[]
+			clubs: { name: string; isUs: boolean; runs: number[] }[]
+			/** The first week we're ahead of a rival we started behind. */
+			overtakeWeek?: number
+		} | null
 	} | null
 
 	// --- Guests ---
@@ -342,6 +355,7 @@ function emptyStats(year: number): WrappedStats {
 		busiestSaturday: null,
 		mostExploredMember: null,
 		mostVolunteeredMember: null,
+		topVolunteers: [],
 		newEventsDiscovered: 0,
 		closeFinishes: 0,
 		mostCommonCloseFinishPair: null,
@@ -541,6 +555,37 @@ function rankWeek(snapshots: LargestClubSnapshot[]): LargestClubSnapshot[] {
 	return [...snapshots].sort((a, b) => b.events - a.events)
 }
 
+/**
+ * Our runs and `rival`'s, week by week. A week a club's missing from carries
+ * its last total forward, so neither line drops to nothing.
+ */
+function clubRace(
+	weeks: string[],
+	byWeek: Map<string, LargestClubSnapshot[]>,
+	rival: string,
+): NonNullable<NonNullable<WrappedStats['clubLeague']>['race']> {
+	const series = (name: string) => {
+		let last = 0
+		return weeks.map((week) => {
+			const found = byWeek.get(week)?.find((c) => c.name === name)
+			if (found) last = found.events
+			return last
+		})
+	}
+	const ours = series(SCOOP_BUS_CLUB_NAME)
+	const theirs = series(rival)
+	const overtakeWeek =
+		ours[0] <= theirs[0] ? ours.findIndex((runs, i) => runs > theirs[i]) : -1
+	return {
+		weeks,
+		clubs: [
+			{ name: rival, isUs: false, runs: theirs },
+			{ name: SCOOP_BUS_CLUB_NAME, isUs: true, runs: ours },
+		],
+		overtakeWeek: overtakeWeek >= 0 ? overtakeWeek : undefined,
+	}
+}
+
 function computeClubLeague(
 	yearStr: string,
 	clubSnapshots: LargestClubSnapshot[],
@@ -577,7 +622,15 @@ function computeClubLeague(
 		.filter((c) => aheadAtStart.has(c.name))
 		.map((c) => c.name)
 
+	const rival = overtaken.length
+		? // Ordered as the table ends, so the first is the one just behind us.
+			overtaken[0]
+		: endIndex <= 1
+			? endTable[endIndex === 0 ? 1 : 0]?.name
+			: endTable[endIndex - 1]?.name
+
 	return {
+		race: rival ? clubRace(weeks, byWeek, rival) : null,
 		startWeek,
 		endWeek,
 		startRank: startIndex + 1,
@@ -1329,6 +1382,13 @@ export function computeWrappedStats(input: WrappedInput): WrappedStats {
 		busiestSaturday,
 		mostExploredMember,
 		mostVolunteeredMember,
+		topVolunteers: [...memberVolCounts]
+			.map(([parkrunId, count]) => ({
+				parkrunId,
+				name: parkrunIdToMeta.get(parkrunId)?.name ?? parkrunId,
+				count,
+			}))
+			.sort((a, b) => b.count - a.count || a.name.localeCompare(b.name)),
 		newEventsDiscovered: newEventsSet.size,
 		closeFinishes,
 		mostCommonCloseFinishPair,
