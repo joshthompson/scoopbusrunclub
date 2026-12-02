@@ -562,8 +562,11 @@ export const cityRooftop: CourseDefinition = {
 		sunAsset: moon,
 		sun: 'brightness(1.1) drop-shadow(0 0 8px #cfd8ff)',
 		sunScale: 2,
-		// Dark night clouds, only a little warm underneath from the city's glow.
-		clouds: 'sepia(0.5) hue-rotate(-30deg) saturate(1.3) brightness(0.45)',
+		// Dark night clouds, a deep blue-purple only a little lighter than the
+		// sky, shading darker underneath. Dimmed first so sepia doesn't clip
+		// their white to grey before the turn to purple.
+		clouds:
+			'brightness(0.5) sepia(0.7) hue-rotate(210deg) saturate(3) brightness(0.5)',
 		// Now and then a helicopter going over, its tail light blinking.
 		skyFlyers: [
 			{

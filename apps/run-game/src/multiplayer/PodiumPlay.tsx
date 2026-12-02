@@ -71,6 +71,8 @@ const POPUP_TICKS = 45
 const STILL = 0.5 * SIZE
 /** How big their name tags' letters are. */
 const TAG_SIZE = 11
+/** How much further than half a name tag's width they go off the screen before coming round, for its outline. */
+const TAG_CLEAR = 4
 
 /** How far in from the screen's edges anyone stands to begin with. */
 const BESIDE_CLEAR = 40
@@ -360,8 +362,13 @@ export function PodiumPlay(props: {
 		body.vx = Math.max(-most, Math.min(most, body.vx))
 
 		body.x += body.vx
-		// Off one side, right off it: round, and on again from the other.
-		const half = (body.runner.sprite.width * body.scale) / 2
+		// Off one side, right off it, name tag and all: round, and on again
+		// from the other. The tag's far wider than its runner, so it's the
+		// tag that has to be gone first, or it'd sit cut in half at the edge.
+		const half = Math.max(
+			tagWidth(body.runner.name, TAG_SIZE) / 2 + TAG_CLEAR,
+			(body.runner.sprite.width * body.scale) / 2,
+		)
 		if (body.x < -half) body.x += width + half * 2
 		else if (body.x > width + half) body.x -= width + half * 2
 

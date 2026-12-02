@@ -1,0 +1,178 @@
+{
+	"kind": "menu",
+	"id": "runner-select",
+	"name": "Runner select",
+	"reviewed": "2026-12-02",
+	"commit": "35d5f5b",
+	"summary": "The screen holds up well on a computer: the banner with the picked runner, Yours with its faint empty places, the club and the unlocks all line up, locked and 'Coming soon' runners read clearly, eleven custom runners scroll cleanly, and no errors came from the page. What's left is the phone. Round 2 asked for readable card names on a phone (fewer, wider cards), and it's marked done, but the code never got it: the names still come out about 5 px tall, which can't be read. And the three buttons that matter on a phone, Run, Edit and ← Menu, are small to tap once the stage is scaled down.",
+	"overview": [
+		{
+			"file": "first-visit.png",
+			"caption": "First visit: Adam picked, Yours with only New and its faint empty places, the club, the unlocks all '?'"
+		},
+		{
+			"file": "locked-picked.png",
+			"caption": "A locked runner picked: ???, Not unlocked yet, where to find them, a grey Locked button"
+		},
+		{
+			"file": "custom-picked.png",
+			"caption": "A custom runner picked: Edit beside the name, Select Character below"
+		},
+		{
+			"file": "eleven-custom-runners.png",
+			"caption": "Eleven custom runners: Yours scrolls, the picked one in view"
+		},
+		{
+			"file": "phone.png",
+			"caption": "On a phone held sideways (844 x 390): Edit and Run, names on the cards tiny"
+		}
+	],
+	"changes": [
+		{
+			"id": "menu-runner-select-1",
+			"title": "Make the card names readable on a phone (round 2's fix never landed)",
+			"priority": "medium",
+			"area": "phone",
+			"effort": "large",
+			"status": "skipped",
+			"simple": "This follows up round 2's 'readable card names on a phone', which is marked done but isn't in the game. On a phone held sideways the whole screen is shrunk to about 0.72 of its size, so the card names, which are only 6 to 10 pixels on the stage, come out about 4 to 7 pixels tall: a smudge. The owner agreed names should keep a readable floor, even if that means fewer, wider cards and a longer scroll. The layout has changed since that plan (the sections are now Yours 2 columns, Club 4, Unlocks 7), so the numbers are redone here: on a touch screen the cards become wider, with 2, 3 and 4 columns, and the club and the unlocks scroll as Yours already does. Computers don't change.",
+			"shots": [
+				{
+					"file": "phone.png",
+					"caption": "Names on a phone are about 5 px tall: unreadable",
+					"box": [
+						212,
+						185,
+						190,
+						190
+					]
+				},
+				{
+					"file": "phone-eleven.png",
+					"caption": "The same with Yours full: every name a smudge",
+					"box": [
+						96,
+						185,
+						305,
+						195
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/runnerSelect/shared.tsx",
+					"line": 253,
+					"match": "export const CARD_WIDTH = 60",
+					"note": "the fixed card width, to make a function of touch"
+				},
+				{
+					"file": "src/screens/runnerSelect/shared.tsx",
+					"line": 284,
+					"match": "const cardNameSize = (name: string) =>",
+					"note": "the card name's 6-10 px sizes"
+				},
+				{
+					"file": "src/screens/runnerSelect/shared.tsx",
+					"line": 338,
+					"match": "'font-size': `${cardNameSize(runner().name)}px`",
+					"note": "where RunnerCard applies the size"
+				},
+				{
+					"file": "src/screens/CharacterSelect.tsx",
+					"line": 30,
+					"match": "const columns = (id: string, count: number) =>",
+					"note": "the section column counts"
+				},
+				{
+					"file": "src/screens/CharacterSelect.tsx",
+					"line": 84,
+					"match": "'grid-template-columns': `repeat(",
+					"note": "the grid's columns and card width"
+				},
+				{
+					"file": "src/screens/CharacterSelect.tsx",
+					"line": 288,
+					"match": "scrolling: {",
+					"note": "Yours' scrolling style, to share with the club and unlocks on touch"
+				}
+			],
+			"steps": [
+				"In `shared.tsx` keep `export const CARD_WIDTH = 60` for computers and add `export const cardWidth = () => (touchScreen() ? 88 : CARD_WIDTH)`. 88 is what keeps the three panels the banner's width: today's 13 columns of 60 plus 10 gaps of 4 come to 820 px, and 9 columns of 88 plus 6 gaps of 4 come to 816.",
+				"Use `cardWidth()` in place of `CARD_WIDTH` in `RunnerCard`'s wrapper (line 298) and `cardStyles.card` width (line 610, move it inline), in `CharacterSelect`'s `grid-template-columns` (line 84), and in `emptySlot`'s width (line 270).",
+				"In `CharacterSelect`'s `columns` (line 30), on touch return 3 for `club` and 4 for `unlocks` (Yours stays 2). That makes the club 5 rows and the unlocks 7, taller than the 4 rows that fit.",
+				"So on touch, give the club and unlocks grids Yours' scroll: `class` `bare-scrollbar` and `styles.scrolling` for every section when `touchScreen()`, and `styles.scrollingFoot` whenever a section has more than `ROWS` rows (change the test on line 77 to compare `Math.ceil(entries / columns)` with `ROWS`). Widen the panel for the scrollbar as Yours' is: check the three panels still end at the banner's right edge, trimming the card to 86 if they don't.",
+				"In `cardNameSize` (line 284) add a touch tier: on a touch screen use 12 px up to 8 letters, 11 px up to 12, and 10 px past that (at 0.72 these render about 8.6, 7.9 and 7.2 px). The longest, 'Captain Rassson' (15), must still fit one line in an 88 px card (about 76 px inside): if it clips, drop that tier to 9.",
+				"The arrows move by on-screen position (`createRunnerSelect`), so keyboard handling needs nothing; the scroll-into-view on pick already exists for Yours: check it runs for the club and unlocks too (it looks up each card's element, so it should)."
+			],
+			"check": "Run `runner-select` and look at `select-phone` (844 x 390): cards 88 px wide in 2, 3 and 4 columns, every name readable and on one line, the club and unlocks scrolling with a bar and stopping on whole rows. `select-custom`, `select-new` and the other desktop shots are unchanged: 60 px cards, 13 columns.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "fine",
+					"text": "It’s fine as it is.",
+					"at": "2026-12-02T16:21",
+					"status": "skipped"
+				}
+			]
+		},
+		{
+			"id": "menu-runner-select-2",
+			"title": "Make Run, Edit and Make easier to tap on a phone",
+			"priority": "low",
+			"area": "phone",
+			"effort": "small",
+			"status": "done",
+			"simple": "On a phone, the big yellow Run ▶ button (and Make ▶, and Edit beside the name) is about 20 to 25 pixels tall after the screen is scaled down, smaller than a fingertip, and it's the one button everyone has to press. The banner has room, so on a touch screen the buttons can be taller (and Edit match), which makes them much easier to hit. ← Menu stays as it is, since the banner sits right under it.",
+			"shots": [
+				{
+					"file": "phone.png",
+					"caption": "Edit about 25 px tall and Run ▶ about 28 px, on the phone's real pixels",
+					"box": [
+						346,
+						52,
+						62,
+						90
+					]
+				},
+				{
+					"file": "phone-new.png",
+					"caption": "Make ▶ the same size",
+					"box": [
+						336,
+						111,
+						72,
+						30
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/runnerSelect/shared.tsx",
+					"line": 749,
+					"match": "padding: '8px 14px 9px',",
+					"note": "`previewStyles.go`, the Run / Make / Locked / Select Character button"
+				},
+				{
+					"file": "src/screens/runnerSelect/shared.tsx",
+					"line": 764,
+					"match": "padding: '5px 12px 5px 6px',",
+					"note": "`previewStyles.edit`, the Edit button"
+				}
+			],
+			"steps": [
+				"In `GoRow` (the button's `style`, near line 560) add on touch a taller padding after `previewStyles.go`: `...(touchScreen() ? { padding: '14px 20px 15px' } : {})`. That takes it from about 40 px tall on the stage to 54, about 39 px on a phone.",
+				"In `EditButton`'s style add on touch `padding: '12px 14px 13px'` after `previewStyles.edit`, so Edit is about as tall as before relative to Run: check it still sits beside the name without touching it (the name is 40 px, so there's room) and that the info box (146 px inside) fits name, tagline and the taller Run without clipping.",
+				"Leave ← Menu: it's squeezed between the top edge and the banner (44 px), and can't grow without moving the banner."
+			],
+			"check": "Run `runner-select` and look at `select-phone`: Run ▶ and Edit are visibly taller, nothing clipped or touching, name and tagline still inside the box; and with a locked and a New card picked (Make ▶, Locked). Desktop shots unchanged."
+		}
+	],
+	"fine": [
+		"Round 2's changes that did land: Yours' faint dashed empty places read as room for runners (bus and trees still show faintly through them, which is fine); the Locked button shake; the EDIT tag now only beside the name of the picked custom runner; the line along the bottom is gone, as the owner meant.",
+		"A runner who's picked: the name sizes, the tagline and 'Club member' / 'Your runner' / 'Found in ...' lines never collide with Select Character or Edit, for a club member, an unlock, a custom runner and the New card.",
+		"Locked runners and the four 'Coming soon' placeholders: ???, 'Not unlocked yet', 'Coming soon', a grey Locked button, and the counter 24/28 counting the placeholders (on purpose, per their comment in `runners/bonus.ts`).",
+		"Eleven custom runners: Yours scrolls with the game's own bar and stops on whole rows, the picked card stays in view, 12-letter names are cut at the field's limit rather than overflowing; the club and unlocks keep their room.",
+		"Keyboard across the sections and the card names on a computer (6 to 10 px, in outlined white on the card's sky): small for the longest names but readable at 960 x 540, as found in round 1.",
+		"The editor opens on E and comes back to the same pick; ← Menu and the title line up with the banner; no errors from the page in any state seen, desktop or phone."
+	]
+}

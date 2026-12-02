@@ -161,6 +161,7 @@ const styles = {
 		position: 'relative',
 		background: 'var(--hud-ink, var(--ink))',
 		opacity: 0.85,
+		'box-shadow': '0 0 0 1px rgba(0, 0, 0, 0.45)',
 	},
 	/** A tick at the right-hand end: the finish. */
 	finish: {
@@ -170,6 +171,7 @@ const styles = {
 		width: '3px',
 		transform: 'translateY(-50%)',
 		background: 'var(--hud-ink, var(--ink))',
+		'box-shadow': '0 0 0 1px rgba(0, 0, 0, 0.45)',
 	},
 	/**
 	 * Its scoop's tip on where the bus's front is: hanging off the bar's

@@ -52,13 +52,15 @@ const CAVE_ROCK: RockPalette = {
 }
 
 /**
- * Rock, 96 by 72, to tile: strata running along it, a little wavy, pebbles
+ * Rock, 192 by 144, to tile: strata running along it, a little wavy, pebbles
  * set in it, lit along their tops and shadowed under, cracks, and occasionally
- * a fleck of crystal (or ore), all in `palette`'s colours.
+ * a fleck of crystal (or ore), all in `palette`'s colours. Big, and its lower
+ * half's strata unlike its upper half's, so that over a tunnel, where it
+ * fills half the screen, it doesn't come round again like wallpaper.
  */
 function rockTile(palette: RockPalette) {
-	const width = 96
-	const height = 72
+	const width = 192
+	const height = 144
 	const t = tile(width, height)
 	const random = seeded(31337)
 	t.rect(0, 0, width, height, palette.body)
@@ -69,6 +71,11 @@ function rockTile(palette: RockPalette) {
 		[36, 10, palette.dark],
 		[54, 5, palette.lit],
 		[64, 6, palette.darker],
+		[76, 6, palette.lit],
+		[94, 8, palette.dark],
+		[108, 6, palette.lit],
+		[124, 10, palette.dark],
+		[136, 6, palette.darker],
 	]
 	for (const [y, h, fill] of bands)
 		for (let x = 0; x < width; x += 8) {
@@ -76,7 +83,7 @@ function rockTile(palette: RockPalette) {
 			t.rect(x, y + wave, 8, h, fill)
 		}
 	// Pebbles, lit on top, shadowed under.
-	for (let i = 0; i < 16; i++) {
+	for (let i = 0; i < 64; i++) {
 		const x = Math.floor(random() * (width / 2)) * 2
 		const y = Math.floor(random() * (height / 2)) * 2
 		const w = 4 + Math.floor(random() * 3) * 2
@@ -86,7 +93,7 @@ function rockTile(palette: RockPalette) {
 		t.rect(x, y + h, w, 2, palette.seam)
 	}
 	// Cracks.
-	for (let i = 0; i < palette.cracks; i++) {
+	for (let i = 0; i < palette.cracks * 4; i++) {
 		let x = Math.floor(random() * (width / 2)) * 2
 		let y = Math.floor(random() * (height / 2)) * 2
 		for (let step = 0; step < 5; step++) {
@@ -97,7 +104,7 @@ function rockTile(palette: RockPalette) {
 	}
 	// A fleck of crystal (or ore) occasionally.
 	const { specks } = palette
-	for (let i = 0; i < 3; i++) {
+	for (let i = 0; i < 12; i++) {
 		const x = Math.floor(random() * (width / 2)) * 2
 		const y = Math.floor(random() * (height / 2)) * 2
 		t.rect(x, y, 2, 2, specks[i % specks.length])
@@ -178,7 +185,7 @@ function wallTile(palette: WallPalette) {
 }
 
 export const CAVE_TILES: CaveTiles = {
-	rock: { asset: rockTile(CAVE_ROCK), width: 96, height: 72 },
+	rock: { asset: rockTile(CAVE_ROCK), width: 192, height: 144 },
 	wall: { asset: wallTile(CAVE_WALL), width: 128, height: 96 },
 }
 
@@ -198,8 +205,8 @@ export const MINE_TILES: CaveTiles = {
 			cracks: 10,
 			specks: ['#d9a441'],
 		}),
-		width: 96,
-		height: 72,
+		width: 192,
+		height: 144,
 	},
 	wall: {
 		asset: wallTile({
@@ -228,8 +235,8 @@ export const DEEP_TILES: CaveTiles = {
 			lightest: '#94604a',
 			seam: '#2a1a17',
 		}),
-		width: 96,
-		height: 72,
+		width: 192,
+		height: 144,
 	},
 	wall: {
 		asset: wallTile({

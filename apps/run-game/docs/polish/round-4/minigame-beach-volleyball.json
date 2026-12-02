@@ -1,0 +1,127 @@
+{
+	"kind": "minigame",
+	"id": "beach-volleyball",
+	"name": "Beach Volleyball",
+	"reviewed": "2026-12-02",
+	"commit": "35d5f5b",
+	"summary": "Beach Volleyball is in good shape. All of round 2's changes landed as meant: the point words are red and blue, 'Red wins!' fills the pause after the last point, and the snowman is clear of the blue team. It played to a finish in 13 to 34 seconds with 1, 4 and 8 players, and no errors came from the page. What's left is the big words, which are placed over the scoreboard and over the ball. When a point starts, the ball is held up for most of a second right behind 'Match point!', so players can't see where it will drop. On the winning point, 'Red wins!' sits on top of the red 3 on the scoreboard. Both are small, local fixes.",
+	"overview": [
+		{
+			"file": "start-card.png",
+			"caption": "The start card over the court: scoreboard behind it, one team either side of the net."
+		},
+		{
+			"file": "play-early.png",
+			"caption": "A point under way: runners with their arrows, the leaning net, the umpire's stand, the beach hut and the ball, here in front of the scoreboard."
+		},
+		{
+			"file": "blue-point.png",
+			"caption": "The big 'Blue point!' in blue: the scoreboard just under it, the umpire's arm up."
+		},
+		{
+			"file": "result-card.png",
+			"caption": "The result card, with both teams and their members."
+		},
+		{
+			"file": "phone-playing.png",
+			"caption": "On a phone: the court small in the middle, the four buttons under it."
+		}
+	],
+	"changes": [
+		{
+			"id": "minigame-beach-volleyball-1",
+			"title": "Hold the serve higher, so the words don't hide the ball",
+			"priority": "medium",
+			"area": "gameplay",
+			"effort": "small",
+			"status": "done",
+			"simple": "At the start of every point the ball is held up in the air for nearly a second before it drops. Once a team is on 2 points, 'Match point!' is also up across the middle of the screen for that time, and the ball is held right behind the words. You can see only a red scrap of it, so you don't know which side it will fall on, at the moment it matters most. After this the ball is held higher, up in the strip of sky above the words, so you can always see where the point will start.",
+			"shots": [
+				{
+					"file": "match-point-hides-ball.png",
+					"caption": "'Match point!' with the ball held behind it: only a red scrap shows by the M.",
+					"box": [
+						160,
+						100,
+						640,
+						110
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/beachVolleyball.ts",
+					"line": 105,
+					"match": "const DROP_HIGH = 330",
+					"note": "DROP_HIGH: how high over the sand the ball is held up and dropped from. Used in `serve` (line 312) and the hold bob in `step` (line 630)."
+				}
+			],
+			"steps": [
+				"In `src/minigames/beachVolleyball.ts` change `DROP_HIGH` from `330` to `440`. The ground is about 480 px down the screen, so the held ball's middle goes from about 150 to about 40, its top near 10 and its bottom near 70: above the words, whose letters start about 120 px down (22%), or about 70 px with the next change.",
+				"Nothing else uses `DROP_HIGH`. The ball falls 110 px further at the start of each point, which at the floaty first-fall gravity adds well under half a second before a point can be played, and the bots' `fall()` prediction reads the ball's own position, so nothing else needs to change.",
+				"If the clock or the corner team list ever collides with it, check: the clock is at x 430 to 530 and the list from x 818, and the ball's held at about x 255 or 705 (plus or minus 40), so they should be clear."
+			],
+			"check": "Run `play.mts shot beach-volleyball <scratchpad> --players 4 --at 60 70`, or the minigame recipe, and look at a start of point while 'Match point!' is up: the whole ball should show above the words, on whichever side serves."
+		},
+		{
+			"id": "minigame-beach-volleyball-2",
+			"title": "Lift the big words clear of the scoreboard",
+			"priority": "low",
+			"area": "layout",
+			"effort": "small",
+			"status": "done",
+			"simple": "The big words ('Red wins!', 'Blue point!', 'Match point!') sit so low that they cover the top of the scoreboard. On the winning point, 'Red wins!' covers the first letter's worth of the red 3, so the score that just won the game is half hidden. After this the words sit a little higher, in the sky above the board, and the score reads clearly. Only Beach Volleyball is moved.",
+			"shots": [
+				{
+					"file": "red-wins-over-scoreboard.png",
+					"caption": "'Red wins!' sitting on the scoreboard: the winning 3 is half under the R.",
+					"box": [
+						170,
+						130,
+						300,
+						140
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/types.ts",
+					"line": 153,
+					"match": "announceColour?(): string | undefined",
+					"note": "The Minigame hook beside `announce`: add a sibling for where the words sit."
+				},
+				{
+					"file": "src/multiplayer/Round.tsx",
+					"line": 707,
+					"match": "color: world.minigame?.announceColour?.() ?? '#ffd23f',",
+					"note": "The announcement's style, after `...styles.announce` (whose `top` is '22%', line 889)."
+				},
+				{
+					"file": "src/minigames/beachVolleyball.ts",
+					"line": 522,
+					"match": "announceColour: () => {",
+					"note": "The `run` object's hooks in startBeachVolleyball. The setting goes on the `beachVolleyball` Minigame object itself, near `goals`."
+				}
+			],
+			"steps": [
+				"In `src/minigames/types.ts` under `announceColour?(): string | undefined` (line 153) add `/** How far down the screen the big words sit, as a CSS length: 22% if not said. */` and `announceTop?: string`.",
+				"In `src/multiplayer/Round.tsx` in the style object at line 701, after the `color:` line (707), add `top: world.minigame?.announceTop ?? '22%',`. Shared code: only minigames that set `announceTop` change.",
+				"In `src/minigames/beachVolleyball.ts`, in the `beachVolleyball` object (after `goals`), add `announceTop: '13%',` (about 70 px down). The words' letters then run from about 70 to 175 px, and the scoreboard's snow cap starts at about 205. The clock's bottom is at about 65 px, and it only touches the middle of the words.",
+				"This only works with the previous change: the serving ball must not be held at 150 px, or it would be right under the words again."
+			],
+			"check": "Run the minigame recipe, or a one-off steps file that waits for 'wins!', and look at 'Red wins!', 'Blue point!' and 'Match point!': the words should clear the scoreboard's top edge even at the wobble's extreme, and the clock should be clear of them."
+		}
+	],
+	"fine": [
+		"Round 2's changes, all landed as meant: the point words in each team's colour (red 'Red wins!', blue 'Blue point!', yellow 'Match point!'), 'Red wins!' filling the pause after the last point, and the snowman moved off to the left beside the deckchair (clear of the blue team).",
+		"Round 1's closed calls still stand: name tags in each player's own colour, and the corner team list drawn small. Not raised.",
+		"The start card: just the three goals and 'press any key to start'. Its blurb isn't shown on it (trimming blurbs is in the course-select plan).",
+		"The court art, net, umpire (his arm up for the team that scored), scoreboard and ball, all still good. The ball's art, its turning stripes and the shadow under it are clean.",
+		"The result card: 'You won!', 'New best!', both teams with their members, the bot marked. Nothing clipped.",
+		"Eight players (four to a side): the arrows over their heads don't crowd, and each team is spread across its half.",
+		"Simulations: 1, 4 and 8 players finished in 13 to 34 seconds, with both teams winning (the test bot is a restless one, so the 13-second games are three drops nobody hit; the real bots play).",
+		"Sounds in the code: `pop` for a soft hit and a wall or net thud, `whoosh` for a hard hit, `cheer` for a point and `finished` at the end.",
+		"Phone: the buttons sit in the bottom corners, over the feet of the left-hand team at the left wall. Raised already in the round-4 plans for the phone arrows, so not filed here.",
+		"No errors thrown in the page in any capture."
+	]
+}

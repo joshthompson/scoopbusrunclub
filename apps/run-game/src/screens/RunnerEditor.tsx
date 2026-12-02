@@ -267,7 +267,11 @@ export function RunnerEditor(props: {
 	return (
 		<div style={styles.screen}>
 			<div style={styles.top}>
-				<button type="button" style={styles.back} onClick={cancel}>
+				<button
+					type="button"
+					style={{ ...styles.back, ...(big ? styles.backBig : {}) }}
+					onClick={cancel}
+				>
 					{props.backLabel ?? '← Runners'}
 				</button>
 				<div style={styles.title}>
@@ -398,6 +402,7 @@ export function RunnerEditor(props: {
 									type="button"
 									style={{
 										...styles.action,
+										...(big ? styles.actionBig : {}),
 										...(which === 'delete' ? styles.actionDelete : {}),
 										...(isSelected() ? styles.actionSelected : {}),
 									}}
@@ -600,6 +605,10 @@ const styles = {
 		color: 'white',
 		border: '3px solid white',
 		'font-size': '18px',
+	},
+	/** On a touch screen: tall enough to tap once the stage is scaled down. */
+	backBig: {
+		padding: '12px 16px',
 	},
 	title: {
 		...OUTLINED,
@@ -823,6 +832,10 @@ const styles = {
 		'font-size': '20px',
 		'line-height': 1,
 	},
+	/** On a touch screen: tall enough to tap once the stage is scaled down. */
+	actionBig: {
+		padding: '12px 20px',
+	},
 	actionDelete: {
 		'margin-left': 'auto',
 		// The one that can't be undone: red, till it's picked.
@@ -846,6 +859,8 @@ const styles = {
 		'text-align': 'center',
 		color: '#ffd23f',
 		'font-size': '16px',
+		// In front of a picked colour dot (swatchPicked is 1).
+		'z-index': 2,
 	},
 	hint: {
 		...OUTLINED_FLAT,

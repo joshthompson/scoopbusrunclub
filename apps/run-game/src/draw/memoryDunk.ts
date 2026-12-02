@@ -7,13 +7,13 @@ import {
 	FLOOR,
 	OPEN,
 	PLATFORM_COUNT,
-	PLATFORM_WIDTH,
 	SPLASH_TICKS,
 	WARNING,
 	WATERLINE,
 	dunkShowOf,
 	momentAt,
 	platformLeft,
+	platformWidth,
 	sequenceOf,
 	swingOf,
 	timelineOf,
@@ -196,8 +196,9 @@ export function createMemoryDunk(world: World) {
 
 		for (let p = 0; p < PLATFORM_COUNT; p++) {
 			const c = PLATFORM_COLOURS[p]
-			const x0 = platformLeft(p) - ARENA_LEFT
-			const W = PLATFORM_WIDTH
+			// As wide as this round's are, narrowing at its start.
+			const x0 = snap(platformLeft(p) - ARENA_LEFT)
+			const W = snap(platformWidth())
 			// Its legs, down into the sea.
 			for (const lx of [x0 + 12, x0 + W - 20]) {
 				rect(
@@ -244,14 +245,16 @@ export function createMemoryDunk(world: World) {
 				// The hole, dark, and the doors hanging down from either end.
 				rect(x0 + 12, FLOOR, W - 24, DECK, '#0e1d2b')
 				const angle = (Math.min(1, swing) * Math.PI) / 2
+				// Each door half the deck, less where it's hinged.
+				const door = W / 2 - 12
 				for (const dir of [1, -1]) {
 					const hinge = dir > 0 ? x0 + 6 : x0 + W - 6
-					for (let t = 0; t <= 52; t += 2) {
+					for (let t = 0; t <= door; t += 2) {
 						const px = hinge + dir * t * Math.cos(angle)
 						const py = FLOOR + t * Math.sin(angle)
 						rect(px - 6, py, 12, 12, c.lit)
 					}
-					for (let t = 0; t <= 52; t += 2) {
+					for (let t = 0; t <= door; t += 2) {
 						const px = hinge + dir * t * Math.cos(angle)
 						const py = FLOOR + t * Math.sin(angle)
 						rect(px - 6 + (dir > 0 ? 0 : 10), py, 2, 12, c.shade)

@@ -1518,6 +1518,11 @@ export interface Course {
 	 */
 	kmSignsAt?: Partial<Record<1 | 2 | 3 | 4, number>>
 	/**
+	 * A drop that is meant, at `x`: going over its edge, whoever is racing
+	 * is told `says`, and the whoosh plays (The Sewers' manhole).
+	 */
+	drop?: { x: number; says: string }
+	/**
 	 * Rails to grind along on skis, each `from` to `to`, `height` over the
 	 * Ground all along it, following it down: a rail, a box, or a log.
 	 */

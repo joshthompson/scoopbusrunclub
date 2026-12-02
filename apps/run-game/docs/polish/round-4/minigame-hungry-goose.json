@@ -1,0 +1,123 @@
+{
+	"kind": "minigame",
+	"id": "hungry-goose",
+	"name": "Hungry Hungry Goose",
+	"reviewed": "2026-12-02",
+	"commit": "35d5f5b",
+	"summary": "Hungry Hungry Goose is in good shape and round 2's fixes all landed: the turf band under the field is dressed with tufts and flowers, the nest boards flash yellow when a score changes, and the eggs are big and outlined. Two things are still wrong. The final score is not locked in when the whistle goes: eggs still rolling about can change the nests, so the result card can show the winning team on fewer eggs than the losing one (Red won on the card with 23 to Blue's 24). And the white pop-up words, such as Dropped it! and Stolen!, are cut off at the screen's left edge when they happen at Red's nest, because that nest sits only 50 px from the edge.",
+	"overview": [
+		{
+			"file": "start-card.png",
+			"caption": "The start card over the field, boards at 0"
+		},
+		{
+			"file": "go-start-of-play.png",
+			"caption": "Just after Go: the turf band, flowers and flock of geese up top"
+		},
+		{
+			"file": "frenzy-banner.png",
+			"caption": "The egg frenzy banner: Red 18, Blue 27, nests heaped with eggs"
+		},
+		{
+			"file": "result-card-scores-flipped.png",
+			"caption": "The result card: Red are the winners, on 23 to Blue's 24"
+		},
+		{
+			"file": "phone-playing.png",
+			"caption": "On a phone: the buttons under both nests, clear of the action"
+		}
+	],
+	"changes": [
+		{
+			"id": "minigame-hungry-goose-1",
+			"title": "Lock the score when the winner is decided",
+			"priority": "medium",
+			"area": "bug",
+			"effort": "small",
+			"status": "done",
+			"simple": "When the minute is up the game picks the team that is ahead, but the eggs keep rolling about for a moment, and the nests' counts keep being worked out. One egg can roll out of one nest or into the other after the winner is announced. The result card then shows the scores as they are a second later, so the winners can be on fewer eggs than the losers: in the shot, Red have won (the player is on Red and sees You won) with 23 to Blue's 24. After the change the score you were told the winner was ahead on is the one on the board and on the result card, however the eggs land afterwards.",
+			"shots": [
+				{
+					"file": "result-card-scores-flipped.png",
+					"caption": "Red won, yet the card says Red 23, Blue 24",
+					"box": [326, 262, 310, 36]
+				},
+				{
+					"file": "result-card-scores-flipped.png",
+					"caption": "The boards over the nests say the same",
+					"box": [70, 292, 80, 70]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/hungryGoose.ts",
+					"line": 786,
+					"match": "count()",
+					"note": "step(): the nests are counted again every tick, even once the winner is decided"
+				},
+				{
+					"file": "src/minigames/hungryGoose.ts",
+					"line": 524,
+					"match": "function decide(team: number) {",
+					"note": "decide sets the winner and the order; the nests are not frozen here"
+				}
+			],
+			"steps": [
+				"In `src/minigames/hungryGoose.ts`, in `step()` (line 786), change the bare `count()` to `if (!world.order()) count()`. `count()` still runs on the tick that decides (the check below it is what sets the order), so the decided score is the last one counted.",
+				"Leave the eggs themselves moving: `move` and `settle` stay as they are, so the loose eggs still tumble and settle and nothing looks frozen. Only the number stops.",
+				"A phone gets `show.nests` from the Host's frame (`apply`), which will now be frozen too, so no change is needed there.",
+				"Effects: only this game's `show.nests`, which feeds the boards, the corner leaderboard, the result card's `teams()`, `chip`, `note` and `timeNote`."
+			],
+			"check": "Run `npx tsx .claude/skills/polish/app.mts minigame:hungry-goose <s>/app` a few times (or `play.mts sim hungry-goose <s> --players 4 8 --games 6`): the team marked as winning on the result card should always have the higher count, with the same numbers on the boards."
+		},
+		{
+			"id": "minigame-hungry-goose-2",
+			"title": "Keep pop-up words on screen at the field's edges",
+			"priority": "medium",
+			"area": "layout",
+			"effort": "small",
+			"status": "done",
+			"simple": "Words that pop up over a player, like Dropped it! or Stolen!, are drawn centred on them. Red's nest is only about 50 px from the left edge of the screen, so when a player there drops an egg (or gets bounced on), half the word is cut off: you see ROPPED IT! with the D missing. After the change a pop-up that would hang off either edge is pushed in to sit fully on screen, so every word can be read.",
+			"shots": [
+				{
+					"file": "popup-clipped-dropped-it.png",
+					"caption": "Dropped it! cut off at the left edge, and Boing! under it",
+					"box": [0, 340, 120, 40]
+				}
+			],
+			"where": [
+				{
+					"file": "src/multiplayer/Round.tsx",
+					"line": 750,
+					"match": "left: `${at().x}px`,",
+					"note": "the pop-ups over a minigame: left is the player's screen x, with the word centred on it by `transform: translateX(-50%)` in `styles.popup`"
+				},
+				{
+					"file": "src/screens/Game.tsx",
+					"line": 1003,
+					"match": "left: `${at().x}px`,",
+					"note": "the same for the races and a solo run: pop-ups near the edge of a zoomed-out course can clip the same way"
+				}
+			],
+			"steps": [
+				"In `src/multiplayer/Round.tsx` line 750 change `left: `${at().x}px`` to `left: `clamp(${size(70)}, ${at().x}px, calc(100% - ${size(70)}))``. Seventy px is a little over half of Dropped it! at 22 px type (about 120 px wide), so the whole word stays on screen; `size()` scales it with the text scale as the font is.",
+				"Check what `100%` is there: the pop-ups are children of the Round overlay, which fills the screen. If it turns out not to, use `props.width` as the other overlay maths in the file does.",
+				"Do the same on `Game.tsx` line 1003 with `70px` and `calc(100% - 70px)` so the races match. Shared code: this moves any pop-up that would hang off an edge in every minigame and race, and nothing else. Pop-ups mid-screen are untouched.",
+				"The moving up (`top`) and fade are unchanged."
+			],
+			"check": "Run `play.mts shot hungry-goose <s> --players 4 --at 1200 1800 3000` until a pop-up lands at Red's nest, or the one-off run that stands at Red's nest: the word should be whole, its left edge on screen."
+		}
+	],
+	"fine": [
+		"Round 2's done changes all landed as meant: the turf band under the field (tufts, flowers, darker patches) reads as the front of the field and keeps clear of the phone buttons; the nest boards flash yellow and grow when a score rises; the eggs are about a quarter bigger and outlined.",
+		"The goose snapping round to a random side on every egg: on purpose, the owner called it chaotic.",
+		"Name tags and result chips in player colours, not team colours: the owner's choice (round 2, closed).",
+		"The start card not saying how to pick up or steal eggs: the owner closed that, the card is meant to be short. Its blurb length is raised in menu-course-select.",
+		"The eggs showing over each nest's low front, so each pile can be watched growing, even at 40-plus eggs.",
+		"The Egg frenzy banner and its sound: big, readable, in the sky clear of the action.",
+		"The farm scenery, the goose's poses, the flock flying over and the clouds.",
+		"The phone buttons under the nests, clear of the action. Their see-through and position is raised in menu-race-screens.",
+		"A solo game is you against one bot, and whole games at 1, 4 and 8 players always decide a winner (the sim's lopsided scores are its restless bots, not the real ones).",
+		"The pop-up words stacking: Dropped it! and Boing! on a stomped carrier sit tightly one over the other but are both readable."
+	]
+}

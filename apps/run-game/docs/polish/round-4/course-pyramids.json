@@ -1,0 +1,24 @@
+{
+  "kind": "course",
+  "id": "pyramids",
+  "name": "Pyramids",
+  "reviewed": "2026-12-02",
+  "commit": "35d5f5b",
+  "summary": "Pyramids needs no changes this round. Everything earlier rounds asked for has landed and still looks right: the Nile and its crocodiles, the three stepped pyramids with sand piled against their feet, the Sphinx with its painted tomb and stone doorway out, the single bird on its back, and the giant pyramid at the end with its trapped passage, sand room and gold room. The tour and the two-racer zoomed-out view both show no seams, gaps or clipped art, and the page threw no errors.",
+  "overview": [
+    { "file": "nile-crossing.png", "caption": "Across the Nile: water, crocodiles and a reed bank." },
+    { "file": "first-pyramid.png", "caption": "The first stepped pyramid with fika on top and sand drifted at its foot." },
+    { "file": "sphinx-tomb.png", "caption": "Inside the Sphinx: painted frieze, pillars, torches, sarcophagus and mummies." },
+    { "file": "giant-pyramid-inside.png", "caption": "The giant pyramid's cutaway: passage, boulder, sand room." },
+    { "file": "zoomed-sphinx.png", "caption": "Two racers zoomed out at the Sphinx: it all draws complete." }
+  ],
+  "changes": [],
+  "fine": [
+    "The start card, countdown, HUD, pause menu, Finished and Scooped screens and the phone start and running shots all read well and match the other courses.",
+    "The Nile, its crocodiles, reeds and banks, and the three stepped pyramids with fika on top and sand piled at their feet.",
+    "The Sphinx from outside (head, porch, DUCK! sign, plain flank, single bird, tail) and its tomb: frieze, pillars, torches, sarcophagus and mummies, and the stone doorway out.",
+    "The giant pyramid at the end: its peak, trapped passage with the rolling boulder, sand room and golden hall, and the finish just beyond it.",
+    "Zoomed out with two racers 1000 px apart (2.9x): the ground, dunes and set pieces draw complete and nothing new is revealed. The small, low backdrop is the shared problem on course-everest.",
+    "The Sphinx's flank being a plain wall of brick: on purpose, as round 2 settled."
+  ]
+}

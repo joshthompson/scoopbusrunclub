@@ -1,0 +1,161 @@
+{
+	"kind": "course",
+	"id": "haga",
+	"name": "Haga",
+	"reviewed": "2026-12-02",
+	"commit": "35d5f5b",
+	"summary": "Haga now has its landmarks all along it: the gate and gatehouses, the Copper Tents, the buffalo statues with a picnic blanket, the Echo Temple and the Brunnsviken pond, and round 2's three changes all landed well: the finish arch stands clear, the grass in front of the path has plants, and the buffalo and blanket read as one scene. No errors in the page. Two things are still rough. The finish is a lone arch in an empty field, with nothing to cheer you in, where the start has a crowd, a gate and gatehouses. And the lower third of the screen is still plain grass for long stretches (around 0.9 km, 1.9 km and 2.9 km in, among others), because the front-of-path plants are small and thin.",
+	"overview": [
+		{
+			"file": "running.png",
+			"caption": "Five seconds in, near the gate: the start area reads well."
+		},
+		{
+			"file": "x6500-copper-tents.png",
+			"caption": "The Copper Tents on the hill's brow."
+		},
+		{
+			"file": "x9500-buffalo-picnic.png",
+			"caption": "The buffalo statues and the picnic blanket, one scene."
+		},
+		{
+			"file": "x15680-echo-temple.png",
+			"caption": "The Echo Temple, standing clear of the trees."
+		},
+		{
+			"file": "x18400-brunnsviken.png",
+			"caption": "The Brunnsviken pond and jetty on the run-in."
+		},
+		{
+			"file": "x20100-finish-line.png",
+			"caption": "The finish arch: clear, but alone in an open field."
+		}
+	],
+	"changes": [
+		{
+			"id": "course-haga-1",
+			"title": "Give the finish a funnel and a crowd behind the arch",
+			"priority": "medium",
+			"area": "art",
+			"effort": "medium",
+			"status": "done",
+			"simple": "Everyone who finishes Haga runs under the finish arch, and it stands alone in an empty field, which makes the end of the home course feel flat next to the start with its gate and gatehouses. Round 2 cleared the trees from behind it, and now there is nothing there. After this, a parkrun finish funnel stands just back of the path behind the arch: two lines of little red and white flags with tape between them, a couple of volunteers in hi-vis holding barcode scanners, and a few ordinary onlookers waiting and clapping, so the line feels like a finish.",
+			"shots": [
+				{
+					"file": "x20100-finish-line.png",
+					"caption": "The finish arch with nothing around it but open grass.",
+					"box": [
+						400,
+						270,
+						420,
+						240
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/kit/hagaScenery.ts",
+					"line": 143,
+					"match": "export const parkBench = pixelArt(18, 10, [",
+					"note": "the model for a small made-for-Haga piece drawn in code; add `finishFunnel` in this file"
+				},
+				{
+					"file": "src/courses/haga.ts",
+					"line": 99,
+					"match": "// The finish arch, with nothing stood behind it.",
+					"note": "layOut: where the finish's scenery is cleared; place the funnel just after it"
+				},
+				{
+					"file": "src/courses/haga.ts",
+					"line": 147,
+					"match": "const FINISH_ROOM = 90",
+					"note": "how far from the finish nothing else stands; the funnel needs more room behind"
+				}
+			],
+			"steps": [
+				"In `src/courses/kit/hagaScenery.ts` add an export `finishFunnel`, a `pixelArt` drawn in code and lit from the top left, drawn with the `pixel-art` skill, about 70 by 26 cells: two lines of short red and white striped stakes, each line about 6 stakes, with a thin tape between the stakes, narrowing the way a funnel does, from wide at the left (nearest the arch) to narrow at the right. At the narrow end, a crowd of about 5 small figures stood side by side, each about 5 cells wide and 13 tall, hand-drawn, not generated from another sprite: a couple of them volunteers in hi-vis yellow vests holding a barcode scanner (a small dark handset raised towards the line), and the rest 'randoms' — ordinary onlookers in everyday clothes, no vests, a hat or two, clapping. Draw them facing left, towards the finishers.",
+				"In `src/courses/haga.ts`, after the line `const FINISH_ROOM = 90` (line 147) add `/** The finish funnel starts a little past the arch and goes about 140 px on. */ const FUNNEL_ROOM = 90 + 160`, and use it in place of `FINISH_ROOM` for the scenery clearing only (the loop at line 99 and the two skips in `parkScenery` and `foreground`): nothing stands where the funnel does. Leave `FINISH_ROOM` itself for the arch.",
+				"In `layOut`, straight after the finish-clearing loop (line 99) push `scenery.push({ x: terrain.finishX + 130, asset: finishFunnel, scale: 2, setBack: 12, onFloor: true })`. It stands just back of the path's far edge, not on it, so runners who carry on past the line pass in front of it. Import `finishFunnel` in the import block from './kit/hagaScenery'.",
+				"The funnel draws no random numbers, so the rocks, branches, fika and geese stay where they are. The oaks and pines near the finish shift by one, the same way they did when round 2 cleared the arch. Only Haga changes.",
+				"Remember the finish banner itself is `createBanner(world, world.terrain.finishX, 'FINISH')` in `src/draw/RaceView.tsx` (line 274): don't move it."
+			],
+			"check": "Tour again with `npx tsx .claude/skills/course-art-pass/tour.mts haga <s> --as after 19800 20100`: the funnel stands behind the arch against the red houses, with its volunteers reading as people in yellow vests; the arch is still clear, no tree or lamp stands on it, and the path and the last rocks are clear.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "Perhaps a couple of barcode scanner volunteers and a few randoms",
+					"at": "2026-12-02T15:34"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Good call — rewritten. The funnel's crew is now a couple of volunteers in hi-vis holding barcode scanners, plus a few 'randoms', ordinary onlookers in everyday clothes rather than everyone in a vest, so it reads like a real finish crowd and not a row of officials. The flags, tape and where the funnel stands are unchanged. Left it open for you to make.",
+					"at": "2026-12-02T15:38"
+				}
+			]
+		},
+		{
+			"id": "course-haga-2",
+			"title": "Fill the grass in front of the path further",
+			"priority": "low",
+			"area": "art",
+			"effort": "small",
+			"status": "done",
+			"simple": "Round 2 added plants in front of the path, and they landed well, but they are small and still sit a screen or so apart, so for long stretches (around the 1 km, 2 km and 3 km signs, for instance) the whole bottom third is plain grass. After this, there is a bench now and then, bigger plants more often, and so something nearly always at the bottom of the screen, still clear of the path, its rocks and branches.",
+			"shots": [
+				{
+					"file": "x3500-bare-grass.png",
+					"caption": "Nothing at all in the lower third of the screen.",
+					"box": [
+						0,
+						400,
+						960,
+						140
+					]
+				},
+				{
+					"file": "x7500-bare-grass.png",
+					"caption": "Same here: only flecks of daisies under the path.",
+					"box": [
+						0,
+						440,
+						960,
+						100
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/haga.ts",
+					"line": 280,
+					"match": "const kinds = [",
+					"note": "foreground: the list of plants to pick from"
+				},
+				{
+					"file": "src/courses/haga.ts",
+					"line": 289,
+					"match": "for (let at = 100; at < terrain.finishX + 600; at += 140 + random() * 220) {",
+					"note": "foreground: the spacing between them"
+				}
+			],
+			"steps": [
+				"In `kinds` (line 280) add a bench: `{ asset: parkBench, scale: 2, height: 10 * 2 }` (import `parkBench` already comes in from './kit/hagaScenery'), and add a second `{ asset: lilacBush, scale: 2, height: 18 * 2 }` (a third in the list), so the biggest pieces are 4 of 7.",
+				"Change the step `140 + random() * 220` (line 289) to `110 + random() * 170`, about one every 195 px on average, which is about five in each 960 px screen, against about three now.",
+				"Keep `const down = Math.round(random() * 60)` and the skips as they are, so nothing lands on a landmark, the blanket, or within `FOREGROUND_ROOM` (60 px) of a rock, branch or fika. If two land within 40 px of each other, skip the second: add `let last = -Infinity` before the loop and `if (x - last < 40) continue` after the room skips, then `last = x` after the push.",
+				"This changes where all of Haga's foreground plants stand (a different count of random numbers is drawn by the loop), but `foreground` has its own `seeded(4417)`, so the rocks, branches, fika, geese and the buffalo statues stay where they are. Only Haga changes."
+			],
+			"check": "Tour `haga --as after 3500 7500 9500 20100`: each shows at least two plants or a bench in the lower third, the path and its rocks and branches clear, and the picnic blanket at 9500 still on its own with no plant on it."
+		}
+	],
+	"fine": [
+		"Start screen, countdown, HUD, pause menu, summary card, scooped card and phone shots: shared UI, copy and layout are fine, and no errors were thrown in the page.",
+		"The gate, gatehouses, and the first runners at the start look good.",
+		"Round 2's change 1 (clearing the finish arch) landed: the arch stands against open grass and houses, no oak, lamp or bench behind it.",
+		"Round 2's change 2 (more foreground plants) landed and sits clear of the path and its hazards; round 4's change 2 only asks for more.",
+		"Round 2's change 3 (buffalo statues and picnic blanket) landed: a pair of dark, roughly worked buffalo stand on the open lawn with no trees in front, and the tartan blanket with its basket and thermos lies on the grass just before them, clear of the path. No plinth, on purpose in the code's comment.",
+		"The Copper Tents, the Echo Temple and Brunnsviken (pond, jetty and boat) each stand clear of trees and read well.",
+		"The football (x4300) and the fallen-tree branches read clearly; the football is a level secret and stays unmentioned, as round 1's owner replies say.",
+		"The tour's frame past the finish (x20300) shows the start again: a tour tool quirk, not the game. The phone shot's 'BUS 25186 M' comes from `busOff()` in the recipe, not the game."
+	]
+}

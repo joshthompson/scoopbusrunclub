@@ -22,32 +22,66 @@ import {
  * there's a new sequence, one shape longer, and the time for each shape
  * shorter. The last one still dry wins.
  *
+ * The first round, the platforms are a quarter of the screen each, side by
+ * side, nothing to fall down between them. Each round after, they're
+ * narrower, and further apart, the sea opening up between them, till
+ * they're little more than half the width they were (see `layoutAt`).
+ *
  * Everything on the clock is a fixed timeline from "Go!" (see `momentAt`),
  * and the sequence is worked out from a seed, so Remote Players' screens
  * need only the seed and who's in the sea.
  */
 
-/** The platforms: how wide, how far apart, and how many; the floor everyone stands on, and the sea's surface. */
+/** How many platforms; the floor everyone stands on, and the sea's surface. */
 export const PLATFORM_COUNT = 4
-export const PLATFORM_WIDTH = 128
-export const PLATFORM_GAP = 100
 export const FLOOR = 330
 export const WATERLINE = 424
-/** Where the first platform's left edge is, along the world: they fill the screen between the walls. */
-const FIRST_LEFT =
-	ARENA_LEFT +
-	(960 -
-		(PLATFORM_COUNT * PLATFORM_WIDTH + (PLATFORM_COUNT - 1) * PLATFORM_GAP)) /
-		2
-export const platformLeft = (i: number) =>
-	FIRST_LEFT + i * (PLATFORM_WIDTH + PLATFORM_GAP)
+/**
+ * How wide the platforms are: at first a quarter of the screen each, side
+ * by side, no water between them; then narrower every round, `SHRINK` at a
+ * time, to `NARROWEST`. As they narrow, they draw apart, the gaps between
+ * them opening up to `WIDEST_GAP` by the time they're at their narrowest.
+ */
+export const WIDEST = VIEW_WIDTH / PLATFORM_COUNT
+export const NARROWEST = 78
+const SHRINK = 32
+const WIDEST_GAP = 100
+/** How long, at the start of a round, they take to narrow: while "Watch!"'s up, the doors shut. */
+const SHRINK_TICKS = 30
+/** Round `round`'s platforms' width. */
+const widthOf = (round: number) =>
+	Math.max(NARROWEST, WIDEST - SHRINK * (round - 1))
+/** The gap between platforms `width` wide. */
+const gapOf = (width: number) =>
+	(WIDEST_GAP * (WIDEST - width)) / (WIDEST - NARROWEST)
+
+/** How the platforms are laid out: how wide each is, and the water between them. */
+export interface Layout {
+	width: number
+	gap: number
+}
+/** The layout at `moment`: round's, narrowing to it at its start. */
+export function layoutAt(moment: Moment): Layout {
+	const to = widthOf(moment.round)
+	const from = widthOf(Math.max(1, moment.round - 1))
+	const share =
+		moment.phase === 'watch' ? Math.min(1, moment.t / SHRINK_TICKS) : 1
+	const width = from + (to - from) * share
+	return { width, gap: gapOf(width) }
+}
+/** Which layout's in play: shared, one game at a time on a screen (as `dropped` is). */
+let layout: Layout = { width: WIDEST, gap: 0 }
+/** The middle of the screen, along the world: the platforms are spread either side of it. */
+const MIDDLE_X = ARENA_LEFT + VIEW_WIDTH / 2
 export const platformMiddle = (i: number) =>
-	platformLeft(i) + PLATFORM_WIDTH / 2
+	MIDDLE_X + (i - (PLATFORM_COUNT - 1) / 2) * (layout.width + layout.gap)
+export const platformLeft = (i: number) => platformMiddle(i) - layout.width / 2
+export const platformWidth = () => layout.width
 /** Which platform is `x` over, or -1 for open water between them. */
 export const platformAtX = (x: number) => {
-	const i = Math.floor((x - FIRST_LEFT) / (PLATFORM_WIDTH + PLATFORM_GAP))
-	if (i < 0 || i >= PLATFORM_COUNT) return -1
-	return x - platformLeft(i) <= PLATFORM_WIDTH ? i : -1
+	for (let i = 0; i < PLATFORM_COUNT; i++)
+		if (Math.abs(x - platformMiddle(i)) <= layout.width / 2) return i
+	return -1
 }
 /** In the sea, how near the screen's edges they can swim. */
 const SWIM_IN = 24
@@ -268,7 +302,7 @@ export const memoryDunk: Minigame = {
 	name: 'Memory Dunk',
 	tagline: 'Remember, or get dunked',
 	blurb:
-		'Remember the shapes! Be on the right platform when the trapdoors open, or it’s a dunk in the sea. Every round’s one shape longer.',
+		'Every round adds one more shape to remember. Get it wrong and it’s a dunk in the sea.',
 	goals: [
 		'Remember the shapes, in order',
 		'Stand on the right one when the trapdoors open',
@@ -313,6 +347,7 @@ function startMemoryDunk(world: World): MinigameRun {
 	}
 	shows.set(world, show)
 	dropped.fill(false)
+	layout = { width: WIDEST, gap: 0 }
 	const seq = () => sequenceOf(show.seed, moment().round)
 	const moment = () => momentAt(timelineOf(world, show))
 
@@ -362,11 +397,33 @@ function startMemoryDunk(world: World): MinigameRun {
 		correct(racer) * 1e7 + (fellOf(racer)?.at ?? world.raceTicks())
 	const done = (racer: Racer) => !!world.order() && !inSea(racer)
 
-	/** The doors, as the floor: open where the timeline says. */
+	/** The doors, as the floor: open where the timeline says; and the platforms, as wide and as far apart. */
 	function setDoors() {
 		const m = moment()
 		const s = seq()
 		for (let p = 0; p < PLATFORM_COUNT; p++) dropped[p] = droppedAt(m, p, s)
+		layout = layoutAt(m)
+	}
+
+	/**
+	 * The platforms narrowing and drawing apart: anyone stood on one moved
+	 * along with it, and kept on it, not dropped off its edge into the sea.
+	 */
+	function carry(was: Layout) {
+		if (was.width === layout.width && was.gap === layout.gap) return
+		const middle = (i: number, l: Layout) =>
+			MIDDLE_X + (i - (PLATFORM_COUNT - 1) / 2) * (l.width + l.gap)
+		for (const racer of racers) {
+			const b = racer.body
+			if (inSea(racer) || !b.grounded) continue
+			let p = -1
+			for (let i = 0; i < PLATFORM_COUNT; i++)
+				if (Math.abs(b.x - middle(i, was)) <= was.width / 2 + 2) p = i
+			if (p < 0) continue
+			const into = b.x - middle(p, was)
+			const room = layout.width / 2 - 8
+			b.x = platformMiddle(p) + Math.max(-room, Math.min(room, into))
+		}
 	}
 
 	let opened = ''
@@ -479,14 +536,23 @@ function startMemoryDunk(world: World): MinigameRun {
 		const dx = platformMiddle(target) - b.x
 		const heading = Math.sign(dx)
 		const now = world.ticks()
-		// Going into the air off an edge, towards a platform: a jump, held a few ticks.
+		// Going into the air off an edge, towards a platform: a jump, held
+		// as long as it takes to clear the gap and come down on the next,
+		// not sail on over a narrow one into the gap past it. A jump's in the
+		// air about 10 ticks, tapped, and 4 more for each tick it's held.
 		const edgeAhead =
 			b.grounded &&
 			Math.abs(b.vx) > 1.5 &&
 			Math.sign(b.vx) === heading &&
 			platformAtX(b.x + heading * 22) < 0
-		if (edgeAhead && now >= (jumps.get(racer.id) ?? 0))
-			jumps.set(racer.id, now + 7 + Math.floor(Math.random() * 3))
+		if (edgeAhead && now >= (jumps.get(racer.id) ?? 0)) {
+			const reach = 22 + layout.gap + Math.min(layout.width / 2, 50)
+			const hold = Math.ceil((reach / Math.abs(b.vx) - 10) / 4) + 1
+			jumps.set(
+				racer.id,
+				now + Math.max(1, Math.min(9, hold + Math.floor(Math.random() * 2))),
+			)
+		}
 		const jumping = now < (jumps.get(racer.id) ?? 0)
 		// Steering: braked in time for its platform's middle, else heading for it.
 		let go: number
@@ -543,7 +609,9 @@ function startMemoryDunk(world: World): MinigameRun {
 		},
 		step() {
 			if (world.phase() !== 'running') return
+			const was = layout
 			setDoors()
+			carry(was)
 			const m = moment()
 			const key = `${m.round}:${m.step}`
 			if (m.phase === 'open' && m.t === 0 && key !== opened) {
@@ -552,20 +620,30 @@ function startMemoryDunk(world: World): MinigameRun {
 			}
 			// A cue each: a shape up on the board, GO!, the doors' warning, a shape got through, a round cleared.
 			const cue =
-				m.phase === 'watch' && m.shown >= 0
-					? `scan:${m.round}:${m.shown}`
-					: m.phase === 'move' && m.step === 0 && m.t === 0
-						? `go:${m.round}`
-						: m.phase === 'move' && m.length - m.t <= WARNING
-							? `count:${key}`
-							: m.phase === 'open' && m.t === OPEN_TO && dry().length > 0
-								? `select:${key}`
-								: m.phase === 'clear' && m.t === 0 && !world.order()
-									? `cheer:${m.round}`
-									: ''
+				m.phase === 'watch' && m.t === 0 && m.round > 1
+					? `platformSlide:${m.round}`
+					: m.phase === 'watch' && m.shown >= 0
+						? `scan:${m.round}:${m.shown}`
+						: m.phase === 'move' && m.step === 0 && m.t === 0
+							? `go:${m.round}`
+							: m.phase === 'move' && m.length - m.t <= WARNING
+								? `count:${key}`
+								: m.phase === 'open' && m.t === OPEN_TO && dry().length > 0
+									? `select:${key}`
+									: m.phase === 'clear' && m.t === 0 && !world.order()
+										? `cheer:${m.round}`
+										: ''
 			if (cue && cue !== heard) {
 				heard = cue
-				play(cue.split(':')[0] as 'scan' | 'go' | 'count' | 'select' | 'cheer')
+				play(
+					cue.split(':')[0] as
+						| 'platformSlide'
+						| 'scan'
+						| 'go'
+						| 'count'
+						| 'select'
+						| 'cheer',
+				)
 			}
 			for (const racer of racers) {
 				const b = racer.body

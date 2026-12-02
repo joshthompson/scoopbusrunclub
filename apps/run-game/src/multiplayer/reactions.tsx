@@ -374,6 +374,8 @@ export function ReactionBar(props: {
 	onReact: (reaction: Reaction) => void
 	/** Over the buttons. */
 	title?: string
+	/** On a phone on its side: all in one row, to leave room under them. */
+	wide?: boolean
 }) {
 	/** The one just tapped, shown pressed a moment: an iPhone doesn't buzz. */
 	const [sent, setSent] = createSignal<Reaction>()
@@ -382,7 +384,9 @@ export function ReactionBar(props: {
 			<Show when={props.title}>
 				<div style={styles.barTitle}>{props.title}</div>
 			</Show>
-			<div style={styles.buttons}>
+			<div
+				style={{ ...styles.buttons, ...(props.wide ? styles.buttonsWide : {}) }}
+			>
 				<For each={REACTIONS}>
 					{(reaction) => (
 						<button
@@ -447,6 +451,11 @@ const styles = {
 		gap: '10px',
 		width: '100%',
 		'max-width': '420px',
+	},
+	buttonsWide: {
+		'grid-template-columns': 'repeat(8, 1fr)',
+		'max-width': '760px',
+		gap: '8px',
 	},
 	button: {
 		display: 'flex',

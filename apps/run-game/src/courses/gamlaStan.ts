@@ -25,18 +25,22 @@ import {
 import {
 	DROTTNINGGATAN,
 	ROSENBAD_WIDTH,
+	SLOTTET_WIDTH,
 	borshuset,
 	oldTownAlley,
 	oldTownHouse,
 	ragAndBone,
 	riksdag,
 	rosenbad,
+	slottet,
 } from './kit/gamlaStanScenery'
 import {
 	cafeTable,
 	flowerTub,
 	leaningBike,
 	marketStall,
+	marketStallBlue,
+	marketStallGreen,
 	oldTownWell,
 } from './kit/gamlaStanStreet'
 import {
@@ -135,9 +139,11 @@ const oldTownStreet = () => {
 	const pieces: Course['scenery'] = []
 	let alleyBefore = true
 	for (let left = STALLBRON_END + 40, n = 0; ; n++) {
-		// Stortorget: the houses open out round the well, into the square.
-		if (left + 40 > WELL - SQUARE_HALF && left < WELL + SQUARE_HALF) {
-			left = WELL + SQUARE_HALF
+		// Stortorget, where the houses open out round the well into the
+		// square, and the Royal Palace's opening: none in either.
+		const opening = openingAt(left)
+		if (opening) {
+			left = opening.middle + opening.half
 			alleyBefore = true
 			continue
 		}
@@ -273,6 +279,20 @@ const GRANITE_BRIDGE = {
 const WELL = Math.round(STALLBRON_END + (BRIDGE - STALLBRON_END) * 0.3)
 /** How wide the open square is; no houses stand in it, only the Stock Exchange behind, and market stalls. */
 const SQUARE_HALF = 380
+/** Where the Royal Palace stands: along the old town, past the lanes' middle, with its own opening in the houses. */
+const PALACE = Math.round(STALLBRON_END + (BRIDGE - STALLBRON_END) * 0.68)
+/** How far either side of it the houses stand back, at the least. */
+const PALACE_HALF = SLOTTET_WIDTH + 40
+/** Where the houses open out: round Stortorget, and in front of the palace. */
+const OPENINGS = [
+	{ middle: WELL, half: SQUARE_HALF },
+	{ middle: PALACE, half: PALACE_HALF },
+]
+/** The opening a house from `left` would stand in, if it's in one. */
+const openingAt = (left: number) =>
+	OPENINGS.find(
+		({ middle, half }) => left + 40 > middle - half && left < middle + half,
+	)
 /** Where the market stalls stand in the square, from the centre: along the back, right of the Stock Exchange. */
 const STALLS = [170, 260, 340].map((along) => WELL + along)
 
@@ -286,7 +306,11 @@ function streetLife(): Course['scenery'] {
 	const random = seeded(1523)
 	const props = [cafeTable, flowerTub, flowerTub, leaningBike, cafeTable]
 	const scenery: Course['scenery'] = [
-		...STALLS.map((x) => ({ x, asset: marketStall, scale: 2 })),
+		...STALLS.map((x, i) => ({
+			x,
+			asset: [marketStall, marketStallBlue, marketStallGreen][i],
+			scale: 2,
+		})),
 	]
 	for (
 		let at = STALLBRON_END + 160;
@@ -294,6 +318,7 @@ function streetLife(): Course['scenery'] {
 		at += 180 + random() * 260
 	) {
 		if (Math.abs(at - WELL) < 80) continue
+		if (Math.abs(at - PALACE) < SLOTTET_WIDTH + 20) continue
 		if (STALLS.some((x) => Math.abs(at - x) < 60)) continue
 		scenery.push({
 			x: Math.round(at),
@@ -366,18 +391,21 @@ function layOut(): Pick<Course, 'obstacles' | 'boosts' | 'scenery' | 'corgis'> {
 		...oldTownStreet(),
 		// Börshuset, along the back of Stortorget, in the middle of it.
 		{ x: WELL, asset: borshuset, scale: 2, footing: true },
+		// Kungliga slottet, in its own opening, further on.
+		{ x: PALACE, asset: slottet, scale: 2, footing: true },
 		{ x: ROSENBAD, asset: rosenbad, scale: 2 },
 		{ x: RIKSDAG, asset: riksdag, scale: 2 },
 		{ x: FOX, asset: ragAndBone, scale: 2 },
 	]
 	// Street lamps along the way, as far as the bridge, and on again at
 	// Slussen, past it, by Katarinahissen: none by the fox, nor up out of a
-	// market stall.
+	// market stall, nor against the palace's door.
 	for (let at = -300; at < terrain.finishX + 1600; at += 300 + random() * 120)
 		if (
 			(at < BRIDGE - 60 || at > BRIDGE_END + 40) &&
 			Math.abs(at - KATARINAHISSEN) > 100 &&
 			Math.abs(at - FOX) > 60 &&
+			Math.abs(at - PALACE) > 40 &&
 			!STALLS.some((x) => Math.abs(at - x) < 40)
 		)
 			scenery.push({ x: Math.round(at), asset: lamp })
@@ -633,9 +661,14 @@ export const gamlaStan: CourseDefinition = {
 			...laidOut,
 			scenery: laidOut.scenery.filter(
 				(piece) =>
-					![cafeTable, flowerTub, leaningBike, marketStall].includes(
-						piece.asset,
-					) || Math.abs(piece.x - WELL_AT) > WELL_CLEAR,
+					![
+						cafeTable,
+						flowerTub,
+						leaningBike,
+						marketStall,
+						marketStallBlue,
+						marketStallGreen,
+					].includes(piece.asset) || Math.abs(piece.x - WELL_AT) > WELL_CLEAR,
 			),
 			boosts: [...laidOut.boosts, ...ALE].sort((a, b) => a.x - b.x),
 		},

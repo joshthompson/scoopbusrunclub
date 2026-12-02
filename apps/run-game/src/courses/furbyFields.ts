@@ -656,7 +656,10 @@ function nearField(): Course['scenery'] {
 	const pieces: Course['scenery'] = []
 	for (let x = 200; x < terrain.finishX + 600; x += 45 + random() * 120) {
 		const { asset, height } = pick(kinds)()
-		const down = Math.round(random() * 100)
+		// Down to 150 px past the path's front edge, foot and all: so the
+		// field is dotted to the bottom of the screen, but a tall piece
+		// isn't dropped off it.
+		const down = Math.round(random() * (150 - height / 2))
 		if (x > GIANT - 200 && x < GIANT_END + 200) continue
 		if (x > RAINBOW - 100 && x < RAINBOW_END + 100) continue
 		if (Math.abs(x - terrain.finishX) < FINISH_ROOM) continue

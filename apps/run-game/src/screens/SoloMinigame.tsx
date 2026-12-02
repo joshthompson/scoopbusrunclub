@@ -66,6 +66,8 @@ export function SoloMinigame(props: {
 	onMenu: () => void
 }) {
 	let world: World | undefined
+	/** The world, once it's made, for what's drawn over it to follow. */
+	const [made, setMade] = createSignal<World>()
 	/** How it went, once it's over: where you came, and what it says of you. */
 	const [result, setResult] = createSignal<{
 		place: string
@@ -162,8 +164,9 @@ export function SoloMinigame(props: {
 				name: props.runner.name,
 				controls: anyControls,
 			}}
-			onWorld={(made) => {
-				world = made
+			onWorld={(next) => {
+				world = next
+				setMade(next)
 			}}
 			onPause={setPaused}
 			onOver={(order) => {
@@ -235,6 +238,13 @@ export function SoloMinigame(props: {
 						<Show when={!result() && !paused()}>
 							<TouchControls
 								inLaneOrder={props.minigame.id === 'lollapascoopza'}
+								// Only the buttons the game has for you just now: Lollapascoopza's two arrows, on Easy.
+								only={() => {
+									const w = made()
+									const you = w?.racers.find((r) => r.id === 'solo')
+									w?.ticks()
+									return you && w?.minigame?.buttons?.(you)
+								}}
 							/>
 						</Show>
 						<Show when={unlock()}>

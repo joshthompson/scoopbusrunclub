@@ -1,0 +1,208 @@
+{
+	"kind": "course",
+	"id": "everest",
+	"name": "Everest",
+	"reviewed": "2026-12-02",
+	"commit": "35d5f5b",
+	"summary": "Everest is in good shape, and round 2's fixes all landed: the trek's grass has its own tufts and flowers, the camp tents are runner-sized, the Icefall has tall seracs, the den's pale block and the rocks behind the finish arch are gone, and round 3's zoom-out fixes (scaled backdrop, deep crevasses, the hidden den) are in and hold up, with no errors in the page. What's left is the ground below the path. Over the second half of the course, from the snow line on, the lower half of the screen is a big pale slab with only faint marks on it, and at the foot of the Icefall the steep wall is a plain mid-grey wedge. The moraine's rock marks are also all one repeated bar shape. All three are small tweaks to the ground textures.",
+	"overview": [
+		{
+			"file": "start-screen.png",
+			"caption": "The start card, over the terraced trek"
+		},
+		{
+			"file": "x2500-namche.png",
+			"caption": "The trek, its grass now tufted"
+		},
+		{
+			"file": "x6500-moraine.png",
+			"caption": "The moraine, with its ledge marks"
+		},
+		{
+			"file": "x9050-crevasse.png",
+			"caption": "The Icefall: a crevasse and a serac tower"
+		},
+		{
+			"file": "x17500-south-col.png",
+			"caption": "The South Col, in the snow and the cloud sea"
+		},
+		{
+			"file": "x20150-summit.png",
+			"caption": "The finish on the summit"
+		}
+	],
+	"changes": [
+		{
+			"status": "done",
+			"id": "course-everest-1",
+			"title": "Make the snow face below the path show its marks",
+			"priority": "medium",
+			"area": "art",
+			"effort": "small",
+			"simple": "From the Icefall to the summit, which is half the course, the lower half of the screen is a wide pale slab in three soft grey steps. It does have wind ripples and little rock tips on it, but they are so faint against the grey that it reads as blank, most of all on the summit, where the finish is. Making the ripples a bit darker and the little rock tips more numerous makes the slope look wind-blown and rough, so the bottom of the screen has something to look at without competing with the runners.",
+			"shots": [
+				{
+					"file": "x20150-summit.png",
+					"caption": "Summit: the lower 40% of the screen is three flat steps of grey",
+					"box": [
+						0,
+						330,
+						960,
+						210
+					]
+				},
+				{
+					"file": "x17500-south-col.png",
+					"caption": "South Col: the same, a few specks on a pale slab",
+					"box": [
+						0,
+						330,
+						960,
+						210
+					]
+				},
+				{
+					"file": "x13500-lhotse-face.png",
+					"caption": "Lhotse Face: a huge pale slope with a few marks",
+					"box": [
+						600,
+						80,
+						360,
+						460
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/kit/everestGround.ts",
+					"line": 15,
+					"match": "const SNOW_SHADOW = 'rgba(125,159,198,0.32)'",
+					"note": "the ripples' shadow colour"
+				},
+				{
+					"file": "src/courses/kit/everestGround.ts",
+					"line": 16,
+					"match": "const SNOW_SHADOW_DEEP = 'rgba(125,159,198,0.42)'",
+					"note": "the deeper ripples and drift scallops"
+				},
+				{
+					"file": "src/courses/kit/everestGround.ts",
+					"line": 60,
+					"match": "for (let i = 0; i < 46; i++) {",
+					"note": "EVEREST_SNOW: the sastrugi loop"
+				}
+			],
+			"steps": [
+				"In `src/courses/kit/everestGround.ts`, change `SNOW_SHADOW` (line 15) from `'rgba(125,159,198,0.32)'` to `'rgba(100,135,180,0.42)'`.",
+				"Line 16: `SNOW_SHADOW_DEEP` from `'rgba(125,159,198,0.42)'` to `'rgba(100,135,180,0.55)'`.",
+				"Line 60, the sastrugi loop in `EVEREST_SNOW`: `i < 46` to `i < 70`. The `random()` calls inside it are in a seeded stream of this pattern only, so nothing else in the course moves; the scallops and rock tips after it will land in new places, which is fine.",
+				"The rock tips loop just below it (`for (let i = 0; i < 7; i++)`) to `i < 12`, so there are more dark tips on the snow.",
+				"`EVEREST_SNOW` is the only snow ground pattern, so this changes the whole snow zone from x8500 to the summit, and the Lhotse Face's blue ice (laid over it) will sit on a darker base. Check x13500 that the ice lenses still stand out; if they don't, raise `ICE_LENS` and `ICE_LENS_DEEP` alpha by 0.06 each."
+			],
+			"check": "Tour `everest` at x8500, x13500, x17500 and x20150 (`npx tsx .claude/skills/course-art-pass/tour.mts everest <s> --as after 8500 13500 17500 20150`). The lower third of each frame should show clear blue-grey ripples and a handful of rock tips, still quieter than the runner and the finish."
+		},
+		{
+			"status": "done",
+			"id": "course-everest-2",
+			"title": "Give the Icefall's foot wall some rock and ice marks",
+			"priority": "medium",
+			"area": "art",
+			"effort": "small",
+			"simple": "Where the moraine turns into the Icefall, the path runs up a steep wall that is one flat, mid-grey wedge, neither the dark rock behind it nor the white snow ahead, with a couple of ledge marks and nothing else. It looks like a grey paper cut-out beside the detailed ice and sky. The rock marks stop dead at the snow line and the snow's own marks start there, so the grey stretch in between is bare. After this the rock marks carry on a little past the snow line and the snow marks start a little before it, overlapping, so the wall is covered in both as it changes from rock to snow.",
+			"shots": [
+				{
+					"file": "x8250-icefall-foot.png",
+					"caption": "The wall at the foot of the Icefall: a flat grey wedge with a couple of ledge marks",
+					"box": [
+						607,
+						20,
+						353,
+						520
+					]
+				},
+				{
+					"file": "x9050-crevasse.png",
+					"caption": "A bit further on, once the snow marks start",
+					"box": [
+						620,
+						250,
+						340,
+						290
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/everest.ts",
+					"line": 673,
+					"match": "only(within([MORAINE, SNOW_LINE])),",
+					"note": "look.ground: the rock pattern's extent"
+				},
+				{
+					"file": "src/courses/everest.ts",
+					"line": 675,
+					"match": "[PATH_FRONT + 14, 'url(#everest-snow)', false, only(inSnow)],",
+					"note": "look.ground: the snow pattern's extent"
+				},
+				{
+					"file": "src/courses/everest.ts",
+					"line": 613,
+					"match": "const inSnow = (along: number) => along >= SNOW_LINE",
+					"note": "the helper to leave alone (the path, boot prints and bands use it)"
+				}
+			],
+			"steps": [
+				"In `look.ground` of `src/courses/everest.ts`, line 673: change `only(within([MORAINE, SNOW_LINE]))` to `only(within([MORAINE, SNOW_LINE + 400]))`, so the rock marks run on 400 px past the snow line.",
+				"Line 675: replace `only(inSnow)` with `only((along) => along >= SNOW_LINE - 400)`, so the snow marks start 400 px before it. The two overlap from x8100 to x8900, with no seam since both are see-through patterns laid on the same strip colour.",
+				"Leave `inSnow` and the other layers that use it (the boot-print track, the blue ice) as they are."
+			],
+			"check": "Tour `everest` at x8100, x8250, x8500 and x8900. The wall right of the crevasse should carry both grey ledges and blue ripples, with no visible line where either pattern begins or ends."
+		},
+		{
+			"status": "done",
+			"id": "course-everest-3",
+			"title": "Vary the moraine's rock marks beyond one stacked bar",
+			"priority": "low",
+			"area": "art",
+			"effort": "small",
+			"simple": "The moraine's big dark slope is covered in the same stamp, a flat stepped bar of paler grey. They differ in length now, but they all lie level and look alike, so the rock still reads as patterned. A scattering of small loose stones and a few thin cracks, running at different angles from the bars, would make the scree look like rubble rather than rows of shelves.",
+			"shots": [
+				{
+					"file": "x6500-moraine.png",
+					"caption": "The moraine: the same flat stacked-bar mark all over the slab",
+					"box": [
+						0,
+						330,
+						960,
+						210
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/kit/everestScenery.ts",
+					"line": 416,
+					"match": "for (let i = 0; i < 90; i++) {",
+					"note": "EVEREST_FACE: the scattered stones"
+				}
+			],
+			"steps": [
+				"In `EVEREST_FACE` in `src/courses/kit/everestScenery.ts`, after the stones loop that starts on line 416, add a loop of 60 small cairn-like piles: pick `x` and `y` with `snap(random() * width)` and `snap(random() * height)` as the loops above do, then `rect(x, y, 4, 4, 'rgba(255,255,255,0.1)')` for a lit stone and `rect(x + 4, y + 4, 8, 4, 'rgba(40,44,56,0.22)')` for a darker one beside and below it, so they sit as 12 by 8 px loose rubble.",
+				"Add a second loop of 14 thin cracks: `rect(x, y, 2, 12, 'rgba(40,44,56,0.2)')` then `rect(x + 2, y + 12, 2, 8, 'rgba(40,44,56,0.2)')`, running down rather than across.",
+				"Both loops draw from the pattern's own seeded stream, so nothing else in the course moves. Add them after the existing loops so the outcrops and stones stay where they are. The pattern is also under the trek's grass from x4200 to x4800 (the grass fades out by x4800), so check x4500 isn't busier than the grass fade needs."
+			],
+			"check": "Tour `everest` at x5500, x6500 and x7500. The scree should show small loose stones and thin cracks between the ledge bars, none of it standing out as a repeat."
+		}
+	],
+	"fine": [
+		"Start card, countdown, pause menu, scooped card and phone shots: shared UI and copy are right, and no errors were thrown in the page",
+		"Round 2's trek fix landed well: the grass has tufts and flowers, and the grey rock starts only at the moraine",
+		"Camp tents are runner-sized now and read as camps, with their signs, flags and the South Col's wrecked tents",
+		"The Icefall's seracs stand tall as a skyline, with the crevasses easy to see coming and dark all the way down",
+		"The Yetis' den (checked in round 3's den-in-round shot, since it's hidden unless someone is down it): the pale block under the entrance is gone, the lamps, sofas, tellies, portrait and the Yeti all read well",
+		"The finish arch stands against open snow, with the summit's flag mound and strings beyond it",
+		"Camp signs' heights are readable",
+		"Round 3's zoom-out fixes held: the backdrop fills the screen, crevasses are dark to the bottom, and the den stays hidden until someone drops in",
+		"The horizon from green hills to the frozen valley to cloud tops reads well all the way up"
+	]
+}

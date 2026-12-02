@@ -144,15 +144,21 @@ export const HULL_TILE = {
 
 /**
  * SCOOP CRUISES, in red, as big as it's painted down a ferry's side: `cell`
- * px a cell, `width` by `height`.
+ * px a cell, `width` by `height`, on a hull-white plate `pad` bigger all round.
  */
 export const NAME_CELL = 6
 export const NAME_WIDTH = pixelTextWidth('SCOOP CRUISES', NAME_CELL)
 export const NAME_HEIGHT = 7 * NAME_CELL
+/** The white plate the name sits on, so the window rows stop at its edges. */
+export const NAME_PAD_X = 14
+export const NAME_PAD_Y = 10
+const PLATE_WIDTH = NAME_WIDTH + 2 * NAME_PAD_X
+const PLATE_HEIGHT = NAME_HEIGHT + 2 * NAME_PAD_Y
 export const lineName = svgUrl(
-	NAME_WIDTH,
-	NAME_HEIGHT,
-	pixelText('SCOOP CRUISES', 0, 0, NAME_CELL, FERRY_RED),
+	PLATE_WIDTH,
+	PLATE_HEIGHT,
+	rect(0, 0, PLATE_WIDTH, PLATE_HEIGHT, FERRY_WHITE) +
+		pixelText('SCOOP CRUISES', NAME_PAD_X, NAME_PAD_Y, NAME_CELL, FERRY_RED),
 )
 
 /** The ship's own name, small, by its bow, and its port, by its stern. */

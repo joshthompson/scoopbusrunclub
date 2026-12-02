@@ -77,6 +77,8 @@ const CLOSE_CALL = 5
 const MILESTONE = 5
 /** How long of a name they'll say: the rest's cut off, for the bubble's room. */
 const NAME_MOST = 8
+/** A count of jumps: "1 jump", "2 jumps". */
+const jumpsOf = (n: number) => `${n} ${n === 1 ? 'jump' : 'jumps'}`
 /**
  * What they call out. `{n}` and `{m}` are players' names, `{j}` a number of
  * jumps and `{c}` a count of people: a line with one is only said when
@@ -97,13 +99,24 @@ const CHEERS = [
 	'Lovely hops!',
 	'Keep those knees bent',
 	'Boing, boing, boing!',
-	'Everyone’s still in!',
+	'Still in it!',
 	'That’s the way!',
 	'Ooh, tidy!',
-	'Properly bouncy, you lot',
-	'You’re all so springy',
+	'Properly bouncy, this',
+	'So springy!',
 	'Not a scorch mark yet',
 	'Like clockwork, this',
+]
+/** Fondly sarcastic, for someone jumping on their own: only in a solo game. */
+const ALONE = [
+	'All on your own, then?',
+	'Big turnout today',
+	'Nobody to beat but you',
+	'Just you today, is it?',
+	'We’re all very impressed',
+	'Riveting, this solo stuff',
+	'Don’t trip, no one’s watching',
+	'Lonely at the top, eh?',
 ]
 const KNOCKED = [
 	'Down you go, {n}!',
@@ -265,6 +278,7 @@ const OFF_TOPIC = [
 export const SAYS_MOST = Math.max(
 	...[
 		CHEERS,
+		ALONE,
 		KNOCKED,
 		EARLY_OUT,
 		LATE_OUT,
@@ -342,7 +356,7 @@ const FLOOR_ON_SCREEN = 310
 
 /** What it is, on its start card and for its course: one wording, both. */
 const BLURB =
-	'Press up or tap the up button to jump the rope. It gets faster! Last one jumping wins!'
+	'Press up, or tap the up button, to jump. The rope keeps getting faster.'
 
 const place = courseArena(dinoIsland, 'jump-rope', 'Jump Rope', BLURB, {
 	middle: ROPE_MIDDLE,
@@ -592,7 +606,7 @@ function startJumpRope(world: World): MinigameRun {
 				if (roll < 0.2) say(line(OFF_TOPIC))
 				else if (roll < 0.4) say(line(FLAVOUR))
 				else if (roll < 0.65 && who) say(line(COMPLIMENTS, who))
-				else say(line(CHEERS))
+				else say(line(solo && Math.random() < 0.5 ? ALONE : CHEERS))
 			}
 		}
 	}
@@ -638,7 +652,7 @@ function startJumpRope(world: World): MinigameRun {
 		world.popup(
 			solo
 				? tripped(winner)
-					? `${jumped(winner)} jumps!`
+					? `${jumpsOf(jumped(winner))}!`
 					: 'Jumped the minute!'
 				: `${winner.runner.name} wins!`,
 			winner.body.x,
@@ -672,7 +686,7 @@ function startJumpRope(world: World): MinigameRun {
 		score: (racer) => (tripped(racer) ? 0 : 1e6) + jumped(racer),
 		timeNote: (racer) => {
 			const at = racer.body.trippedAt
-			const n = `${jumped(racer)} jumps`
+			const n = jumpsOf(jumped(racer))
 			return at === undefined ? n : `Lasted ${clock(at, 'down')} · ${n}`
 		},
 		// A bot: jumping as the rope comes round, each turn a little early
@@ -704,10 +718,12 @@ function startJumpRope(world: World): MinigameRun {
 			const at = racer.body.trippedAt
 			if (solo)
 				return at === undefined
-					? `Jumped the minute! · ${n} jumps`
-					: `Lasted ${clock(at, 'down')} · ${n} jumps`
-			if (world.order()?.[0] === racer) return `Last jumping · ${n} jumps`
-			return at !== undefined ? `Tripped · ${n} jumps` : `Still jumping · ${n}`
+					? `Jumped the minute! · ${jumpsOf(n)}`
+					: `Lasted ${clock(at, 'down')} · ${jumpsOf(n)}`
+			if (world.order()?.[0] === racer) return `Last jumping · ${jumpsOf(n)}`
+			return at !== undefined
+				? `Tripped · ${jumpsOf(n)}`
+				: `Still jumping · ${n}`
 		},
 		done,
 		out: tripped,
@@ -747,7 +763,17 @@ function startJumpRope(world: World): MinigameRun {
 			const was = show.turn
 			// Wound up from still, to begin with.
 			const windUp = Math.min(1, (world.raceTicks() + 1) / WIND_UP)
-			show.turn += ((Math.PI * 2) / turnTicks) * windUp
+			const speed = ((Math.PI * 2) / turnTicks) * windUp
+			if (world.order()) {
+				// Decided: it finishes the turn it's on, slowing, and lies still
+				// along the bottom, not through the winner. Decided as it came
+				// round under them (someone's tripped), it's there already.
+				const rest = Math.ceil((was - speed) / (Math.PI * 2)) * Math.PI * 2
+				show.turn = Math.min(
+					was + speed * Math.max(0.3, Math.min(1, (rest - was) / Math.PI)),
+					rest,
+				)
+			} else show.turn += speed
 			const turns = Math.floor(show.turn / (Math.PI * 2))
 			/** How many times it's been up over the top, by `turn`: half a turn before each time it's down. */
 			const tops = (turn: number) =>
@@ -778,6 +804,8 @@ function startJumpRope(world: World): MinigameRun {
 					}
 				}
 				remark(fell, close, milestone)
+				// Everyone over it: a little chime, once, however many are in.
+				if (!fell.length && jumping().length) play('ropeClear')
 			}
 			// Said and done with: gone.
 			if (show.says && world.raceTicks() - show.says.at > SAY_FOR)

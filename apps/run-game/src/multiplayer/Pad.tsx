@@ -837,6 +837,7 @@ function Controller(props: {
 											<Show when={spectating() && !pickingAhead()}>
 												<div style={styles.reactions}>
 													<ReactionBar
+														wide={screen().height < 500}
 														title={
 															v().stage === 'round'
 																? 'Cheer them on'
@@ -919,12 +920,24 @@ function Controller(props: {
 														</div>
 													)}
 												</Show>
-												<ArrowPad press={press} bottom />
+												{/* A minigame's buttons, if it's not all four: Lollapascoopza's arrows, its own colours. */}
+												<ArrowPad
+													press={press}
+													bottom
+													only={v().stage === 'round' ? v().buttons : undefined}
+													look={
+														v().stage === 'round' ? v().arrowLook : undefined
+													}
+												/>
 											</>
 										}
 									>
 										<div style={{ ...styles.lobby, ...styles.reactions }}>
-											<ReactionBar title="Cheer them on" onReact={react} />
+											<ReactionBar
+												title="Cheer them on"
+												wide={screen().height < 500}
+												onReact={react}
+											/>
 										</div>
 									</Show>
 								}
@@ -950,7 +963,12 @@ function Controller(props: {
 								</button>
 							</div>
 						</Show>
-						<Show when={v().waitingForStarter}>
+						{/* Not on a phone watching on its side: no room under the small race, it'd cover the up arrow, and the red bar says it. */}
+						<Show
+							when={
+								v().waitingForStarter && !(watching() && screen().height < 500)
+							}
+						>
 							{(number) => (
 								<div
 									style={

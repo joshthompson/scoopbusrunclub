@@ -126,12 +126,15 @@ function CodeEntry(props: {
 	const [shaking, setShaking] = createSignal(false)
 	/** Why it didn't work, in words: a short code entered, or a key it won't take. */
 	const [note, setNote] = createSignal(false)
+	let box: HTMLInputElement | undefined
 	const join = () => {
 		if (typed().length !== CODE_LENGTH) {
 			play('back')
 			setNote(true)
 			setShaking(true)
 			setTimeout(() => setShaking(false), 300)
+			// Clicking Join takes the typing away: give it back, to finish the code.
+			box?.focus()
 			return
 		}
 		play('select')
@@ -154,7 +157,10 @@ function CodeEntry(props: {
 					{`Type the ${CODE_LENGTH}-letter Room Code from the big screen`}
 				</div>
 				<input
-					ref={(input) => onMount(() => input.focus())}
+					ref={(input) => {
+						box = input
+						onMount(() => input.focus())
+					}}
 					class="code-box"
 					placeholder={'·'.repeat(CODE_LENGTH)}
 					style={{
@@ -191,7 +197,7 @@ function CodeEntry(props: {
 						...styles.button,
 						...(typed().length === CODE_LENGTH ? styles.on : styles.off),
 					}}
-					disabled={typed().length !== CODE_LENGTH}
+					aria-disabled={typed().length !== CODE_LENGTH}
 					onClick={join}
 				>
 					Join ↵
@@ -232,7 +238,11 @@ function InRoom(props: {
 		held: () => (menu() || typing() ? NOTHING_HELD : anyControls()),
 	})
 	const { view, gone, ended, reconnecting, start, feed, send } = link
-	const joining = () => joiningMessage(props.code, link)
+	/** Still not found after a while: the words say so, before it gives up. */
+	const [slow, setSlow] = createSignal(false)
+	const slowTimer = setTimeout(() => setSlow(true), 8000)
+	onCleanup(() => clearTimeout(slowTimer))
+	const joining = () => joiningMessage(props.code, link, slow())
 	const tryAgain = () => {
 		play('select')
 		props.onRejoin()
@@ -643,7 +653,7 @@ function InRoom(props: {
 									</button>
 								</Show>
 								<button type="button" style={styles.button} onClick={leave}>
-									Cancel
+									← Menu
 								</button>
 							</Message>
 						</Match>

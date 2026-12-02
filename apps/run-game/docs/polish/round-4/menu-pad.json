@@ -1,0 +1,176 @@
+{
+  "kind": "menu",
+  "id": "pad",
+  "name": "Phone pad",
+  "reviewed": "2026-12-02",
+  "commit": "35d5f5b",
+  "summary": "Round 2's fixes all hold: the join form scrolls sideways, Finish here is smaller than Next Round now, a minigame names itself and says what to do, and the lobby, ready and results screens are tidy. The phone is in good shape, and no errors were thrown in the page. The one real problem is new: a player who watches the race on their phone and turns it sideways gets an arrow pad that runs off the bottom of the screen, with the up arrow hidden behind a banner. Two smaller things are left: the red bar says \"Go go go!\" or \"Run!\" while the phone is still waiting for the Starter to press a button, and the reaction buttons stay in two rows on a sideways phone, so Next Round now is off the bottom of the results screen.",
+  "overview": [
+    {
+      "file": "starter-lobby.png",
+      "caption": "The Starter's lobby: runner, where to watch, what to play, Start always in reach"
+    },
+    {
+      "file": "running-pad.png",
+      "caption": "Racing: the arrow pad (up on its own above left, down and right) at the bottom, empty sky above"
+    },
+    {
+      "file": "results.png",
+      "caption": "After a round: how they did, what is next and when, reactions, and Next Round now"
+    },
+    {
+      "file": "runner-picker.png",
+      "caption": "Picking a runner: Make your own first, then the club"
+    }
+  ],
+  "changes": [
+    {
+      "id": "menu-pad-1",
+      "title": "Keep the arrow pad on screen when a phone watching the race is held sideways",
+      "priority": "medium",
+      "area": "bug",
+      "effort": "small",
+      "status": "done",
+      "simple": "A player who picks This phone to watch the race on their phone, then turns it sideways, sees a small copy of the race across the top, and the arrow buttons below it run off the bottom of the screen. The bottom row is cut in half, the buttons are tall and narrow instead of square, and the up arrow is half hidden behind the \"Press any button to start\" banner. After the fix the four buttons shrink to fit the room under the race, so all of them can be seen and pressed. Upright, and sideways with the big screen, nothing changes.",
+      "shots": [
+        {
+          "file": "watch-sideways-pad-clipped.png",
+          "caption": "Watching on the phone, held sideways: the bottom row of arrows is cut off by the screen edge, the up arrow is hidden behind the banner",
+          "box": [
+            315,
+            236,
+            215,
+            154
+          ]
+        }
+      ],
+      "where": [
+        {
+          "file": "src/ui/ArrowPad.tsx",
+          "line": 213,
+          "match": "'grid-template-columns': 'repeat(3, 1fr)',",
+          "note": "styles.arrows: the three-column grid. `1fr` tracks can not shrink below their content (a button with 48px text and a 4px border is 80px tall), so the grid is taller than the room it was given."
+        },
+        {
+          "file": "src/ui/ArrowPad.tsx",
+          "line": 214,
+          "match": "'grid-template-rows': 'repeat(2, 1fr)',",
+          "note": "styles.arrows: the two rows, the same trouble"
+        },
+        {
+          "file": "src/ui/ArrowPad.tsx",
+          "line": 222,
+          "match": "'grid-template-columns': 'repeat(2, 1fr)',",
+          "note": "styles.arrowsPair (Lollapascoopza on Easy): the same `1fr`"
+        }
+      ],
+      "steps": [
+        "In `styles.arrows`, change `'grid-template-columns': 'repeat(3, 1fr)'` to `'repeat(3, minmax(0, 1fr))'` and `'grid-template-rows': 'repeat(2, 1fr)'` to `'repeat(2, minmax(0, 1fr))'`.",
+        "In `styles.arrowsPair`, change `'grid-template-columns': 'repeat(2, 1fr)'` to `'repeat(2, minmax(0, 1fr))'`, and its `'grid-template-rows': '1fr'` to `'minmax(0, 1fr)'`.",
+        "In `styles.padButton`, add `'min-height': 0`, `overflow: 'hidden'` and `'line-height': 1`, and change `'font-size': '48px'` to `'font-size': 'min(48px, 30cqh)'` so the arrow glyph shrinks with a short button (cqh works because `arrowRoom` is `container-type: size`; if the button is not inside it for some caller, use `'min(48px, 8vh)'`).",
+        "This is shared by single player's touch pad and every phone pad, and by Lollapascoopza's rock arrows (`rockArrow` is a percentage of its button, so it shrinks with it). With plenty of room (upright, or sideways on the big screen) the grid is already smaller than the room, so those look the same."
+      ],
+      "check": "Run the `pad` recipe's flow with 'This phone' ticked in the lobby and the phone sized 844 x 390 once the race has started (steps file: click 'This phone', 'Start the race', `phone.size(844, 390, true)`): all four arrows are fully inside the screen (bottom of the lower row above y 390), square, and the up arrow is not under anything. Upright shots are unchanged."
+    },
+    {
+      "id": "menu-pad-2",
+      "title": "Don't say \"Go go go!\" or \"Run!\" while waiting for the Starter",
+      "priority": "medium",
+      "area": "feedback",
+      "effort": "small",
+      "status": "done",
+      "simple": "When a minigame or a later Round is on its start screen, the Starter's phone shows a black banner saying \"Press any button to start\", but the red bar at the top says \"Go Go Go!\" (or \"Run!\" in a race) at the same moment. The two tell the player opposite things: go now, and wait. After the fix the red bar says \"Get ready…\" until the Starter presses a button, which is what the phone says during the countdown anyway, and then \"Go go go!\" once it is on. Sideways, the banner, which sits over the up arrow, is left out, since the red bar says it.",
+      "shots": [
+        {
+          "file": "minigame-waiting-for-start.png",
+          "caption": "The banner says to press a button to start, while the red bar says Go Go Go!",
+          "box": [
+            47,
+            14,
+            335,
+            118
+          ]
+        }
+      ],
+      "where": [
+        {
+          "file": "src/multiplayer/status.ts",
+          "line": 28,
+          "match": "case 'racing':",
+          "note": "statusText: `racing` gives pts, 'Go go go!' or 'Run!' whether or not the Round has started"
+        },
+        {
+          "file": "src/multiplayer/Pad.tsx",
+          "line": 961,
+          "match": "<Show when={v().waitingForStarter}>",
+          "note": "The black banner: 'Press any button to start', or 'Waiting for P1 to start'"
+        }
+      ],
+      "steps": [
+        "In `statusText` (`src/multiplayer/status.ts`), at the top of `case 'racing':`, add `if (view.stage === 'round' && view.waitingForStarter) return 'Get ready…'` before the existing return (`waitingForStarter` is set only on a Round's start screen, and is on `PadView`).",
+        "In `Pad.tsx`, change `<Show when={v().waitingForStarter}>` to `<Show when={v().waitingForStarter && !(watching() && screen().height < 500)}>`: a phone watching the race sideways has no room under the small race for the banner, and it was covering the up arrow. The red bar says what to do there (the Starter has the pause button back as soon as it starts).",
+        "Everyone else's phone says 'Get ready…' too, and the banner still says 'Waiting for P1 to start' for them upright, which is right."
+      ],
+      "check": "Run the `pad` recipe into a Minigames Round (or a second Round): on the phone's start screen the red bar reads 'Get ready…' while the banner is up, and 'Go go go!' (or 'Run!') once the Starter has pressed a button."
+    },
+    {
+      "id": "menu-pad-3",
+      "title": "Put the reactions in one row on a phone held sideways",
+      "priority": "low",
+      "area": "phone",
+      "effort": "small",
+      "status": "done",
+      "simple": "Between rounds on a phone held sideways, the eight reaction buttons make two rows of four in the middle of a very wide screen, so they use most of its height. The Starter's Next Round now button is below the bottom edge and needs a scroll to reach. After the fix, on a sideways phone, the eight buttons sit in one row across the screen, and Next Round now is in view without scrolling.",
+      "shots": [
+        {
+          "file": "results-sideways.png",
+          "caption": "Sideways after a round: two rows of reactions fill the height, Next Round now is cut off below (the scrollbar is on the right)",
+          "box": [
+            200,
+            140,
+            422,
+            208
+          ]
+        }
+      ],
+      "where": [
+        {
+          "file": "src/multiplayer/reactions.tsx",
+          "line": 444,
+          "match": "buttons: {",
+          "note": "styles.buttons: `repeat(4, 1fr)`, max-width 420px: always two rows of four"
+        },
+        {
+          "file": "src/multiplayer/reactions.tsx",
+          "line": 373,
+          "match": "export function ReactionBar(props: {",
+          "note": "ReactionBar: gets a `wide` prop"
+        },
+        {
+          "file": "src/multiplayer/Pad.tsx",
+          "line": 839,
+          "match": "<ReactionBar",
+          "note": "The results screen (and the watching one): the call that passes it"
+        }
+      ],
+      "steps": [
+        "Add `wide?: boolean` to `ReactionBar`'s props (it is also used by `Joined.tsx` on the big-screen-side phone view, which passes nothing and stays as it is).",
+        "On the buttons' div, when `props.wide`, merge `{ 'grid-template-columns': 'repeat(8, 1fr)', 'max-width': '760px', gap: '8px' }` over `styles.buttons` (eight 88 px buttons fit across 844 px).",
+        "In `Pad.tsx` pass `wide={screen().height < 500}` to the `ReactionBar` at line 839 (and the one at 935, so a watching phone matches); `screen()` is already used for the same test at lines 760 and 910."
+      ],
+      "check": "Run the `pad` recipe to 'pad-results-landscape': the eight reactions are in one row, and the Starter's Next Round now button is on screen without scrolling. The upright shot ('pad-results') still shows two rows of four."
+    }
+  ],
+  "fine": [
+    "The name entry after scanning, and the join form upright and sideways (it scrolls now, with Join faded until four letters)",
+    "The runner picker: Make your own first, the club in a grid, Back when changing a runner from the lobby",
+    "The Starter's lobby: scroll strip 'More below', Start with its reason, minigames hiding How to race, 'Marathon: Every minigame, once each'",
+    "The ready lobby: the card keeps the runner in colour, READY on blue, and the Starter's note under it",
+    "The runner maker: Back, Random, Save in view, the long-name field with its count",
+    "The race pad upright: the up arrow on its own above left, down and right, the pause button at 48 px, the pad at the bottom",
+    "A minigame on the phone, upright and sideways with the big screen: its name and hint over the pad, the pad fitting",
+    "After a round, upright: how they did, what's next and when, reactions, Next Round now",
+    "Long names in the red bar (shrunk to fit and cut at twelve letters), and the 'Joining ZZZZ... Finding the big screen' wait with Cancel",
+    "The big screen showing a phone's reaction with its name"
+  ]
+}

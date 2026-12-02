@@ -1,0 +1,183 @@
+{
+	"kind": "course",
+	"id": "machu-picchu",
+	"name": "Machu Picchu",
+	"reviewed": "2026-12-02",
+	"commit": "35d5f5b",
+	"summary": "Machu Picchu holds up well. Round 2's six changes all landed (the gorge shows granite and teal, the lawn no longer repeats, the arches are clear, the boulders are grey and the river moves), and round 3's cliff-edge fade is in place, with the course drawing fully at the zoomed-out view with two racers. Three things are left, all small: the cloud sea under the citadel is still a pale, flat slab for about 150 px before it finally darkens at the bottom edge; the old terrace wall in the start forest is a thin grey bar that reads as floating; and the forest waterfall is a one-cell white zig-zag that looks like a crack. Nothing threw an error in the page, and this course has no Secret.",
+	"overview": [
+		{
+			"file": "x500-start-forest.png",
+			"caption": "The start: forest slope, mountains and the first trail."
+		},
+		{
+			"file": "x3500-gorge.png",
+			"caption": "The rope bridge over the gorge, granite fading to dark teal."
+		},
+		{
+			"file": "x13500-sun-gate.png",
+			"caption": "The Sun Gate and first ruins in the fog."
+		},
+		{
+			"file": "x16500-cloud.png",
+			"caption": "The citadel above the cloud sea."
+		},
+		{
+			"file": "x19500-river.png",
+			"caption": "The Urubamba valley and river before the finish."
+		},
+		{
+			"file": "x20000-finish.png",
+			"caption": "The finish at Aguas Calientes, zoomed out with two racers."
+		}
+	],
+	"changes": [
+		{
+			"id": "course-machu-picchu-1",
+			"status": "done",
+			"title": "Make the cloud sea under the citadel darken down the whole screen, not only at its last edge",
+			"priority": "medium",
+			"area": "art",
+			"effort": "small",
+			"simple": "Round 2 made the cloud sea bluer at the bottom, and it works for the last 40 pixels. But from just under the terraces to near the bottom, a stretch about 150 pixels tall (nearly a third of the screen) is still one pale, empty slab, with only a faint ghost of peaks at its very foot. It's meant to look like cloud far below you, and the paleness says nothing about how far. This follows up round 2's cloud change. After the fix the cloud goes steadily from white to a soft blue-grey over the whole stretch, so you look down into it.",
+			"shots": [
+				{
+					"file": "x16500-cloud.png",
+					"caption": "Below the hanging puffs the cloud is #edf1f5 at y 340, #d3dde5 at y 460, and only turns blue-grey (#a2b7c7) in the last few pixels at y 535.",
+					"box": [
+						0,
+						330,
+						960,
+						210
+					]
+				},
+				{
+					"file": "x18500-cloud-edge.png",
+					"caption": "At the cliff the same: a pale band between two rows of puffs and a pale slab under them.",
+					"box": [
+						37,
+						270,
+						923,
+						180
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/draw/Fog.tsx",
+					"line": 224,
+					"match": "shade.addColorStop(0, CLOUD)",
+					"note": "`paintDeep`: the gradient's stops for the deep cloud, `CLOUD` to `CLOUD_SHADE` at the deck's bottom, then on to `DEEP_SHADE`"
+				},
+				{
+					"file": "src/draw/Fog.tsx",
+					"line": 198,
+					"match": "const DEEP_SHADING = 140",
+					"note": "how far under the deck's bottom the deep cloud takes to reach `DEEP_SHADE`"
+				}
+			],
+			"steps": [
+				"In `paintDeep` change the middle stop's position, the expression `(bottom - top) / (bottom + DEEP_SHADING - top)` (Fog.tsx line 226), to the fixed `0.3`, and change `DEEP_SHADING` (line 198) from `140` to `220`. The gradient's length is then about 300 and the cloud reaches `CLOUD_SHADE` (#d3dde5) at 30 per cent of it instead of about 70, and then goes on down to `DEEP_SHADE` (#8aa4b8) at the end.",
+				"Aim for about #d3dde5 by y 380 and #a0b4c4 by y 535 in the x 16500 frame. Tune the two numbers by eye to that, not the code's shape.",
+				"Only Machu Picchu's fog deck has a `deep` range (machuPicchu.ts, `deep: { from: ..., to: ... }`), so no other course changes.",
+				"If the top row of puffs then looks too bright against the new cloud, leave it: white puffs on blue-grey is the look wanted."
+			],
+			"check": "Run the tour at x 16500 and x 18500 (`tour.mts machu-picchu <s> --as polish 16500 18500`) and look at the zoomed-out one too (two racers, `round: true`). The cloud under the terraces should darken steadily, with no flat pale band over 100 px tall."
+		},
+		{
+			"id": "course-machu-picchu-2",
+			"status": "done",
+			"title": "Remove the floating terrace wall in the start forest",
+			"priority": "low",
+			"area": "art",
+			"effort": "small",
+			"simple": "In the forest behind the start (and again behind the first stretch of trail) a long thin grey bar with a staircase beside it sits in the middle of the trees, with nothing under it and the bushes meant to sit at its foot hidden by the treetops. It reads as a floating plank. The owner would rather it were gone than made bigger, so after the change the wall, the stair and the bushes at its foot are removed, and the forest behind the start is unbroken trees.",
+			"shots": [
+				{
+					"file": "x500-start-forest.png",
+					"caption": "The wall is a 12 px grey bar with a stair, and the forest shows right below it.",
+					"box": [
+						165,
+						372,
+						225,
+						40
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/kit/machuPicchuBackdrop.ts",
+					"line": 336,
+					"match": "// A stretch of old Inca terrace wall among the trees, and a stair climbing beside it.",
+					"note": "`TRAIL_SLOPE`: its wall is 6 courses of 2 px, 12 px tall, 130 px wide, with the bushes at its foot at `y0 + 16`"
+				}
+			],
+			"steps": [
+				"Delete the whole terrace-wall block in `TRAIL_SLOPE` (machuPicchuBackdrop.ts, the `{ ... }` under the comment `// A stretch of old Inca terrace wall among the trees, and a stair climbing beside it.`, lines 336 to 365): the comment, the wall's courses loop, the stair, and the bushes at its foot — all of it goes.",
+				"The bushes in that block (`clump(grid, x0 + dx, y0 + 16, 6, ...)`) only sat there to hide the wall's foot, so they go with it. The slope keeps its own scatter of bushes from the `rows` loop above, so the forest is not left bare.",
+				"Nothing outside the block uses `x0`, `y0` or the stair, and no other band draws this wall. This is the `TRAIL_SLOPE` band, drawn behind the trail wherever the forest shows (the start, and the climb after the first hill), so removing it clears the wall from every place it appeared."
+			],
+			"check": "Run the tour at x 500 and x 13500. The thin grey bar and its stair should be gone, with unbroken trees and bushes in their place and nothing floating among them.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "Just remove it",
+					"at": "2026-12-02T16:19"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Rewritten to remove the wall rather than make it bigger. The steps now delete the whole terrace-wall block — the wall, the stair beside it, and the bushes at its foot (which only sat there to hide the floating edge) — so the forest behind the start is unbroken trees. The slope keeps its own bushes, so nothing is left bare.",
+					"at": "2026-12-02T16:27"
+				}
+			]
+		},
+		{
+			"id": "course-machu-picchu-3",
+			"status": "done",
+			"title": "Make the waterfall in the forest read as water, not a white crack",
+			"priority": "low",
+			"area": "art",
+			"effort": "small",
+			"simple": "The waterfall down the gully in the forest slope is a one-cell-wide line of near-white with a kink in it, as thin and bright as a crack of lightning against the soft greens. After the change it is a wider, softer ribbon of white water with blue-grey shading at its sides, so it reads as a waterfall seen from far away.",
+			"shots": [
+				{
+					"file": "x500-start-forest.png",
+					"caption": "A thin bright white zig-zag at x 518 from y 340 to 425.",
+					"box": [
+						500,
+						332,
+						40,
+						100
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/kit/machuPicchuBackdrop.ts",
+					"line": 318,
+					"match": "// The waterfall down the gully at x 560: a thread of white, broken, with a pool of foam at its foot.",
+					"note": "`TRAIL_SLOPE`: the loop writes 2, 4 then 2 px wide rects in `ROCK_WATER` (#f4f8f8)"
+				}
+			],
+			"steps": [
+				"In the waterfall loop change `const w = y < 120 ? 2 : y < 150 ? 4 : 2` to `y < 120 ? 4 : y < 150 ? 6 : 4`.",
+				"Under each rect draw a 2 px wider `ROCK_WATER_SHADE` (#c8dcdc) rect on its left and right: before the existing `grid.rect(...)` add `grid.rect(560 + sway - w / 2 - 2, y, w + 4, 2, ROCK_WATER_SHADE)`, so the ribbon has a soft edge.",
+				"Make the pool wider: `grid.rect(552, 176, 16, 2, ROCK_WATER)` to `grid.rect(548, 176, 24, 2, ROCK_WATER)` and `grid.rect(556, 178, 8, 2, ROCK_WATER_SHADE)` to `grid.rect(552, 178, 16, 2, ROCK_WATER_SHADE)`.",
+				"Nothing else uses this band."
+			],
+			"check": "Run the tour at x 500. The waterfall should be a soft ribbon about 8 to 12 px wide that you could tell is water, with a pool at its foot."
+		}
+	],
+	"fine": [
+		"The start, countdown, running, pause, summary, scooped and phone shots are the game's standard ones and sit fine over the scenery. The race summary's layout and phone arrow buttons are in `menu-race-screens`.",
+		"The gorge and the broken bridge (x 3500, 8400, 11500) now fade from granite to dark teal, with only the last 100 px near-black. Better than round 2, fine as it is.",
+		"The cloud-forest lawn under the trail (x 2500 to 12500) no longer repeats noticeably, and the bushes grow larger further down.",
+		"Both arches (start and finish) are clear of scenery.",
+		"The rope bridge, ladders, Sun Gate, ruins and terraces draw clean, and the cliff at the edge now fades into the cloud (round 3).",
+		"The boulders in the river are grey with a lit top, and the river's water drifts.",
+		"Zoomed out with two racers (x 3500 to 20000), the ground, gorge, bridge, cloud and valley fill the frame to its edges.",
+		"Nobody is ever down a Secret here, as the course has none."
+	]
+}

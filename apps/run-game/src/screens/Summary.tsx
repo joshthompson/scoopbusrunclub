@@ -172,7 +172,10 @@ export function Summary(props: {
 			.map((bonus) => ({
 				label:
 					bonus.kind === 'speed'
-						? `Speed · ${(world.finish.ahead / 60).toFixed(1)}s ahead`
+						? // A phone's half is too narrow for 'ahead' on one line.
+							touchScreen()
+							? `Speed · ${(world.finish.ahead / 60).toFixed(1)}s`
+							: `Speed · ${(world.finish.ahead / 60).toFixed(1)}s ahead`
 						: `${
 								bonus.kind === 'corgis'
 									? rideLook(world.course).rides
@@ -403,9 +406,7 @@ export function Summary(props: {
 											...(line.points < 0 ? styles.lost : {}),
 										}}
 									>
-										{line.label === 'Distance'
-											? number(line.points)
-											: `${line.points < 0 ? '-' : '+'}${number(Math.abs(line.points))}`}
+										{`${line.points < 0 ? '-' : '+'}${number(Math.abs(line.points))}`}
 									</span>
 								</div>
 							)}
@@ -635,7 +636,7 @@ const styles = {
 		// Each half the width, whatever's in it: a long label wraps, rather
 		// than pushing its column wider, off the panel.
 		'grid-template-columns': 'repeat(2, minmax(0, 1fr))',
-		gap: '4px 20px',
+		gap: '4px 36px',
 		'font-size': '14px',
 	},
 	line: {

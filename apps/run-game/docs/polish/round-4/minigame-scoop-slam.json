@@ -1,0 +1,194 @@
+{
+	"kind": "minigame",
+	"id": "scoop-slam",
+	"name": "Scoop Slam",
+	"reviewed": "2026-12-02",
+	"commit": "35d5f5b",
+	"summary": "Scoop Slam has grown a lot since round 3 (wooden chair that knocks someone into the screen, sword hat, bucket hats, spoken commentary with a wrap-up after the bell, thrown-out bodies laid along the apron and stage front) and it plays well: in sims of 1, 4 and 8 players every game ended sensibly with correct places and notes, and the round 3 changes (flat knockouts, bucket, draw, shake, start card, commentary clear of the phone buttons) all landed. There were no page errors. The one real fault is that the 'Out of the ring!' popup follows the flung body, ending high at the screen's edge over the scoreboard and cut off. The rest is small: knocked-out bodies on the floor touch, the start card doesn't mention the clock, and two commentary lines read oddly.",
+	"overview": [
+		{
+			"file": "start-card.png",
+			"caption": "Start card"
+		},
+		{
+			"file": "el-pinguino.png",
+			"caption": "El Pingüino coming, commentary plate"
+		},
+		{
+			"file": "chair-held.png",
+			"caption": "Someone holding the wooden chair, bodies out at the right"
+		},
+		{
+			"file": "result.png",
+			"caption": "Result card"
+		},
+		{
+			"file": "phone-playing.png",
+			"caption": "On a phone"
+		}
+	],
+	"changes": [
+		{
+			"id": "minigame-scoop-slam-1",
+			"title": "Keep the 'Out of the ring!' and 'K.O.!' popups on the screen",
+			"priority": "high",
+			"area": "bug",
+			"effort": "small",
+			"status": "done",
+			"simple": "When someone is thrown out over the side ropes, the 'Out of the ring!' words pop up where they were flung to, which is high up and right at the screen's edge. So they sit on top of the scoreboard and get cut off ('OUT OF THE RIN'), and two thrown out close together stack on each other. After this the words always appear fully on screen, just above the ring on the side they went out, so you can read what happened.",
+			"shots": [
+				{
+					"file": "out-of-ring-popups.png",
+					"caption": "Two 'Out of the ring!' popups cut off at the right edge, over the scoreboard",
+					"box": [
+						790,
+						78,
+						170,
+						70
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/scoopSlam.ts",
+					"line": 796,
+					"match": "world.popup(",
+					"note": "goOut(), the popup at the end of it, uses the flung body's x and feetY - 110"
+				}
+			],
+			"steps": [
+				"In `goOut`, before `world.popup(...)`, work out `const px = Math.min(Math.max(b.x, ARENA_LEFT + 110), ARENA_LEFT + 850)` and `const py = Math.max(b.feetY - 110, 150)`.",
+				"Pass `px, py` instead of `b.x, b.feetY - 110` (the 150 keeps it under the clock and scoreboard, and the 110 / 850 keep a 220 px wide word inside the 960 px screen).",
+				"Only this popup changes; `world.popup` itself is shared and left alone."
+			],
+			"check": "Re-run the recipe, or play 4 players with `play.mts shot`; throw someone over the right rope. The popup should read fully, clear of the scoreboard."
+		},
+		{
+			"id": "minigame-scoop-slam-2",
+			"title": "Space out the knocked-out on the floor so they don't overlap",
+			"priority": "low",
+			"area": "layout",
+			"effort": "small",
+			"status": "done",
+			"simple": "People thrown out after the first lie on the floor in front of the stage. They're meant to be a body's length apart, but each lies about 60 px long and the gap is 64, so with dizzy stars and the markers they touch and read as a heap. After this they're spaced a little wider so each is a separate body.",
+			"shots": [
+				{
+					"file": "floor-bodies-wrapup.png",
+					"caption": "Two knocked-out bodies touching at the right of the stage front",
+					"box": [
+						820,
+						450,
+						135,
+						30
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/scoopSlam.ts",
+					"line": 96,
+					"match": "const FLOOR_APART = 64",
+					"note": "FLOOR_APART and FLOOR_FITS, used by goOut for was.rest"
+				}
+			],
+			"steps": [
+				"Change `FLOOR_APART` from `64` to `76`.",
+				"Change `FLOOR_FITS` from `5` to `4`, so the fourth body on a side comes to rest at 40 + 3 x 76 = 268 px from the edge, still clear of the commentators' table (starting 356 px in).",
+				"Later ones wrap to a second row offset by `FLOOR_APART / 2`, as now."
+			],
+			"check": "Play 8 players with `play.mts shot ... --at 3000`: the thrown-out lying along the stage front should have visible gaps."
+		},
+		{
+			"id": "minigame-scoop-slam-3",
+			"title": "Tell the player about the clock and the power-ups on the start card",
+			"priority": "low",
+			"area": "feedback",
+			"effort": "small",
+			"status": "skipped",
+			"simple": "The start card says 'Last one standing wins', but most games with people actually end on the 1:30 clock, with whoever has most health winning, and nothing mentions the things thrown in. After this the last goal says what happens when time runs out.",
+			"shots": [
+				{
+					"file": "start-card.png",
+					"caption": "Start card goals",
+					"box": [
+						270,
+						255,
+						440,
+						90
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/scoopSlam.ts",
+					"line": 531,
+					"match": "'Last one standing wins'",
+					"note": "goals in the scoopSlam definition"
+				}
+			],
+			"steps": [
+				"Change `'Last one standing wins'` to `'Last one standing wins, or most HP at the bell'`. Check it fits on one line of the card at 960 px; if not use `'Last standing, or most HP, wins'`.",
+				"The card is shared UI but only this text changes."
+			],
+			"check": "Re-run the recipe's `start` shot: three bullets, the last readable on one line.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "fine",
+					"text": "It’s fine as it is.",
+					"at": "2026-12-02T16:09",
+					"status": "skipped"
+				}
+			]
+		},
+		{
+			"id": "minigame-scoop-slam-4",
+			"title": "Fix two commentary lines that read oddly",
+			"priority": "low",
+			"area": "text",
+			"effort": "small",
+			"status": "done",
+			"simple": "One opening line says 'Round one!' though there is only ever one round, and the comeback line ends 'Quite a bun.', which doesn't mean anything. After this they read cleanly.",
+			"shots": [
+				{
+					"file": "el-pinguino.png",
+					"caption": "The commentators' plate, where all lines show",
+					"box": [
+						205,
+						456,
+						470,
+						26
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/slamTannoy.ts",
+					"line": 124,
+					"match": "'Round one! Fight! Or at least have a good jog about.'",
+					"note": "LINES.start"
+				},
+				{
+					"file": "src/minigames/slamTannoy.ts",
+					"line": 221,
+					"match": "Quite a bun.",
+					"note": "LINES.comeback"
+				}
+			],
+			"steps": [
+				"Change `'Round one! Fight! Or at least have a good jog about.'` to `'Fight! Or at least have a good jog about.'`.",
+				"Change `'{a} was down but not out. Quite a bun.'` to `'{a} was down but not out. Tough as a bun.'`."
+			],
+			"check": "Read the strings in code; no new shot needed."
+		}
+	],
+	"fine": [
+		"Crowd drawn as simple shapes: on purpose (owner, round 3).",
+		"Bots play it properly: sims of 1, 4 and 8 players, 3 games each, all ended sensibly with places and notes (Champion!, Thrown out, KO'd, Still standing, Lasted 1:16); 4 and 8 player games ended in 54 to 94 s.",
+		"Round 3's changes landed: knocked-out lie flat with stars along the apron and stage front, bucket hat, double-KO draw, start card shows only bullets, plate sits between the phone buttons.",
+		"The wooden chair reads clearly held over the head with a commentator line and popup; the wrap-up line after the bell ('And the winner is ...') shows on the plate and matches the result card.",
+		"Pause menu includes Voice and Markers toggles, matches the rest of the game. Voice (speech) can't be heard in the muted browser; checked in code only: it cancels on pause toggle and game end.",
+		"Result card, places, medals and 'Lasted' times are right; arrows stay over those who are out (on purpose).",
+		"On a phone the ring, arrows and the plate fit between the buttons."
+	]
+}

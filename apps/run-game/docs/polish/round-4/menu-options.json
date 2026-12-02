@@ -1,0 +1,185 @@
+{
+	"kind": "menu",
+	"id": "options",
+	"name": "Options",
+	"reviewed": "2026-12-02",
+	"commit": "35d5f5b",
+	"summary": "Options still does its job and every round-2 fix landed cleanly (the clear-data warning names everything, the name box no longer jumps, the music hint, the phone hint and the readable All cleared note, and Bus style). Escape returns to the right item everywhere and nothing errors. What's left is small: the Menu music list hides that it holds 33 tunes and fills the screen top to bottom, the greyed Save on the name screen is unreadable when it's the picked row, and Voice doesn't say it only affects Scoop Slam's commentary.",
+	"overview": [
+		{
+			"file": "options.png",
+			"caption": "Options on a computer"
+		},
+		{
+			"file": "menu-music-moved.png",
+			"caption": "The Menu music picker, eight of 33 tunes"
+		},
+		{
+			"file": "name-editor.png",
+			"caption": "The high score name editor"
+		},
+		{
+			"file": "clear-confirm.png",
+			"caption": "Asked to confirm clearing"
+		},
+		{
+			"file": "options-phone.png",
+			"caption": "Options on a phone held sideways"
+		}
+	],
+	"changes": [
+		{
+			"id": "menu-options-1",
+			"title": "Show that the Menu music list goes on, and keep its box on the screen",
+			"priority": "medium",
+			"area": "layout",
+			"effort": "small",
+			"status": "done",
+			"simple": "The Menu music list holds 33 tunes but shows eight, and nothing says there are more: there's no scroll bar to see, and the box is so tall that its top and bottom borders touch the edges of the screen. Someone who opens it sees eight tunes and takes that for the lot, so most of the game's music never gets found. After the change the list is a little shorter, so the box has a margin and the next tune peeks out under the last full one, and the line under the list says which tune you're on out of how many.",
+			"shots": [
+				{
+					"file": "menu-music-moved.png",
+					"caption": "Eight of 33 tunes, no sign of more, and the box fills the screen top to bottom",
+					"box": [
+						50,
+						0,
+						860,
+						540
+					]
+				},
+				{
+					"file": "menu-music-off-last.png",
+					"caption": "Same box with Music off: the line under the list is the only help, and it doesn't count",
+					"box": [
+						80,
+						430,
+						800,
+						40
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/OptionsScreen.tsx",
+					"line": 190,
+					"match": "'max-height': '330px',",
+					"note": "`styles.tunes`, the list's height"
+				},
+				{
+					"file": "src/screens/OptionsScreen.tsx",
+					"line": 176,
+					"match": "<div style={styles.tuneHint}>",
+					"note": "The hint under the list, in `MenuMusic`"
+				},
+				{
+					"file": "src/screens/OptionsScreen.tsx",
+					"line": 155,
+					"match": "initial={Math.max(0, current)}",
+					"note": "The tunes `Menu`, whose `onChange` (line 156) reports where the cursor is"
+				}
+			],
+			"steps": [
+				"In `styles.tunes` change `'max-height'` from `'330px'` to `'300px'`. Rows are about 41px, so seven show whole and the eighth peeks out half-way, which says it scrolls. The panel is then about 30px shorter and clears the top and bottom of the 540px screen.",
+				"In `MenuMusic` add `const [at, setAt] = createSignal(Math.max(0, current))` and call `setAt(i)` first thing in the tunes `Menu`'s `onChange` (line 156).",
+				"Change the hint (lines 176 to 181) to start with the place: `{at() + 1} of {options.length} · ` before the existing text, so it reads `3 of 33 · Enter picks the tune you are on. Back keeps Scoop Bus Run Theme.` With Music off it reads `3 of 33 · Music is off, so you will not hear the tunes. Back keeps ...`. If that is too long for one line at 16px in the 860px box, shorten to `Enter picks it.` and `Music is off.`.",
+				"Nothing else shares `MenuMusic`."
+			],
+			"check": "Run the `options` recipe. In `options-menu-music.png` and `options-menu-music-moved.png` the box has a visible margin above and below, a half row shows under the last full tune, and the hint starts `2 of 33` (then `4 of 33`). Also check `options-menu-music-phone.png`."
+		},
+		{
+			"id": "menu-options-2",
+			"title": "Show Save as unavailable when it's picked but there's no name",
+			"priority": "medium",
+			"area": "consistency",
+			"effort": "small",
+			"status": "done",
+			"simple": "This follows up round 2's change that greys Save out until you've typed a name. The cursor starts on Save, so the first thing every new player sees on the name screen is a bright yellow bar with a pale, nearly invisible \"Save\" on it: white text at 40 percent on yellow can hardly be read. It looks broken, not just off. After the change a picked Save with no name gets its own dull look: a faded bar with legible faded text, still clearly the picked row but clearly not usable until you type a name.",
+			"shots": [
+				{
+					"file": "name-editor.png",
+					"caption": "Save is picked and greyed: pale text on a full yellow bar, hard to read",
+					"box": [
+						250,
+						338,
+						460,
+						40
+					]
+				},
+				{
+					"file": "name-editor-phone.png",
+					"caption": "The same on a phone",
+					"box": [
+						255,
+						243,
+						335,
+						32
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/ui/Menu.tsx",
+					"line": 167,
+					"match": "...(item.disabled ? styles.itemDisabled : {}),",
+					"note": "Where a `Menu` row's styles are put together, in `Menu`"
+				},
+				{
+					"file": "src/ui/Menu.tsx",
+					"line": 362,
+					"match": "itemDisabled: {",
+					"note": "`styles.itemDisabled`, the greyed look"
+				}
+			],
+			"steps": [
+				"In `Menu.tsx` add a style `itemSelectedDisabled: { background: 'rgba(255, 210, 63, 0.3)', color: 'rgba(255, 255, 255, 0.6)', border: '3px solid rgba(255, 255, 255, 0.4)', 'box-shadow': 'none' }` next to `itemDisabled` (line 362).",
+				"On line 167, after the `itemDisabled` spread, add `...(item.disabled && isSelected() ? styles.itemSelectedDisabled : {}),` so it wins over `itemSelected`.",
+				"The only disabled `Menu` item in the game today is `IdentityEditor`'s Save (`disabled: !name().trim()`), so nothing else changes. Anything disabled later gets this look too."
+			],
+			"check": "Run the `options` recipe. In `options-name.png` and `options-name-phone.png` the Save row is a faded yellow bar with readable pale text. Type a name and it turns full yellow with dark ink, as in `options-long-name.png`."
+		},
+		{
+			"id": "menu-options-3",
+			"title": "Say what the Voice option is for",
+			"priority": "low",
+			"area": "text",
+			"effort": "small",
+			"status": "done",
+			"simple": "The Options list has \"Voice  On\", and it isn't said what voice. Right now it only switches the spoken commentary in Scoop Slam, so someone who turns it off expecting every voice in the game to go quiet, or on expecting something in the races, is left guessing. Calling it \"Commentary\" says what it does.",
+			"shots": [
+				{
+					"file": "options.png",
+					"caption": "\"Voice\" with On: whose voice?",
+					"box": [
+						170,
+						206,
+						620,
+						40
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/OptionsScreen.tsx",
+					"line": 65,
+					"match": "label: 'Voice',",
+					"note": "The Voice item in the Options `Menu`"
+				}
+			],
+			"steps": [
+				"Change `label: 'Voice'` (line 65) to `label: 'Commentary'`. The setting stays `voice` in `src/saved/settings.ts` (its comment, line 23, says it's only Scoop Slam's commentators for now), so saved settings are unchanged.",
+				"If voices are later added elsewhere, rename the label to match what it covers then."
+			],
+			"check": "Run the `options` recipe. `options.png` shows `Commentary  On`, still inside the 680px box."
+		}
+	],
+	"fine": [
+		"The Options box is wide enough for the longest tune name and a sixteen-W high score name",
+		"Clear local data's warning names everything it wipes, sits inside its panel, and No, keep them is picked first",
+		"The name box stays still: a line is kept for the message, and Save is greyed until there is a name",
+		"The phone name hint reads tap ◀ ▶, and All cleared. is readable on a phone",
+		"Bus style and New / Classic read clearly and swap the bus at once",
+		"Escape from the tunes, the name editor and the confirm returns to the right Options item",
+		"Everything fits on a phone held sideways",
+		"No errors were thrown in the page"
+	]
+}

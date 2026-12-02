@@ -624,14 +624,21 @@ export function Game(props: {
 	})
 
 	const [paused, setPaused] = createSignal(false)
-	/** In Endless, the pause menu asking first whether to throw the whole run away. */
-	const [confirmRestart, setConfirmRestart] = createSignal(false)
+	/**
+	 * In Endless, the pause menu asking first whether to throw the whole run
+	 * away, by restarting it or leaving it: what it asks, and where yes goes.
+	 */
+	const [leaving, setLeaving] = createSignal<{
+		title: string
+		yes: string
+		go: () => void
+	}>()
 	/**
 	 * On its start screen, or under way; not while it's got ready, and over
 	 * once the result's up: there's nothing to pause.
 	 */
 	const canPause = () => !world.result() && start.stage() !== 'loading'
-	/** In Endless, under "Restart run?": what a restart would throw away. */
+	/** In Endless, under "Restart run?" or "Leave the run?": what it'd throw away. */
 	const restartCost = () => {
 		if (mode.kind !== 'endless') return undefined
 		const score = world.score()
@@ -642,7 +649,7 @@ export function Game(props: {
 	const resume = () => {
 		// Jumping with Space to pick "Resume" shouldn't jump on the way back in.
 		world.body.wasUp = true
-		setConfirmRestart(false)
+		setLeaving(undefined)
 		setPaused(false)
 	}
 	// Pausing is the engine's: with a modal up, the scene stops ticking and
@@ -789,9 +796,9 @@ export function Game(props: {
 								<ControlKeys />
 							</RaceStartOverlay>
 							<Show when={paused()}>
-								{/* In Endless, Restart throws the whole run away: asked first, "No" picked. */}
+								{/* In Endless, Restart and the ways out throw the whole run away: asked first, "No" picked. */}
 								<Show
-									when={confirmRestart()}
+									when={leaving()}
 									fallback={
 										<PauseMenu
 											dim
@@ -800,41 +807,82 @@ export function Game(props: {
 													? `Endless · course ${mode.cleared + 1} of ${COURSES.length}`
 													: undefined
 											}
-											groups={[
-												[
-													{ label: 'Resume', choose: resume },
-													mode.kind === 'endless'
-														? {
-																label: 'Restart run',
-																choose: () => setConfirmRestart(true),
-															}
-														: { label: 'Restart', choose: props.onRetry },
-												],
-												SOUND_ITEMS,
-												[
-													{ label: 'Change course', choose: props.onCourses },
-													{ label: 'Change runner', choose: props.onQuit },
-												],
-												[{ label: 'Main menu', choose: props.onMenu }],
-											]}
+											groups={
+												mode.kind === 'endless'
+													? [
+															[
+																{ label: 'Resume', choose: resume },
+																{
+																	label: 'Restart run',
+																	choose: () =>
+																		setLeaving({
+																			title: 'Restart run?',
+																			yes: 'Yes, restart the run',
+																			go: props.onRetry,
+																		}),
+																},
+															],
+															SOUND_ITEMS,
+															// No one course to change to, in a run of them all.
+															[
+																{
+																	label: 'Change runner',
+																	choose: () =>
+																		setLeaving({
+																			title: 'Leave the run?',
+																			yes: 'Yes, change runner',
+																			go: props.onQuit,
+																		}),
+																},
+															],
+															[
+																{
+																	label: 'Main menu',
+																	choose: () =>
+																		setLeaving({
+																			title: 'Leave the run?',
+																			yes: 'Yes, go to the main menu',
+																			go: props.onMenu,
+																		}),
+																},
+															],
+														]
+													: [
+															[
+																{ label: 'Resume', choose: resume },
+																{ label: 'Restart', choose: props.onRetry },
+															],
+															SOUND_ITEMS,
+															[
+																{
+																	label: 'Change course',
+																	choose: props.onCourses,
+																},
+																{
+																	label: 'Change runner',
+																	choose: props.onQuit,
+																},
+															],
+															[{ label: 'Main menu', choose: props.onMenu }],
+														]
+											}
 										/>
 									}
 								>
-									<PauseMenu
-										dim
-										title="Restart run?"
-										note={restartCost()}
-										hint="Esc to keep running"
-										groups={[
-											[
-												{ label: 'No, keep running', choose: resume },
-												{
-													label: 'Yes, restart the run',
-													choose: props.onRetry,
-												},
-											],
-										]}
-									/>
+									{(ask) => (
+										<PauseMenu
+											dim
+											title={ask().title}
+											note={restartCost()}
+											hint="Esc to keep running"
+											groups={[
+												[
+													{ label: 'No, keep running', choose: resume },
+													{ label: ask().yes, choose: ask().go },
+												],
+											]}
+										/>
+									)}
 								</Show>
 							</Show>
 						</>
@@ -934,11 +982,22 @@ function Hud(props: {
 	/** Shut in with a boss, the bus waiting outside: no "← bus" to worry about. */
 	const busParked = () => world.ticks() >= 0 && busParkedFor(world)
 	/**
-	 * Still on the cliff top, by the parked gliders (The Cliff's the only
-	 * course with a sea): the label goes up over them, out of their way.
+	 * On the cliff top, or just off it, with the gliders still on screen (The
+	 * Cliff's the only course with a sea): the label goes up over them, out of
+	 * their way. They're all parked behind the cliff's edge, so it drops once
+	 * that's scrolled off the left of the screen.
 	 */
 	const onCliffTop = () =>
-		!!world.course.sea && world.playerX() < world.course.sea.from
+		!!world.course.sea && world.camera() < world.course.sea.from
+	/** In Endless, on the course that's just earned a medal: which. */
+	const passMedal = () => {
+		if (props.mode.kind !== 'endless') return undefined
+		const cleared = props.mode.cleared + 1
+		const reached = endlessMedalFor(cleared)
+		return reached && ENDLESS_MEDAL_COURSES[reached] === cleared
+			? reached
+			: undefined
+	}
 
 	return (
 		<div style={styles.hud}>
@@ -1000,7 +1059,8 @@ function Hud(props: {
 						<div
 							style={{
 								...styles.popup,
-								left: `${at().x}px`,
+								// Pushed in off the edges, so a word by one is whole.
+								left: `clamp(70px, ${at().x}px, calc(100% - 70px))`,
 								top: `${at().y - 24 - (world.ticks() - popup.born) * POPUP_RISE}px`,
 								opacity: 1 - (world.ticks() - popup.born) / POPUP_TICKS,
 							}}
@@ -1027,6 +1087,13 @@ function Hud(props: {
 						}
 					>
 						{(next) => <div style={styles.passNext}>Next: {next().name}</div>}
+					</Show>
+					<Show when={passMedal()}>
+						{(medal) => (
+							<div style={styles.passMedal}>
+								{MEDAL_NAMES[medal()]} medal reached!
+							</div>
+						)}
 					</Show>
 				</div>
 			</Show>
@@ -1100,24 +1167,18 @@ function Hud(props: {
 export function TouchControls(props: {
 	/** In the order the lanes run, ← ↓ ↑ →, each its lane's colour: Lollapascoopza's. */
 	inLaneOrder?: boolean
+	/** Which buttons there are just now, if not all four (see `MinigameRun['buttons']`). */
+	only?: () => Action[] | undefined
 }) {
 	const coarse = touchScreen()
+	const has = (action: Action) => {
+		const only = props.only?.()
+		return !only || only.includes(action)
+	}
 	const button = (action: Action, label: string, place: JSX.CSSProperties) => (
-		<button
-			type="button"
-			style={{ ...styles.touchButton, ...place }}
-			onPointerDown={(event) => {
-				event.currentTarget.setPointerCapture(event.pointerId)
-				setTouch(action, true)
-			}}
-			onPointerUp={() => setTouch(action, false)}
-			onPointerCancel={() => setTouch(action, false)}
-			// Held a while, a press would bring up the browser's menu and
-			// cancel itself: letting go of duck mid-slide, under a branch.
-			onContextMenu={(event) => event.preventDefault()}
-		>
-			{label}
-		</button>
+		<Show when={has(action)}>
+			<TouchButton action={action} label={label} place={place} />
+		</Show>
 	)
 	return (
 		<Show when={coarse}>
@@ -1141,6 +1202,42 @@ export function TouchControls(props: {
 				})}
 			</Show>
 		</Show>
+	)
+}
+
+/** One of the touch buttons: held for as long as a finger's on it, and let go of if it's taken away under one. */
+function TouchButton(props: {
+	action: Action
+	label: string
+	place: JSX.CSSProperties
+}) {
+	// Held, it's less see-through than at rest, so it reads as pressed.
+	const [held, setHeld] = createSignal(false)
+	const hold = (down: boolean) => {
+		setHeld(down)
+		setTouch(props.action, down)
+	}
+	onCleanup(() => setTouch(props.action, false))
+	return (
+		<button
+			type="button"
+			style={{
+				...styles.touchButton,
+				...(held() ? styles.touchButtonHeld : {}),
+				...props.place,
+			}}
+			onPointerDown={(event) => {
+				event.currentTarget.setPointerCapture(event.pointerId)
+				hold(true)
+			}}
+			onPointerUp={() => hold(false)}
+			onPointerCancel={() => hold(false)}
+			// Held a while, a press would bring up the browser's menu and
+			// cancel itself: letting go of duck mid-slide, under a branch.
+			onContextMenu={(event) => event.preventDefault()}
+		>
+			{props.label}
+		</button>
 	)
 }
 
@@ -1202,6 +1299,14 @@ const styles = {
 		'margin-top': '8px',
 		'font-size': '24px',
 		color: '#fff',
+		'text-shadow':
+			'2px 0 var(--ink), -2px 0 var(--ink), 0 2px var(--ink), 0 -2px var(--ink)',
+	},
+	/** Under that, on the course that earns one, the medal the run's reached. */
+	passMedal: {
+		'margin-top': '8px',
+		'font-size': '24px',
+		color: '#ffd23f',
 		'text-shadow':
 			'2px 0 var(--ink), -2px 0 var(--ink), 0 2px var(--ink), 0 -2px var(--ink)',
 	},
@@ -1270,11 +1375,13 @@ const styles = {
 	},
 	touchButton: {
 		position: 'absolute',
-		bottom: '16px',
+		// Low, and see-through at rest: on a phone held sideways they sit
+		// over the start line, the pack and the bus.
+		bottom: '8px',
 		width: '80px',
 		height: '80px',
 		'pointer-events': 'auto',
-		background: 'rgba(255, 255, 255, 0.55)',
+		background: 'rgba(255, 255, 255, 0.3)',
 		border: '3px solid var(--ink)',
 		color: 'var(--ink)',
 		'font-size': '36px',
@@ -1284,4 +1391,6 @@ const styles = {
 		'-webkit-user-select': 'none',
 		'-webkit-touch-callout': 'none',
 	},
+	/** A touch button while a finger's on it (Lollapascoopza's lane colours win over it). */
+	touchButtonHeld: { background: 'rgba(255, 255, 255, 0.7)' },
 } satisfies Record<string, JSX.CSSProperties>

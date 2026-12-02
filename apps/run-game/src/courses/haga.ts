@@ -18,6 +18,7 @@ import { createTerrain } from '../game/terrain'
 import { HAGA_GRASS, HAGA_TRAIL, texturedGround } from './kit/groundTextures'
 import { STEP_M, heights } from './kit/haga-profile'
 import {
+	FUNNEL_FRAMES,
 	HAGA_GATE,
 	HAGA_GATEHOUSE,
 	birchLeft,
@@ -26,6 +27,7 @@ import {
 	brunnsviken,
 	buffaloStatues,
 	echoTemple,
+	finishFunnel,
 	lilacBush,
 	parkBench,
 	parkLamp,
@@ -96,10 +98,21 @@ function layOut(): Pick<Course, 'obstacles' | 'boosts' | 'scenery'> {
 	for (let i = scenery.length - 1; i >= 0; i--)
 		if (Math.abs(scenery[i].x - GATE_MIDDLE) < GATE_ROOM) scenery.splice(i, 1)
 	scenery.push(...hagaGate())
-	// The finish arch, with nothing stood behind it.
+	// The finish arch, with nothing stood behind it, nor where the funnel
+	// stands past it.
 	for (let i = scenery.length - 1; i >= 0; i--)
-		if (Math.abs(scenery[i].x - terrain.finishX) < FINISH_ROOM)
-			scenery.splice(i, 1)
+		if (byFinish(scenery[i].x)) scenery.splice(i, 1)
+	// The finish funnel, just back of the path past the arch, so whoever
+	// carries on over the line runs on in front of it.
+	scenery.push({
+		x: terrain.finishX + FUNNEL_X,
+		asset: finishFunnel,
+		scale: 2,
+		setBack: 12,
+		onFloor: true,
+		strip: { count: FUNNEL_FRAMES },
+		frameTicks: CLAP_TICKS,
+	})
 	// Ekotemplet, the Echo Temple, with nothing stood in front of it.
 	for (let i = scenery.length - 1; i >= 0; i--)
 		if (Math.abs(scenery[i].x - TEMPLE_X) < TEMPLE_ROOM) scenery.splice(i, 1)
@@ -145,6 +158,16 @@ const GATE_ROOM = 130 + 30
 
 /** Half the finish arch's width, about 110 px, and a little more: nothing stands behind it. */
 const FINISH_ROOM = 90
+/** How far past the finish the funnel's middle is: it starts just past the arch's far post and goes about 180 px on. */
+const FUNNEL_X = 160
+/** How far past the finish nothing else stands: the funnel's far end, and a little more. */
+const FUNNEL_ROOM = FUNNEL_X + 92 + 30
+/** How long the funnel's crowd hold each clap. */
+const CLAP_TICKS = 9
+
+/** Whether `x` is by the finish: in front of the arch, or behind the funnel past it. */
+const byFinish = (x: number) =>
+	x > terrain.finishX - FINISH_ROOM && x < terrain.finishX + FUNNEL_ROOM
 
 /**
  * Haga's gate, going back across the path, as a gateway does: its far
@@ -243,7 +266,7 @@ function parkScenery(): Course['scenery'] {
 		if (Math.abs(x - TEMPLE_X) < TEMPLE_ROOM) continue
 		if (Math.abs(x - WATER_X) < WATER_ROOM) continue
 		if (Math.abs(x - GATE_MIDDLE) < GATE_ROOM) continue
-		if (Math.abs(x - terrain.finishX) < FINISH_ROOM) continue
+		if (byFinish(x)) continue
 		if (Math.abs(x - BUFFALO_X) < BUFFALO_ROOM) continue
 		const roll = random()
 		// Occasionally a bench, with a lamp beside it.
@@ -264,7 +287,7 @@ function parkScenery(): Course['scenery'] {
 const FOREGROUND_ROOM = 60
 
 /**
- * Now and then a shrub, a patch of flowers or a lilac in the grass in front
+ * A shrub, a patch of flowers, a lilac or a bench every so often in the grass in front
  * of the path, below its front edge, so the near field isn't bare. None
  * before a landmark, nor by anything on the path. Its own random numbers, so
  * the rest of the course is laid out the same as ever.
@@ -275,8 +298,9 @@ function foreground(
 ): Course['scenery'] {
 	const random = seeded(4417)
 	const pick = <T>(list: T[]) => list[Math.floor(random() * list.length)]
-	// The PNGs have their cells baked in at 2 by 2; the lilac's drawn a cell a
-	// pixel. The lilac, the biggest, twice as likely.
+	// The PNGs have their cells baked in at 2 by 2; the lilac's and the
+	// bench's drawn a cell a pixel. The lilac, the biggest, three times as
+	// likely, and now and then a bench.
 	const kinds = [
 		{ asset: shrub1, scale: 1, height: 14 },
 		{ asset: shrub2, scale: 1, height: 14 },
@@ -284,9 +308,13 @@ function foreground(
 		{ asset: flower2, scale: 1, height: 11 },
 		{ asset: lilacBush, scale: 2, height: 18 * 2 },
 		{ asset: lilacBush, scale: 2, height: 18 * 2 },
+		{ asset: lilacBush, scale: 2, height: 18 * 2 },
+		{ asset: parkBench, scale: 2, height: 10 * 2 },
 	]
 	const scenery: Course['scenery'] = []
-	for (let at = 100; at < terrain.finishX + 600; at += 140 + random() * 220) {
+	/** Where the last one went: none closer than 40 px to it. */
+	let last = Number.NEGATIVE_INFINITY
+	for (let at = 100; at < terrain.finishX + 600; at += 110 + random() * 170) {
 		const x = Math.round(at)
 		const { asset, scale, height } = pick(kinds)
 		const down = Math.round(random() * 60)
@@ -297,6 +325,8 @@ function foreground(
 		if (Math.abs(x - BUFFALO_X) < BUFFALO_ROOM) continue
 		if (Math.abs(x - blanketX) < BLANKET_ROOM) continue
 		if (onPath.some((o) => Math.abs(o.x - x) < FOREGROUND_ROOM)) continue
+		if (x - last < 40) continue
+		last = x
 		scenery.push({
 			x,
 			asset,

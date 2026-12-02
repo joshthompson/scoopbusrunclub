@@ -1,0 +1,21 @@
+{
+ "kind":"course","id":"slopes","name":"The Slopes","reviewed":"2026-12-02","commit":"35d5f5b",
+ "summary":"The Slopes is finished as far as a review can tell. All the round 1 and round 2 fixes are still in place: the bluer, busier snow under the piste, the clean dark creeks with an icy far wall, the readable chalkboard and jump signs, the SVART sign clear of its rail, and the fuller hillside above the green run. Nothing threw an error in the page, the start, pause, summary and phone screens read well, and a zoomed-out two-racer view keeps the snow bands, village and finish in place (only the shared small horizon, already written up on course-everest, shows). Nothing here needs a change this round.",
+ "overview":[
+  {"file":"start-countdown.png","caption":"The start in the countdown: bus, tricks sign, name rock, the rack and the start arch."},
+  {"file":"x7500-hut-and-park.png","caption":"The waffle hut and the snow park: darker snow bands with pines under the piste."},
+  {"file":"x13500-ski-jump-landing.png","caption":"The ski jump's landing hill with its distance boards and the K150 board."},
+  {"file":"x18500-village-night.png","caption":"The village at night under the northern lights."},
+  {"file":"x19500-finish.png","caption":"The finish line, the afterski and the crowds, with the burning goat beside it."}
+ ],
+ "changes":[],
+ "fine":[
+  "Round 1 and 2's fixes all hold: the snow under the piste, the two wide creeks, the chalkboard, the jump-sign clearing, the valley floor's streaks, the SVART sign and the hillside above the green run.",
+  "The tricks sign before the start line, close to the bus and the name rock: on purpose (round 1, closed after talk).",
+  "The start card, PAUSED menu, finished and scooped summaries and the HUD read clearly over the snow. The race summary's layout is covered by menu-race-screens.",
+  "The phone shots: the buttons sit in the corners clear of the skiers. The 'Bus 25xxx M' on the phone is the recipe's known quirk.",
+  "The ski jump (inrun, lip, distance boards, K150), the waffle hut, the village at dusk and night, the aurora and the burning goat at the finish all read well.",
+  "Zoomed out to 2.9x with the other racer far away, the snow bands, signs, village and creeks stay in place with nothing cut off; the small, low horizon and the creek pits ending part way down are the shared problems on course-everest.",
+  "No Secret on this course, and no page errors in any shot."
+ ]
+}

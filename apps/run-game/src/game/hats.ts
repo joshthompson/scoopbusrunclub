@@ -126,7 +126,7 @@ export interface Hat {
  * playing on a team. Bomb Hat's bomb isn't a hat of these, but a
  * collectable of its own (see `game/collectables`).
  */
-export type PickupHat = Exclude<HatKind, 'pumpkin' | 'captain' | 'spaceHelmet'>
+export type PickupHat = Exclude<HatKind, 'pumpkin' | 'spaceHelmet'>
 
 export interface HatRules {
 	/** How much faster than top speed it keeps you, while it's on. */
@@ -195,10 +195,8 @@ export const HAT_RULES: Record<HatKind, HatRules> = {
 	punkCap: PLAIN,
 }
 
-/** Fika that's a hat too, put on as it's had: the captain's hat, off the ferry's roof. */
-export const WORN_FIKA: Partial<Record<FikaItem, HatKind>> = {
-	captainsHat: 'captain',
-}
+/** Fika that's a hat too, put on as it's had: none, now. */
+export const WORN_FIKA: Partial<Record<FikaItem, HatKind>> = {}
 
 /** Whether two hats are the same kind: one Pumpkin's as good as another. */
 export const sameHat = (a: Hat | undefined, b: Hat) => a?.kind === b.kind

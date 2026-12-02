@@ -175,11 +175,11 @@ function foreground(): Course['scenery'] {
 	for (
 		let at = START_X + 300;
 		at < terrain.finishX + 600;
-		at += 130 + random() * 230
+		at += 100 + random() * 180
 	) {
 		if (nearHarvester(at) || nearDeer(at) || nearLedge(at)) continue
 		const f = FRONT[Math.floor(random() * FRONT.length)]
-		const down = Math.round(random() * 110)
+		const down = Math.round(random() * 210)
 		out.push({
 			x: Math.round(at),
 			asset: f.asset,
@@ -357,7 +357,7 @@ export const huddinge: CourseDefinition = {
 		hills: [
 			'sepia(0.6) saturate(1.2) brightness(0.98)',
 			'sepia(0.85) saturate(1.5) brightness(0.74)',
-			'sepia(0.9) saturate(1.6) brightness(0.66)',
+			'sepia(0.9) saturate(2.1) brightness(0.69)',
 		],
 		// A low autumn sun, more orange than Haga's, and clouds warmed by it.
 		sun: 'hue-rotate(-18deg) saturate(1.3)',

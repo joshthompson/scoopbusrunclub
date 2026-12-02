@@ -1,0 +1,25 @@
+{
+	"kind": "menu",
+	"id": "title",
+	"name": "Title screen",
+	"reviewed": "2026-12-02",
+	"commit": "35d5f5b",
+	"summary": "The title screen needs nothing this round. Round 2's narrower menu box landed well, with the words sitting evenly in it, and the corner links, keyboard path to Credits and scoopbus.run, curly apostrophe and the scene behind all work as asked. No errors in the page.",
+	"overview": [
+		{ "file": "title-screen.png", "caption": "The title screen as it first loads, on a computer" },
+		{ "file": "high-scores-picked.png", "caption": "Two down the menu with the arrow keys" },
+		{ "file": "credits-picked.png", "caption": "Down off Options: Credits picked in yellow" },
+		{ "file": "site-picked.png", "caption": "Right from Credits: scoopbus.run picked" },
+		{ "file": "title-phone.png", "caption": "On a phone held sideways (844 x 390)" }
+	],
+	"changes": [],
+	"fine": [
+		"Round 2's narrower menu box landed: the words sit evenly in it and the yellow highlight wraps them with room to spare.",
+		"Round 1's changes still hold: curly apostrophe in the tagline, corner links with big tap areas, and Credits and scoopbus.run reachable by keyboard.",
+		"The menu's slight see-through and the scene behind it stay, kept on purpose in round 1.",
+		"On an upright phone there is no prompt to turn it sideways: on purpose, the owner's call in round 2.",
+		"Picking a corner link grows it and turns it yellow with no layout shift. Credits grows over a corner of the bus's rear wheel, which reads fine.",
+		"The scene loops without seams and the logo's drop-in is smooth.",
+		"No errors in the page."
+	]
+}

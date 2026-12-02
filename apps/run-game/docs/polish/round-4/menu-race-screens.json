@@ -1,0 +1,91 @@
+{
+	"kind": "menu",
+	"id": "race-screens",
+	"name": "Race screens (start, HUD, pause, summary)",
+	"reviewed": "2026-12-02",
+	"commit": "35d5f5b",
+	"summary": "The race screens are in good shape. All of rounds 1 and 2's fixes (the progress bar with its heads and tiny bus, the thumb-sized summary and pause buttons, the 'Tap Resume' wording, the 'never left the start' line) hold up and nothing near them is crowded. What's left is small: the summary's two columns of points are tight, and 'Speed · 56.9s ahead' wraps on a phone; the phone's arrow buttons cover the runners at the left of the screen, and the Distance row is the one number in its column with no plus sign. No errors were thrown in the page.",
+	"overview": [
+		{ "file": "start-screen.png", "caption": "The start screen on a computer" },
+		{ "file": "hud.png", "caption": "Running: points, progress bar and bus warning" },
+		{ "file": "pause.png", "caption": "Paused, on a computer" },
+		{ "file": "summary-finished.png", "caption": "Finished: the summary" },
+		{ "file": "summary-scooped.png", "caption": "Scooped: the summary" },
+		{ "file": "summary-phone.png", "caption": "The summary on a phone held sideways (844 x 390)" }
+	],
+	"changes": [
+		{
+			"id": "menu-race-screens-1",
+			"title": "Give the summary's two columns of points room, and stop 'Speed' wrapping on a phone",
+			"priority": "medium",
+			"area": "layout",
+			"effort": "small",
+			"status": "done",
+			"simple": "The summary lists its points in two columns, and the gap between them is so narrow that Distance's number sits almost against the word 'Speed' beside it, so '5.000  SPEED · 54.5S AHEAD  +6.544' runs together as one line and it's hard to tell which number belongs to which label. On a phone the Speed label is also too long for its half and wraps onto a second line ('Speed · 56.9s / ahead'), which makes that row taller than its neighbour. After this the columns have a clear gap, and on a phone the Speed label is shorter, so it fits on one line.",
+			"shots": [
+				{ "file": "summary-finished.png", "caption": "Distance's number touches the Speed label", "box": [425, 248, 280, 24] },
+				{ "file": "summary-phone.png", "caption": "'Speed · 56.9s ahead' wraps onto two lines on a phone", "box": [425, 158, 160, 30] }
+			],
+			"where": [
+				{ "file": "src/screens/Summary.tsx", "line": 638, "match": "gap: '4px 20px',", "note": "`styles.points`, the two-column grid of point rows" },
+				{ "file": "src/screens/Summary.tsx", "line": 175, "match": "? `Speed · ${(world.finish.ahead / 60).toFixed(1)}s ahead`", "note": "`courseLines`: the Speed row's label" }
+			],
+			"steps": [
+				"At line 638 change `gap: '4px 20px',` to `gap: '4px 36px',`. The columns stay `minmax(0, 1fr)` so nothing is pushed wider.",
+				"At line 175 change the label to `touchScreen() ? `Speed · ${(world.finish.ahead / 60).toFixed(1)}s` : `Speed · ${(world.finish.ahead / 60).toFixed(1)}s ahead``, so a phone's narrow half doesn't have to fit the word 'ahead' (`touchScreen` is already imported in this file).",
+				"Only the summary for a course changes (Endless's table doesn't use `styles.points`). No row is added, so the panel's height stays the same and nothing may start to scroll."
+			],
+			"check": "Run `app.mts race-screens`. In `finished` the Distance number and 'Speed' have a clear gap; in `finished-phone` the Speed row is one line and the panel is no taller."
+		},
+		{
+			"id": "menu-race-screens-2",
+			"title": "Stop the phone's arrow buttons hiding the runners and the bus",
+			"priority": "medium",
+			"area": "phone",
+			"effort": "small",
+			"status": "done",
+			"simple": "Held sideways on a phone, the two left buttons sit right over the start line and the pack: the runners start under them, and the Scoop Bus and the first stretch of the run are hidden behind them, so you can't see your own runner when they're at the left of the screen. After this the buttons are more see-through when you aren't touching them and sit a little lower, so the runners show through.",
+			"shots": [
+				{ "file": "hud-phone.png", "caption": "The pack is under the left and right buttons", "box": [85, 300, 135, 80] },
+				{ "file": "start-phone.png", "caption": "The Scoop Bus and runners behind the buttons", "box": [85, 270, 135, 110] }
+			],
+			"where": [
+				{ "file": "src/screens/Game.tsx", "line": 1297, "match": "background: 'rgba(255, 255, 255, 0.55)',", "note": "`styles.touchButton`, each on-screen arrow button" },
+				{ "file": "src/screens/Game.tsx", "line": 1293, "match": "bottom: '16px',", "note": "`styles.touchButton`: its distance from the bottom" }
+			],
+			"steps": [
+				"At line 1297 change `rgba(255, 255, 255, 0.55)` to `rgba(255, 255, 255, 0.3)`, so the runners show through. Check a held button still reads as pressed against the lighter resting look, and if not raise its pressed background by the same amount.",
+				"At line 1293 change `bottom: '16px'` to `bottom: '8px'`, so the buttons cover less of the track.",
+				"`touchButton` is shared with Single Player's `TouchControls` and Minigames on your own (`SoloMinigame.tsx`), so those buttons get the same look."
+			],
+			"check": "Run `app.mts race-screens`. In `hud-phone` and `start-phone` the runners and the bus can be seen through and above the buttons, and the buttons still read as buttons."
+		},
+		{
+			"id": "menu-race-screens-3",
+			"title": "Show the Distance row with its plus sign, like the other rows",
+			"priority": "low",
+			"area": "consistency",
+			"effort": "small",
+			"status": "done",
+			"simple": "On the summary the Distance row shows a bare '5.000' (or '19' on a short run), while every other row shows its points with a plus or minus ('+6.544', '-50'). A bare number there reads as a distance in metres, not as points that add to the total. After this the Distance row shows '+5,000' like the rest, so every number in the column is a number of points.",
+			"shots": [
+				{ "file": "summary-scooped.png", "caption": "Distance shows a bare '19', the rest of the column has signs", "box": [255, 258, 448, 20] }
+			],
+			"where": [
+				{ "file": "src/screens/Summary.tsx", "line": 406, "match": "{line.label === 'Distance'", "note": "The points shown for each line, in the course summary" }
+			],
+			"steps": [
+				"At lines 406 to 408 remove the `line.label === 'Distance' ? number(line.points) :` special case, so every row uses `${line.points < 0 ? '-' : '+'}${number(Math.abs(line.points))}`.",
+				"The Endless table and multiplayer summary have their own rows and don't share this line, so nothing else changes."
+			],
+			"check": "Run `app.mts race-screens`. In `finished` the Distance row reads '+5,000' and in a scooped run '+19', and no number runs wider than its column."
+		}
+	],
+	"fine": [
+		"Round 1 and 2's changes (progress bar with heads and the bus on it, big summary and pause buttons, 'Tap Resume to carry on', no return arrow on a phone, arrow pad gone after the run, dimmed pause, 'never left the start', taller pause rows, bigger phone small print): all landed as meant and nothing nearby is crowded",
+		"Start screen, countdown bubble and pause menu on a computer",
+		"The progress bar stays readable on a dark course (The Caves)",
+		"The HUD's bus warning, red when close",
+		"The Scooped summary keeps its height so the buttons don't jump when the online line answers"
+	]
+}

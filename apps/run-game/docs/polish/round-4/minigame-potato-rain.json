@@ -1,0 +1,280 @@
+{
+	"kind": "minigame",
+	"id": "potato-rain",
+	"name": "Potato Rain",
+	"reviewed": "2026-12-02",
+	"commit": "35d5f5b",
+	"summary": "Potato Rain still plays clearly: shadows are easy to read, runners are buried to the waist with a 'Bonk!', and bonus time, the result card and the phone layout all work. Rounds 1 and 2's changes held up: the phone's path now sits clear of the buttons, the streaks fade upwards, and nothing broke around them. What's left is small. A phone shows jump and duck buttons that do nothing useful here, the hit itself has no weight (the runner snaps into the ground), the start card never says one hit puts you out, the corner board cuts 'Other Josh' short once he's out, and a falling potato makes no sound. Sim ends cleanly at 1, 4 and 8 players in 12 to 18 seconds, and no errors were thrown in the page.",
+	"overview": [
+		{
+			"file": "start-card.png",
+			"caption": "The start card over the four runners"
+		},
+		{
+			"file": "early-play.png",
+			"caption": "A few seconds in: smashed potatoes, shadows, a potato dropping"
+		},
+		{
+			"file": "bonus-time.png",
+			"caption": "Bonus time for the last runner up"
+		},
+		{
+			"file": "result-card.png",
+			"caption": "The result card"
+		},
+		{
+			"file": "phone-playing.png",
+			"caption": "Playing on a phone, the path clear of the buttons"
+		},
+		{
+			"file": "buried-runners.png",
+			"caption": "Buried runners among the tulips, an unlucky stretch"
+		}
+	],
+	"changes": [
+		{
+			"id": "minigame-potato-rain-1",
+			"title": "Show only the left and right buttons on a phone",
+			"priority": "medium",
+			"area": "phone",
+			"effort": "small",
+			"status": "skipped",
+			"simple": "Potato Rain is played by running left and right alone, but a phone shows all four buttons. The up arrow makes the runner leap high up into the tulip field, where they can't pick anything, and a potato still hits them in the air, so it only ever hurts. The down arrow does nothing at all. Showing just left and right takes two buttons off the screen, so nobody wonders what the others are for and thumbs have more room. Keyboard players can keep jumping if they like, it just won't help.",
+			"shots": [
+				{
+					"file": "phone-playing.png",
+					"caption": "The phone's jump and duck buttons in the bottom right, which do nothing useful here",
+					"box": [
+						628,
+						320,
+						134,
+						60
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/potatoRain.ts",
+					"line": 340,
+					"match": "ticksLeft,",
+					"note": "the object `startPotatoRain` returns: add a `buttons` entry beside `ticksLeft`"
+				}
+			],
+			"steps": [
+				"In `startPotatoRain`'s returned object, add `buttons: () => ['left', 'right'],` straight after `ticksLeft,` (`Minigame.buttons` in `minigames/types.ts` is the hook; Lollapascoopza's is the only other user, at `lollapascoopza.ts` line 873). `Action` is already exported from `../input`, so import it as a type only if the arrow function needs the annotation (it doesn't).",
+				"Only phones and Single Player's touch screen read it, so desktop and the keyboard don't change. If the owner would rather the keyboard's up stopped launching runners too, add `controls: (_racer, held) => ({ ...held, up: false, down: false })` beside it (the hook Mr Claws uses at `mrClaws.ts` line 797). Leave it out otherwise.",
+				"Nothing else changes: `buttons` is per minigame."
+			],
+			"check": "Phone recipe (`app.mts minigame:potato-rain`, `phone-playing.png`): only the left and right arrows show, and the bottom right of the screen is bare.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "reject",
+					"text": "Not true, you can bonk on someones head.\n\nIt is also important that we keep the controls of the overall game as consistent as possible when it makes sense. Disabling jump without a really good reasons would feel broken.",
+					"at": "2026-12-02T15:36"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"status": "skipped",
+					"text": "Right on both counts — closed it. Jump isn't dead weight here: a runner can leap onto another's head, so the up arrow still does something, and the idea that it only ever hurts was wrong. And keeping left, right, jump and duck the same in every game matters more than trimming two buttons off one screen. I've noted that the four controls stay the same across the whole game, in the places a review reads before it writes, so it won't suggest hiding or disabling jump or duck again without a strong reason.",
+					"at": "2026-12-02T15:38"
+				}
+			]
+		},
+		{
+			"id": "minigame-potato-rain-2",
+			"title": "Make a runner sink into the ground, not snap into it",
+			"priority": "medium",
+			"area": "animation",
+			"effort": "small",
+			"status": "skipped",
+			"simple": "The moment a potato hits, the runner is in the ground up to their waist and the heap of earth is round them, all in one frame. It reads as a cut, with no weight to the hit. Letting them sink over a few frames, the heap growing as they go, makes the potato feel like it really drove them down. It's the one moment everybody sees every time they lose, so it's worth a little time.",
+			"shots": [
+				{
+					"file": "buried-runners.png",
+					"caption": "Buried runners sat in their earth heaps: they get there in a single frame",
+					"box": [
+						140,
+						395,
+						60,
+						45
+					]
+				},
+				{
+					"file": "early-play.png",
+					"caption": "A runner buried beside the smashed potatoes",
+					"box": [
+						680,
+						375,
+						70,
+						65
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/potatoRain.ts",
+					"line": 172,
+					"match": "export const buriedDepth = (racer: Racer) =>",
+					"note": "`buriedDepth`, how far down a runner is"
+				},
+				{
+					"file": "src/draw/sprites.tsx",
+					"line": 781,
+					"match": "const buried = buriedDepth(racer)",
+					"note": "the runner's clip and earth heap"
+				},
+				{
+					"file": "src/draw/sprites.tsx",
+					"line": 1000,
+					"match": "buriedDepth(racer),",
+					"note": "the runner's y, in `$.setY`"
+				},
+				{
+					"file": "src/draw/sprites.tsx",
+					"line": 754,
+					"match": "buriedDepth(racer) || sunkIn(world, body)",
+					"note": "the x-ray clip"
+				}
+			],
+			"steps": [
+				"In `potatoRain.ts` add `/** How long a runner takes to sink in once hit: 6 ticks. */ export const SINK_TICKS = 6` above `buriedDepth`.",
+				"Change `buriedDepth` to `(racer: Racer, raceTicks: number)`. Keep the full depth (`Math.round(racer.runner.sprite.height * RUNNER_SCALE * BURIED)`), and multiply it by `Math.min(1, (raceTicks - racer.body.buriedAt) / SINK_TICKS)` eased out, e.g. `1 - (1 - t) ** 2`, rounding to a whole pixel. Return at least 1 as soon as `buriedAt` is set (`Math.max(1, ...)`), so `if (buried)` in `sprites.tsx` still draws the heap from the first tick.",
+				"In `sprites.tsx` pass `world.raceTicks()` as the second argument at lines 754, 781 and 1000 (`world` is in scope in all three). The mound is drawn from the same depth, so it grows with them.",
+				"`buriedAt` is in race ticks and is sent to phones in the frame, so a joined phone eases the same. `decided.ts` line 23 only tests whether `buriedAt` is set, so it's unaffected.",
+				"`sprites.tsx` has uncommitted edits from the owner: make this after they're committed."
+			],
+			"check": "Take `play.mts shot potato-rain <s> --players 2 --at ...` frames a few ticks apart around a hit: the runner should be part-way down, with a smaller heap, then settle to the same waist-deep pose as today.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "reject",
+					"text": "No, its a huge potato and it looks funny like this",
+					"at": "2026-12-02T15:37"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"status": "skipped",
+					"text": "Fair enough — closed it. The potato's huge, so the runner dropping waist-deep in one frame is part of the joke, not a hit that's missing its weight. I've noted the snap-in as on purpose in this game's plan, so a later review won't ask to ease it down over a few frames.",
+					"at": "2026-12-02T15:38"
+				}
+			]
+		},
+		{
+			"id": "minigame-potato-rain-3",
+			"title": "Tell players one hit puts them out",
+			"priority": "medium",
+			"area": "text",
+			"effort": "small",
+			"status": "done",
+			"simple": "Nothing on the start card says that a potato knocks you out for good. The card says to 'dodge the potatoes', which could mean losing some tulips or being slowed down. The first time it happens you find yourself stuck in the ground, watching, and that's the only way to find out. Saying so on the card, in the same line that points at the shadows, lets players know the stakes from the start.",
+			"shots": [
+				{
+					"file": "start-card.png",
+					"caption": "The start card: the middle line doesn't say a hit is the end of your game",
+					"box": [
+						104,
+						134,
+						272,
+						36
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/potatoRain.ts",
+					"line": 185,
+					"match": "'Dodge the potatoes: watch for their shadows',",
+					"note": "the middle entry of `goals`"
+				}
+			],
+			"steps": [
+				"In `goals`, change `'Dodge the potatoes: watch for their shadows'` to `'Watch the shadows: one hit and you\\'re out'` (use double quotes round it, as the file's formatter will). It fits on one line of the card, which now wraps to two.",
+				"Leave the `blurb` alone, round 4's `menu-course-select-3` is cutting its repeats; this line doesn't repeat the blurb's. The blurb's 'keep out from under the falling potatoes: watch for their shadows!' can stay.",
+				"Shared card: nothing else reads `goals` for this game."
+			],
+			"check": "`app.mts minigame:potato-rain`, `start.png` and `phone-start.png`: the middle bullet reads 'Watch the shadows: one hit and you're out' and the card still fits."
+		},
+		{
+			"id": "minigame-potato-rain-4",
+			"title": "Stop 'Other Josh' being cut short on the corner leaderboard",
+			"priority": "low",
+			"area": "layout",
+			"effort": "small",
+			"status": "done",
+			"simple": "Once a player is out, their row gets a long badge ('2 · OUT'), and on the corner leaderboard that squeezes the name: 'Other Josh', a real club member, shows as 'OTHE…' in bonus time. The board is only as wide as its title, which is short for Potato Rain. A bit more width for every board keeps names whole. This touches the same board as round 4's changes to its size on a phone and to marking your own row (which adds a 'YOU' tag to a row, taking more room), so it's best made with those.",
+			"shots": [
+				{
+					"file": "bonus-time.png",
+					"caption": "The board cuts 'Other Josh' to 'OTHE…' beside '2 · OUT'",
+					"box": [
+						834,
+						14,
+						112,
+						72
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/multiplayer/MinigameBoard.tsx",
+					"line": 232,
+					"match": "'min-width': size(220),",
+					"note": "`BoardView`'s outer div"
+				}
+			],
+			"steps": [
+				"Change `'min-width': size(220)` to `size(250)`, and update the doc comment above `BoardView` (`at least \\`220\\` px times \\`textScale\\``) to match.",
+				"This is every minigame's corner board and the result card's list. Check Red Light, Green Light and a team game still sit well in the corner at 960 x 540, and with the phone's `textScale`.",
+				"If the owner's work on `menu-minigame-solo-1` and `-2` has already moved the width, set the room for the longest real name plus ` · OUT` and `YOU` instead of this number."
+			],
+			"check": "Potato Rain's `bonus-time.png`, with 'Other Josh' buried: the name shows in full, and the board still fits beside the sun."
+		},
+		{
+			"id": "minigame-potato-rain-5",
+			"title": "Give a falling potato a whistle",
+			"priority": "low",
+			"area": "feel",
+			"effort": "small",
+			"status": "done",
+			"simple": "A potato hurtles down in well under a second and makes no sound at all until it splats. The shadow gives the warning, but there is nothing to hear when the thing actually comes, so a near miss doesn't feel like one. A quiet, short whistle as each potato appears from the top of the screen gives the fall a sound and the splat something to follow.",
+			"shots": [
+				{
+					"file": "early-play.png",
+					"caption": "A potato just starting to fall, silent until it lands",
+					"box": [
+						395,
+						90,
+						90,
+						55
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/potatoRain.ts",
+					"line": 459,
+					"match": "if (!at.falling) continue",
+					"note": "the loop over potatoes in `step`"
+				}
+			],
+			"steps": [
+				"Add a `startedFalling` check inside the loop: the tick a potato's fall begins is `p.landsAt - fallTicksOf(p)`, so just after `if (!at.falling) continue` write `if (now === p.landsAt - fallTicksOf(p)) play('whoosh')`. `whoosh` (`sfx.ts` line 220) is already quiet (volume `0.04`), which matters at 8 players with potatoes every few ticks.",
+				"If `whoosh` is too much of a swish, the cave's `stalactite` (line 410, a crack and a falling whistle) is nearer but louder: try `whoosh` first and drop the idea if it's busy at 8 players.",
+				"`step` only runs on the Host, as `squelch` and `stomp` do, so phones follow however those do."
+			],
+			"check": "Play it with sound on (the browser is muted in the review, so read it in the code): `play('whoosh')` fires once per potato, as it comes into view."
+		}
+	],
+	"fine": [
+		"A runner dropping waist-deep into the ground in a single frame when a potato lands: on purpose (owner, round 4). The potato's huge and the instant bury is meant to look funny, so don't ask to ease it in over a few frames.",
+		"Rounds 1 and 2's work held: shadows read on the path, '7 · OUT' fits the board and the result card, the speed streaks fade upwards like a trail, and the level is raised so the path clears the phone's buttons.",
+		"'Bonus time!' alone announces the bonus: the owner closed any extra line (round 2), and the clock dropping to the 5 seconds with it is explained by the banner.",
+		"Start card, countdown, pause menu and result card all fit and read well; the result's 'Lasted' time matches what happened.",
+		"Smashed potatoes, steam, fade-away, tulips squashed under a landing potato, and tulips growing from a shoot to a flower with a glint all look good.",
+		"Runners that jump leave the path and go up into the field with no shadow to land by: that's every minigame's jump, not this game's.",
+		"Sim: 1, 4 and 8 players all end cleanly (12 to 18 seconds, right winner each time), no errors in the page."
+	]
+}

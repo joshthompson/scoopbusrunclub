@@ -212,7 +212,7 @@ export const icebergBump: Minigame = {
 	name: 'Iceberg Bump',
 	tagline: 'Last one on the iceberg',
 	blurb:
-		'Stay on the iceberg! It tips wherever everyone stands, and it’s slippery. Bump the others into the sea. Last one on wins!',
+		'The iceberg tips whichever way the crowd leans: get everyone on one side and it’s a long way down.',
 	goals: [
 		'Stay on the slippery iceberg',
 		'Bump the others into the sea',

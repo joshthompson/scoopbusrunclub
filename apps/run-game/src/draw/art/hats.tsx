@@ -88,9 +88,8 @@ const MINER = cells(
 )
 
 /**
- * The captain's hat, worn: smaller than it's drawn sat up on the ferry's
- * roof (see `captainsHat`), to fit a head. White, its band black with a
- * gold badge, its peak out over the brow.
+ * The captain's hat, found up on the ferry's roof. White, its band black
+ * with a gold badge, its peak out over the brow.
  */
 const CAPTAIN = cells(
 	9,

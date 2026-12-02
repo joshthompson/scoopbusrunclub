@@ -12,8 +12,8 @@ import { seeded } from './seeded'
 
 // --- Colours ---------------------------------------------------------------------
 
-const SNOW_SHADOW = 'rgba(125,159,198,0.32)'
-const SNOW_SHADOW_DEEP = 'rgba(125,159,198,0.42)'
+const SNOW_SHADOW = 'rgba(100,135,180,0.42)'
+const SNOW_SHADOW_DEEP = 'rgba(100,135,180,0.55)'
 const SNOW_LIT = 'rgba(255,255,255,0.9)'
 const SNOW_GLINT = 'rgba(255,255,255,0.95)'
 const ROCK_DARK = 'rgba(60,58,62,0.62)'
@@ -57,7 +57,7 @@ export const EVEREST_SNOW = (() => {
 	const y = () => even(random() * height)
 
 	// Sastrugi.
-	for (let i = 0; i < 46; i++) {
+	for (let i = 0; i < 70; i++) {
 		const px = x()
 		const py = y()
 		const long = even(12 + random() * 36)
@@ -100,7 +100,7 @@ export const EVEREST_SNOW = (() => {
 	for (let i = 0; i < 44; i++) snow.rect(x(), y(), 2, 2, SNOW_GLINT)
 
 	// Rock tips: stepped triangles, a lit edge on the left, snow on top.
-	for (let i = 0; i < 7; i++) {
+	for (let i = 0; i < 12; i++) {
 		const px = x()
 		const py = y()
 		const rows = 2 + Math.floor(random() * 3)

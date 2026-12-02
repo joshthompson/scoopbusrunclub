@@ -93,8 +93,8 @@ const OUTSIDE_IN = 30
  * table.
  */
 const FLOOR_FROM = 40
-const FLOOR_APART = 64
-const FLOOR_FITS = 5
+const FLOOR_APART = 76
+const FLOOR_FITS = 4
 
 // --- Where it's played: gantries and rigging --------------------------------
 
@@ -524,7 +524,7 @@ export const scoopSlam: Minigame = {
 	tagline: 'Knock them out of the ring',
 	voiced: true,
 	blurb:
-		'Bounce on heads and clothesline people, running flat out. The ropes sling you back. Low on HP, you fly further: over the top rope and out! Last one standing wins!',
+		'The ropes sling you back into the fight. The lower your HP, the further you fly: over the top rope and you’re out.',
 	goals: [
 		'Bounce on heads and run into people',
 		'Knock them out, or out of the ring',
@@ -793,14 +793,18 @@ function startScoopSlam(world: World): MinigameRun {
 		)
 		show.roarAt = now()
 		const b = racer.body
+		// Over where they went, but on the screen: under the clock and
+		// scoreboard, and in from either edge by half a long word.
+		const px = Math.min(Math.max(b.x, ARENA_LEFT + 110), ARENA_LEFT + 850)
+		const py = Math.max(b.feetY - 110, 150)
 		world.popup(
 			solo
 				? `Lasted ${clock(now(), 'down')}`
 				: how === 'ko'
 					? 'K.O.!'
 					: 'Out of the ring!',
-			b.x,
-			b.feetY - 110,
+			px,
+			py,
 		)
 		play(how === 'ko' ? 'groan' : 'whoosh')
 		play('cheer')

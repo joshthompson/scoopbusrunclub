@@ -1,0 +1,206 @@
+{
+	"kind": "minigame",
+	"id": "fika-defence",
+	"name": "Fika Defence",
+	"reviewed": "2026-12-02",
+	"commit": "35d5f5b",
+	"summary": "Fika Defence is in good shape and round 2's changes all landed: the signs flash when the count moves, every team now faces two moose, and the moose's fed-up bar is clear of the name tags. The scene is still lovely and no errors came up in the page. What's rough is mostly in the moose and the feedback. A moose is shoved off in about a second and a quarter by two players, before it eats anything, so the biggest event of the game is over almost at once (change 3). When it does go, 'Shoo!' and 'Off it goes!' print on top of each other (change 2). The result card credits only fika carried home ('0 saves' for most players) and not the thieves they saw off, the main job (change 1). The new start-card goals each wrap onto a second line with one word on it (change 4). The most useful fix is the moose.",
+	"overview": [
+		{
+			"file": "start-card.png",
+			"caption": "The how-to-play card on the lawn"
+		},
+		{
+			"file": "four-players-play.png",
+			"caption": "Four players mid-game: the signs, two laid tables, a thief and a loose cake"
+		},
+		{
+			"file": "eight-players-moose-seagull.png",
+			"caption": "Eight players, a moose at the Red table and the sneaky seagull carrying someone off"
+		},
+		{
+			"file": "moose-banner.png",
+			"caption": "The Moose! banner at 0:28, a moose at each end"
+		},
+		{
+			"file": "frenzy-banner.png",
+			"caption": "The Fika frenzy! banner at 0:14"
+		},
+		{
+			"file": "result-card.png",
+			"caption": "The result card"
+		}
+	],
+	"changes": [
+		{
+			"id": "minigame-fika-defence-1",
+			"title": "Show thieves seen off on the result card, not only fika carried home",
+			"priority": "medium",
+			"area": "feedback",
+			"effort": "small",
+			"status": "done",
+			"simple": "On the result card and the corner panel, each player is credited only with 'saves', meaning fika they carried home. Carrying dropped fika home is the rarer job: in most games almost everyone reads '0 saves', even a player who chased off a dozen geese and gulls, so it looks as if they did nothing. After the change each player's line says how many thieves they saw off (like '7 shooed'), the main job of the game, and the list is ordered by it.",
+			"shots": [
+				{
+					"file": "result-card.png",
+					"caption": "Every player reads '0 saves' or '2 saves', though thieves seen off is what most of the game is",
+					"box": [
+						255,
+						265,
+						445,
+						50
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/fikaDefence.ts",
+					"line": 1504,
+					"match": "const savesSaid = (racer: Racer) => {",
+					"note": "`savesSaid`, the text on each player's line in the team panel and result card"
+				},
+				{
+					"file": "src/minigames/fikaDefence.ts",
+					"line": 1522,
+					"match": ".map((racer) => ({ racer, chip: savesSaid(racer) })),",
+					"note": "`teams()`'s members: the chip, and the sort just above it by `savedOf`"
+				}
+			],
+			"steps": [
+				"Add `const shooedOf = (racer: Racer) => shooed[racers.indexOf(racer)] ?? 0` beside `savedOf` (line 1502), and change `savesSaid` to `const n = shooedOf(racer); return `${n} shooed``, renaming it `chipOf`. `note()` already says '8 shooed' in the same word, so the two match.",
+				"In `teams()` (line 1519), change the sort from `savedOf(b) - savedOf(a)` to `shooedOf(b) - shooedOf(a)`, and the chip to `chipOf(racer)`.",
+				"Update the comment above `savedOf` (line 1501) from 'and that on the leaderboard: \"3 saves\"' to say the chip now shows thieves seen off. Only Fika Defence's panel and card change; other minigames have their own chips. The chip is a little wider than '1 save' (about 7 characters, as '2 saves' already is), so check it fits beside the longest name."
+			],
+			"check": "Run the recipe again (`app.mts minigame:fika-defence`) and open `result.png` and a mid-game shot: each player's line should read 'N shooed', with the busiest first."
+		},
+		{
+			"id": "minigame-fika-defence-2",
+			"title": "Stop 'Shoo!' and 'Off it goes!' printing on top of each other when a moose leaves",
+			"priority": "medium",
+			"area": "feedback",
+			"effort": "small",
+			"status": "done",
+			"simple": "When a bounce on the moose's back is the one that sends it off, two words appear in the same place at the same moment, 'Shoo!' and 'Off it goes!', and read as a smudge. The moment the moose finally goes is the one the player most wants to read. After the change only 'Off it goes!' shows on that bounce, and 'Shoo!' shows on the bounces before it.",
+			"shots": [
+				{
+					"file": "moose-off-it-goes.png",
+					"caption": "'Off it goes!' and 'Shoo!' stacked on top of each other above the left moose",
+					"box": [
+						28,
+						333,
+						145,
+						40
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/fikaDefence.ts",
+					"line": 1194,
+					"match": "world.popup('Shoo!', r.x, r.y - 110)",
+					"note": "in `meet()`'s moose case: the bounce's popup, at `r.y - 110`, only 10 px under 'Off it goes!' (line 1202, `r.y - 120`)"
+				}
+			],
+			"steps": [
+				"In `meet()`, make the bounce popup conditional: replace `world.popup('Shoo!', r.x, r.y - 110)` with `if (r.shoo < MOOSE_FED_UP) world.popup('Shoo!', r.x, r.y - 110)` (the `r.shoo +=` is the line above, so the bounce that tips it over skips the popup and the `Off it goes!` at line 1202 stands alone).",
+				"Also raise 'Off it goes!' a bit clear of any earlier 'Shoo!' still fading, from `r.y - 120` to `r.y - 130`."
+			],
+			"check": "Take the moose shots again (a one-off steps file that shoves a moose off at 0:29) and check only one word is above the moose when it goes."
+		},
+		{
+			"id": "minigame-fika-defence-3",
+			"title": "Make the moose harder to shove off, so it is a real event",
+			"priority": "medium",
+			"area": "gameplay",
+			"effort": "small",
+			"status": "done",
+			"simple": "The moose is the biggest thing in the game and arrives twice at each table, but it is gone almost at once: two players shoving, or three bounces on its back, send it off in about a second and a quarter, before it has eaten anything (its first mouthful is 2.7 seconds after it stops). So 'Munch!' is almost never seen with anyone defending, and the moose is a banner and a groan rather than a fight. After the change it takes a team a few seconds of real shoving, so it often gets one cake, and the whole team piling in is rewarded.",
+			"shots": [
+				{
+					"file": "moose-shoved.png",
+					"caption": "0:27: the moose have only just reached the tables and the bars are already half full",
+					"box": [
+						10,
+						495,
+						76,
+						16
+					]
+				},
+				{
+					"file": "moose-off-it-goes.png",
+					"caption": "0:26: the left moose is off already, three seconds after the banner, with the table untouched",
+					"box": [
+						30,
+						405,
+						95,
+						90
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/fikaDefence.ts",
+					"line": 219,
+					"match": "export const MOOSE_FED_UP = 150",
+					"note": "how much shoving sends a moose off"
+				},
+				{
+					"file": "src/minigames/fikaDefence.ts",
+					"line": 221,
+					"match": "const MOOSE_BOUNCE = 45",
+					"note": "how much one bounce on its back counts, 30 percent of the way to going"
+				}
+			],
+			"steps": [
+				"Raise `MOOSE_FED_UP` from `150` to `300` (line 219). Two players touching it add 2 a tick, so it takes about 2.5 seconds, a little under its first mouthful, and one player alone about 5 seconds. `MOOSE_CALMS` (0.25 a tick) stays, so a lone player makes little headway against it after they step away.",
+				"Leave `MOOSE_BOUNCE` at `45` (line 221): with `MOOSE_FED_UP` doubled each bounce is worth 15 percent, so seven bounces. It is exported, and the bar drawing in `src/draw/fikaDefence.ts` (line 689) reads `MOOSE_FED_UP` for the bar width, so the bar follows with no edit.",
+				"Moose now stay about twice as long, so they eat more: re-run `play.mts sim fika-defence <s> --players 1 4 8` a few times and check games still mostly reach 55 seconds. If tables strip earlier, put `MOOSE_MUNCHES` (line 217) from `160` up to `200`."
+			],
+			"check": "Run the Moose shots again: after the banner the moose should still be at the table, bar filling, 3 to 5 seconds later, with 'Munch!' seen at least once if nobody shoves."
+		},
+		{
+			"id": "minigame-fika-defence-4",
+			"title": "Shorten the start card's first two goals so they fit on one line",
+			"priority": "low",
+			"area": "text",
+			"effort": "small",
+			"status": "done",
+			"simple": "On the how-to-play card the first two goals each wrap and leave a lonely last word on a line of its own ('FIKA', 'TABLE'). Every other minigame's goals fit on one line each. After the change the three goals are three short lines.",
+			"shots": [
+				{
+					"file": "start-card.png",
+					"caption": "'Fika' and 'Table' left alone on a second line",
+					"box": [
+						236,
+						232,
+						452,
+						100
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/fikaDefence.ts",
+					"line": 361,
+					"match": "goals: [",
+					"note": "the minigame's `goals`, the bullets on the start card"
+				}
+			],
+			"steps": [
+				"Change `'Stop the animals stealing your team’s fika'` (line 362) to `'Stop the animals stealing your fika'`.",
+				"Change `'Carry any that’s dropped back to your table'` (line 363) to `'Carry dropped fika back to your table'`. Leave `'Most fika wins'`. The card is about 450 px wide, so each is about 36 characters at most (Hungry Goose's longest, 'Steal theirs; golden eggs are worth 3', is 37 and fits)."
+			],
+			"check": "Run the recipe again and open `start.png`: three goals, one line each."
+		}
+	],
+	"fine": [
+		"Round 2's changes all landed: the fika count flashes green or yellow when it changes (code, `FLASH_FOR`), both tables get a moose at each moose time, the moose's fed-up bar is under its feet where the name tags don't cover it, and fewer thieves are on the field at once with bigger teams.",
+		"The team signs hanging at jump height, where a jumping player, a pram or the seagull sometimes crosses the number: on purpose (round 2). The corner panel always shows the count.",
+		"The new goals on the start card say the right things in the game's usual style; only their wrapping is raised (change 4).",
+		"The lawn, stuga, flag, maypole and the two checked tables read as a summer fika, and the raiders (goose, gull, squirrel, moose, sneaky seagull) are clearly different shapes.",
+		"The Moose! and Fika frenzy! banners are big, centred and readable, and the pause menu, countdown, clock and team panel match the other team minigames.",
+		"On a phone the touch buttons still cover the two tables and the path where raiders walk; the same problem as Fruit Kebab and Potato Rain, raised in round 2.",
+		"Sounds: honk for geese, groan for moose, whoosh for dives, stomp for bounces, fika for munch and saves, and cheer when the moose goes are all in the code.",
+		"Played by the restless bots, every sim at 1, 4 and 8 players ends in about 45 to 58 seconds with one table stripped (scores like 0-9 or 1-0). They stand about instead of defending, so it can't be judged from the sim. A human-like run in the recipe reached the end at 6-3. No errors in the page."
+	]
+}

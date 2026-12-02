@@ -232,7 +232,7 @@ export const bombHat: Minigame = {
 	name: 'Bomb Hat',
 	tagline: 'Pass the bomb, quick!',
 	blurb:
-		"Got the bomb on your head? Touch someone to pass it on before the fuse burns down! It's heavy: you're a little slower. Last one not blown up wins!",
+		'The bomb’s heavy, so whoever’s wearing it runs a little slower. Keep away from them when it’s not yours!',
 	goals: [
 		'Touch someone to pass the bomb on',
 		'Don’t have it when it goes off',
@@ -269,9 +269,13 @@ export const bombHat: Minigame = {
 	start: startBombHat,
 }
 
+/** How much further in than the shared arena walls, so a runner, and the bomb on them (about 60 px wide), stays clear of the two big front trunks. */
+const WALL_EXTRA = 34
+
 function startBombHat(world: World): MinigameRun {
 	const { racers } = world
-	const { left, right } = ARENA_WALLS
+	const left = ARENA_WALLS.left + WALL_EXTRA
+	const right = ARENA_WALLS.right - WALL_EXTRA
 	const solo = racers.length === 1
 	/** When each was blown up, by the race's ticks, by id. */
 	const blownAt = new Map<string, number>()

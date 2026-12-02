@@ -1,0 +1,119 @@
+{
+	"kind": "minigame",
+	"id": "jughead",
+	"name": "Jughead",
+	"reviewed": "2026-12-02",
+	"commit": "35d5f5b",
+	"summary": "Jughead is in very good shape, and round 2's changes (the rumble under the cistern finale, the \"Pipe snaps off!\" banner) have both landed well. What's new since then is that every jug now sits as high as the tallest player's, on a little scissor lift for anyone shorter, plus a three-line goals list on the start card and a jug collectable. The lifts read clearly, follow the runner when they jump and duck, and the name arrows, \"Full!\" and \"Sploosh!\" pop-ups all ride up with them. Only two small things are left: a slightly shorter runner's lift folds up into a chunky pile of three red or blue bars, and the second goal on the start card is the one line that wraps, leaving \"spilling\" on a line of its own. No errors were thrown in the page.",
+	"overview": [
+		{
+			"file": "start-card.png",
+			"caption": "The start card with its new three-line goals list: the second line is the only one that wraps."
+		},
+		{
+			"file": "early-lifts.png",
+			"caption": "Just after Go!: every jug as high as the tallest runner's, shorter runners on a lift."
+		},
+		{
+			"file": "flood-lifts.png",
+			"caption": "Thirty seconds in: lifts stretching to a much shorter runner, mid-jump, and the flood rising."
+		},
+		{
+			"file": "cistern-fountain.png",
+			"caption": "The cistern fountain, now with its rumble, and the arc of the broken urinal's pipe."
+		},
+		{
+			"file": "result-card.png",
+			"caption": "The result card: medal, \"You won!\", and the two teams' shares."
+		}
+	],
+	"changes": [
+		{
+			"id": "minigame-jughead-1",
+			"title": "Don't fold a tiny lift into a pile of bars",
+			"priority": "low",
+			"area": "art",
+			"effort": "small",
+			"status": "done",
+			"simple": "Round 4's new lifts lift everyone's jug to the same height, with a scissor lift for anyone shorter. For a runner only a hair shorter than the tallest, the lift has hardly any room, so it folds flat and what you see is three thick bars stacked on their head (the jug's strap, a plate under the jug and their headband) with a smudge of crossing lines between them. It looks like a messy pile, not a lift. After the change a runner who's only a few pixels short just wears the jug on their head, like the tallest does, and the lift only appears where there's room for it to read as a lift.",
+			"shots": [
+				{
+					"file": "early-lifts.png",
+					"caption": "The runners at the left: the jug's strap, a plate and the headband stacked into a chunky pile with a barely visible lift between them.",
+					"box": [
+						255,
+						375,
+						200,
+						75
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/jughead.ts",
+					"line": 185,
+					"match": "const LIFT_FROM = 4",
+					"note": "LIFT_FROM, used by `jugFootOf` (line 199) to decide whether a runner is short enough to need a lift"
+				},
+				{
+					"file": "src/draw/jughead.ts",
+					"line": 1326,
+					"match": "function paintLift(",
+					"note": "paintLift, which draws the X between the plate and the headband"
+				}
+			],
+			"steps": [
+				"In `src/minigames/jughead.ts`, change `LIFT_FROM` from `4` to `12`. A runner less than 12 px under the tallest then wears the jug on their head with no plate and no lift, as the tallest does, so their jug sits at most 11 px lower than the others'.",
+				"Run `--players 4` shots with a mix of heights and look at the shortest and the second shortest: if the second shortest's jug now looks too low beside the tallest's, try `8` instead. There needs to be room for the plate (4 px) and at least one full cross of the X (about 12 px, `LIFT_HALF * 2` in `paintLift`) before it's worth drawing.",
+				"`jugFootOf` is shared: it also moves where `mouthOf` is (so the sucker, the pour and the streams all follow), the name arrows' `tagRise` and the `Full!` / `Sploosh!` pop-ups. They all read the same function, so nothing else needs touching."
+			],
+			"check": "Run `npx tsx .claude/skills/minigame/play.mts shot jughead <s> --players 4 --at 30 600`: no runner should have a pile of three bars; each is either a plain jug on the head or a lift with a visible X."
+		},
+		{
+			"id": "minigame-jughead-2",
+			"title": "Keep the start card's second goal to one line",
+			"priority": "low",
+			"area": "text",
+			"effort": "small",
+			"status": "done",
+			"simple": "The start card's new goals list is three short lines, except the middle one: \"Empty it under your team's sucker, without spilling\" is too long for one line, so \"spilling\" hangs on a line of its own and the list looks ragged. After the change it reads \"Empty it under your team's sucker\", which fits on one line like the other two. The \"don't spill\" part isn't lost: the card's paragraph (and the jug sloshing the first time you run) already says it.",
+			"shots": [
+				{
+					"file": "start-card.png",
+					"caption": "\"WITHOUT SPILLING\" wrapping under the second goal.",
+					"box": [
+						115,
+						135,
+						265,
+						35
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/jughead.ts",
+					"line": 541,
+					"match": "'Empty it under your team’s sucker, without spilling',",
+					"note": "jughead.goals, the second of three"
+				}
+			],
+			"steps": [
+				"In `jughead.goals`, change `'Empty it under your team’s sucker, without spilling',` to `'Empty it under your team’s sucker',`.",
+				"That is 33 letters, shorter than the longest line that already fits on the card, \"First team to fill their tank wins\" (34), so it won't wrap. The card shrinks by one line; nothing needs moving.",
+				"Only Jughead's own card changes. (The blurb's repeat of the goals is already planned in `menu-course-select`, so leave the blurb alone here.)"
+			],
+			"check": "Run `npx tsx .claude/skills/polish/app.mts minigame:jughead <s>/app` again: `start.png` should show three goals, each on one line."
+		}
+	],
+	"fine": [
+		"Round 2's rumble under the cistern finale: in the code at the right place (`play('rumble')` in the CISTERN_AT block). The fountain, the broken urinal's arc and the flood all look finished in the shots.",
+		"Round 2's \"Pipe snaps off!\" banner: reads on one line in the shot and matches the snapped pipe under it.",
+		"The new lifts, apart from the tiny-lift case: they follow the runner up and down as one piece, even mid-jump (the jug stays level with the other jugs), the team plastic and white pins read as a lift, and a jug is never lower than the head.",
+		"The name arrows, \"Full!\" and \"Sploosh!\" pop-ups now ride up with a lifted jug (`tagRise` and `mouthOf`): in the shots they sit just over the jug's mouth.",
+		"The new jug collectable: `collect('hat:jug')` follows the same `!world.preview` pattern as the other minigame hats, and the card's picture is drawn by the same `paintJugAt` as the game.",
+		"The room, the red and blue sides, tanks, suckers, streams, the rising flood and the stroller: all unchanged and finished. The scoreboard top right is small but readable, and the pause menu, countdown and result card are fine.",
+		"Phone: the touch buttons sit over the bottom corners as everywhere (raised in `menu-race-screens`); the jugs and streams stay readable above them.",
+		"Full games: with `play.mts sim`, 1 player ends with the bots filling their tank in about 21 s, and 4 and 8 players time out at 72 s with the fuller side winning, the same as round 2 and explained by the restless bot. Nothing got stuck.",
+		"No errors were thrown in the page during any run."
+	]
+}

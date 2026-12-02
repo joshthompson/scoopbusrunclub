@@ -97,6 +97,9 @@ export function CoursePick(props: {
 	createEffect(() => showSoon(props.cursor))
 	onCleanup(() => window.clearTimeout(settle))
 
+	/** Courses and minigames both on offer: only then is "Minigame" worth saying. */
+	const mixed = () => pool().some((i) => !PLAYS[i].minigame)
+
 	return (
 		<div style={styles.screen}>
 			<div style={styles.title}>
@@ -114,29 +117,32 @@ export function CoursePick(props: {
 			</div>
 			<div style={styles.body}>
 				<Panel style={styles.previewPanel}>
-					<div style={styles.window}>
-						<Show when={PLAYS[shown()]?.course} keyed>
-							{(course) => (
-								<CoursePreview course={course} width={300} height={169} />
-							)}
-						</Show>
-					</div>
+					{/* A minigame's arena is drawn by the game, not the course: its
+					    look would only be bare sky and grass, so it has none. */}
+					<Show when={!PLAYS[props.cursor]?.minigame}>
+						<div style={styles.window}>
+							<Show when={PLAYS[shown()]?.course} keyed>
+								{(course) => (
+									<CoursePreview course={course} width={300} height={169} />
+								)}
+							</Show>
+						</div>
+					</Show>
 					<div style={styles.previewName}>
 						{PLAYS[props.cursor]?.course.name}
 					</div>
-					{/* A minigame's goal at a glance, then the rest of it, smaller. */}
-					<Show when={PLAYS[props.cursor]?.minigame} keyed>
-						{(minigame) => <Goals goals={minigame.goals} size={14} />}
-					</Show>
-					<div
-						style={{
-							...styles.blurb,
-							...(PLAYS[props.cursor]?.minigame ? styles.blurbUnder : {}),
-						}}
+					{/* A minigame's goals say how it's won; a course has its blurb. */}
+					<Show
+						when={PLAYS[props.cursor]?.minigame}
+						keyed
+						fallback={
+							<div style={styles.blurb}>
+								{PLAYS[props.cursor]?.course.blurb}
+							</div>
+						}
 					>
-						{PLAYS[props.cursor]?.minigame?.blurb ??
-							PLAYS[props.cursor]?.course.blurb}
-					</div>
+						{(minigame) => <Goals goals={minigame.goals} size={18} />}
+					</Show>
 				</Panel>
 				<div style={styles.grid}>
 					<For each={pool()}>
@@ -157,7 +163,7 @@ export function CoursePick(props: {
 								onClick={() => pick(i)}
 							>
 								<span style={styles.cardName}>{PLAYS[i].course.name}</span>
-								<Show when={PLAYS[i].minigame}>
+								<Show when={mixed() && PLAYS[i].minigame}>
 									<span style={styles.cardNote}>Minigame</span>
 								</Show>
 								<Show when={played(i).note}>
@@ -230,8 +236,6 @@ const styles = {
 	},
 	previewName: { 'font-size': '22px', color: '#ffd23f' },
 	blurb: { 'font-size': '13px', 'line-height': 1.3, opacity: 0.9 },
-	/** Under a minigame's goals: smaller, and fainter. */
-	blurbUnder: { 'font-size': '12px', opacity: 0.65 },
 	grid: {
 		flex: 1,
 		display: 'grid',
@@ -253,9 +257,14 @@ const styles = {
 		'font-family': 'var(--font-pixel)',
 		'text-align': 'left',
 		'min-height': 0,
+		overflow: 'hidden',
 	},
 	cardOn: { background: '#ffd23f', color: 'var(--ink)' },
-	cardPlayed: { opacity: 0.6 },
+	/** Played: solid still, so it reads over the scenery, but greyer. */
+	cardPlayed: {
+		color: 'rgba(255, 255, 255, 0.55)',
+		'border-color': 'rgba(255, 255, 255, 0.4)',
+	},
 	cardName: { 'font-size': '15px', 'line-height': 1.1 },
 	cardNote: { 'font-size': '11px' },
 } satisfies Record<string, JSX.CSSProperties>

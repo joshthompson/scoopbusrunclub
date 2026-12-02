@@ -665,6 +665,7 @@ export default function Party(props: { onLeave: () => void }) {
 					// Over their head: what they go by, not their runner's own name.
 					runner: { ...runner, name: seatName(seat, i + 1) },
 					controls: room.controlsFor(seat),
+					lag: room.lagFor(seat),
 					colour: seat.colour,
 					number: i + 1,
 					hat: hats.get(seat.id),
@@ -734,9 +735,7 @@ export default function Party(props: { onLeave: () => void }) {
 			})
 		setPlacings(placed)
 		// Its leaderboard, as it ended, before the world's gone.
-		setLastBoard(
-			game && world ? boardOf(world, game, world.course.name) : undefined,
-		)
+		setLastBoard(game && world ? boardOf(world, game) : undefined)
 		// Between Rounds, by the clock: the Round's own are done with.
 		setReactions([])
 		world = undefined
@@ -904,6 +903,7 @@ export default function Party(props: { onLeave: () => void }) {
 										: 'racing',
 				place,
 				of: world.racers.length,
+				buttons: order ? undefined : world.minigame?.buttons?.(racer),
 			}
 		}
 		if (room.stage() === 'results') {

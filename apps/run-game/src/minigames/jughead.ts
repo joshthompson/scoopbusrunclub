@@ -182,7 +182,7 @@ export function headbandOf(racer: Racer) {
 }
 
 /** Under this much short of the top, a jug's just on their head: no lift. */
-const LIFT_FROM = 4
+const LIFT_FROM = 12
 
 /**
  * The foot of `racer`'s jug, its middle: everyone's as high as the
@@ -535,10 +535,10 @@ export const jughead: Minigame = {
 	name: 'Jughead',
 	tagline: 'Fill your team’s tank',
 	blurb:
-		'Fill the jug on your head and empty it under your team’s sucker. Run too fast or stop too hard and it sloshes out. Bounce on heads to spill theirs. First tank to the line wins!',
+		'Run too fast or stop too hard and the jug sloshes out. Bounce on heads to spill what the other team’s carrying.',
 	goals: [
 		'Fill the jug on your head',
-		'Empty it under your team’s sucker, without spilling',
+		'Empty it under your team’s sucker',
 		'First team to fill their tank wins',
 	],
 	tune: 'sewers',

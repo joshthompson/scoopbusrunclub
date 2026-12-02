@@ -420,7 +420,7 @@ function cavernB(at: number): PlatformDefinition[] {
 		girder(second.from, second.to, 0),
 		girder(third.from, third.to, 0),
 		// Up over the first wide one, and on up.
-		catwalk(at + 1150, at + 2300, LEVEL_1),
+		catwalk(at + 1300, at + 2300, LEVEL_1),
 		catwalk(at + 1700, at + 2600, LEVEL_2),
 		catwalk(at + 2200, third.from, LEVEL_3),
 		// High over the second.
@@ -873,6 +873,8 @@ export const sewers: CourseDefinition = {
 	// Toilets on wheels, waiting down in the proper sewers: one under the
 	// far side of each channel, for whoever's come down it.
 	ride: 'toilet',
+	// Over the manhole's edge, the course's big drop: told so, with a whoosh.
+	drop: { x: MANHOLE, says: 'Down you go!' },
 	corgis: CHANNELS.map((g) => g.to + 90),
 	corgisUp: CHANNELS.map(() => FLOOR - UNDER_FLOOR),
 	busFloor,

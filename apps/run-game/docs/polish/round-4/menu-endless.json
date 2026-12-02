@@ -1,0 +1,219 @@
+{
+	"kind": "menu",
+	"id": "endless",
+	"name": "Endless run",
+	"reviewed": "2026-12-02",
+	"commit": "35d5f5b",
+	"summary": "Round 2's fixes all hold: the cleared banner reads, the pause menu says how far the run is and what a restart costs, the corner counts courses, and the summary tells you how far off the next medal is. What's left is one bad moment and a gap in the safety net. When a course is cleared, the scene behind the banner is an empty meadow with no runner and no finish gate, and rocks drift through the sky, and everyone sees it on every course. And only Restart asks before throwing a run away: Change course, Change runner and Main menu do it with one press. Smaller: nothing says a medal has been reached until the run is over. No errors in the page.",
+	"overview": [
+		{
+			"file": "start-screen.png",
+			"caption": "The first course's start card"
+		},
+		{
+			"file": "hud-running.png",
+			"caption": "Running Haga in Endless"
+		},
+		{
+			"file": "cleared-banner.png",
+			"caption": "Just over the finish: the banner over an empty meadow"
+		},
+		{
+			"file": "pause-menu.png",
+			"caption": "The pause menu on course 2"
+		},
+		{
+			"file": "summary.png",
+			"caption": "The run's summary after being scooped on course 2"
+		},
+		{
+			"file": "scores-table.png",
+			"caption": "Course scores, with many rows"
+		},
+		{
+			"file": "phone-start.png",
+			"caption": "The start card on a phone held sideways"
+		}
+	],
+	"changes": [
+		{
+			"id": "menu-endless-1",
+			"title": "Show the finish and the runner under the \"cleared\" banner",
+			"priority": "high",
+			"area": "bug",
+			"effort": "medium",
+			"status": "done",
+			"simple": "Every time a course is cleared in Endless, the screen behind \"Haga cleared!\" shows an empty meadow: no finish gate, no runner, no crowd, no score in the corner, and a few grey rocks drifting through the sky. It looks like the camera has wandered off to a bare stretch of the map, so the moment of winning has nothing in it. After this change the banner sits over the finish itself with the runner over the line, as it does at the end of a normal race, and nothing floats in the sky. Follows up round 1's and round 2's \"cleared\" banner work, which put words on this moment but not the picture under them. Round 2 asked for this to be checked in a real run; it looks the same when the finish is reached by the dev shortcut, on desktop and on a phone, so it is likely real.",
+			"shots": [
+				{
+					"file": "cleared-banner.png",
+					"caption": "The scene under the banner: bare meadow, no gate or runner, rocks in the sky",
+					"box": [
+						0,
+						270,
+						960,
+						270
+					]
+				},
+				{
+					"file": "phone-cleared.png",
+					"caption": "The same on a phone, a different empty stretch",
+					"box": [
+						40,
+						60,
+						400,
+						330
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/Game.tsx",
+					"line": 1022,
+					"match": "<Show when={props.passing}>",
+					"note": "Hud: the banner's shown over whatever the camera shows; check what that is"
+				},
+				{
+					"file": "src/game/step.ts",
+					"line": 3980,
+					"match": "world.terrain.finishX + CAMERA_PAST_FINISH - width,",
+					"note": "the camera's clamp at the finish; the view should be pinned here"
+				},
+				{
+					"file": "src/game/step.ts",
+					"line": 2297,
+					"match": "function toFinish(world: World) {",
+					"note": "the dev shortcut used to get here; compare with a real crossing"
+				}
+			],
+			"steps": [
+				"First find out what the camera is doing. In a real Endless run on Haga (`window.busOff()` helps), cross the finish and take a screenshot a quarter second later. If a real finish shows the gate and the runner, the bug is only `toFinish()` (set `world.camera()` after moving the racers, or let the camera settle before the shot) and the recipe should wait a beat longer; stop there.",
+				"If a real finish is empty too: the Endless pass-on path (`passOn` in `Game.tsx`, line 208) runs while the world still ticks, and something moves the view or hides the runner and finish banner. Find which of `world.camera()`, `world.cameraY()` or `world.zoom()` has jumped (the horizon sits about 80 px higher than in the running frame) and keep them where they were at the line.",
+				"Make the finished runner stay drawn and dancing at `racer.danceX` for the `FINISH_BEAT` (1400 ms) before the fade, as the normal finish does, and the `FINISH` banner (`createBanner(world, world.terrain.finishX, 'FINISH')` in `src/draw/RaceView.tsx`, line 274) stay in view.",
+				"Find the grey objects drifting through the sky in the cleared shots (they fall like rocks, one or two at a time) and stop them showing, or explain them: if they are the finish crowd's or the course's own props thrown by the bus, hide them for `passing`.",
+				"Shared code: the camera and the runner draw are shared by all races. Only change behaviour while `world.phase() === 'finished'` in an Endless run so ordinary finishes, which already look right, are untouched."
+			],
+			"check": "Run `npx tsx .claude/skills/polish/app.mts endless <out>`: `endless-finish-fade` should show the FINISH banner and the runner by it under \"Haga cleared!\", with nothing in the sky. Take the same moment on a phone (`--steps` with `d.size(844, 390, true)`) and confirm it too."
+		},
+		{
+			"id": "menu-endless-2",
+			"title": "Drop Change course from Endless, and ask before Change runner and Main menu leave a run",
+			"priority": "medium",
+			"area": "feedback",
+			"effort": "medium",
+			"status": "done",
+			"simple": "In Endless, Restart run asks \"Restart run?\" and says what would be lost. But three other buttons in the same pause menu, Change course, Change runner and Main menu, end the run just as completely with one press and no question. Change course is also pointless in a 20-course run — there's no one course to change to, so it just throws the run away like the others — so it's removed from the Endless pause menu entirely. The two that remain, Change runner and Main menu, ask the same kind of question first, with \"No, keep running\" picked, and say what would be lost. Deep in a run, Main menu is only a few presses of Down from Resume, so a slip loses 15 courses. Outside Endless all four buttons stay exactly as they are. Follows up round 1's \"Restart run\" check, which only covered one of the four ways out.",
+			"shots": [
+				{
+					"file": "pause-menu.png",
+					"caption": "Only Restart run has a check; these three do not",
+					"box": [
+						358,
+						320,
+						244,
+						100
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/Game.tsx",
+					"line": 628,
+					"match": "const [confirmRestart, setConfirmRestart] = createSignal(false)",
+					"note": "the one-off check for Restart; make it a check for any of the four"
+				},
+				{
+					"file": "src/screens/Game.tsx",
+					"line": 794,
+					"match": "when={confirmRestart()}",
+					"note": "the pause menu's Show for the check"
+				},
+				{
+					"file": "src/screens/Game.tsx",
+					"line": 815,
+					"match": "{ label: 'Change course', choose: props.onCourses },",
+					"note": "Change course (drop it in Endless), Change runner and Main menu choose their callbacks straight away"
+				},
+				{
+					"file": "src/screens/Game.tsx",
+					"line": 635,
+					"match": "const restartCost = () => {",
+					"note": "the \"You'd lose 3 courses and 15.000 pts\" line, to share"
+				}
+			],
+			"steps": [
+				"In Endless only, drop the `Change course` item from the pause menu's third group (line 814-817), so that group is just `[{ label: 'Change runner', choose: props.onQuit }]`. Outside Endless keep both `Change course` and `Change runner` as they are.",
+				"Replace `confirmRestart: boolean` with `leaving: { title: string, yes: string, go: () => void } | undefined`, and set it to `undefined` in `resume()` (line 639).",
+				"In Endless only, wrap the three remaining ways out: `Restart run` sets `{ title: 'Restart run?', yes: 'Yes, restart the run', go: props.onRetry }`; `Change runner` sets `{ title: 'Leave the run?', yes: 'Yes, change runner', go: props.onQuit }`; `Main menu` sets `{ title: 'Leave the run?', yes: 'Yes, go to the main menu', go: props.onMenu }`. Outside Endless leave every button choosing straight away.",
+				"The check's `PauseMenu` (line 823) takes `title={leaving()?.title}`, keeps `note={restartCost()}` (it reads \"You'd lose N courses and X pts\", still right for leaving), `hint=\"Esc to keep running\"`, and its second item is `{ label: leaving()?.yes, choose: leaving()?.go }`. \"No, keep running\" stays first so it's the one picked.",
+				"Leaving a run that has already ended (the summary's own Change course and Menu buttons) is not touched: they are not under the pause menu."
+			],
+			"check": "In the `endless` recipe press Escape: the pause menu has no Change course. Pick Main menu: a \"Leave the run?\" panel with the loss line, \"No, keep running\" picked, and \"Yes, go to the main menu\" under it. Do the same for Change runner. Escape or No returns to the running course. Outside Endless (a normal race) the pause menu still has Change course, and none of the four ask first.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "Let's remove change course from endless entirely",
+					"at": "2026-12-02T16:57"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Rewritten. Change course now leaves the Endless pause menu entirely — in a 20-course run there's no single course to switch to, so it only threw the run away like the others. The two exits that remain, Change runner and Main menu, keep the \"Leave the run?\" question with \"No, keep running\" picked and the loss line, so no one-press slip ends a run. Outside Endless all four buttons are untouched.",
+					"at": "2026-12-02T16:58"
+				}
+			]
+		},
+		{
+			"id": "menu-endless-3",
+			"title": "Say on the banner when a medal's been reached",
+			"priority": "low",
+			"area": "feedback",
+			"effort": "small",
+			"status": "done",
+			"simple": "An Endless medal is for how many courses you get through (5 for bronze, 10 for silver, all 20 for gold), and it's only mentioned at the end, on the summary. Clearing the fifth course says \"Next: Huddinge\" like any other, so a player doesn't know they've just earned bronze. After this change, on the courses that hit a medal's target, a third line under the banner reads \"Bronze medal reached!\" (or Silver, or Gold), in the same yellow. Follows up round 1's \"show how far along the run is\".",
+			"shots": [
+				{
+					"file": "cleared-banner.png",
+					"caption": "The banner, with room for one more line under it",
+					"box": [
+						300,
+						205,
+						360,
+						85
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/Game.tsx",
+					"line": 1032,
+					"match": "{(next) => <div style={styles.passNext}>Next: {next().name}</div>}",
+					"note": "Hud: the banner's \"Next:\" line; add the medal line after it"
+				},
+				{
+					"file": "src/courses/endless.ts",
+					"line": 16,
+					"match": "ENDLESS_MEDAL_COURSES",
+					"note": "the 5, 10 and 20 targets; `endlessMedalFor(n)` gives the medal for n courses"
+				}
+			],
+			"steps": [
+				"In the `passing` banner, work out `const reached = () => endlessMedalFor(props.mode.kind === 'endless' ? props.mode.cleared + 1 : 0)` and `const first = () => ENDLESS_MEDAL_COURSES[reached()!] === props.mode.cleared + 1` (import both from `../courses/endless`, already imported at the top of the file).",
+				"When `reached()` is set and `first()` is true, add a third `<div style={styles.passMedal}>` reading `${MEDAL_NAMES[reached()]} medal reached!`. Add `passMedal` beside `passNext` (line 1221): `'margin-top': '8px'`, `'font-size': '24px'`, `color: '#ffd23f'`, the same four-way `text-shadow` as `passNext`.",
+				"The last course has no \"Next:\" line; there, the \"Gold medal reached!\" line sits directly under \"Every course cleared!\" as the banner's only second line. Check that the banner still sits above the middle of the screen (`top: '38%'`) with three lines: if it crowds the horizon, change `top` from `'38%'` to `'34%'`."
+			],
+			"check": "Use the `endless` recipe, but loop `toFinish` five times: the fifth banner should read \"Course cleared!\", \"Next: …\" and \"Bronze medal reached!\". The first four courses show no third line."
+		}
+	],
+	"fine": [
+		"Round 2's \"cleared\" banner fix landed: yellow with a dark edge and a white \"Next:\" line, readable on Haga's bright scenery, and on a phone.",
+		"The pause menu's \"Endless · course 2 of 20\" line and the \"Restart run?\" check (\"You'd lose the run so far\", with \"No, keep running\" picked first) landed as asked.",
+		"The corner now goes once the summary is up, and the summary's \"No medal / 4 More Courses for Bronze\" and \"Bronze medal! / 1 More Course for Silver\" read well.",
+		"The start card, the controls panel and the prompt, on desktop and phone (\"Tap to start\").",
+		"The banner going dark along with the scene in the fade: it's meant to, and the next course comes up out of the dark.",
+		"The Course scores table fits seven rows with the game's scroll bar showing; its column of red \"New best!\" chips is on purpose (round 2, the owner).",
+		"The summary on a phone held sideways is small but works, as in earlier rounds.",
+		"No errors were thrown in the page."
+	]
+}

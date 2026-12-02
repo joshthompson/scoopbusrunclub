@@ -148,6 +148,7 @@ import { DUCK_NOTE_HEIGHT, DUCK_NOTE_WIDTH, duckNote } from './art/duckNote'
 import { fikaPicture } from './art/fika'
 import {
 	FRUIT_ART,
+	FRUIT_SPARKLE,
 	type FruitKind,
 	SKEWERED_GAP,
 	SKEWERED_SCALE,
@@ -201,7 +202,9 @@ import {
 	SKATEBOARD_FLIP,
 	SKATEBOARD_HEIGHT,
 	SKATEBOARD_SADDLE,
+	SKATEBOARD_SHOVE,
 	SKATEBOARD_WIDTH,
+	SUPERDUDE_UP,
 	skateboardPicture,
 } from './art/skateboard'
 import { TOMBSTONE, TOMBSTONE_SINK } from './art/tombstone'
@@ -528,6 +531,11 @@ export function createPlayer(world: World, racer: Racer = world.racers[0]) {
 		(!!body.paddling || underwater(world, body.x, body.feetY))
 	const swim = sprite.swim
 	const dive = sprite.dive
+	/**
+	 * Flat out in the air in Skate Jam's Superdude: their dive pose, arms
+	 * out ahead, turned to lie along; their stand, if they've no dive.
+	 */
+	const superdude = () => world.ticks() >= 0 && !!body.skate?.superdude
 	const swimSize = swim
 		? { width: swim.width * RUNNER_SCALE, height: swim.height * RUNNER_SCALE }
 		: runSize
@@ -642,7 +650,10 @@ export function createPlayer(world: World, racer: Racer = world.racers[0]) {
 					? full
 					: { width: full.width * scale, height: full.height * scale }
 			}
+			// Flat out in a Superdude: their dive pose's size, or their stand's.
 			const fullSize = () =>
+				superdude() ? (dive ? poseSize(dive, sprite) : runSize) : posedSize()
+			const posedSize = () =>
 				// Stood, as tall and wide as a run frame: a custom runner's stand
 				// is one frame of a strip, not a picture of its own.
 				dancing() && dance
@@ -668,6 +679,28 @@ export function createPlayer(world: World, racer: Racer = world.racers[0]) {
 											: onPogo()
 												? poseSize(pogo, sprite)
 												: runSize
+			const posedFrames = () =>
+				dancing() && dance
+					? dance.frames
+					: soaring()
+						? (soarFrames() ?? run)
+						: diving() && dive
+							? [dive]
+							: (swimming() || diving()) && swim
+								? swim.frames
+								: tucked() && skiTuck
+									? [skiTuck]
+									: ducking() && sit
+										? [sit]
+										: onSkis()
+											? [stance() ?? stand ?? run[0]]
+											: onPogo() && pogo
+												? [pogo]
+												: standing() && restFrames
+													? restFrames
+													: (standing() || lying()) && stand
+														? [stand]
+														: run
 			return {
 				id: `player-${racer.id}`,
 				// Beach Volleyball's left team, on the far side of its net as it
@@ -678,28 +711,7 @@ export function createPlayer(world: World, racer: Racer = world.racers[0]) {
 				...createObjectSignal(0, 'y'),
 				width: () => size().width,
 				height: () => size().height,
-				frames: () =>
-					dancing() && dance
-						? dance.frames
-						: soaring()
-							? (soarFrames() ?? run)
-							: diving() && dive
-								? [dive]
-								: (swimming() || diving()) && swim
-									? swim.frames
-									: tucked() && skiTuck
-										? [skiTuck]
-										: ducking() && sit
-											? [sit]
-											: onSkis()
-												? [stance() ?? stand ?? run[0]]
-												: onPogo() && pogo
-													? [pogo]
-													: standing() && restFrames
-														? restFrames
-														: (standing() || lying()) && stand
-															? [stand]
-															: run,
+				frames: () => (superdude() ? [dive ?? stand ?? run[0]] : posedFrames()),
 				...createObjectSignal(undefined as number | undefined, 'frame'),
 				// Run sprites face left, the way the header's runners run.
 				...createObjectSignal(-1, 'xScale'),
@@ -812,19 +824,24 @@ export function createPlayer(world: World, racer: Racer = world.racers[0]) {
 					})
 				// A skateboard, in Skate Jam: its deck under their feet; or in a
 				// kickflip, turning over, kicked a little way down off them.
-				else if (body.skate) {
-					const { flip } = body.skate
+				// Or a shove-it, turning round flat. Not flat out in a Superdude:
+				// it's out ahead, on their hands (see `draw/skateJam`).
+				else if (body.skate && !body.skate.superdude) {
+					const { flip, shove } = body.skate
+					const turning = shove ?? flip
 					paintPicture(
 						ctx,
 						image,
-						flip === undefined
-							? skateboardPicture('sit')
-							: SKATEBOARD_FLIP[flip],
+						shove !== undefined
+							? SKATEBOARD_SHOVE[shove]
+							: flip === undefined
+								? skateboardPicture('sit')
+								: SKATEBOARD_FLIP[flip],
 						Math.round((width - SKATEBOARD_WIDTH) / 2),
 						height +
 							SKATEBOARD_SADDLE -
 							SKATEBOARD_HEIGHT +
-							(flip === undefined || flip === SKATEBOARD_FLIP.length - 1
+							(turning === undefined || turning === SKATEBOARD_FLIP.length - 1
 								? 0
 								: KICKED_DOWN),
 						SKATEBOARD_WIDTH,
@@ -914,6 +931,7 @@ export function createPlayer(world: World, racer: Racer = world.racers[0]) {
 									body.skewered ?? [],
 									x + art.middle,
 									y,
+									now - (body.skewerAt ?? -999),
 								)
 						}
 						if (!lying) paint(one.x - art.middle, one.y - art.crown)
@@ -937,7 +955,14 @@ export function createPlayer(world: World, racer: Racer = world.racers[0]) {
 					// Fruit Kebab's sword hat: whatever's skewered on it, slid down
 					// its blade to its guard, one on another.
 					if (worn.kind === 'swordHat')
-						paintSkewered(ctx, image, body.skewered ?? [], x + art.middle, y)
+						paintSkewered(
+							ctx,
+							image,
+							body.skewered ?? [],
+							x + art.middle,
+							y,
+							now - (body.skewerAt ?? -999),
+						)
 				})
 			}
 			// Not once their head's gone under, sinking in a coffin.
@@ -1004,11 +1029,12 @@ export function createPlayer(world: World, racer: Racer = world.racers[0]) {
 			} else if (body.skate) {
 				// On a skateboard, in Skate Jam: turned as it says, about their
 				// middle, so put where their feet, on its deck, are on the ramp.
-				const { turn, across } = body.skate
+				// Flipping over, turned further, about their middle.
+				const { turn, across, over = 0 } = body.skate
 				const turned = (turn * Math.PI) / 180
 				const half = $.height() / 2 + SKATEBOARD_SADDLE
 				$.setXScale(xScale * across)
-				$.setRotation(turn)
+				$.setRotation(turn + over)
 				$.setX(body.x + half * Math.sin(turned) - width / 2)
 				$.setY(body.feetY - half * Math.cos(turned) - $.height() / 2)
 			} else {
@@ -1096,7 +1122,16 @@ export function createPlayer(world: World, racer: Racer = world.racers[0]) {
 				$.setState('play')
 				$.setFrameInterval(SOAR_FLUTTER_MS)
 			}
-			if (diving() && dive) {
+			if (superdude()) {
+				// Flat out in the air, head first the way they face, arms out
+				// ahead, belly down, their middle over where their board was.
+				$.setXScale(xScale)
+				$.setRotation(90 * body.facing)
+				$.setX(body.x - $.width() / 2)
+				$.setY(body.feetY - SUPERDUDE_UP - $.height() / 2)
+				$.setFrame(0)
+				$.setState('pause')
+			} else if (diving() && dive) {
 				// Diving in: stood tall, arms up, turned over head first, and
 				// on down head first the faster they fall.
 				$.setXScale(xScale)
@@ -6038,10 +6073,24 @@ function signLetters(name: string) {
 	return Math.min(name.length > 8 ? 22 : 32, Math.floor(84 / (longest * 0.36)))
 }
 
+/** How long the latest piece takes to slide down a sword to its place, in ticks. */
+const SLIDE_TICKS = 8
+/** And its sparkle at the point as it goes on: how long, and how far out. */
+const SPARKLE_TICKS = 10
+const SPARKLE_SPREAD = 6
+/** Its three sparkles' ways out from the point, fanned: left, up, right. */
+const SPARKLE_WAYS = [
+	[-1, -0.5],
+	[0, -1],
+	[1, -0.5],
+]
+
 /**
  * Fruit skewered on a sword hat whose point is at `x`, `top`: down its
  * blade on its guard, the first at the bottom, each a little smaller than
- * it flies.
+ * it flies. The latest, `since` ticks on, slides down from the point to
+ * its place (or, near the top, drops a piece's height onto it), three
+ * sparkles of its colour bursting out of the point as it goes on.
  */
 function paintSkewered(
 	ctx: CanvasRenderingContext2D,
@@ -6049,12 +6098,19 @@ function paintSkewered(
 	skewered: FruitKind[],
 	x: number,
 	top: number,
+	since: number,
 ) {
 	skewered.forEach((kind, i) => {
 		const art = FRUIT_ART[kind]
 		const width = Math.round(art.width * SKEWERED_SCALE)
 		const height = Math.round(art.height * SKEWERED_SCALE)
-		const middle = top + SWORD_GUARD_DOWN - (i + 0.5) * SKEWERED_GAP
+		const place = top + SWORD_GUARD_DOWN - (i + 0.5) * SKEWERED_GAP
+		const t = Math.min(1, Math.max(0, since) / SLIDE_TICKS)
+		const slide =
+			i === skewered.length - 1
+				? Math.round((1 - t) * Math.max(place - top, SKEWERED_GAP))
+				: 0
+		const middle = place - slide
 		paintPicture(
 			ctx,
 			image,
@@ -6065,4 +6121,18 @@ function paintSkewered(
 			height,
 		)
 	})
+	const kind = skewered.at(-1)
+	if (!kind || since < 0 || since >= SPARKLE_TICKS) return
+	const out = 2 + (SPARKLE_SPREAD * since) / SPARKLE_TICKS
+	ctx.save()
+	ctx.globalAlpha *= 1 - since / SPARKLE_TICKS
+	ctx.fillStyle = FRUIT_SPARKLE[kind]
+	for (const [dx, dy] of SPARKLE_WAYS)
+		ctx.fillRect(
+			Math.round((x + dx * out) / 2) * 2 - 1,
+			Math.round((top + dy * out) / 2) * 2 - 1,
+			2,
+			2,
+		)
+	ctx.restore()
 }

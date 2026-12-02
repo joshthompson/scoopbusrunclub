@@ -268,7 +268,7 @@ A Round that isn't a race: everyone on one still screen at once, at something el
 _Avoid_: Party game, mini-game
 
 **Mr Claws**:
-A Minigame on top of a sea stack, sheer cliffs down to the Sea on both sides, its edges crumbling away in the last three-quarters of a minute, everyone in a Crab Hat. Grab someone and Drop them in; the last one still on top wins, or when time's up, whoever's still on top, by how many they've Dropped.
+A Minigame on top of a sea stack, sheer cliffs down to the Sea on both sides, its edges crumbling away from eight seconds in, everyone in a Crab Hat. Grab someone and Drop them in; the last one still on top wins, or when time's up, whoever's still on top, by how many they've Dropped.
 
 **Crab Hat**:
 A crab worn on the head in Mr Claws, a claw out to each side. In place of jumping, it Pinches.

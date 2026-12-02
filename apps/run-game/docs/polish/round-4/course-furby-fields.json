@@ -1,0 +1,78 @@
+{
+ "kind": "course",
+ "id": "furby-fields",
+ "name": "Furby Fields",
+ "reviewed": "2026-12-02",
+ "commit": "35d5f5b",
+ "summary": "Furby Fields is in good shape. Round 2's four fixes are all still there and look right: the field has candy canes, toadstools and candyfloss trees in it, the finish arch stands in open ground, the puddle is off the palace doorstep, and the Giant Furby ends in a round rump with a tail rather than a cut-off block. Round 3's zoom-out check holds too: with the other player far behind, every set piece still draws whole and the ground reaches the bottom of the frame. One small thing is left: along the flat stretches the lowest part of the field is still bare green, because the sweets are only scattered down to about 100 px below the path. Nothing threw an error in the page.",
+ "overview": [
+  {
+   "file": "start-screen.png",
+   "caption": "The start card over the candy field, the bus and the start line"
+  },
+  {
+   "file": "x9500-giant-rump.png",
+   "caption": "The Giant Furby's rounded back end with its tail, and the path running out of it"
+  },
+  {
+   "file": "x13500-rainbow-foot.png",
+   "caption": "The rainbow's tapered foot, ground under it"
+  },
+  {
+   "file": "x19500-palace.png",
+   "caption": "The Furby Queen's palace, with her on the throne, and no puddle at the door"
+  },
+  {
+   "file": "zoom-rainbow.png",
+   "caption": "The rainbow with the other player far behind and the camera pulled out"
+  }
+ ],
+ "fine": [
+  "Start card, countdown, pause menu, summary and scooped cards, and the phone start and running shots: layout, copy and key hints are clean (the 'Bus 25198 M' label on the phone shot is the recipe's busOff, not a bug).",
+  "Round 2's near-field sweets, candy canes and candyfloss trees: still there, and they give the front of the field some height.",
+  "Round 2's finish arch: it stands against open field with nothing behind it.",
+  "Round 2's puddle and the macaron towers' bases: the palace door is clear, and the way past it is open path.",
+  "Round 2's Giant Furby back end: a round rump with the tail off its top and the path running out of it, no hard vertical cut.",
+  "Round 3's zoom-out: with the other player far behind (tour at 1.4x to 2.9x) the toadstool garden, Giant Furby, rainbow, macaron stair and palace are drawn whole and the floor reaches the bottom of the frame.",
+  "The toadstool garden, its clouds, the rainbow and its tapered feet, the Giant Furby's inside (gears, wires, circuit board), the macaron stair and the palace.",
+  "The shared backdrop scaling when zoomed out is written up on course-everest, not raised again.",
+  "No errors were thrown in the page during the recipe or the tours; the course has no Secret."
+ ],
+ "changes": [
+  {
+   "id": "course-furby-fields-1",
+   "title": "Scatter the field's sweets further down the screen",
+   "priority": "low",
+   "area": "art",
+   "effort": "small",
+   "status": "done",
+   "simple": "On the flat stretches (around the toadstool garden, 1.3 to 1.6 km in), the bottom 70 or so pixels of the screen are still plain green, because the sweets under the path are only dropped down to about 100 px below it. Where the path sits high on screen, the front of the picture reads as empty again. After this, the sweets are spread a bit further down, so the field is dotted all the way to the bottom of the screen.",
+   "shots": [
+    {
+     "file": "x5500-bare-field.png",
+     "caption": "Under the path: nothing in the bottom 70 px of the screen",
+     "box": [
+      0,
+      370,
+      960,
+      170
+     ]
+    }
+   ],
+   "where": [
+    {
+     "file": "src/courses/furbyFields.ts",
+     "line": 659,
+     "match": "const down = Math.round(random() * 100)",
+     "note": "nearField(): how far down the field a sweet can lie, past the path's front edge"
+    }
+   ],
+   "steps": [
+    "In nearField(), change `random() * 100` to `random() * 170` on the `down` line.",
+    "Pieces are placed with `setBack: -(PATH_BACK + PATH_FRONT + height / 2 + down)`, so taller pieces (the 64 px candyfloss tree) go lowest. At 170 the lowest reach is about 40 px above the bottom of a frame where the path is at its highest on screen; check none is cut off by the bottom edge.",
+    "The field has its own seed (7251) and `down` is the second random draw per piece, so every sweet's depth changes but their x positions do not shift. Nothing outside nearField() is touched."
+   ],
+   "check": "Tour x5500 and x6500 again (`tour.mts furby-fields <s> --as polish 5500 6500`). The bottom of the screen should have sweets in it, none cut by the frame's bottom edge or reaching up over the pink path."
+  }
+ ]
+}

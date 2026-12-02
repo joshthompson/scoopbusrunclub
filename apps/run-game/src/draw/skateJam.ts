@@ -1,3 +1,4 @@
+import { imageSize } from '@/utils/imageSize'
 import { createController, createObjectSignal } from 'scoopjs'
 import type { JSX } from 'solid-js'
 import { glyphRows } from '../courses/kit/pixelArt'
@@ -12,21 +13,31 @@ import {
 	SKATE_RAMP,
 } from '../courses/kit/skateJamScenery'
 import { RUNNER_SCALE, VIEW_HEIGHT, VIEW_WIDTH } from '../game/constants'
-import type { World } from '../game/world'
+import type { Racer, World } from '../game/world'
 import {
 	COMBO_TICKS,
+	METER_ROOM,
 	type Skater,
 	pointsSaid,
 	skateOf,
 } from '../minigames/skateJam'
 import {
-	RAIL_FROM,
-	RAIL_TO,
-	RAIL_Y,
+	FLOOR,
+	HOOP_RADIUS,
+	HOOP_SPOTS,
+	RAILS,
 	RAMP_LEFT,
-	rampSlope,
-	rampY,
+	type Rail,
+	parkAt,
+	railHigh,
 } from '../minigames/skateRamp'
+import {
+	SKATEBOARD_FLAT,
+	SKATEBOARD_HEIGHT,
+	SKATEBOARD_WIDTH,
+	SUPERDUDE_UP,
+} from './art/skateboard'
+import { headTop } from './heads'
 import { paintPicture } from './paint/picture'
 
 /** A pixel, as everything's drawn: 2 px. */
@@ -124,12 +135,33 @@ export function createSkateJam(world: World) {
 			SKATE_ART_WIDTH,
 			SKATE_ART_HEIGHT,
 		)
-		paintRail(ctx, across(RAIL_FROM), across(RAIL_TO), RAIL_Y, rampY(RAIL_FROM))
+		// The rail on the flat, and the hoop over the ramp: set down, or on
+		// the crane's chains, hoisted out or lowered in, up off the top of
+		// the screen. The hoop's always on its chain.
+		const there = parkAt(show.park.length, world.raceTicks())
+		const rails = RAILS[show.park[there.shown] ?? 'rail']
+		const up = Math.round((there.raised * (FLOOR + HOIST_PAST)) / CELL) * CELL
+		if (up > 0) paintShadow(ctx, rails, up)
+		for (const rail of rails) paintRail(ctx, rail, up)
+		if (up > 0) paintChains(ctx, railHooks(rails, up))
+		const [hx, hy] = HOOP_SPOTS[show.hoops[there.shown] ?? 0]
+		const middleX = Math.round(across(hx) / CELL) * CELL
+		const middleY = Math.round((hy - up) / CELL) * CELL
+		paintChains(ctx, [[middleX + CELL, middleY - HOOP_RADIUS]])
+		paintHoop(ctx, middleX, middleY, now - show.hoopHit)
+	})
+
+	// A Superdude's board, out ahead on their hands: behind them, their
+	// hands over its deck, holding it.
+	const held = layer('skate-held', 'boost', (ctx, image) => {
+		for (const racer of world.racers)
+			if (racer.body.skate?.superdude)
+				paintHeldBoard(ctx, image, racer, across(racer.body.x))
 	})
 
 	const over = layer('skate-over', 'furby', (ctx, image, now) => {
 		for (const s of show.skaters.values()) {
-			if (s.grind !== undefined) paintSparks(ctx, across(s.x), RAIL_Y, s, now)
+			if (s.grind !== undefined) paintSparks(ctx, across(s.x), s.y, s, now)
 		}
 		// Left to right, each combo said a line higher than one close
 		// beside it, so two skaters bunched up don't read as one.
@@ -145,34 +177,188 @@ export function createSkateJam(world: World) {
 			paintCombo(ctx, image, across(s.x), s, now, lift.get(s) ?? 0, ordered)
 			if (s.manual) paintBalance(ctx, across(s.x), s)
 		}
+		// Over each head, under their name tag: their special meter.
+		if (!world.order())
+			for (const racer of world.racers) {
+				const s = show.skaters.get(racer.id)
+				if (s && s.wipeout === 0)
+					paintMeter(ctx, racer, across(racer.body.x), s, now)
+			}
 	})
 
-	return [park, ramp, over]
+	return [park, ramp, held, over]
 }
 
-/** The grind rail along the flat, from `left` to `right`, its top at `top`, on two posts down to `floor`. */
-function paintRail(
-	ctx: CanvasRenderingContext2D,
-	left: number,
-	right: number,
-	top: number,
-	floor: number,
-) {
+/** How far past the top of the screen a feature's hoisted, out of sight. */
+const HOIST_PAST = 40
+/** The crane's chains: their links, and the shackle each is hooked on by. */
+const CHAIN = '#8d939e'
+const CHAIN_SHADE = '#5b606b'
+/** A shadow on the flat, under what's being lowered: darker the nearer it is. */
+const SHADOW = '#1c1a22'
+
+/** Where the crane's chains are hooked on to `rails`, `up` px up: near either end of each, across the screen, and down it. */
+function railHooks(rails: Rail[], up: number): [number, number][] {
+	return rails.flatMap((rail) => {
+		const from = rail[0][0] + 11
+		const to = rail[rail.length - 1][0] - 13
+		return [from, to].map((x): [number, number] => [
+			x - RAMP_LEFT,
+			FLOOR - up - (railHigh(rail, x) ?? 0),
+		])
+	})
+}
+
+/** The crane's chains, straight down from off the top of the screen to each of `hooks`, [across, down] the screen. */
+function paintChains(ctx: CanvasRenderingContext2D, hooks: [number, number][]) {
+	for (const [x, y] of hooks) {
+		const cx = Math.round(x / CELL) * CELL - CELL
+		const hook = Math.round(y / CELL) * CELL
+		// Links, one face on and one edge on, by turns.
+		for (let ly = hook - CELL * 3, i = 0; ly > -CELL * 6; ly -= CELL * 3, i++) {
+			ctx.fillStyle = i % 2 ? CHAIN_SHADE : CHAIN
+			if (i % 2) ctx.fillRect(cx + CELL / 2, ly - CELL, CELL, CELL * 3)
+			else {
+				ctx.fillRect(cx - CELL / 2, ly - CELL, CELL * 3, CELL)
+				ctx.fillRect(cx - CELL / 2, ly + CELL, CELL * 3, CELL)
+				ctx.fillRect(cx - CELL / 2, ly - CELL, CELL, CELL * 3)
+				ctx.fillRect(cx + CELL * 2 - CELL / 2, ly - CELL, CELL, CELL * 3)
+			}
+		}
+		// The shackle it's hooked on by.
+		ctx.fillStyle = CHAIN_SHADE
+		ctx.fillRect(cx - CELL, hook - CELL * 3, CELL * 4, CELL)
+		ctx.fillRect(cx - CELL, hook - CELL * 3, CELL, CELL * 3)
+		ctx.fillRect(cx + CELL * 2, hook - CELL * 3, CELL, CELL * 3)
+	}
+}
+
+/** The rails' shadow on the flat as they come down, or go up: wider and darker the nearer they are. */
+function paintShadow(ctx: CanvasRenderingContext2D, rails: Rail[], up: number) {
+	const near = Math.max(0, 1 - up / 260)
+	if (near <= 0) return
+	const from = Math.min(...rails.map((r) => r[0][0]))
+	const to = Math.max(...rails.map((r) => r[r.length - 1][0]))
+	const middle = (from + to) / 2 - RAMP_LEFT
+	const wide =
+		Math.round((((to - from) / 2) * (0.6 + 0.4 * near)) / CELL) * CELL
+	ctx.save()
+	ctx.globalAlpha = 0.15 + 0.3 * near
+	ctx.fillStyle = SHADOW
+	ctx.fillRect(middle - wide, FLOOR - CELL, wide * 2, CELL * 2)
+	ctx.fillRect(
+		middle - wide + CELL * 4,
+		FLOOR - CELL * 2,
+		wide * 2 - CELL * 8,
+		CELL,
+	)
+	ctx.restore()
+}
+
+/**
+ * A grind rail, `up` px up off the flat: its red bar, lit along its top
+ * and shaded under, along it, up and down its slopes, capped at its ends;
+ * on posts, near either end and under each kink, down to the flat.
+ */
+function paintRail(ctx: CanvasRenderingContext2D, rail: Rail, up: number) {
+	const from = rail[0][0]
+	const to = rail[rail.length - 1][0]
+	const floor = FLOOR - up
+	/** Its top over `x`, on the screen: `x` along the ramp. */
+	const topAt = (x: number) =>
+		Math.round((floor - (railHigh(rail, x) ?? 0)) / CELL) * CELL
+	const snap = (x: number) => Math.round((x - RAMP_LEFT) / CELL) * CELL
+	const left = snap(from)
+	const right = snap(to)
 	ctx.fillStyle = RAIL_POST
-	for (const x of [left + 10, right - 14])
+	const posts = [
+		left + 10,
+		...rail.slice(1, -1).map(([x]) => snap(x) - CELL),
+		right - 14,
+	]
+	for (const x of posts) {
+		const top = topAt(x + RAMP_LEFT + CELL)
 		ctx.fillRect(x, top, CELL * 2, floor - top)
-	// Its feet, flat on the ramp.
-	for (const x of [left + 6, right - 18])
-		ctx.fillRect(x, floor - CELL, CELL * 6, CELL)
-	ctx.fillStyle = RAIL_RED
-	ctx.fillRect(left, top, right - left, CELL * 3)
-	ctx.fillStyle = RAIL_RED_LIT
-	ctx.fillRect(left, top, right - left, CELL)
-	ctx.fillStyle = RAIL_RED_SHADE
-	ctx.fillRect(left, top + CELL * 2, right - left, CELL)
+		// Its foot, flat on the ramp.
+		ctx.fillRect(x - CELL * 2, floor - CELL, CELL * 6, CELL)
+	}
+	for (let x = left; x < right; x += CELL) {
+		const top = topAt(x + RAMP_LEFT + CELL / 2)
+		ctx.fillStyle = RAIL_RED
+		ctx.fillRect(x, top, CELL, CELL * 3)
+		ctx.fillStyle = RAIL_RED_LIT
+		ctx.fillRect(x, top, CELL, CELL)
+		ctx.fillStyle = RAIL_RED_SHADE
+		ctx.fillRect(x, top + CELL * 2, CELL, CELL)
+	}
 	// Its ends, capped.
-	ctx.fillRect(left, top, CELL, CELL * 3)
-	ctx.fillRect(right - CELL, top, CELL, CELL * 3)
+	ctx.fillRect(left, topAt(from + CELL / 2), CELL, CELL * 3)
+	ctx.fillRect(right - CELL, topAt(to - CELL / 2), CELL, CELL * 3)
+}
+
+/** The hoop: its stripes, red and white, each shaded; and flashing, just flown through. */
+const HOOP_RED = '#e2413a'
+const HOOP_RED_SHADE = '#a5241f'
+const HOOP_WHITE = '#fbf8f2'
+const HOOP_WHITE_SHADE = '#c9c1cf'
+const HOOP_FLASH = ['#ffd23f', '#fff3a0']
+/** How thick its ring is, how many stripes round it, and how long it flashes. */
+const HOOP_THICK = 6
+const HOOP_STRIPES = 10
+const HOOP_FLASH_TICKS = 30
+
+/**
+ * The crane's hoop, its middle at `x`, `y`: a stunt ring, striped red and
+ * white, lit along its top left and shaded along its bottom right, ringed
+ * in ink, ×2 in the middle of it for what flying through it does. Flashing
+ * yellow for a while after someone has, `since` ticks ago.
+ */
+function paintHoop(
+	ctx: CanvasRenderingContext2D,
+	x: number,
+	y: number,
+	since: number,
+) {
+	if (y + HOOP_RADIUS < 0) return
+	const flash = since >= 0 && since < HOOP_FLASH_TICKS
+	const inner = HOOP_RADIUS - HOOP_THICK
+	for (let dy = -HOOP_RADIUS - CELL; dy <= HOOP_RADIUS; dy += CELL)
+		for (let dx = -HOOP_RADIUS - CELL; dx <= HOOP_RADIUS; dx += CELL) {
+			const cx = dx + CELL / 2
+			const cy = dy + CELL / 2
+			const d = Math.hypot(cx, cy)
+			if (d > HOOP_RADIUS + CELL || d < inner - CELL) continue
+			if (d > HOOP_RADIUS || d < inner) {
+				// Its outline.
+				ctx.fillStyle = INK
+				ctx.fillRect(x + dx, y + dy, CELL, CELL)
+				continue
+			}
+			const turn = (Math.atan2(cy, cx) / (2 * Math.PI) + 1) % 1
+			const red = Math.floor(turn * HOOP_STRIPES) % 2 === 0
+			// Shaded away from the floodlights, bottom right outside and top left inside.
+			const shaded =
+				(d > HOOP_RADIUS - CELL * 1.2 && cx + cy > 0) ||
+				(d < inner + CELL * 1.2 && cx + cy < 0)
+			ctx.fillStyle = flash
+				? HOOP_FLASH[Math.floor(since / 4) % 2]
+				: red
+					? shaded
+						? HOOP_RED_SHADE
+						: HOOP_RED
+					: shaded
+						? HOOP_WHITE_SHADE
+						: HOOP_WHITE
+			ctx.fillRect(x + dx, y + dy, CELL, CELL)
+		}
+	const times = '×2'
+	paintText(
+		ctx,
+		times,
+		x - Math.round(textWidth(times) / 2 / CELL) * CELL,
+		y - CELL * 3,
+		flash ? HOOP_WHITE : POINTS,
+	)
 }
 
 /** Sparks flying off the rail back the way `s` came, as they grind it. */
@@ -192,6 +378,96 @@ function paintSparks(
 		ctx.fillStyle = SPARK[(i + Math.floor(t / 4)) % SPARK.length]
 		ctx.fillRect(Math.round(sx) & ~1, Math.round(sy) & ~1, CELL, CELL)
 	}
+}
+
+/** The special meter: how wide, and its colours, empty, filling, and full, flashing. */
+const METER_WIDE = 32
+const METER_EMPTY = '#4a4356'
+const METER_FILL = '#ffd23f'
+const METER_FULL = ['#ff6fae', '#fbf8f2']
+
+/**
+ * Over `racer`'s head, under their name tag (raised `METER_ROOM` for it):
+ * their special meter, a bar filling yellow as they land tricks; full,
+ * flashing pink and white, sparkling.
+ */
+function paintMeter(
+	ctx: CanvasRenderingContext2D,
+	racer: Racer,
+	x: number,
+	s: Skater,
+	now: number,
+) {
+	const b = racer.body
+	const head = b.feetY - racer.runner.sprite.height * RUNNER_SCALE
+	const top = Math.round((head - METER_ROOM - 2) / CELL) * CELL
+	const left = Math.round((x - METER_WIDE / 2) / CELL) * CELL
+	ctx.fillStyle = INK
+	ctx.fillRect(left - CELL, top - CELL, METER_WIDE + CELL * 2, CELL * 4)
+	ctx.fillStyle = METER_EMPTY
+	ctx.fillRect(left, top, METER_WIDE, CELL * 2)
+	const full = s.meter >= 1
+	ctx.fillStyle = full ? METER_FULL[Math.floor(now / 6) % 2] : METER_FILL
+	ctx.fillRect(
+		left,
+		top,
+		Math.round((METER_WIDE * Math.min(1, s.meter)) / CELL) * CELL,
+		CELL * 2,
+	)
+	if (!full) return
+	// Sparkles, popping out round it.
+	for (let i = 0; i < 3; i++) {
+		const t = (now + i * 9) % 18
+		if (t > 8) continue
+		const sx =
+			left + ((i * 13 + Math.floor(now / 18) * 7) % (METER_WIDE + 8)) - 4
+		const sy = top - CELL * 2 - Math.floor(t / 3) * CELL
+		ctx.fillStyle = t < 4 ? '#ffffff' : METER_FULL[0]
+		ctx.fillRect(sx & ~1, sy, CELL, CELL)
+	}
+}
+
+/**
+ * A Superdude's board, out ahead of them, flat out in their dive pose: on
+ * their hands, wherever their hands are in it, found from the picture (its
+ * top, upright, arms up: see `headTop`), turned as they're drawn, lying
+ * along, head first the way they face.
+ */
+function paintHeldBoard(
+	ctx: CanvasRenderingContext2D,
+	image: Parameters<typeof paintPicture>[1],
+	racer: Racer,
+	x: number,
+) {
+	const { sprite } = racer.runner
+	const b = racer.body
+	const frame = sprite.dive ?? sprite.stand ?? sprite.run[0]
+	const size = sprite.dive ? imageSize(sprite.dive) : undefined
+	const w = (size?.width ?? sprite.width) * RUNNER_SCALE
+	const h = (size?.height ?? sprite.height) * RUNNER_SCALE
+	const hands = headTop(frame, w, h)
+	// Their middle, where it's drawn; their hands' tips, out ahead of it, and
+	// how far up or down from it they are, across the picture (it's turned
+	// a quarter round, so across is up and down).
+	const middle = b.feetY - SUPERDUDE_UP
+	const ahead = h / 2 - (hands?.y ?? 0)
+	// Run sprites face left, so facing right they're flipped: across them, the other way.
+	const side = ((hands?.x ?? w / 2) - w / 2) * (b.facing > 0 ? -1 : 1)
+	const tipX = x + b.facing * ahead
+	const tipY = middle + side * b.facing
+	// Its deck up under their hands, the board out past their fingers.
+	const left =
+		Math.round((tipX - SKATEBOARD_WIDTH / 2 + b.facing * 6) / CELL) * CELL
+	const top = Math.round((tipY - 2) / CELL) * CELL
+	paintPicture(
+		ctx,
+		image,
+		SKATEBOARD_FLAT,
+		left,
+		top,
+		SKATEBOARD_WIDTH,
+		SKATEBOARD_HEIGHT,
+	)
 }
 
 /** A manual's balance meter: how tall, how far out to the side of them, and its needle's colours, steady to all but over. */

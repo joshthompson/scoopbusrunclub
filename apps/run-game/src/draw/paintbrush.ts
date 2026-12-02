@@ -439,23 +439,6 @@ export function createPaintbrush(world: World) {
 		for (const plank of show.planks) {
 			const p = world.platforms[plank.index]
 			const top = GROUND_Y - p.height
-			if (plank.since === undefined) {
-				// Not stood on yet: a yellow arrow bobbing over it, the way up,
-				// its cells 4 px as the plates' are. Gone once it's stood on.
-				const bob = Math.round(Math.sin(now / 10)) * CELL * 2
-				const x = snap(p.x + p.width / 2)
-				const y = top - 28 + bob
-				const arrow = [
-					[x - 12, y, 24, 4],
-					[x - 8, y + 4, 16, 4],
-					[x - 4, y + 8, 8, 4],
-				]
-				cells.fillStyle = INK
-				for (const [ax, ay, aw, ah] of arrow)
-					cells.fillRect(ax - CELL, ay - CELL, aw + CELL * 2, ah + CELL * 2)
-				cells.fillStyle = PLATE
-				for (const [ax, ay, aw, ah] of arrow) cells.fillRect(ax, ay, aw, ah)
-			}
 			if (plank.since !== undefined && plank.gone === undefined) {
 				// Dust trickling off its underside, more as it goes.
 				const t = now - plank.since

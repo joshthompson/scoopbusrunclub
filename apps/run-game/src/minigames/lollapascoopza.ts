@@ -33,9 +33,11 @@ import {
  * round, the first at random; and everyone's dressed for it (see
  * `OUTFITS`).
  *
- * Each of them plays at a level of their own, Easy, Medium, Hard or Expert,
- * a section (half a round) at a time: see `LEVELS`. Easy has only the
- * song's beats; Expert has all of it, and double notes. A little before each
+ * Each of them plays at a level of their own, Easy, Easy+, Medium, Hard or
+ * Expert, a section (half a round) at a time: see `LEVELS`. Everyone starts
+ * on Easy, with only two arrows, left and right, and the song's beats;
+ * Easy+ adds up; Medium on, all four, more and more of the riff; Expert
+ * has all of it, and double notes. A little before each
  * section, the level it'll be is decided from how they've done: up one for
  * hitting `LEVEL_UP_AT` of the notes they've had, down one for hitting less
  * than `LEVEL_DOWN_AT`. A note played scores more the higher the level
@@ -48,6 +50,10 @@ import {
  * note scores on as it's held, a point every 100 ms; and from halfway, a
  * double note, two arrows at once (see `isDouble`), 25. Every 15 seconds the band speeds up, by a
  * sixteenth of its tempo, for a minute. The highest score wins.
+ *
+ * Everyone's presses are judged by what they saw: a phone's, playing
+ * remotely or as a controller, as far back as it's behind the big screen
+ * (`Racer['lag']`), so a little lag doesn't make anyone late.
  *
  * Everything on the clock is the song's, worked out from the race's ticks
  * (`stepAt`, `tickAt`), and its notes are its lead riff's, thinned by each
@@ -214,19 +220,43 @@ export function notesBetween(song: number, from: number, to: number): Note[] {
 }
 
 /**
- * Levels, from 0: how much of the riff a player's track has. A level has the
- * notes that fall on a grid of steps, a power of two wide enough that its
- * notes are at least `LEVEL_GAPS` seconds apart at the song's own tempo:
- * Easy a note a beat or two, Medium eighths or quarters, Hard eighths or
- * everything, Expert all of it, and the doubles. Long notes are as much
- * on the grid as the others.
+ * Levels, from 0: how much of the riff a player's track has, and on how
+ * many of the arrows. A level has the notes that fall on a grid of steps, a
+ * power of two wide enough that its notes are at least `LEVEL_GAPS` seconds
+ * apart at the song's own tempo: Easy and Easy+ a note a beat or two,
+ * Medium eighths or quarters, Hard eighths or everything, Expert all of it,
+ * and the doubles. Long notes are as much on the grid as the others.
  */
-export const LEVELS = ['EASY', 'MEDIUM', 'HARD', 'EXPERT']
-export const LEVEL_COLOURS = ['#5cd858', '#36c4f8', '#ffa22c', '#f04fd0']
+export const LEVELS = ['EASY', 'EASY+', 'MEDIUM', 'HARD', 'EXPERT']
+export const LEVEL_COLOURS = [
+	'#5cd858',
+	'#c8e04a',
+	'#36c4f8',
+	'#ffa22c',
+	'#f04fd0',
+]
 export const TOP_LEVEL = LEVELS.length - 1
-const LEVEL_GAPS = [0.6, 0.3, 0.15, 0]
+const LEVEL_GAPS = [0.6, 0.6, 0.3, 0.15, 0]
 /** What each level's notes score, times over. */
-export const LEVEL_TIMES = [1, 1.5, 2, 3]
+export const LEVEL_TIMES = [1, 1.25, 1.5, 2, 3]
+/**
+ * The arrows each level has: Easy only left and right, the riff's lower
+ * notes left and its higher right; Easy+ up as well, for its middle ones;
+ * from Medium, all four.
+ */
+export const LEVEL_LANES: Lane[][] = [
+	[0, 3],
+	[0, 2, 3],
+	[0, 1, 2, 3],
+	[0, 1, 2, 3],
+	[0, 1, 2, 3],
+]
+/** Which of a level's arrows a note on `lane` is played on. */
+const laneAt = (level: number, lane: Lane): Lane => {
+	if (LEVEL_LANES[level]?.includes(lane) ?? true) return lane
+	if (level === 0) return lane <= 1 ? 0 : 3
+	return 2
+}
 /** Hit this share of the notes you've had to go up a level; less than the other, down one. */
 export const LEVEL_UP_AT = 0.85
 export const LEVEL_DOWN_AT = 0.6
@@ -236,7 +266,7 @@ const LEVEL_MIN_NOTES = 4
 export const LEVEL_LEAD = 120
 /** The last two sections: the hardest they're played at, however good they are. */
 const END_SECTIONS = 2
-const END_LEVEL = 2
+const END_LEVEL = 3
 
 /** The level a player's on in `section`, from their `levels` so far (a section each), till they're told. */
 export const levelOf = (levels: number[], section: number) =>
@@ -256,15 +286,22 @@ const gridOf = (song: number, level: number) => {
 	return grid
 }
 
-/** `note` as it's on the track of a player with `levels`, if it is: a double only at the top. */
+/** `note` as it's on the track of a player with `levels`, if it is: on their level's arrows, and a double only at the top. */
 function onTrack(song: number, levels: number[], note: Note): Note | undefined {
 	const section = sectionOfStep(song, note.step)
 	const level = chartLevel(section, levelOf(levels, section))
 	if (note.step % gridOf(song, level) !== 0) return undefined
-	return level === TOP_LEVEL || note.pair === undefined
+	const lane = laneAt(level, note.lane)
+	const pair = level === TOP_LEVEL ? note.pair : undefined
+	return lane === note.lane && pair === note.pair
 		? note
-		: { ...note, pair: undefined }
+		: { ...note, lane, pair }
 }
+
+/** The arrows a player with `levels` has in `section`. */
+export const lanesIn = (levels: number[], section: number) =>
+	LEVEL_LANES[chartLevel(section, levelOf(levels, section))] ??
+	LEVEL_LANES[TOP_LEVEL]
 
 /** What a note's worth, times over, to a player with `levels`. */
 export const timesOf = (song: number, levels: number[], step: number) =>
@@ -350,6 +387,11 @@ export const multiplierOf = (combo: number) =>
 /** A score, as it's said: whole points. */
 export const pointsOf = (r: { score: number }) => Math.floor(r.score)
 
+/** The most anyone's presses are taken to be behind the big screen, in ticks (see `Racer['lag']`). */
+const MOST_LAG = 30
+/** How far ahead a player's buttons show the next section's arrows, in ticks: its first notes on their way down the track. */
+const BUTTONS_LEAD = 90
+
 /** How long a pose lasts, after a press. */
 export const MOVE_TICKS = 14
 
@@ -421,10 +463,14 @@ export const lollapascoopza: Minigame = {
 	id: 'lollapascoopza',
 	name: 'Lollapascoopza',
 	tagline: 'Hit the notes, rock out',
-	blurb:
-		'Press each arrow as it hits the line. Hold the long ones, and press double arrows together. Ten in a row doubles your points. Highest score wins!',
-	goals: ['Press each arrow as it hits the line', 'Highest score wins'],
+	blurb: 'Press double arrows together. Ten in a row doubles your points.',
+	goals: [
+		'Press each arrow as it hits the line',
+		'Hold the long ones to the end',
+		'Highest score wins',
+	],
 	tune: 'lollapascoopza',
+	arrowLook: 'rock',
 	// The disco ball's found at Midnattsloppet too.
 	collectables: ['hat:punkCap', 'hat:discoBall'],
 	course: arenaCourse(
@@ -561,19 +607,21 @@ function startLollapascoopza(world: World): MinigameRun {
 	}
 	/** What each was holding last tick, so a press is told from a hold. */
 	const was = new Map<string, Controls>()
-	/** Up to which tick notes have been looked at, to be let by. */
-	let sweptTo = 0
+	/** Up to which tick each of them has had notes looked at, to be let by. */
+	const sweptTo = new Map<string, number>()
+	/**
+	 * How far behind the big screen `racer`'s presses are, in ticks (see
+	 * `Racer['lag']`), never more than `MOST_LAG`: what they saw, a phone's
+	 * Player, when they pressed. A bot's, or a keyboard's, none.
+	 */
+	const lagOf = (racer: Racer) =>
+		Math.max(0, Math.min(MOST_LAG, racer.lag?.() ?? 0))
 
-	function grade(
-		racer: Racer,
-		g: number,
-		tick: number,
-		worth = NOTE_POINTS,
-		times = 1,
-	) {
+	/** How a note's gone, said on their podium now, on the big screen. */
+	function grade(racer: Racer, g: number, worth = NOTE_POINTS, times = 1) {
 		const r = rockerOf(racer)
 		r.grade = g
-		r.gradeAt = tick
+		r.gradeAt = world.raceTicks()
 		if (g === STRAY) r.combo = 0
 		else if (g === MISS) {
 			r.combo = 0
@@ -601,11 +649,14 @@ function startLollapascoopza(world: World): MinigameRun {
 		return map
 	}
 
-	/** `racer` pressing `lane` on `tick`: the nearest note of that arrow's, if near enough. */
+	/**
+	 * `racer` pressing `lane` on `tick`, as they saw it: the nearest note of
+	 * that arrow's, if near enough. Struck as a pose now, on the big screen.
+	 */
 	function press(racer: Racer, lane: Lane, tick: number) {
 		const r = rockerOf(racer)
 		r.move = lane
-		r.moveAt = tick
+		r.moveAt = world.raceTicks()
 		const done = judgedBy(racer)
 		let best: Note | undefined
 		let off = Number.POSITIVE_INFINITY
@@ -624,13 +675,14 @@ function startLollapascoopza(world: World): MinigameRun {
 		}
 		if (!best) {
 			// Pressed with nothing near to play: wrong, if there's anything
-			// at all to play just now; just dancing about, if not.
+			// at all to play just now; just dancing about, if not, or if it's
+			// an arrow they've not got on their level.
 			const near = notes(
 				racer,
 				stepAt(show.song, tick) - 4,
 				stepAt(show.song, tick) + 4,
 			)
-			if (near.length) grade(racer, STRAY, tick)
+			if (near.length && hasLane(racer, lane, tick)) grade(racer, STRAY)
 			return
 		}
 		// A double: played once both its arrows are.
@@ -656,7 +708,6 @@ function startLollapascoopza(world: World): MinigameRun {
 		grade(
 			racer,
 			off <= PERFECT_BY ? PERFECT : off <= GREAT_BY ? GREAT : GOOD,
-			tick,
 			best.pair !== undefined ? DOUBLE_POINTS : NOTE_POINTS,
 			timesOf(show.song, r.levels, best.step),
 		)
@@ -685,25 +736,36 @@ function startLollapascoopza(world: World): MinigameRun {
 				timesOf(show.song, r.levels, h.step)
 	}
 
-	/** The notes gone past the line too far to be played, since last time: missed by whoever didn't. */
-	function sweep(tick: number) {
+	/** Whether `racer` has `lane` on their track about `tick`: on their level, or the next's, coming. */
+	const hasLane = (racer: Racer, lane: Lane, tick: number) => {
+		const { levels } = rockerOf(racer)
+		return [tick - GOOD_BY, tick + GOOD_BY].some((at) =>
+			lanesIn(levels, sectionAt(show.song, at)).includes(lane),
+		)
+	}
+
+	/** The notes gone past the line too far to be played, since last time, as `racer` sees it on `tick`: missed, if they didn't. */
+	function sweep(racer: Racer, tick: number) {
+		const from = sweptTo.get(racer.id) ?? 0
 		const to = tick - GOOD_BY
-		if (to <= sweptTo) return
-		for (const racer of racers)
-			for (const note of notes(
-				racer,
-				stepAt(show.song, sweptTo),
-				stepAt(show.song, to),
-			)) {
-				const done = judgedBy(racer)
-				if (done.has(note.step)) continue
-				done.add(note.step)
-				halvesOf(racer).delete(note.step)
-				grade(racer, MISS, tickAt(show.song, note.step) + GOOD_BY)
-			}
-		sweptTo = to
-		// Forgetting what's long gone.
-		const gone = stepAt(show.song, to) - 32
+		if (to <= from) return
+		for (const note of notes(
+			racer,
+			stepAt(show.song, from),
+			stepAt(show.song, to),
+		)) {
+			const done = judgedBy(racer)
+			if (done.has(note.step)) continue
+			done.add(note.step)
+			halvesOf(racer).delete(note.step)
+			grade(racer, MISS)
+		}
+		sweptTo.set(racer.id, to)
+	}
+
+	/** Forgetting what's long gone, as of `tick`. */
+	function forget(tick: number) {
+		const gone = stepAt(show.song, tick - GOOD_BY - MOST_LAG) - 32
 		for (const set of judged.values())
 			for (const step of set) if (step < gone) set.delete(step)
 		for (const r of rockers.values())
@@ -727,10 +789,11 @@ function startLollapascoopza(world: World): MinigameRun {
 		}
 	}
 
-	/** Over: the song's done; the highest score first. */
+	/** Over: the song's done, as everyone's seen it; the highest score first. */
 	function decide(tick: number) {
 		if (world.order()) return
-		if (tick < lastTick(show.song)) return
+		if (racers.some((racer) => tick - lagOf(racer) < lastTick(show.song)))
+			return
 		const order = [...racers].sort((a, b) => {
 			const ra = rockerOf(a)
 			const rb = rockerOf(b)
@@ -808,6 +871,17 @@ function startLollapascoopza(world: World): MinigameRun {
 		id: 'lollapascoopza',
 		// Till the song ends: the speed-ups are announced on the stage screen.
 		ticksLeft: () => Math.max(0, lastTick(show.song) - world.raceTicks()),
+		// Their level's arrows, and the next section's too, as it comes,
+		// so a new one's there before its first note is.
+		buttons: (racer) => {
+			const { levels } = rockerOf(racer)
+			const now = world.raceTicks()
+			const lanes = new Set([
+				...lanesIn(levels, sectionAt(show.song, now)),
+				...lanesIn(levels, sectionAt(show.song, now + BUTTONS_LEAD)),
+			])
+			return LANES.filter((_, i) => lanes.has(i as Lane))
+		},
 		chip: (racer) => `${pointsOf(rockerOf(racer))}`,
 		score: (racer) => rockerOf(racer).score,
 		timeNote: (racer) =>
@@ -869,15 +943,18 @@ function startLollapascoopza(world: World): MinigameRun {
 			}
 			if (!world.order()) {
 				for (const racer of racers) {
+					// Judged by what they saw: a phone's Player, a little back.
+					const seen = now - lagOf(racer)
 					const held = racer.controls()
 					const before = was.get(racer.id) ?? IDLE
 					was.set(racer.id, { ...held })
 					LANES.forEach((lane, i) => {
-						if (held[lane] && !before[lane]) press(racer, i as Lane, now)
+						if (held[lane] && !before[lane]) press(racer, i as Lane, seen)
 					})
-					holding(racer, held, now)
+					holding(racer, held, seen)
+					sweep(racer, seen)
 				}
-				sweep(now)
+				forget(now)
 				decideLevels(now)
 				decide(now)
 			}
@@ -934,7 +1011,11 @@ function startLollapascoopza(world: World): MinigameRun {
 						: {
 								step: f[11],
 								end: f[12],
-								lane: noteAt(show.song, f[11])?.lane ?? 0,
+								// On their arrows, as their level has it.
+								lane:
+									notesFor(show.song, r.levels, f[11], f[11] + 1)[0]?.lane ??
+									noteAt(show.song, f[11])?.lane ??
+									0,
 								state: f[13],
 							}
 				for (const step of a.rockHits?.[i] ?? []) {

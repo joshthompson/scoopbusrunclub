@@ -372,8 +372,8 @@ const fishRows = (open: boolean) =>
 const TANG = { l: '#fff08a', b: '#ffd23a', s: '#e0a020', t: '#f2a23a', e: INK }
 const BLUE = { l: '#8ac4ff', b: '#3a82e8', s: '#2a56b8', t: '#2a56b8', e: INK }
 
-/** The school's fish: [x, y, blue?], and how far each is a cell ahead or behind in the second frame. */
-const SCHOOL: [number, number, boolean, number][] = [
+/** A loose school's fish: [x, y, blue?], and how far each is a cell ahead or behind in the second frame. */
+const SCHOOL_LOOSE: [number, number, boolean, number][] = [
 	[24, 12, false, 1],
 	[10, 20, true, 0],
 	[18, 26, false, 1],
@@ -383,9 +383,23 @@ const SCHOOL: [number, number, boolean, number][] = [
 	[27, 47, false, 0],
 ]
 
-function schoolFrame(open: boolean, second: boolean) {
+/** A tight school's fish, packed close in a wedge, mostly blue: as `SCHOOL_LOOSE`. */
+const SCHOOL_TIGHT: [number, number, boolean, number][] = [
+	[20, 14, true, 1],
+	[14, 20, true, 0],
+	[26, 20, false, 1],
+	[8, 27, false, 0],
+	[20, 27, true, 1],
+	[32, 27, true, 0],
+]
+
+function schoolFrame(
+	fish: [number, number, boolean, number][],
+	open: boolean,
+	second: boolean,
+) {
 	const g = grid(40, 100)
-	for (const [x, y, blue, drift] of SCHOOL)
+	for (const [x, y, blue, drift] of fish)
 		stamp(
 			g,
 			x + (second ? drift : 0),
@@ -399,10 +413,24 @@ function schoolFrame(open: boolean, second: boolean) {
 /**
  * A school of fish, swimming about over the seabed: a tall picture, mostly
  * clear, the fish up in the water above where it stands, its frames side by
- * side. Seven of them, yellow tangs and blue, all heading right, tails flicking.
+ * side. Two shoals, yellow tangs and blue, all heading right, tails flicking:
+ * this one seven fish, loose; `FISH_SCHOOL_TIGHT` six, packed in a wedge.
  */
 export const FISH_SCHOOL = {
-	asset: strip([schoolFrame(true, false), schoolFrame(false, true)]),
+	asset: strip([
+		schoolFrame(SCHOOL_LOOSE, true, false),
+		schoolFrame(SCHOOL_LOOSE, false, true),
+	]),
+	width: 40,
+	count: 2,
+}
+
+/** The tight shoal: as `FISH_SCHOOL`, six fish close in a wedge. */
+export const FISH_SCHOOL_TIGHT = {
+	asset: strip([
+		schoolFrame(SCHOOL_TIGHT, true, false),
+		schoolFrame(SCHOOL_TIGHT, false, true),
+	]),
 	width: 40,
 	count: 2,
 }

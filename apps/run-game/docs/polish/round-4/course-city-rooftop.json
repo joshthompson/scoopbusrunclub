@@ -1,0 +1,50 @@
+{
+	"kind": "course",
+	"id": "city-rooftop",
+	"name": "City Rooftop",
+	"reviewed": "2026-12-02",
+	"commit": "35d5f5b",
+	"summary": "City Rooftop is in very good shape. All seven of round 2's changes landed as meant (the dark city fills the bottom of the screen on the girders, the moon replaced the sun and shows whole at the finish, the 3 km sign stands clear on top of the scaffold, chimneys and the neon sign keep off the scaffolding, no washing line behind the start gate, the roofs have seams, a helicopter crosses the sky), and the round 3 zoom-out work holds: zoomed out with two racers the night skyline now fills the screen behind the roofs, the roofs, scaffolds and signs all draw to the edges, and the gaps show the dark street. Nothing threw an error in the page. One small thing is left: the night clouds are a dull, olive-ish grey that is lighter than the purple sky round them, so they look like smudges rather than night clouds.",
+	"overview": [
+		{ "file": "x500-start.png", "caption": "The start: the long brick roof, the START gate, the runners and the night skyline." },
+		{ "file": "x5500-roof-crane.png", "caption": "A mid-course roof with shuttered windows, a vent, a roof garden and a crane jib coming in from the right." },
+		{ "file": "x12500-km-sign-scaffold.png", "caption": "The 3 km sign on top of the scaffold's roof, clear of the planks." },
+		{ "file": "x16500-girder-crossing.png", "caption": "A swinging girder over a gap, with the dark streets below." },
+		{ "file": "x12400-zoomed-out.png", "caption": "Zoomed out with two racers 1000 px apart: the skyline fills the screen and the roofs draw to the edges." },
+		{ "file": "x19950-finish.png", "caption": "The finish gate on the ice-cream wall, the moon whole in the sky." }
+	],
+	"changes": [
+		{
+			"id": "course-city-rooftop-1",
+			"status": "done",
+			"title": "Tint the night clouds towards the purple of the sky",
+			"priority": "low",
+			"area": "art",
+			"effort": "small",
+			"simple": "The clouds are a flat, slightly olive grey (#73726c), and they are lighter than the dark purple sky behind them (#39325c at the top), so they sit on the picture like smudges instead of belonging to it. This follows up round 2's change that darkened the clouds for night. After the change they are a deep blue-purple grey, only a little lighter than the sky, with the faint warm underside from the city's glow kept, so they read as night clouds.",
+			"shots": [
+				{ "file": "x1500-night-clouds.png", "caption": "The cloud at top right measures #73726c, the sky above it #39325c.", "box": [845, 38, 100, 40] },
+				{ "file": "x3500-night-clouds.png", "caption": "The cloud over the moon is the same olive grey.", "box": [745, 38, 100, 36] }
+			],
+			"where": [
+				{ "file": "src/courses/cityRooftop.ts", "line": 566, "match": "clouds: 'sepia(0.5) hue-rotate(-30deg) saturate(1.3) brightness(0.45)',", "note": "`look.clouds`: the filter over the cloud sprites" }
+			],
+			"steps": [
+				"Change the `look.clouds` filter in `cityRooftop` from `'sepia(0.5) hue-rotate(-30deg) saturate(1.3) brightness(0.45)'` to one that turns the clouds blue-purple: start from `'sepia(0.6) hue-rotate(190deg) saturate(1.1) brightness(0.4)'`.",
+				"Tune it by eye in the x 1500 and x 3500 tour frames until the cloud's body measures about `#4a4470` (a little lighter than the sky's `#39325c`) and its underside is not brighter than `#5a4566` (the haze colour `--grass-green`). The old value is `#73726c`.",
+				"Keep the comment above it true: change `only a little warm underneath` only if the new filter loses the warmth altogether.",
+				"Only City Rooftop's clouds change: `clouds` is a per-course look field, so no other course is touched. Midnattsloppet's own night clouds (`brightness(0.25) saturate(0.6)`) stay as they are."
+			],
+			"check": "Tour x 1500, 3500 and 18500 (`npx tsx .claude/skills/course-art-pass/tour.mts city-rooftop <s> --as after 1500 3500 18500`): the clouds should sit in the night sky as dark blue-purple shapes, still visible over the glow near the horizon and in front of the moon, not an olive grey."
+		}
+	],
+	"fine": [
+		"Round 2's changes all landed as meant: the dark city runs to the bottom of the screen under the girders (x 16500), the moon is whole at the finish (x 19950, the same at the zoomed-out view), the 3 km sign stands on the roof at the top of the scaffold with no plank across it (x 12500), no chimney or neon sign stands through the scaffolding, no washing line is behind the start gate, the roofs have faint seams, and a helicopter crosses the sky (a small one, seen in the Finished and Scooped shots).",
+		"Round 3's zoom-out changes landed: at 2.9x with two racers the night skyline is scaled up and fills the screen behind the roofs from the start to the finish (x 500, 5500, 9500, 12400, 16500, 20000), the roofs, facades, scaffolds, girders and signs draw to both edges, and the gaps between roofs show the dark street. The moon and clouds stay screen-sized, which suits a moon. The girders' cables running up off the top of the screen were rejected as fine by the owner in round 3: not raised.",
+		"The start card, countdown, HUD (the Bus 175 M marker), pause menu, the Fell card (\"Adam made it 0.48 km\"), the Scooped card (\"Adam never left the start\") and the Finished card with its medal, Find Bat Person row and Next: The Cliff button are the same layout as the other courses.",
+		"The facades: eight different fronts (fire escapes, shutters, arches, the SCOOP ICE CREAM wall) take turns, so no two neighbours look the same; each roof has its own vents, water tank, chimney, aerials, roof garden or washing line and none stands on another or on a pick-up.",
+		"The scaffolds, the swinging girders over wide gaps (a dark deep street under every one), the steam vents with their grey puffs, the pigeons (grey, in rows of three or four on the roofs) and the pick-ups (popcorn, mojito, cola) each read as a different thing to climb, cross, avoid or collect.",
+		"The km signs at 1, 2, 3 and 4 km stand clear on roofs, and the finish gate has clear roof around it with the ice-cream wall under it.",
+		"City Rooftop is a night scene (owner, round 2): the moon, the dark clouds and the warm low band of the sky (the city's glow on the horizon) are on purpose."
+	]
+}

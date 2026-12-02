@@ -73,6 +73,7 @@ import {
 	JUMP_CUT,
 	JUMP_SPEED,
 	LEFT_EDGE,
+	LET_GO_KEEP,
 	MUD_TOP_SPEED,
 	PATH_FRONT,
 	PUMPKIN_BOOST,
@@ -280,6 +281,11 @@ const TUMBLE_SAT = 24
 const SAND_BOGS = 4
 /** How far down a Gap, below the Ground's line, a runner's Fallen. */
 const FALL_DEPTH = 160
+/**
+ * How fast down someone lands for it to be a hard landing, with a stomp: a
+ * fall of about 360 px or more (an ordinary jump lands at about 9.5).
+ */
+const HARD_LANDING = 18
 /** How long the runner falls before the result shows. */
 const FALLEN_TICKS = 60
 /**
@@ -1007,12 +1013,14 @@ function stepRunner(world: World, racer: Racer) {
 				// other way, to stop short, stops them; it doesn't fling them
 				// backwards (Red Light, Green Light's bots drifted back so).
 				if (turning && b.vx * drive > 0) b.vx = 0
-			} else
+			}
+			// Let go of: stopping, quickly, unless it's ice.
+			else
 				b.vx *= icy
-					? COAST_KEEP + (ICE_COAST_KEEP - COAST_KEEP) * ice
+					? LET_GO_KEEP + (ICE_COAST_KEEP - LET_GO_KEEP) * ice
 					: b.celebrating
 						? CELEBRATING_KEEP
-						: COAST_KEEP
+						: LET_GO_KEEP
 			// On ice: holding a way, running that way, legs going, whichever
 			// way they're sliding; holding nothing, stood, sliding.
 			if (ice > 0.5 && !finished) {
@@ -1154,6 +1162,16 @@ function stepRunner(world: World, racer: Racer) {
 		play('whoosh')
 		world.popup('Into the well!', b.x, b.feetY - 80)
 	}
+	// Or over the edge of a drop that's meant: told so, going over.
+	else if (
+		racing &&
+		world.course.drop &&
+		from < world.course.drop.x &&
+		b.x >= world.course.drop.x
+	) {
+		play('whoosh')
+		world.popup(world.course.drop.says, b.x, b.feetY - 80)
+	}
 	// And in it, kept in it: nothing on the course over it in the way.
 	if (b.secret) keepIn(world, b, bodyHeight(b))
 	else if (racing) {
@@ -1258,6 +1276,7 @@ function stepRunner(world: World, racer: Racer) {
 			b.feetY = ground
 			b.on = undefined
 			b.bridgeJumps = 0
+			if (racing && b.vy >= HARD_LANDING) play('stomp')
 			land(b)
 		} else if (
 			racing &&
@@ -2288,7 +2307,16 @@ function toFinish(world: World) {
 		body.vy = 0
 	}
 	world.bus.frontX = Math.min(world.bus.frontX, x - 600)
+	// The camera on them there, settled, as running there would have it: it's
+	// left where it is once they're over the line, a few ticks on, so eased
+	// only those few it'd be looking at wherever they were before.
+	for (let i = 0; i < CAMERA_SETTLE_TICKS; i++) {
+		if (world.round) frameEveryone(world)
+		else stepCamera(world)
+	}
 }
+/** Ticks of the camera run straight off by `toFinish`: enough for its slowest ease, the zoom. */
+const CAMERA_SETTLE_TICKS = 150
 
 /** What a racer's run into this tick, and what it does to them. */
 function collide(world: World, racer: Racer) {

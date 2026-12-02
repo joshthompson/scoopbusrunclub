@@ -1,0 +1,150 @@
+{
+	"kind": "course",
+	"id": "caves",
+	"name": "The Caves",
+	"reviewed": "2026-12-02",
+	"commit": "35d5f5b",
+	"summary": "The Caves is in very good shape and nothing threw an error in the page. Every round 2 and 3 change landed and works: the framed way out with its lamp, a lamp in every chamber screen, the lift hatch that now reads as a hole, the rock carrying on under a zoomed-out mine, and the grey, brown and red rock stretches. The secret mine ride, the mine people and the lift are lit and busy, and the start, countdown, pause and the scooped summary read cleanly. What is left is the rock itself. Over the tunnels, half of every screen is one small rock picture repeated, so it looks like wallpaper, and the edges where the rock changes colour are still near-straight diagonals, in spite of round 2's wobble, because the wobble is too slow to show over so short an edge. Both are small, shared by the whole course, and fixed in two files.",
+	"overview": [
+		{
+			"file": "overview-start.png",
+			"caption": "The start: meadow, the gate, and the framed way in at the foot of the hill"
+		},
+		{
+			"file": "overview-chamber.png",
+			"caption": "A big chamber: shelves of rock with a lamp glowing every screen or so"
+		},
+		{
+			"file": "overview-mine.png",
+			"caption": "The old mine, in grey slate, with its gallery, scaffolds and rails"
+		},
+		{
+			"file": "overview-secret-mine.png",
+			"caption": "The secret mine's chamber: the mine people, their sign and the lift (kept hidden in the real game)"
+		},
+		{
+			"file": "overview-mole.png",
+			"caption": "The mole's ledge in the red deep rock"
+		},
+		{
+			"file": "overview-exit.png",
+			"caption": "The framed way out beside the finish arch, with its lamp, sign and painting"
+		}
+	],
+	"changes": [
+		{
+			"id": "course-caves-1",
+			"title": "Make the rock over the tunnels less of a wallpaper",
+			"priority": "medium",
+			"area": "art",
+			"effort": "small",
+			"status": "done",
+			"simple": "In the tunnels, the rock overhead fills nearly half the screen, and for the long tunnels (most of the first kilometre, and the stretches between the chambers) it is all you see besides a dark strip. That rock is one small picture, 96 by 72 px, repeated over and over, so the same wavy bands, the same pebbles and the same cracks come round every few steps, like wallpaper. After this the picture is four times bigger and has four times as many pebbles and cracks, so the repeat is far apart and the rock looks like a mass of stone and not a pattern. The grey mine rock and the red deep rock are made the same way, so they change too.",
+			"shots": [
+				{
+					"file": "tunnel-rock-repeats.png",
+					"caption": "The rock over a tunnel: the same bands and cracks every 96 px across",
+					"box": [
+						0,
+						0,
+						960,
+						275
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/kit/caveScenery.ts",
+					"line": 59,
+					"match": "function rockTile(palette: RockPalette) {",
+					"note": "rockTile: the tile's size, strata, pebbles, cracks and flecks"
+				},
+				{
+					"file": "src/courses/kit/caveScenery.ts",
+					"line": 181,
+					"match": "rock: { asset: rockTile(CAVE_ROCK), width: 96, height: 72 },",
+					"note": "CAVE_TILES.rock: the size the tile is used at"
+				},
+				{
+					"file": "src/courses/kit/caveScenery.ts",
+					"line": 201,
+					"match": "width: 96,",
+					"note": "MINE_TILES.rock: the same size, again"
+				},
+				{
+					"file": "src/courses/kit/caveScenery.ts",
+					"line": 231,
+					"match": "width: 96,",
+					"note": "DEEP_TILES.rock: the same size, again"
+				}
+			],
+			"steps": [
+				"In `rockTile` (`src/courses/kit/caveScenery.ts`), set `width` from `96` to `192` and `height` from `72` to `144` (lines 60 and 61).",
+				"The strata: keep the five `bands` as they are for the top half, and add the same five again shifted down by 72 with different heights and the colours swapped between `dark` and `lit` where they are `dark`/`lit`, so the second half is not a copy: `[76, 6, palette.lit], [94, 8, palette.dark], [108, 6, palette.lit], [124, 10, palette.dark], [136, 6, palette.darker]`. The wave is `Math.sin((x / width) * Math.PI * 2 + y) * 2`: with `width` 192 it runs once across the wider tile, so it needs no change.",
+				"Pebbles (line 79): change `i < 16` to `i < 64`. Cracks (line 89): change `palette.cracks` to `palette.cracks * 4`. Flecks (line 100): change `i < 3` to `i < 12`. The random positions already use `width / 2` and `height / 2`, so they spread over the bigger tile.",
+				"At the three uses, set the size to match: `CAVE_TILES.rock` (line 181), `MINE_TILES.rock` (lines 201 and 202) and `DEEP_TILES.rock` (lines 231 and 232): `width: 192, height: 144`.",
+				"Do not touch the back wall's `wallTile` (128 by 96): the wall is dark and low contrast, and it does not show the repeat.",
+				"Shared code: `ROCK_FACE` (line 250) uses the same picture as a CSS background for the shelves' faces, so the faces will show a bigger piece of it, which is fine. Nothing outside the Caves uses these tiles (`sphinxTomb.ts` has its own)."
+			],
+			"check": "Tour `caves <s> --as after 4500 2500 12500`: the rock over the tunnels has no visible repeat across the screen, with bands, pebbles and cracks scattered, and the shelf faces, mine slate and red rock still match their colours."
+		},
+		{
+			"id": "course-caves-2",
+			"title": "Make the rock changes wander along their edge, as round 2 meant",
+			"priority": "low",
+			"area": "art",
+			"effort": "small",
+			"status": "done",
+			"simple": "This follows up round 2's change 5. Where the rock turns from brown to grey (going into the mine), back to brown, and to red (going deep), the edge is still a near-straight diagonal from the floor to the roof, with only a slight bend. The wobble round 2 added changes so slowly that, over such a short edge, it just leans the line. It still looks like a tilted slab laid on the rock. After this the edge also zigzags up and down by a few steps as it climbs, so one kind of rock seems to break into the next. In the dissolve down in the dark the wedge also looks washed out, which this helps too, as the line is broken up.",
+			"shots": [
+				{
+					"file": "fault-mine-edge.png",
+					"caption": "Brown to grey: a ruler-straight diagonal from the roof to the path",
+					"box": [
+						470,
+						0,
+						260,
+						540
+					]
+				},
+				{
+					"file": "fault-deep-edge.png",
+					"caption": "Grey-brown to red: a long slanted line, the roof of the cave under it",
+					"box": [
+						0,
+						0,
+						430,
+						370
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/draw/Backdrop.tsx",
+					"line": 2414,
+					"match": "Math.sin(x * 0.021 + zone.from) * 14,",
+					"note": "zonePart: the ragged line's last term, a wave 300 px long over a 240 px edge"
+				}
+			],
+			"steps": [
+				"In `zonePart` (`src/draw/Backdrop.tsx`, line 2414) the three sine terms are `0.37` and `0.11`, both too quick to see (their size is 2 cells, 4 px), and `0.021`, whose wave is 300 px long, longer than the 240 px the edge takes to climb, so it only leans it. Add a middle term: change the line to `Math.sin(x * 0.021 + zone.from) * 14 + Math.sin(x * 0.07 + zone.from * 0.5) * 7,`. Its wave is about 90 px long, so the edge bends back and forth two or three times on its way up, by 7 cells (14 px) each way.",
+				"If the edge looks too busy next to the roof's drip stones, take the new term's `7` down to `5`.",
+				"Shared code: `zonePart` is drawn for every course that sets `fault` on its `zones`, which is only the Caves (search for `fault:`); no other course changes."
+			],
+			"check": "Tour `caves <s> --as after 5500 13200 4900`: the edge zigzags a little as it climbs instead of running straight, in each of the three changes of rock."
+		}
+	],
+	"fine": [
+		"The start screen, countdown, pause menu and the scooped summary (SCOOPED!, no medal, the miners' silhouette line) read cleanly, on desktop and on a phone",
+		"The meadow before the mouth, the framed way in with its lamp, and the cave painting just inside it",
+		"The framed way out: its timber frame, lamp, the UTGÅNG sign and the painting, standing on level path beside the finish arch, with nothing behind the arch",
+		"Round 2's lamps in the big chambers: a lamp glows in every screen of chamber and the pickups are no longer floating in the dark",
+		"The lift's hatch in the cave floor: a dark opening with a lid, it reads as a hole going down and not as a crate",
+		"The rock's three kinds, brown, grey in the old mine and red deep in, and the darker wall behind: they read as three different places",
+		"The old mine above ground: the gallery, scaffolds, rails and the Scoop Mine sign; the rope bridge, its signpost and the painting that explains the drop",
+		"The mole on its ledge with its SQUEAK bubble and the stones up to it; the hazard stripes warning at every tunnel mouth and low roof",
+		"The secret mine, as it looks to anyone down it: the station, hill, loop, hump, jump pit, mine people's chamber and lift are all lit and busy. The people in front of the cape rack are still close together (round 2's change 4, closed), but every person, the sign and the lift show now, so it reads as a crowd standing about",
+		"Zoomed out with a second player 2150 px behind (round 3's work): the hill, the rock changes, the chambers, the rope bridge and the way out are drawn in full with no gaps",
+		"Lamps, stalactites, crystals, toadstools and other floor details: well spaced, standing on the floor, and nothing hidden behind them"
+	]
+}

@@ -1,0 +1,164 @@
+{
+	"kind": "minigame",
+	"id": "mr-claws",
+	"name": "Mr Claws",
+	"reviewed": "2026-12-02",
+	"commit": "35d5f5b",
+	"summary": "Mr Claws is in very good shape and all of round 2's changes landed as meant: the result card now says '4th of 4' with the right place instead of 'You Lost', swimmers' name arrows sit down by the water, and the splashes and the slices tipping into the Sea read well. Nothing threw an error and bots play it sensibly at 1, 2, 4 and 8 players. What's left is small. Two words that pop up together ('Grabbed!' and 'Guard broken!') still touch, a game against bots is still over in 10 to 28 seconds so the crumbling edges are almost never seen (it only showed in 3 of 12 two-to-eight-player test games), and the start card says 'Last one left wins' where everything else says 'on top'.",
+	"overview": [
+		{
+			"file": "start-card.png",
+			"caption": "The start card over the sea stack, on your own"
+		},
+		{
+			"file": "eight-players.png",
+			"caption": "Eight players: a Grab with its Struggle bar, claws everywhere, swimmers at the right"
+		},
+		{
+			"file": "slices-falling.png",
+			"caption": "The first two outer slices tipping into the Sea"
+		},
+		{
+			"file": "crumbled-core.png",
+			"caption": "Late on: only the core is left on top, two crabs facing off"
+		},
+		{
+			"file": "result-card.png",
+			"caption": "The result card after a game on your own: '4th of 4' and everyone's time"
+		}
+	],
+	"changes": [
+		{
+			"id": "minigame-mr-claws-1",
+			"title": "Bring the crumbling in early enough to be seen",
+			"priority": "medium",
+			"area": "gameplay",
+			"effort": "small",
+			"status": "done",
+			"simple": "The edges of the stack are meant to crumble away to push everyone together for the finish. Round 2 moved the first wobble to 15 seconds in, but games against bots still end in 10 to 28 seconds: in 12 test games with 2, 4 and 8 players, 9 were over before the first slice even wobbled (the longest, 8 players, was 28 seconds). So the crumbling is still almost never seen, and the stack stays a wide, safe platform for the whole fight. Starting it at 8 seconds makes the first slice wobble while the first Grabs are happening, and the stack shrinks as the game goes, which pushes people into each other and ends games more decisively. Since the last slice still goes at about 33 seconds, a longer game isn't squeezed any worse than before.",
+			"shots": [
+				{
+					"file": "slices-falling.png",
+					"caption": "The first slices going: a sight that games against bots almost never reach (here shown only because the players stood still)",
+					"box": [
+						180,
+						425,
+						60,
+						70
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/mrClaws.ts",
+					"line": 72,
+					"match": "export const CRUMBLE_LEFT = Math.round(45_000 / TICK_MS)",
+					"note": "CRUMBLE_LEFT: how long before the end the first slice wobbles"
+				},
+				{
+					"file": "src/minigames/mrClaws.ts",
+					"line": 43,
+					"match": "three-quarters of a minute the edges crumble away",
+					"note": "the doc comment on the minigame, and GLOSSARY.md line 271 ('in the last three-quarters of a minute')"
+				}
+			],
+			"steps": [
+				"Change `CRUMBLE_LEFT` from `Math.round(45_000 / TICK_MS)` to `Math.round(52_000 / TICK_MS)`. The outermost slice then wobbles at 8 s and falls at 9.5 s (WOBBLE_TICKS is 90 ticks), and with `SLICE_EVERY` still 6 s the last pair wobbles at 32 s and falls at 33.5 s, leaving 26 s on the core alone.",
+				"Update the words 'in the last three-quarters of a minute' to 'from eight seconds in' in the doc comment at line 43 of `src/minigames/mrClaws.ts`, in `src/draw/mrClaws.ts` line 119, and in the Mr Claws entry in `GLOSSARY.md` (line 271): 'its edges crumbling away from eight seconds in'.",
+				"`announce` ('Crumbling!', 150 ticks), the bots' edge avoidance (`halfAt(now() + WOBBLE_TICKS)`) and the sound (`play('groan')` in `crumble`) all read `CRUMBLE_LEFT` or `wobblesAt`, so they follow. The Crumbling! announce then lands at 8 s, in the middle of the first fight, so check it isn't hidden by a Grabbed! pop-up (change 2).",
+				"This is a game-design change. If 8 s is too early, 52_000 can be anywhere from 45_000 (today) to 55_000; each extra 3 s moves the first wobble 3 s earlier. The owner may prefer to leave it, in which case close it."
+			],
+			"check": "Run `npx tsx .claude/skills/minigame/play.mts sim mr-claws <s> --players 2 4 8 --games 4 --bot <s>/bot.js` (bot file: `return world.minigame.bot(racer)`): the 'Crumbling!' announce and a first slice should now come in most games, and games should still end by about 25 s. `play.mts shot mr-claws <s> --players 4 --at 500 600 700` shows the first wobble and fall."
+		},
+		{
+			"id": "minigame-mr-claws-2",
+			"title": "Keep 'Grabbed!' and 'Guard broken!' from touching",
+			"priority": "low",
+			"area": "feedback",
+			"effort": "small",
+			"status": "done",
+			"simple": "When a Pinch breaks someone's Guard and grabs them in the same instant, 'Grabbed!' and 'Guard broken!' both pop up and are stacked only 26 pixels apart, though the words are 22 pixels tall with an outline. So the letters touch, and 'Guard broken!' is half hidden behind 'Grabbed!' and the Struggle bar. Stacking them a little further apart makes both words readable. Also, 'Grabbed!' pops up over the claws of whoever grabbed, where on a phone it lands on the crab, so it goes a bit higher, and the 'Splash!' for someone going into the Sea is put through the same stacking so it can't land on top of a 'Drop!'.",
+			"shots": [
+				{
+					"file": "popups-grabbed-guard-broken.png",
+					"caption": "'Grabbed!' and 'Guard broken!' touching, with the Struggle bar crossing the second word",
+					"box": [
+						595,
+						165,
+						205,
+						52
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/mrClaws.ts",
+					"line": 134,
+					"match": "const POPUP_GAP = 26",
+					"note": "POPUP_GAP: how far apart stacked words are"
+				},
+				{
+					"file": "src/minigames/mrClaws.ts",
+					"line": 396,
+					"match": "say('Grabbed!', racer.body.x, racer.body.feetY - 90)",
+					"note": "end of grab()"
+				},
+				{
+					"file": "src/minigames/mrClaws.ts",
+					"line": 497,
+					"match": "world.popup(",
+					"note": "intoSea(): the 'Splash!' / 'Lasted ...' popup, which doesn't go through `say`"
+				}
+			],
+			"steps": [
+				"Change `POPUP_GAP` from `26` to `34` (line 134), and its comment's 'a word's height and a bit' stays true.",
+				"In `grab()` (line 396) change `racer.body.feetY - 90` to `racer.body.feetY - 110`, so the word starts clear of the claws that lift them (the Struggle bar sits at about 70 above their middle).",
+				"In `intoSea()`, change the `world.popup(` call at line 497 to `say(`, keeping its three arguments. `say` is defined earlier in `startMrClaws`, so it's in scope.",
+				"Nothing outside this file changes: `say` is Mr Claws' own stacking, and `POPUP_GAP` isn't used by anything else."
+			],
+			"check": "Re-run `npx tsx .claude/skills/polish/app.mts minigame:mr-claws <s>/out`: its `early` shot (or `play.mts shot mr-claws <s> --players 4 --at 300 330 360`) should show 'Grabbed!' and 'Guard broken!' with a clear gap between the lines."
+		},
+		{
+			"id": "minigame-mr-claws-3",
+			"title": "Say 'on top' on the start card, like the rest of the game",
+			"priority": "low",
+			"area": "text",
+			"effort": "small",
+			"status": "done",
+			"simple": "The start card's last bullet says 'Last one left wins', but every other place that explains the game (the blurb, the course card, the glossary) says 'Last one on top wins', and 'on top' is what it means: someone who's been knocked into the Sea is also still 'left' in the game for the swimming, and can't win. Using 'on top' on the card means one phrase for one rule.",
+			"shots": [
+				{
+					"file": "start-card.png",
+					"caption": "The start card's third bullet, 'Last one left wins'",
+					"box": [
+						140,
+						157,
+						140,
+						16
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/mrClaws.ts",
+					"line": 231,
+					"match": "'Last one left wins',",
+					"note": "the third entry of `goals`"
+				}
+			],
+			"steps": [
+				"Change `'Last one left wins'` to `'Last one on top wins'` in `goals` (line 231). Nothing else reads it; it's only the start card's list."
+			],
+			"check": "Re-run `npx tsx .claude/skills/polish/app.mts minigame:mr-claws <s>/out`: the start card's last line should read 'Last one on top wins'."
+		}
+	],
+	"fine": [
+		"Round 2's fixes all landed: the result card names your place ('4th of 4') with the medal row, a swimmer's name arrow sits at the water beside them, the splash is broken spray you can see the swimmer through, and the porpoise swim (hold up with left or right) is in the shared water code.",
+		"The start card, countdown, pause menu and the phone start card sit with the rest of the game. The start card's long blurb and the pad buttons are raised in menu-course-select and menu-race-screens.",
+		"Struggle bar: clear above the claws and readable on desktop and phone. Grab, Drop and the wobble have their sounds (`scooped`, `whoosh`, `groan` in the code).",
+		"The sea stack, sky, sun and puffins; the falling slices tipping outward; the crab hat's five poses and the grey fade as Guard wears out.",
+		"Bots play it: 1, 2, 4 and 8 player sims end sensibly with every player given a place and a note ('Dropped 1', 'Survived 1:00!'). On your own it lasts the full minute, which is right for an arena with nobody to fight.",
+		"Phone: all four arrows have a job (up Pinch or Drop, down Guard); the buttons cover the Sea where swimmers are, which menu-race-screens already has.",
+		"No errors in the page."
+	]
+}

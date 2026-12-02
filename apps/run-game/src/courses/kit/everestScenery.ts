@@ -424,6 +424,20 @@ export const EVEREST_FACE = (() => {
 			'rgba(40,44,56,0.16)',
 		)
 	}
+	// Loose rubble: a lit stone with a darker one beside and below it.
+	for (let i = 0; i < 60; i++) {
+		const x = snap(random() * width)
+		const y = snap(random() * height)
+		rect(x, y, 4, 4, 'rgba(255,255,255,0.1)')
+		rect(x + 4, y + 4, 8, 4, 'rgba(40,44,56,0.22)')
+	}
+	// Thin cracks, running down the rock rather than along it.
+	for (let i = 0; i < 14; i++) {
+		const x = snap(random() * width)
+		const y = snap(random() * height)
+		rect(x, y, 2, 12, 'rgba(40,44,56,0.2)')
+		rect(x + 2, y + 12, 2, 8, 'rgba(40,44,56,0.2)')
+	}
 	return `<pattern id="everest-face" patternUnits="userSpaceOnUse" width="${width}" height="${height}">${body}</pattern>`
 })()
 

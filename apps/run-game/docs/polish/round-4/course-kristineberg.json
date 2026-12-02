@@ -1,0 +1,25 @@
+{
+	"kind": "course",
+	"id": "kristineberg",
+	"name": "Kristineberg",
+	"reviewed": "2026-12-02",
+	"commit": "35d5f5b",
+	"summary": "Kristineberg needs no changes this round. Round 2's pothole recolour landed and reads as a hole with a pale broken edge; the crowd now moves only in the finish stand, as the owner settled. The stand, masts, flats, hurdles, kids, corgis, km signs, long jump pit, big screen and finish gate are all clean, and round 3's zoomed-out check found nothing of its own. No errors were thrown in the page.",
+	"overview": [
+		{ "file": "start-screen.png", "caption": "The start: stand, mast, bus and the start gate" },
+		{ "file": "x1500-pothole.png", "caption": "A pothole in front of the stand, now with a pale edge and a black middle" },
+		{ "file": "x16500-tall-hurdles.png", "caption": "Late on: tall hurdles, a km sign, the mast and flats" },
+		{ "file": "x19500-long-jump.png", "caption": "The long jump pit and the big screen" },
+		{ "file": "x19800-finish.png", "caption": "The finish gate and the last stand" }
+	],
+	"changes": [],
+	"fine": [
+		"Round 2's pothole recolour (course-kristineberg-1) landed: the hole has a pale broken edge and a near-black middle, and it stands out from the red track (x1500).",
+		"Round 2's crowd change landed as the owner settled: stands are still, and only the last one at the finish has people getting up.",
+		"The long jump pit, its 3 to 10 marks, the big screen and the finish gate read well (x19500, x19800).",
+		"Hurdles, tall hurdles, kids, corgis and km signs are clear on the track and not hidden by the stand or flats (x500 to x16500).",
+		"Start screen, countdown, HUD, pause menu, finish summary and phone shots: shared UI, nothing specific to this course.",
+		"Zoomed out for multiplayer (round 3): the stadium repeats to both edges with no gap; the small low skyline is the shared backdrop problem on course-everest, not raised again.",
+		"No errors were thrown in the page during the recipe or tour runs."
+	]
+}

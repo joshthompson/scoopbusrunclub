@@ -1,0 +1,145 @@
+{
+	"kind": "minigame",
+	"id": "iceberg-bump",
+	"name": "Iceberg Bump",
+	"reviewed": "2026-12-02",
+	"commit": "35d5f5b",
+	"summary": "Iceberg Bump is in good shape: round 2's fixes (the Splash! pop-up above the name tags, the quieter penguin splash) landed and read well, and the tipping, splashes, penguins and result card all look right. Two small things are left. The bots all drift to the middle within the first second and stand on top of each other, so the start looks like a huddle of two or three runners instead of four spread out. And a penguin leaping out of the sea is a small dark shape on dark water, dimmed further by the see-through sea, so the first warning that a penguin is coming is easy to miss.",
+	"overview": [
+		{
+			"file": "start-card.png",
+			"caption": "The start card over the level iceberg"
+		},
+		{
+			"file": "go-spread-out.png",
+			"caption": "Go!: four runners spread along the berg"
+		},
+		{
+			"file": "penguins-banner.png",
+			"caption": "The Penguins! banner at 8 seconds, one player already out, a penguin in the sea at the left"
+		},
+		{
+			"file": "result-card.png",
+			"caption": "The result card"
+		},
+		{
+			"file": "phone-playing.png",
+			"caption": "Playing on a phone: the berg tipped, runners bunched at the low end"
+		}
+	],
+	"changes": [
+		{
+			"id": "minigame-iceberg-bump-1",
+			"title": "Give each bot its own spot so they don't stand on each other",
+			"priority": "medium",
+			"area": "gameplay",
+			"effort": "small",
+			"status": "skipped",
+			"simple": "Within a second of Go!, the computer players all walk to the middle of the iceberg and end up standing inside each other, so two runners look like one and their arrows sit on top of each other. It also empties the ends of the iceberg and makes the game tip fast and end early. After the change each computer player heads for the spot it started on, so the four stay spread out along the iceberg and you can tell them apart.",
+			"shots": [
+				{
+					"file": "bots-bunched.png",
+					"caption": "A second after Go!: the yellow and blue runners are on the same spot, arrows overlapping, while the berg's ends are empty",
+					"box": [
+						480,
+						370,
+						110,
+						110
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/icebergBump.ts",
+					"line": 531,
+					"match": "BERG_MIDDLE + ((((racer.number ?? 1) * 97) % 300) - 150) * 0.8",
+					"note": "bot(): where a bot heads for. `number * 97 % 300` gives numbers 1, 4 and 7 spots only 9 px apart (97, 88, 79), and everything lands within 240 px of the middle"
+				},
+				{
+					"file": "src/minigames/icebergBump.ts",
+					"line": 270,
+					"match": "inRandomOrder(racers).forEach((racer, i) => {",
+					"note": "startIcebergBump(): where everyone is placed along the berg at the start"
+				}
+			],
+			"steps": [
+				"Just above the placement loop at line 270 add `const homes = new Map<string, number>()`.",
+				"Inside that loop, after `b.x = Math.round(x)` (line 273), add `homes.set(racer.id, b.x)`.",
+				"In `bot`, replace the `spot` expression `BERG_MIDDLE + ((((racer.number ?? 1) * 97) % 300) - 150) * 0.8` with `homes.get(racer.id) ?? BERG_MIDDLE`. The start places runners 400 px wide at `BERG_MIDDLE - 200 + 400 * (i + 0.5) / n`, so with 4 players they are 100 px apart and with 8 players 50 px apart, never stacked.",
+				"Leave the speed rule beneath it (`(spot - b.x) * 0.03`, clamped to 2) alone. Re-run `npx tsx .claude/skills/minigame/play.mts sim iceberg-bump <s> --players 1 4 8` and check games still end by one left on, and aren't all 60 s (bots now keep apart and fall mostly from tipping and penguins; if they last too long, raise `WEIGHT` or `MOST_TILT`, don't revert the spots)."
+			],
+			"check": "Re-run a steps file that starts the minigame and shoots every 150 ms after Go!: the four runners should stay about as spread as at the start, each with its own arrow, for the first few seconds. The sim should still end by 8 to 40 s with 4 players.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "fine",
+					"text": "It’s fine as it is.",
+					"at": "2026-12-02T16:12",
+					"status": "skipped"
+				}
+			]
+		},
+		{
+			"id": "minigame-iceberg-bump-2",
+			"title": "Show a penguin clearly as it leaps out of the sea",
+			"priority": "medium",
+			"area": "feedback",
+			"effort": "small",
+			"status": "skipped",
+			"simple": "A penguin's first appearance, leaping up from the sea at either end, is the only warning you get that one is coming. But it is a small dark shape against dark water, and the see-through sea drawn over it dims it further, so it is easy to miss until it is sliding at you along the ice. After the change the penguin is drawn in front of the sea so its white belly and orange beak show, and you can spot it as it leaps.",
+			"shots": [
+				{
+					"file": "penguins-banner.png",
+					"caption": "A penguin in the water at the left: dim, dark on dark, under the sea's tint",
+					"box": [
+						115,
+						490,
+						70,
+						40
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/draw/icebergBump.ts",
+					"line": 204,
+					"match": "const penguins = layer('penguins', 'zombie', (ctx, image) => {",
+					"note": "The penguins layer: its type is 'zombie', which is drawn behind the sea's 'foreground' layer"
+				},
+				{
+					"file": "src/draw/icebergBump.ts",
+					"line": 274,
+					"match": "return [floes, iceberg, penguins, sea, splashes]",
+					"note": "The order the layers are made in"
+				}
+			],
+			"steps": [
+				"Change the penguins layer's type from `'zombie'` to `'foreground'`, so it is drawn over the sea layer like the splashes are.",
+				"Change the return at line 274 to `return [floes, iceberg, sea, penguins, splashes]`, so it is made after the sea in case layers of the same type stack by creation order. If the penguins still sit under the sea's tint in the shot, use a type that `assetOrder` in `src/draw/RaceView.tsx` lists in front of `'foreground'` (the list runs front to back), such as `'banner-front'`, which nothing else in this game uses.",
+				"One side effect: a penguin sliding along the ice is now drawn over a runner's legs rather than behind them. That should read better when it trips them, but look at it in a shot with a 'Tripped!' pop-up.",
+				"Only the leaping and diving stages are really affected; sliding penguins are above the waterline and are not tinted either way. Don't change the art or the size."
+			],
+			"check": "Re-run the minigame recipe's `penguins-*` shots: a penguin leaping from the sea should be clearly readable (white belly, orange beak) and not tinted blue, and a penguin tripping a runner should look right with it drawn in front of the runner's feet.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "fine",
+					"text": "It’s fine as it is.",
+					"at": "2026-12-02T16:12",
+					"status": "skipped"
+				}
+			]
+		}
+	],
+	"fine": [
+		"The start card, countdown and goals list: the 'slippery' wording is in and the penguins stay a surprise on purpose",
+		"The pause card and the result card with its 'Lasted' time; its missing medal and the corner board's size are raised in menu-minigame-solo",
+		"'Splash!' and 'Lasted' pop-ups: now above the name tags (round 2's change), and Tripped! and Whack! are still staggered above them",
+		"Penguins at 8 seconds and emperors at 30 seconds, the Penguins! banner's size and timing, and the emperors' size and final-15-seconds growth (the owner's choices; the sim shows games ending at 8 to 27 s with bots, so emperors are seen in only some)",
+		"The quieter splash for penguins than for players (read in code: 'splashOther' for penguins, 'splash' for players)",
+		"The tipping berg and its bob, the snow melting under feet and penguins, the see-through sea showing the ice's bulk, splash columns, drops and foam rings",
+		"The arctic backdrop: far icebergs, floes with a seal and a polar bear, waves and sky",
+		"Phone play: the berg is clear of the touch buttons; the buttons' own look is raised in menu-race-screens",
+		"No errors thrown in the page"
+	]
+}

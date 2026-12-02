@@ -1,0 +1,138 @@
+{
+ "kind": "course",
+ "id": "sewers",
+ "name": "The Sewers",
+ "reviewed": "2026-12-02",
+ "commit": "35d5f5b",
+ "summary": "The Sewers is in good shape. Every fix from the earlier rounds has landed and holds together: the tunnel ceilings carry pipes, the town cavern has its own wall of windows and washing lines, the catwalks stand on legs, the proper sewers have their ladders, glow and toilet, and the street over the sewer now has houses and lamps for the zoomed-out view. Nothing threw an error in the recipe, the tours or the shots played by hand. What's left is small. The manhole is the course's big moment, a 700 px drop into the dark, and it happens in silence: no sound, no word, and no thump at the bottom, when the course's other way down (into the proper sewers) has a whoosh and 'Down you go!'. And one km sign stands right in front of the first catwalk in the town cavern, hiding the catwalk's end behind the board.",
+ "overview": [
+  {
+   "file": "overview-start.png",
+   "caption": "The start: the bus parked on the street, and the brick slab under it with its main and the sewer outflow arch."
+  },
+  {
+   "file": "overview-shaft.png",
+   "caption": "Under the manhole: the shaft, its ladder, and the landing at the bottom."
+  },
+  {
+   "file": "overview-building-site.png",
+   "caption": "The building site cavern: pipes, lamps, a barred vent, catwalks on legs, scaffolding and a burning drum."
+  },
+  {
+   "file": "overview-town-cavern.png",
+   "caption": "The town cavern: windows, washing lines and bunting on the wall, a Sewage Drain pouring, a Swamp Man and a market stall."
+  },
+  {
+   "file": "overview-proper-sewers.png",
+   "caption": "The proper sewers under the channels: sludge, glow, the ladder up, the toilet and its FLUSH! bubble."
+  },
+  {
+   "file": "overview-finish.png",
+   "caption": "The finish: the arch on the old-town street, with the brick slab under it."
+  }
+ ],
+ "changes": [
+  {
+   "id": "course-sewers-1",
+   "title": "Give the manhole drop a sound, a word, and a thump at the bottom",
+   "priority": "medium",
+   "area": "feel",
+   "effort": "medium",
+   "status": "done",
+   "simple": "Everyone who plays The Sewers runs off the street and drops 700 steps down the manhole, the course's big moment, and it is completely silent. There is no whoosh as you go in, no word over your head, and you land at the bottom with no thump, as if you had stepped off a kerb. The course's other way down, into the proper sewers, already says 'Down you go!' with a whoosh. After this change, going over the manhole's edge plays that same whoosh and says 'Down you go!', and any very long fall (the manhole's, from the street) lands with a heavy stomp, so the drop has weight.",
+   "shots": [
+    {
+     "file": "manhole-drop.png",
+     "caption": "Falling down the manhole beside its ladder: nothing is said or heard.",
+     "box": [
+      667,
+      213,
+      220,
+      327
+     ]
+    }
+   ],
+   "where": [
+    {
+     "file": "src/courses/types.ts",
+     "line": 1519,
+     "match": "kmSignsAt?: Partial<Record<1 | 2 | 3 | 4, number>>",
+     "note": "Course: add the new optional `drop` field beside the other per-course hooks"
+    },
+    {
+     "file": "src/game/step.ts",
+     "line": 1152,
+     "match": "else if (racing && dropsIn(world, b)) {",
+     "note": "stepBody: the chain that plays 'Down you go!' and 'Into the well!'; add a branch after it"
+    },
+    {
+     "file": "src/game/step.ts",
+     "line": 1263,
+     "match": "b.bridgeJumps = 0",
+     "note": "stepBody: the grounded-landing branch, where `land(b)` zeroes vy: play the stomp just before it"
+    },
+    {
+     "file": "src/courses/sewers.ts",
+     "line": 875,
+     "match": "ride: 'toilet',",
+     "note": "sewers: the CourseDefinition, where `drop` is set to the manhole's edge"
+    }
+   ],
+   "steps": [
+    "src/courses/types.ts: in `Course`, after `kmSignsAt`, add `/** A drop that is meant, at `x`: going over its edge, whoever is racing is told, and the whoosh plays (The Sewers' manhole). */ drop?: { x: number; says: string }`. Check where `Course` is built from `CourseDefinition` (the definition spreads, so it should pass through; if there's an explicit field list in `src/courses/index.ts`, add `drop` to it).",
+    "src/courses/sewers.ts: in the `sewers` CourseDefinition, after `ride: 'toilet',` (line 875), add `drop: { x: MANHOLE, says: 'Down you go!' },` (`MANHOLE` is START_X + 1200).",
+    "src/game/step.ts: in stepBody, after the `else if (racing && dropsIn(world, b)) { ... }` branch that ends at line 1159 and before the `// And in it, kept in it` comment, add `else if (racing && world.course.drop && from < world.course.drop.x && b.x >= world.course.drop.x) { play('whoosh'); world.popup(world.course.drop.says, b.x, b.feetY - 80) }`. `from` is `const from = b.x` at line 1140, so this fires once, the tick the runner's x crosses the edge, in the same wording and offset as the Secret's 'Down you go!' (line 1148).",
+    "src/game/step.ts: at line 1263, in the branch that ends `b.bridgeJumps = 0; land(b)`, add before `land(b)`: `if (racing && b.vy >= HARD_LANDING) play('stomp')`. Add `/** How fast down someone lands for it to be a hard landing, with a stomp: a fall of about 360 px or more (an ordinary jump lands at about 9.5). */ const HARD_LANDING = 18` near `FALL_DEPTH` (line 283). Falling the manhole's 700 px, they land at about 25.",
+    "This is shared code, so what else changes: any other course with a drop of 360 px or more onto flat ground (the cliffs, Everest's ledges, the caves' drops) gets the stomp too. Only the grounded-on-the-ground branch is touched: landing on a Platform or in water does not. If that is too much elsewhere, key it on a course flag instead: `world.course.drop` set, and only play the stomp when `world.course.drop` exists.",
+    "step.ts has uncommitted edits from the owner at the time of this review: make the change on top of them, and do not revert anything."
+   ],
+   "check": "Run `app.mts course:sewers` and look at the running shot, or listen in a real browser: running off the street edge into the manhole should whoosh once and show 'Down you go!' over the runner's head, and the landing under the ladder should stomp. Run the Secret (drop into a channel) and a normal jump to be sure neither double-plays: the Secret keeps its own whoosh, and a jump landing stays silent."
+  },
+  {
+   "id": "course-sewers-2",
+   "title": "Move the first town-cavern catwalk off the 3 km sign",
+   "priority": "low",
+   "area": "art",
+   "effort": "small",
+   "status": "done",
+   "simple": "The '3 km' sign stands on the floor of the town cavern right where the first catwalk begins, so the sign board sits in front of the catwalk's end and covers its edge, and the pole stands in the catwalk's underside. It looks like the sign was dropped in without noticing the catwalk. Starting the catwalk a little further along puts the sign on clear floor with the catwalk beginning just after it. The catwalk is still over 1000 steps long, so nothing about the route changes.",
+   "shots": [
+    {
+     "file": "km3-on-catwalk.png",
+     "caption": "The 3 km board sits in front of the first catwalk's end.",
+     "box": [
+      745,
+      390,
+      128,
+      46
+     ]
+    }
+   ],
+   "where": [
+    {
+     "file": "src/courses/sewers.ts",
+     "line": 423,
+     "match": "catwalk(at + 1150, at + 2300, LEVEL_1),",
+     "note": "cavernB(): the first, lowest catwalk in the town cavern"
+    }
+   ],
+   "steps": [
+    "src/courses/sewers.ts line 423: change `catwalk(at + 1150, at + 2300, LEVEL_1)` to `catwalk(at + 1300, at + 2300, LEVEL_1)`. The 3 km sign (a 64 px board) stands at x 12200 (START_X + 3000 m, in `createKmSigns`), covering 12168 to 12232; the catwalk now begins at CAVERN_B.from + 1300 = 12260, 28 px clear of it. The floor under its legs and its cone are both worked out from the catwalk's x and width, so they follow it; its cone moves from 12455 to 12560.",
+    "Leave `KM_SIGN_ROOM` and the second catwalk (`at + 1700`) alone: the two lower catwalks still overlap by 600 steps, so the jump from one up to the next is unchanged. The first channel (11660 to 11800) and the second (12460 to 12840) are both still under or before it as before."
+   ],
+   "check": "Tour sewers at x 11700 again: the 3 km board should stand clear of the floor with the catwalk starting to its right, the sign's pole fully visible. Then tour x 12500 to check the catwalk's first leg and the stacked catwalks over it still look right."
+  }
+ ],
+ "fine": [
+  "The recipe screens (start, countdown, pause, the finish summary and its gold medal reveal, the phone screens) are clean and match the rest of the game. The race summary's layout and the phone arrow buttons are already in round 4's `menu-race-screens`.",
+  "Round 2's art all holds: the tunnel ceilings' pipe and cable, the town cavern's own wall (windows, washing lines, bunting), the proper sewers' two odd bits washed down, the ladders clear of the shacks and drums, the catwalk legs, and a splat of sludge under each Sewage Drain.",
+  "Round 3's zoom-out changes are all in the code as written (the houses and lamps over the sewer in `streetOverSewer`, the Secret's brick going 2000 px past either end and 1000 px down, the Cave's foot at FLOOR + 1000). A zoomed-out Round could not be set up for a render here, so they were checked in the code only; the leash that scoops anyone left far behind kept pulling the test runners out.",
+  "The manhole shaft and the Giant Vent shaft: the ladder, the arrows, the steel and the grate all read clearly, and the pipes beside the vent run into the steel properly.",
+  "The Tunnels' DUCK! signs, stripes and lintels warn clearly, and running into one standing up thuds back with the usual stumble: held right and jumping blindly, a bot stood at the lintel being bonked, where one that ducks gets through.",
+  "Swamp Men and Sewage Drains in the caverns: the Swamp Man is easy to read against the floor, and the drain's pour, with its debris, lines up with the splat of sludge laid under it as a warning.",
+  "The finish: the arch stands against the old-town houses, on purpose (owner, round 2). The secret tunnel being a long bare wade is on purpose too (owner, round 2).",
+  "A runner stood still till the bus scoops them, and the bus digging through the slab under the street: the drill works as meant.",
+  "No page errors in the recipe, the tours, the secret tunnel frames, or the hand-played shots. A bot that holds right and ducks the Tunnels reached x 18764 of 20200 before the bus scooped it, the usual baseline for an unassisted bot.",
+  "Tool quirks, not course findings: the tour's finish frame (x 20300) is a plain single-player view that sits back at the start, and the cheat that jumps a runner to the finish leaves the camera lagging, which shows a dark green slot in the slab behind the summary card that none of the toured or hand-played frames show."
+ ]
+}

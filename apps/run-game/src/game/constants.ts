@@ -74,8 +74,15 @@ export const RUN_GRIP = 0.03
  * they turn round in a few ticks rather than skidding a third of a second.
  */
 export const TURN_GRIP = 0.12
-/** Speed kept each tick with no key held. */
+/** Speed kept each tick sliding along with no say in it: sat down, bounced on. */
 export const COAST_KEEP = 0.97
+/**
+ * Speed kept each tick on their feet with no key held, letting go: grippy,
+ * so letting go on a girder or a platform stops them within a step or two
+ * (about 40 px from top speed), not sliding on off the end of it. Ice has
+ * its own (`ICE_COAST_KEEP`).
+ */
+export const LET_GO_KEEP = 0.86
 /** Speed kept each tick while ducking: a slide, so it barely slows. */
 export const SLIDE_KEEP = 0.996
 /** How strongly a slope speeds you up or slows you down. Doubled while sliding downhill. */

@@ -1,0 +1,188 @@
+{
+	"kind": "menu",
+	"id": "multi-player",
+	"name": "Multi Player menu and joining from a computer",
+	"reviewed": "2026-12-02",
+	"commit": "35d5f5b",
+	"summary": "Round 2's fixes all landed as asked and fit in: the four-letter copy and dashes, the words under the box when a key is refused, the bigger small print, and the phone menu that starts on Join Game. No errors were thrown in the page. The Multi Player menu itself is clean, and the owner removed its hint on purpose, so that stays gone. What is left is small and all on the Join Game side. Clicking the greyed-out Join button with the mouse does nothing at all (the shake and the explanation only come from pressing Enter). The Joining page sits unchanged for twenty seconds before it admits it cannot find the Room. The way out of those pages is called Cancel in one place, Menu in three others and Back on the code page. And the \"can't find\" sentence reads a little clumsily.",
+	"overview": [
+		{
+			"file": "multi-player-menu.png",
+			"caption": "The Multi Player menu on a computer"
+		},
+		{
+			"file": "join-empty.png",
+			"caption": "Join Game, before typing"
+		},
+		{
+			"file": "join-short-code.png",
+			"caption": "Two letters and Enter: shake and a line of words"
+		},
+		{
+			"file": "joining-waiting.png",
+			"caption": "Looking for the Room, 12 seconds in"
+		},
+		{
+			"file": "joining-failed.png",
+			"caption": "Can't find the Room, after 20 seconds"
+		},
+		{
+			"file": "multi-phone.png",
+			"caption": "Multi Player on a phone held sideways"
+		}
+	],
+	"changes": [
+		{
+			"id": "menu-multi-player-1",
+			"title": "Let the greyed-out Join button answer a click",
+			"priority": "medium",
+			"area": "feedback",
+			"effort": "small",
+			"status": "done",
+			"simple": "With fewer than four letters typed, the Join button is greyed out and truly switched off, so clicking it with the mouse does nothing: no shake, no words, no sound. The shake and the \"Room Codes are 4 letters\" line only happen if you press Enter. Someone who types two letters and then clicks Join is left wondering if the page is stuck. After the change the button still looks greyed out, but a click on it gives the same shake, sound and line of words as Enter does.",
+			"shots": [
+				{
+					"file": "join-click-short.png",
+					"caption": "Two letters typed and Join clicked: nothing moves, no sound (the line of words was already there from the typing)",
+					"box": [
+						432,
+						328,
+						96,
+						48
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/multiplayer/Joined.tsx",
+					"line": 194,
+					"match": "disabled={typed().length !== CODE_LENGTH}",
+					"note": "The Join button in `CodeEntry`"
+				}
+			],
+			"steps": [
+				"Delete the line `disabled={typed().length !== CODE_LENGTH}` at line 194. `onClick={join}` already handles the short-code case (plays `back`, shows the note, shakes the box).",
+				"Keep `styles.off` (opacity 0.5) on the button while the code is short, so it still looks unavailable.",
+				"Add `aria-disabled={typed().length !== CODE_LENGTH}` to the button so screen readers still hear it as unavailable.",
+				"Check that `styles.off` does not set `pointer-events: none` (it is just `opacity: 0.5`, line 944), so the click reaches the button."
+			],
+			"check": "Run a one-off steps file: Multi Player, Join Game, type `AB`, click `Join`, shoot after 100 ms. The box should be mid-shake with the \"Room Codes are 4 letters\" line showing, and a `back` sound plays."
+		},
+		{
+			"id": "menu-multi-player-2",
+			"title": "Say what the Joining page is doing once it has gone on a while",
+			"priority": "low",
+			"area": "feedback",
+			"effort": "small",
+			"status": "done",
+			"simple": "After typing a code, the Joining page says \"Finding the big screen.\" with moving dots, and then looks exactly the same for twenty seconds before it gives up. It is hard to tell a slow connection from a wrong code. After the change, if it has not found the Room after about eight seconds, the line changes to \"Still looking. Is the game open on the big screen?\" so a wrong code or a closed game is hinted at before the page gives up.",
+			"shots": [
+				{
+					"file": "joining-waiting.png",
+					"caption": "12 seconds in, the same words as at second 1",
+					"box": [
+						372,
+						256,
+						216,
+						30
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/multiplayer/guest.ts",
+					"line": 161,
+					"match": "text: 'Finding the big screen.',",
+					"note": "`joiningMessage`, the not-yet-failed case"
+				},
+				{
+					"file": "src/multiplayer/Joined.tsx",
+					"line": 235,
+					"match": "const joining = () => joiningMessage(props.code, link)",
+					"note": "`InRoom`: where the message is read"
+				}
+			],
+			"steps": [
+				"In `joiningMessage` add a third parameter `slow = false` and, in the not-failed return, set `text: slow ? 'Still looking. Is the game open on the big screen?' : 'Finding the big screen.'`.",
+				"In `InRoom` add `const [slow, setSlow] = createSignal(false)` and `const slowTimer = setTimeout(() => setSlow(true), 8000)` with `onCleanup(() => clearTimeout(slowTimer))`, and pass `slow()` as the third argument at line 235.",
+				"`joiningMessage` is also called from `src/multiplayer/Pad.tsx`: leave that call as it is (the default `false`), or pass the same flag there for the phone page."
+			],
+			"check": "Run the `multi-player` recipe: `joining-waiting` (12 s in) should show the new line, `joining` (1.5 s in) the old one."
+		},
+		{
+			"id": "menu-multi-player-3",
+			"title": "Call the way out the same thing on every Joining page",
+			"priority": "low",
+			"area": "consistency",
+			"effort": "small",
+			"status": "done",
+			"simple": "The button that leaves the Joining pages is \"← Menu\" on the Room is full, Room ended and Room closed pages, but \"Cancel\" on the page that is looking for the Room and the one that says it can't find it. On the code page it is \"← Back\". All of them go back to the Multi Player menu. After the change the Joining pages all say \"← Menu\", the same as their neighbours, and the code page keeps \"← Back\".",
+			"shots": [
+				{
+					"file": "joining-failed.png",
+					"caption": "\"Cancel\", where the neighbouring pages say \"← Menu\"",
+					"box": [
+						426,
+						382,
+						108,
+						46
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/multiplayer/Joined.tsx",
+					"line": 646,
+					"match": "Cancel",
+					"note": "The leave button on the Joining and Can't find page in `InRoom`"
+				}
+			],
+			"steps": [
+				"Change the text `Cancel` at line 646 to `← Menu`. It runs `leave`, the same handler as the `← Menu` buttons at lines 572, 596 and 613."
+			],
+			"check": "Run the `multi-player` recipe: `joining` and `joining-failed` show \"← Menu\" under the buttons."
+		},
+		{
+			"id": "menu-multi-player-4",
+			"title": "Smooth the \"can't find the Room\" sentence",
+			"priority": "low",
+			"area": "text",
+			"effort": "small",
+			"status": "done",
+			"simple": "When a Room can't be found, the page says \"Check the code, and that the game's open on the big screen.\" The sentence has an awkward gap in the middle and leaves the last word alone on its own line. After the change it says \"Check the code, and make sure the game is open on the big screen.\", which reads like a normal sentence.",
+			"shots": [
+				{
+					"file": "joining-failed.png",
+					"caption": "The sentence, with \"screen.\" alone on the second line",
+					"box": [
+						226,
+						190,
+						510,
+						56
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/multiplayer/guest.ts",
+					"line": 156,
+					"match": "text: 'Check the code, and that the game’s open on the big screen.',",
+					"note": "`joiningMessage`, the `lost` case"
+				}
+			],
+			"steps": [
+				"Change the text from `Check the code, and that the game’s open on the big screen.` to `Check the code, and make sure the game is open on the big screen.`.",
+				"`joiningMessage` is shared with the phone page (`Pad.tsx`), which gets the same wording."
+			],
+			"check": "Run the `multi-player` recipe: `joining-failed` shows the new sentence."
+		}
+	],
+	"fine": [
+		"The Multi Player menu on a computer: aligned, on the 2 px grid, three rows, the picked row clearly lit.",
+		"The Multi Player menu on a phone held sideways: Join Game starts picked, the rows are big enough to tap, and the panel sits clear of the bus.",
+		"Join Game's title, four dots, panel, Join button and Back: aligned and in the game's colours; the four-letter copy and the small print both read well.",
+		"Round 2's words under the box: they show when a key is refused or a short code is entered, take up a fixed line so nothing jumps, and match the game's yellow.",
+		"The Joining page's title with cycling dots, and the Try again / Try another code buttons: clear and clear of the bus.",
+		"Escape on Join Game goes back; Enter on the Can't find page tries again."
+	]
+}

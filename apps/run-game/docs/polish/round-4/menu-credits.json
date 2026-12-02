@@ -1,0 +1,45 @@
+{
+	"kind": "menu",
+	"id": "credits",
+	"name": "Credits",
+	"reviewed": "2026-12-02",
+	"commit": "35d5f5b",
+	"summary": "Credits is in good shape. Round 2's two changes (names kept inside the panel, and the coffee item flagged as a link) both landed as meant: the maker is large, the eight play testers sit in two columns, Buy me a coffee shows its cup and a link mark when picked, and the menu opens on Back. Nothing is clipped on a desktop or a phone held either way, and the page throws no errors. The only thing left is small: the testers' names are each centred in their column, so both columns have ragged edges.",
+	"overview": [
+		{ "file": "credits.png", "caption": "Credits as it opens, on Back" },
+		{ "file": "coffee-picked.png", "caption": "Up once: coffee picked, with its cup and link mark" },
+		{ "file": "phone-small.png", "caption": "A small phone held sideways (667 x 375): fits" }
+	],
+	"changes": [
+		{
+			"id": "menu-credits-1",
+			"title": "Line the play testers' names up on a central gutter",
+			"priority": "low",
+			"area": "layout",
+			"effort": "small",
+			"status": "done",
+			"simple": "The eight play testers are in two columns, but each name is centred in its own column, so the left edges and right edges are ragged (Maria Shendyapina sticks out left of Alisa Vasileva, and Roman Baev sits in from Owen Pickering). After the change the left column's names end at a shared line down the middle and the right column's start at it, so the two columns read as one neat block that hugs the centre, under the centred Play Testing label.",
+			"shots": [
+				{ "file": "credits.png", "caption": "Names centred in each column: ragged edges either side of the gutter", "box": [270, 248, 424, 122] }
+			],
+			"where": [
+				{ "file": "src/screens/CreditsScreen.tsx", "line": 48, "match": "<For each={credit.names}>", "note": "the names loop; needs the index to tell left column from right" },
+				{ "file": "src/screens/CreditsScreen.tsx", "line": 124, "match": "'justify-items': 'center',", "note": "styles.names: every name centred in its cell" }
+			],
+			"steps": [
+				"On line 48 change `<For each={credit.names}>{(name) => (` to `<For each={credit.names}>{(name, i) => (` and in the name's style object (line 51-54) add `'justify-self': credit.names.length > 2 ? (i() % 2 === 0 ? 'end' : 'start') : 'center',` so with two columns the left names are right-aligned to the gutter and the right names left-aligned from it; a single name (Made by) stays centred.",
+				"In `styles.names` (line 124) delete `'justify-items': 'center',` (now set per name), and change `'column-gap': '36px'` (line 122) to `'column-gap': '28px'` since the names now meet at the gutter rather than floating, so the same visual gap needs less.",
+				"Only the Credits screen changes. Check the panel is not wider than now (about 480 px): the widest pair, Maria Shendyapina and Roman Baev, is the same width as now."
+			],
+			"check": "Run the credits recipe again: the left column's names all end at the same x, the right column's all start 28 px to its right, Josh Thompson is still centred, and the panel and Back are unchanged. At 667 x 375 nothing clips."
+		}
+	],
+	"fine": [
+		"Round 2's names-inside-the-panel fix: the panel is sized against the game picture and holds the names on a desktop and a phone held sideways (844 x 390, 667 x 375). The upright phone is a small letterboxed picture like every other screen, with nothing spilling out.",
+		"Round 2's link note: the coffee item carries its cup and a link mark when picked, and the menu starts on Back so a quick Enter doesn't open a tab.",
+		"The maker's name is a step bigger at 28 px and the role labels are bright enough; the text shadow reads well.",
+		"Panel, title and buttons use the game's pixel font and menu look; the backdrop moves behind a steady panel.",
+		"Credits cover what is in the game: the music and sounds are made inside it, so only the maker and the play testers need naming.",
+		"No errors thrown in the page."
+	]
+}

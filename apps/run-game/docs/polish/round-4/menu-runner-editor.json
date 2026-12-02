@@ -1,0 +1,117 @@
+{
+	"kind": "menu",
+	"id": "runner-editor",
+	"name": "Runner editor",
+	"reviewed": "2026-12-02",
+	"commit": "35d5f5b",
+	"summary": "The editor holds up well on a computer: the live preview, the name, the list of looks with its yellow scroll bar, the red Delete, the two \"Throw this away?\" and \"Delete them?\" questions and a 12-letter name all look right, and round 2's two fixes (the name box letting go under a question, and the \"name first\" line lying over the list instead of pushing it) both landed as meant. No errors came from the page. Two rough edges are left: the picked colour dot pokes up over the \"name first\" line, and on a phone the Save, Random, Cancel and Delete buttons and the back button are small to tap once the stage is scaled down.",
+	"overview": [
+		{ "file": "new-runner.png", "caption": "A new runner as it opens: the name row picked, the preview on the left" },
+		{ "file": "scrolled-to-end.png", "caption": "Scrolled to the last row (Shoes), the list's scroll bar at the bottom" },
+		{ "file": "discard-question.png", "caption": "The \"Throw this away?\" question after a change" },
+		{ "file": "edit-delete-selected.png", "caption": "Editing a saved runner, with the red Delete" },
+		{ "file": "phone-new.png", "caption": "On a phone held sideways: two-line colour rows, the small buttons under the list" }
+	],
+	"changes": [
+		{
+			"id": "menu-runner-editor-1",
+			"title": "Make the Save, Random, Cancel, Delete and back buttons bigger to tap on a phone",
+			"priority": "medium",
+			"area": "phone",
+			"effort": "small",
+			"status": "done",
+			"simple": "On a phone held sideways the whole screen is shrunk to about 0.72 of its size, so the four buttons under the list (Save, Random, Cancel and, on a saved runner, Delete) and the \"Runners\" back button come out only about 27 pixels tall, thinner than a fingertip. These are the buttons that finish the job, and Save is the one every player must hit. Round 1 made the arrows and rows bigger on a phone but left these. After the change, on a touch screen the buttons are about 12 stage pixels taller with a bit more width, so they come out about 36 pixels tall on the phone. Computers don't change.",
+			"shots": [
+				{
+					"file": "phone-new.png",
+					"caption": "Save, Random and Cancel are about 27 px tall on a phone",
+					"box": [313, 309, 255, 30]
+				},
+				{
+					"file": "phone-new.png",
+					"caption": "The back button is about 28 px tall",
+					"box": [93, 13, 92, 34]
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/RunnerEditor.tsx",
+					"line": 818,
+					"match": "action: {",
+					"note": "styles.action: `padding: '6px 16px'`"
+				},
+				{
+					"file": "src/screens/RunnerEditor.tsx",
+					"line": 400,
+					"match": "...styles.action,",
+					"note": "where the action buttons are styled in the `For` over `actions()`, to add the touch style"
+				},
+				{
+					"file": "src/screens/RunnerEditor.tsx",
+					"line": 595,
+					"match": "back: {",
+					"note": "styles.back: `padding: '6px 12px'`, used by the button at line 270"
+				}
+			],
+			"steps": [
+				"Add a `actionBig` style next to `action` (line 818): `{ padding: '12px 20px' }`, and a `backBig`: `{ padding: '12px 16px' }`.",
+				"At line 400, after `...styles.action,` add `...(big ? styles.actionBig : {}),` (`big` is already defined at line 265).",
+				"At line 270, change `style={styles.back}` to `style={{ ...styles.back, ...(big ? styles.backBig : {}) }}`.",
+				"The back button is 44 px tall in `styles.top`, so `backBig` grows it by 12 px but it is centred on that row, and the title is centred too: nothing else moves.",
+				"The actions row grows by 12 px on a phone only, so the list above it (flex: 1) is 12 px shorter there: about 6 rows become 5.5. If that crowds, take `padding-top` on `styles.actions` from `10px` to `6px` on a touch screen too.",
+				"Nothing outside RunnerEditor.tsx changes."
+			],
+			"check": "Run the runner-editor recipe's phone shots (`editor-phone`): the buttons under the list should be about 36 px tall, the list still showing at least five rows, and nothing clipped at the bottom."
+		},
+		{
+			"id": "menu-runner-editor-2",
+			"title": "Keep the picked colour dot from poking over the \"name first\" line",
+			"priority": "low",
+			"area": "bug",
+			"effort": "small",
+			"status": "done",
+			"simple": "This follows up round 2's change to the \"Give your runner a name first\" line. The line lies over the bottom of the list, but the colour dot that's picked in a row is drawn bigger and sits in front of it, so on the row behind the line a dot pokes up over the yellow words, and the half-covered row's name shows above them. After the change the line is in front of everything in the list, so it reads clean.",
+			"shots": [
+				{
+					"file": "empty-name.png",
+					"caption": "The picked blue Top colour dot is in front of the line's dark strip",
+					"box": [750, 352, 64, 44]
+				},
+				{
+					"file": "phone-empty-name.png",
+					"caption": "On a phone the picked dot sits over the yellow line too",
+					"box": [595, 250, 60, 45]
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/RunnerEditor.tsx",
+					"line": 838,
+					"match": "problem: {",
+					"note": "styles.problem, which has no z-index"
+				},
+				{
+					"file": "src/screens/RunnerEditor.tsx",
+					"line": 800,
+					"match": "'z-index': 1,",
+					"note": "styles.swatchPicked, the dot that's drawn in front"
+				}
+			],
+			"steps": [
+				"In `styles.problem` (line 838) add `'z-index': 2,`, so it is above `swatchPicked`'s `1`.",
+				"Only RunnerEditor uses `styles.problem`."
+			],
+			"check": "Run the runner-editor recipe: `editor-empty-name` should show the dark strip with the yellow words entirely in front, with no dot poking over it. Do it on a phone too, where a picked dot can be right behind the line."
+		}
+	],
+	"fine": [
+		"Round 2's two fixes landed: with a question up the name box no longer takes letters, and the \"name first\" line lies over the list so it doesn't jump shorter.",
+		"The \"Throw this away?\" and \"Delete them?\" questions read clearly, with the safe answer first and picked, and Escape goes back to the editor.",
+		"A 12-letter name fits the preview in its smallest size, and the Delete question's title wraps cleanly onto two lines for one.",
+		"The list's yellow scroll bar shows there's more, and the picked row stays in view down to the last row, Shoes.",
+		"The red Delete turns into the yellow block when picked.",
+		"On a phone the two-line colour rows fit inside the form and the arrows are finger-sized.",
+		"The key hint and the \"Enter to save!\" tag keeping their keyboard wording on a phone is on purpose from round 1.",
+		"The preview hop on each change, the \"Your runner\" tag and the empty-name dimmed \"Your name\" read fine."
+	]
+}

@@ -1,0 +1,61 @@
+{
+	"kind": "menu",
+	"id": "podium",
+	"name": "Podium",
+	"reviewed": "2026-12-02",
+	"commit": "35d5f5b",
+	"summary": "The Podium is in good shape: the steps rise in order with their runners, the Standings fade in after, there is one lit 'Back to the lobby' button, the tie note and the rumble from rounds 1 and 2 are all there, and no errors were thrown. The only rough edge found is small: a runner who runs off the side has their name tag cut in half at the screen edge and then jump across to the other side, because the wrap-around happens when the runner is out of sight but their tag is not.",
+	"overview": [
+		{ "file": "entrance.png", "caption": "Half a second in: the steps are still rising" },
+		{ "file": "four-players.png", "caption": "Four Players, three seconds in" },
+		{ "file": "eight-players.png", "caption": "Eight Players: full Standings, crowded path" },
+		{ "file": "one-player.png", "caption": "One Player: two bare steps" }
+	],
+	"changes": [
+		{
+			"id": "menu-podium-1",
+			"title": "Let a runner's name tag leave the screen whole before they come back the other side",
+			"priority": "low",
+			"area": "animation",
+			"effort": "small",
+			"status": "done",
+			"simple": "Anyone running about on the Podium who runs off one side comes back in from the other. But the jump happens as soon as the runner's body is out of sight, while their name tag, which is much wider, is still half on screen. So the tag sits cut in half at the edge, then pops to the far side. After the change the runner goes a little further out before coming round, so the tag has left the screen completely first and comes back in from the edge without a pop.",
+			"shots": [
+				{
+					"file": "tag-at-edge.png",
+					"caption": "An orange tag cut in half at the right edge, its runner already off the screen",
+					"box": [924, 338, 36, 24]
+				}
+			],
+			"where": [
+				{
+					"file": "src/multiplayer/PodiumPlay.tsx",
+					"line": 364,
+					"match": "const half = (body.runner.sprite.width * body.scale) / 2",
+					"note": "step(): the wrap-around of a body off either side of the screen"
+				}
+			],
+			"steps": [
+				"Add a constant near the top of `PodiumPlay.tsx`: `/** How far out a name tag reaches from its runner's middle: they go this far off the screen before coming round. */ const TAG_REACH = 48`. (Tags are about 70 px wide at 11 px type, so 48 clears a half-width of 35 and a little more for longer names.)",
+				"In `step()`, replace `const half = (body.runner.sprite.width * body.scale) / 2` with `const half = Math.max(TAG_REACH, (body.runner.sprite.width * body.scale) / 2)`.",
+				"The two lines after it (`if (body.x < -half) body.x += width + half * 2` and `else if (body.x > width + half) body.x -= width + half * 2`) stay as they are; they now wrap 48 px out instead of about 15 px. Nothing else reads `half` in that block.",
+				"Only the Host's Podium has loose runners (`PodiumPlay` is mounted only when `controlsFor` is given), so a joined computer's Podium is not touched."
+			],
+			"check": "Run the `podium` recipe with `--steps`: `testPodium(6)`, hold `ArrowRight` for 2.5 s, and shoot every 100 ms for a second near the right edge. A tag should slide off the right edge until it's gone, then slide in from the left, never sitting half-cut with its runner gone."
+		}
+	],
+	"fine": [
+		"Round 2's changes all landed: one lit 'Back to the lobby ↵' button, name tags pass behind 'Finished!' and the subtitle, the steps start fully hidden in the ground, level Players get a '*' with a footnote ('* Level: the last Round decides'), and each step rumbles as it rises.",
+		"Round 1's rise: third, then second, then first, riders carried up with them, all in place by about 0.8 s, with the Standings fading in after.",
+		"The footer carries only its button, on purpose (owner, round 1).",
+		"Podium art, plaques, trophy and medals are crisp, on the 3 px grid and match the game's palette; the Haga backdrop is clean and the steps stand level on the path.",
+		"Standings: eight rows fit, 4th onward read as text, names ellipsise, the footnote only appears when there is a tie, and the board sits clear of the button.",
+		"Fewer than three Players: the empty steps stand bare and can still be jumped on (one and two Player runs).",
+		"Loose runners and tags passing in front of the '#' plaques and points, or a high jump putting a tag behind the Standings, is play and not raised (as round 2).",
+		"With one Player, a sliver of Haga's sun peeks out under the short Standings panel. It is Haga's shared backdrop, seen only in a one-Player Room, so not raised.",
+		"The joined computer's Podium ('Leave the Room', or 'Back to the lobby' for the Starter, with the top three running on the spot) and the test Podium's 'Back to the title' label and 90 s timeout were read in code, not seen: the recipe can't open a joined Podium.",
+		"Sounds: the cheer on opening, the rumble per step, and select on the button, all called in code.",
+		"Page errors: none thrown in the recipe or the extra two and six Player runs.",
+		"Phone: a computer screen, letterboxed like the other game screens, so no phone-specific fault."
+	]
+}

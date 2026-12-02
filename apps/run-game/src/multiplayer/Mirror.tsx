@@ -34,6 +34,7 @@ import { RoundHud } from './Round'
 import { PLAYS } from './plays'
 import {
 	HAT_FLAG,
+	PLAYBACK_BEHIND_TICKS,
 	type PacerIntro,
 	RACER_FLAGS,
 	type RaceFrame,
@@ -75,8 +76,8 @@ export interface Feed {
 	frames: RaceFrame[]
 }
 
-/** How far behind the newest frame it plays: two frames, so there's always one to head for. */
-const BEHIND_TICKS = 4
+/** How far behind the newest frame it plays (see `PLAYBACK_BEHIND_TICKS`). */
+const BEHIND_TICKS = PLAYBACK_BEHIND_TICKS
 /** Further out than this and it jumps straight there, rather than catching up. */
 const JUMP_TICKS = 40
 /** How quickly it catches up, or drops back, a share a tick. */

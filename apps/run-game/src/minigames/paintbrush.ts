@@ -388,7 +388,7 @@ export const paintbrush: Minigame = {
 	name: 'Paintbrush',
 	tagline: 'Paint the most wall',
 	blurb:
-		'Your hat paints the wall wherever you go. Grab cans for a bigger brush, bounce on heads to splat, and climb before the planks crumble. Most wall after a minute wins!',
+		'Grab cans for a bigger brush, bounce on heads to splat a rival, and climb before the planks crumble. You get a minute.',
 	goals: [
 		'Run and jump about to paint the wall your colour',
 		'Most wall painted wins',

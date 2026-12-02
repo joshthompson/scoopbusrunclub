@@ -35,6 +35,10 @@ export type Sound =
 	| 'furby'
 	| 'trick'
 	| 'grind'
+	/** Memory Dunk's platforms shrinking and drifting apart at a round's start: Skate Jam's rail scrape, louder, to get eyes off the board. */
+	| 'platformSlide'
+	/** Skate Jam's special, under way: a synth sweeping up, and a sparkle over it. */
+	| 'special'
 	/** Karolinska's: the shrink ray, a giant's sniff and sneeze, a Germ popping, and a heartbeat. */
 	| 'zap'
 	| 'sniff'
@@ -96,6 +100,8 @@ export type Sound =
 	| 'bell'
 	/** Jump Rope's rope slapping the bridge, at the bottom of each turn. */
 	| 'ropeSlap'
+	/** And a soft two notes up when everyone clears it. */
+	| 'ropeClear'
 	/** And swishing through the air over the top of it. */
 	| 'ropeSwish'
 	/**
@@ -277,6 +283,19 @@ const SOUNDS: Record<Sound, SoundNotes> = {
 		],
 		volume: 0.07,
 	},
+	/** A special under way: a sawtooth sweeping right up, and a sparkle of bells over the top. */
+	special: {
+		notes: [
+			[220, 0.5, 'sawtooth', 0.7, 4, 0, 0.05],
+			[330, 0.5, 'square', 0.35, 4, 0.04, 0.05],
+			[2093, 0.07, 'triangle', 0.5, 1, 0.3],
+			[2637, 0.07, 'triangle', 0.5, 1, 0.37],
+			[3136, 0.07, 'triangle', 0.5, 1, 0.44],
+			[4186, 0.22, 'triangle', 0.6, 1, 0.51],
+		],
+		volume: 0.06,
+		chord: true,
+	},
 	/** Down onto a rail: a metal scrape. */
 	grind: {
 		notes: [
@@ -284,6 +303,14 @@ const SOUNDS: Record<Sound, SoundNotes> = {
 			[1400, 0.22, 'sawtooth'],
 		],
 		volume: 0.025,
+		slide: 0.92,
+	},
+	platformSlide: {
+		notes: [
+			[1900, 0.04, 'sawtooth'],
+			[1400, 0.22, 'sawtooth'],
+		],
+		volume: 0.05,
 		slide: 0.92,
 	},
 	finished: {
@@ -555,6 +582,13 @@ const SOUNDS: Record<Sound, SoundNotes> = {
 		],
 		volume: 0.07,
 		chord: true,
+	},
+	ropeClear: {
+		notes: [
+			[660, 0.05, 'sine'],
+			[990, 0.09, 'sine'],
+		],
+		volume: 0.05,
 	},
 	ropeSwish: {
 		notes: [[3000, 0.2, 'noise', 0.8, 0.45, 0, 0.1]],

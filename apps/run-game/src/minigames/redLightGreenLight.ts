@@ -127,7 +127,7 @@ const RAMP_TICKS = Math.round(15_000 / TICK_MS)
 const GREEN_FIRST = 52
 const GREEN_LAST = 30
 /** The very first green: a long one, to get going. */
-const GREEN_START = 46
+const GREEN_START = 140
 /** How long her turn round takes, the warning, to begin with and at the quickest. */
 const TURN_FIRST = 58
 const TURN_LAST = 26
@@ -225,8 +225,7 @@ export const redLightGreenLight: Minigame = {
 	id: 'red-light-green-light',
 	name: 'Red Light, Green Light',
 	tagline: 'Freeze when she turns',
-	blurb:
-		'Run for the line while the doll sings, and freeze the moment she turns round! If she sees you move, you get a ball in the face. First across wins!',
+	blurb: 'If the doll sees you move, it’s a ball in the face.',
 	goals: [
 		'Run while she sings',
 		'Freeze when she turns round',

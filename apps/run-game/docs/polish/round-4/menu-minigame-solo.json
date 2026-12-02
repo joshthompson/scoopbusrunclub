@@ -1,0 +1,208 @@
+{
+	"kind": "menu",
+	"id": "minigame-solo",
+	"name": "Minigame on your own (start and result cards)",
+	"reviewed": "2026-12-02",
+	"commit": "35d5f5b",
+	"summary": "Round 2's changes all landed and hold: the result card is a clean stack of medal and place, a 'New best!' line, the leaderboard with your row marked, and three buttons, and Pogo Sticks says 'Lasted 0.6 seconds'. The start cards are tidy lists of goals, the pause menu is complete, and nothing threw an error across Fruit Kebab, Pogo Sticks, Beach Volleyball, Fika Defence and Lollapascoopza, on a computer and a phone. What's left is small: on a phone the corner leaderboard is too small to read, the pause button stays on top of the pause menu, your own row isn't marked on the corner board while you play, and the start card's prompt names you when you're alone.",
+	"overview": [
+		{
+			"file": "start-card.png",
+			"caption": "The start card: goals, then the prompt"
+		},
+		{
+			"file": "playing-corner-board.png",
+			"caption": "Playing, with the corner leaderboard"
+		},
+		{
+			"file": "result-card.png",
+			"caption": "Over: medal, place, 'New best!', board and three buttons"
+		},
+		{
+			"file": "survival-result.png",
+			"caption": "A survival result: Pogo Sticks, 4th of 4"
+		},
+		{
+			"file": "phone-result-card.png",
+			"caption": "On a phone: a team result"
+		},
+		{
+			"file": "pause-menu.png",
+			"caption": "Paused part-way through"
+		}
+	],
+	"changes": [
+		{
+			"id": "menu-minigame-solo-1",
+			"title": "Make the corner leaderboard readable on a phone",
+			"priority": "medium",
+			"area": "phone",
+			"effort": "small",
+			"status": "done",
+			"simple": "On a phone, a minigame's leaderboard in the top corner is drawn at half size, so the names and scores are about 7 pixels tall and can't be read at arm's length. It's the only place to see the score while you play. After this it is drawn at three-quarters size on a touch screen, which is readable, and still sits under the pause button and clear of the touch arrows. Keyboards and the big screen are unchanged.",
+			"shots": [
+				{
+					"file": "phone-playing.png",
+					"caption": "Phone: the corner board's rows, 'Red 12 / Rick 0 saves', are tiny",
+					"box": [
+						676,
+						56,
+						84,
+						76
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/multiplayer/MinigameBoard.tsx",
+					"line": 16,
+					"match": "const BOARD_SCALE = 0.5",
+					"note": "the corner board's size, as a fraction"
+				},
+				{
+					"file": "src/multiplayer/MinigameBoard.tsx",
+					"line": 150,
+					"match": "transform: `scale(${BOARD_SCALE})`,",
+					"note": "MinigameBoard: where the scale is applied"
+				}
+			],
+			"steps": [
+				"In `MinigameBoard.tsx`, import `touchScreen` from `'../input'`.",
+				"Add `const TOUCH_BOARD_SCALE = 0.75` under `BOARD_SCALE`.",
+				"Change `transform: `scale(${BOARD_SCALE})`,` to ``transform: `scale(${touchScreen() ? TOUCH_BOARD_SCALE : BOARD_SCALE})`,``.",
+				"The board's top is already 80 px on a touch screen (Round.tsx line 549), under the pause button. A team game's board is about 100 px tall at 0.75 and ends near y 190 of 390, well above the touch arrows, so nothing else needs moving.",
+				"Shared: this board shows in every minigame played on a phone, solo and as a Room's host/player screens that have a touch screen. Desktop and TV are untouched."
+			],
+			"check": "Run the `minigame-solo` phone steps again (a one-off `--steps` file is fine) and take `phone-playing`: the board's rows should be readable at 844 x 390, not touch the pause button above it, and not reach the touch arrows. Check it for a team game (Fika Defence) too, the tallest."
+		},
+		{
+			"id": "menu-minigame-solo-2",
+			"title": "Mark your own row on the corner leaderboard while you play",
+			"priority": "low",
+			"area": "feedback",
+			"effort": "small",
+			"status": "done",
+			"simple": "The result card marks your row with a pale highlight and a 'YOU' label, but the leaderboard in the corner during the game doesn't, so with a name or two the same colour you have to hunt for yourself. After this the same highlight and label are on your row in the corner board while you play on your own.",
+			"shots": [
+				{
+					"file": "playing-corner-board.png",
+					"caption": "Playing: four rows, none of them marked as you",
+					"box": [
+						832,
+						12,
+						114,
+						76
+					]
+				},
+				{
+					"file": "result-card.png",
+					"caption": "The result card does mark you, with a highlight and 'YOU'",
+					"box": [
+						384,
+						274,
+						194,
+						24
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/multiplayer/MinigameBoard.tsx",
+					"line": 140,
+					"match": "return boardOf(props.world, props.minigame, props.title, props.kicker)",
+					"note": "MinigameBoard's memo: the board as it stands"
+				},
+				{
+					"file": "src/multiplayer/Round.tsx",
+					"line": 543,
+					"match": "<MinigameBoard",
+					"note": "RoundHud's use of it"
+				}
+			],
+			"steps": [
+				"Add an optional `youId?: string` prop to `MinigameBoard` (beside `top`).",
+				"Change the memo to `boardOf(props.world, props.minigame, props.title, props.kicker, props.youId)`.",
+				"In `Round.tsx`, pass `youId={props.solo ? 'solo' : undefined}` on the `<MinigameBoard` at line 543. `'solo'` is the id `SoloMinigame` gives your racer.",
+				"Nothing else changes: the 'YOU' label and highlight are `BoardView`'s own. At half size the label is tiny, so check it is legible on a desktop shot."
+			],
+			"check": "Run `minigame-solo` and take `solo-playing`: your row has the pale highlight and a small 'YOU'. Rooms are unchanged."
+		},
+		{
+			"id": "menu-minigame-solo-3",
+			"title": "Hide the phone's pause button while the pause menu is up",
+			"priority": "low",
+			"area": "phone",
+			"effort": "small",
+			"status": "done",
+			"simple": "On a phone, the pause button stays in the corner on top of the pause menu's dark backdrop, dimmed but still there, as if it could be pressed again. Round 2 hid it on the start and result cards; this finishes the job for the pause menu. After this it's only shown while the game is running.",
+			"shots": [
+				{
+					"file": "phone-pause-menu.png",
+					"caption": "Phone, paused: the pause button still sits at the top right",
+					"box": [
+						714,
+						8,
+						42,
+						42
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/multiplayer/Round.tsx",
+					"line": 554,
+					"match": "<Show when={props.onPause && touchScreen() && props.canPause !== false}>",
+					"note": "RoundHud: the phone's pause button"
+				}
+			],
+			"steps": [
+				"Change the condition to `props.onPause && touchScreen() && props.canPause !== false && !props.paused`. `RoundHud` already has the `paused` prop (line 300), and `Round` passes `paused={paused()}`.",
+				"Shared: this is the Round screen, so a Room's phone host loses the button while paused too, which is right. Races have their own pause button and are unchanged."
+			],
+			"check": "Run the phone steps, pause (`Escape`) and take a shot: no button top right. Resume: it's back."
+		},
+		{
+			"id": "menu-minigame-solo-4",
+			"title": "Drop your own name from the start card's prompt when you're alone",
+			"priority": "low",
+			"area": "text",
+			"effort": "small",
+			"status": "done",
+			"simple": "On your own, the start card ends 'ADAM: PRESS ANY KEY TO START'. The name is there so each player in a Room knows whose turn it is, but alone it's just noise. After this it says 'Press any key to start', or 'Tap a button to start' on a phone.",
+			"shots": [
+				{
+					"file": "start-card.png",
+					"caption": "The prompt: 'ADAM: PRESS ANY KEY TO START'",
+					"box": [
+						300,
+						356,
+						360,
+						30
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/multiplayer/Round.tsx",
+					"line": 214,
+					"match": "? `${props.starter.name || `P${props.starter.number}`}: ${touchScreen() ? 'tap a button' : 'press any key'} to start`",
+					"note": "Round: the start card's prompt"
+				}
+			],
+			"steps": [
+				"Build the action first: `const action = touchScreen() ? 'tap a button' : 'press any key'`.",
+				"When `props.solo` is set, make the prompt `` `${capitalised action} to start` `` - that is `'Tap a button to start'` or `'Press any key to start'`. Otherwise keep the existing `` `${name}: ${action} to start` ``.",
+				"Only solo minigames change. Rooms keep their names."
+			],
+			"check": "Run `minigame-solo`, take `solo-start`: the prompt has no name. In a Room's start card the name is still there."
+		}
+	],
+	"fine": [
+		"Round 2's fixes: the medal and 'New best!' on the result card, the pause button hidden on the start and result cards, one goal per line on start cards, 'YOU' on the result board, 'Lasted 0.6 seconds' (result-card, survival-result, start-card)",
+		"The result card's title, note, board and buttons at 960 x 540 and on a phone, for ranked, survival, points and team games, with Main menu as the third button (result-card, survival-result, phone-result-card)",
+		"The start cards for Fruit Kebab, Beach Volleyball, Fika Defence and Lollapascoopza: kicker, title, one goal per line, the win line in yellow, 'tap a button' on a phone (start-card)",
+		"The pause menu: Resume, Restart, sounds, Markers, Choose another, Main menu, with 'Tap Resume to carry on' on a phone (pause-menu)",
+		"The touch arrows go once the card or pause menu is up, and Lollapascoopza on Easy shows just its two arrows (phone-playing)",
+		"No errors were thrown in the page in any of the runs."
+	]
+}

@@ -179,10 +179,10 @@ export const potatoRain: Minigame = {
 	name: 'Potato Rain',
 	tagline: 'Pick tulips, dodge potatoes',
 	blurb:
-		'Pick the tulips as they flower, and keep out from under the falling potatoes: watch for their shadows! Most tulips wins. The last one standing gets 5 seconds more to pick.',
+		'Outlast everyone else and the field’s yours: the last one standing gets 5 seconds more to pick.',
 	goals: [
 		'Pick the tulips as they flower',
-		'Dodge the potatoes: watch for their shadows',
+		"Watch the shadows: one hit and you're out",
 		'Most tulips wins',
 	],
 	tune: 'cliff',
@@ -457,6 +457,8 @@ function startPotatoRain(world: World): MinigameRun {
 				if (p.landedAt !== undefined) continue
 				const at = potatoAt(p, ground, now)
 				if (!at.falling) continue
+				// Whistling down, as it comes into view.
+				if (now === p.landsAt - fallTicksOf(p)) play('whoosh')
 				// Onto anyone still up under it: anywhere it's come down past
 				// since last tick, it's that fast.
 				const bottom = at.y + POTATO_HEIGHT / 2

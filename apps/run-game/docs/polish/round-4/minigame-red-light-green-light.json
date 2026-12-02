@@ -1,0 +1,131 @@
+{
+	"kind": "minigame",
+	"id": "red-light-green-light",
+	"name": "Red Light, Green Light",
+	"reviewed": "2026-12-02",
+	"commit": "35d5f5b",
+	"summary": "Round 2's four fixes all landed and look right: the track slants away in perspective with a lane each, the whole playground sits clear of the phone buttons with scattered pebbles on the sand below, the result card and the board agree (ranked by metres, \"Spotted after\"), and the knocked-out's arrows drop to where they lie. The new round 3 ideas also work: balls now roll in low along the floor so a jump dodges them, she can throw salvos of up to three, and a dodge pops up \"Dodged!\". Real-bot games at 1, 4 and 8 players all end in 24 to 31 seconds with a mix of finishers and the spotted, and the page threw no errors. Two things are still rough: the first green light lasts under a second, so the \"Green light!\" banner is gone and she is glaring before anyone has got going, and on a phone the duck button is still there although ducking does nothing useful in this game.",
+	"overview": [
+		{
+			"file": "start-card.png",
+			"caption": "The start card with the four runners and their name tags behind the START sign"
+		},
+		{
+			"file": "green-light-banner.png",
+			"caption": "Green light: she sings with her back turned, the arrows are the runners down the lanes"
+		},
+		{
+			"file": "crossing-at-finish.png",
+			"caption": "Three runners across and dancing at the finish line, two more lying where balls got them"
+		},
+		{
+			"file": "result-card.png",
+			"caption": "The result card over the playground, ranked by metres"
+		}
+	],
+	"changes": [
+		{
+			"id": "minigame-red-light-green-light-1",
+			"title": "Make the very first green light long enough to get going",
+			"priority": "medium",
+			"area": "gameplay",
+			"effort": "small",
+			"status": "done",
+			"simple": "Right after \"Go!\" the first green light lasts under a second, and she is already turning round before most people have got moving: by the time the clock reads 0:29 she is glaring at the starting line with the traffic light red. The \"Green light!\" banner barely has time to show before \"Red light!\" replaces it, so the game's idea (run when she sings, freeze when she turns) is not even explained by the first seconds, and in simulated games someone is regularly caught on that first red with only a few metres run. The code's own comment says the first green should be \"a long one, to get going\", but it is shorter than every green after it. Making it about a second and a half longer gives everyone a first proper run, and the banner time to be read.",
+			"shots": [
+				{
+					"file": "first-red-glare.png",
+					"caption": "Barely a second after \"Go!\" (0:29): she is already glaring with the light red, and the runners have hardly left the start",
+					"box": [
+						725,
+						225,
+						205,
+						185
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/redLightGreenLight.ts",
+					"line": 130,
+					"match": "const GREEN_START = 46",
+					"note": "GREEN_START, the first green of makeSchedule (cycle 0)"
+				}
+			],
+			"steps": [
+				"In src/minigames/redLightGreenLight.ts change `GREEN_START` from `46` (0.77 s) to `140` (2.3 s). Later greens run 52 ticks falling to 30, so 140 is clearly the long one the comment above it promises.",
+				"Nothing else reads GREEN_START. The \"Green light!\" banner shows while `light.since < 50` of a green (announce), so it still shows only for its first 50 ticks, and the first green's remaining time is plain singing. If it feels bare, raise that 50 to 70 for every green, but leave it at 50 first and look.",
+				"The whole game gets 1.5 s longer and the 30 s limit is unchanged; recheck that games still end by themselves in sim."
+			],
+			"check": "Run `play.mts sim red-light-green-light <s> --players 1 4 8` with the real-bot file (`return world.minigame.bot(racer)`): games should still end in under 31 s, and fewer runners should be spotted at 0:02. Then the `go` shot of the recipe should show the doll still facing away at 0:29, the traffic light green."
+		},
+		{
+			"id": "minigame-red-light-green-light-2",
+			"title": "Hide the duck button on a phone",
+			"priority": "low",
+			"area": "phone",
+			"effort": "small",
+			"status": "skipped",
+			"simple": "On a phone the game shows four buttons: left, right, jump and duck. Jump is useful, it hops a ball, but duck does nothing helpful here: it only makes your runner slide on, which is the opposite of freezing. It is a button that can only get you caught, taking up a corner of the screen where the finish line and doll are. Lollapascoopza already shows only the buttons its game uses; this game can do the same and show left, right and jump.",
+			"shots": [
+				{
+					"file": "phone-playing.png",
+					"caption": "The duck button (down arrow) in the bottom right, beside jump, in a game that has no use for it",
+					"box": [
+						630,
+						322,
+						58,
+						58
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/redLightGreenLight.ts",
+					"line": 599,
+					"match": "bounces: () => false,",
+					"note": "the object `startRedLight` returns (a MinigameRun); add `buttons` beside `bounces`"
+				}
+			],
+			"steps": [
+				"In `startRedLight`'s returned object, add `buttons: () => ['left', 'right', 'up'],` next to `bounces: () => false,` (line 599).",
+				"Import the type: `import type { Controls } from '../input'` becomes `import type { Action, Controls } from '../input'`, and annotate: `buttons: (): Action[] => ['left', 'right', 'up']`.",
+				"This is the same hook Lollapascoopza uses (`buttons?(racer)` in src/minigames/types.ts, read by SoloMinigame.tsx and Party.tsx), so it changes nothing in other minigames. The remaining three buttons keep the pad's own layout; check that jump still sits in the bottom-right where duck-and-jump were (the phone arrow buttons' position is being changed in menu-race-screens, so follow that plan's layout rather than moving anything here).",
+				"Keyboards are unaffected: the Down arrow still works there, it is only the touch button that goes."
+			],
+			"check": "Run the `minigame:red-light-green-light` recipe and look at `phone-playing`: three buttons, left and right at the left, jump at the right, no down arrow. Do the same in a multiplayer room on a pad.",
+			"thread": [
+				{
+					"by": "claude",
+					"kind": "proposal",
+					"action": "close",
+					"from": "minigame-potato-rain-1",
+					"text": "On Potato Rain you said to keep the game's four controls the same everywhere, and that turning a button off without a really good reason feels broken, even when it looks useless. This change hides the duck button on the phone for the same sort of reason: duck only slides you on and can get you caught here. By that choice I'd close it. If duck getting you caught counts as a good-enough reason to drop it, say so and I'll leave it open — your call on the page.",
+					"at": "2026-12-02T15:38"
+				},
+				{
+					"by": "owner",
+					"kind": "accept",
+					"text": "Yes, close it.",
+					"at": "2026-12-02T16:41",
+					"status": "skipped"
+				}
+			]
+		}
+	],
+	"fine": [
+		"Round 2's perspective floor (lanes, slanted start and finish lines), the phone-safe lift with pebbles on the sand below, the result card agreeing with the board (metres, \"Spotted after\"), and the fallen arrows dropping to the body: all landed and look right.",
+		"Round 3's dodge: balls roll in low along the floor, a jump passes over them, they roll on past, and \"Dodged!\" / \"Dodged x2!\" pop up (read in the code; salvos of up to three need no art).",
+		"Everyone small, far down the floor, with the doll huge: on purpose, the owner's choice (round 2), so not raised. Eight runners crowding in the lanes is the same.",
+		"The FINISH sign tucked against the doll's arm: on purpose, the owner closed it in round 1.",
+		"Runners across the line stop and dance right on the line, as there are only about twelve units of floor between it and the right wall, short of the doll's feet: no room to move them on.",
+		"The doll's poses, glare, the \"!\", the traffic light, the sun and painted wall, the bunting and trees, the ball and the dizzy stars.",
+		"Knocked-out runners' rides (the buggy or bike) lying beside them or tumbling after them: reads as thrown off.",
+		"The big \"Green light!\" and \"Red light!\" banners, and the board's Safe / Out / metres chips.",
+		"Real bots at 1, 4 and 8 players: games last 24 to 31 seconds, some across and the rest spotted at different times, nothing stalls; a lone bot is sometimes caught at 0:02 on the first red (see change 1).",
+		"No errors thrown in the page during the recipe.",
+		"Name tags turning into arrows as the countdown runs out, and overlapping: on purpose, the owner's rule for every minigame.",
+		"Nobody bounces on anyone's head (`bounces` is off), and the order (across first, quickest first, then metres): the owner's rules from round 2.",
+		"Phone start card (\"ADAM: TAP A BUTTON TO START\"), its look, and the corner leaderboard: raised in menu-minigame-solo's plan."
+	]
+}

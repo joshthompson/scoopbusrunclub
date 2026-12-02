@@ -1,0 +1,176 @@
+{
+	"kind": "minigame",
+	"id": "skate-jam",
+	"name": "Skate Jam",
+	"reviewed": "2026-12-02",
+	"commit": "35d5f5b",
+	"summary": "Skate Jam has grown a lot since round 2: a crane that swaps the grind rail and the double-points hoop every 15 seconds, a special meter, Superdude, 900 and Misty Flip specials, manuals, shove-its, grabs and a hand-drawn skateboard. It reads well and plays well: the three round 2 fixes all landed (fallen arrows drop to the body, 'Head bounce!' sits clear of 'Bonk!', scores stay clear of arrows and the scoreboard), and bot games at 1, 4 and 8 players all finish normally with 6,000 to 50,000 points. Two things are still rough. August skates with his buggy stuck to him, because he has no skateboard pose, and in a full game the combo scores crowd into each other over the middle of the ramp.",
+	"overview": [
+		{
+			"file": "start-card.png",
+			"caption": "The how-to-play card before a run"
+		},
+		{
+			"file": "countdown.png",
+			"caption": "The countdown, four skaters on the flat"
+		},
+		{
+			"file": "hoop-and-kickflip.png",
+			"caption": "Under way: the hoop, a kickflip and a hoop popup at the walls"
+		},
+		{
+			"file": "eight-skaters-flat.png",
+			"caption": "Eight skaters on the ramp, with the hoop down at head height over the flat"
+		},
+		{
+			"file": "double-points.png",
+			"caption": "The double points banner, with the crane hoisting the rail away behind the clock"
+		},
+		{
+			"file": "result-card.png",
+			"caption": "The result card over the ramp"
+		}
+	],
+	"changes": [
+		{
+			"id": "minigame-skate-jam-1",
+			"title": "Give August a skateboard pose, so he stops skating with his buggy",
+			"priority": "medium",
+			"area": "art",
+			"effort": "medium",
+			"status": "skipped",
+			"simple": "When August skates, he rides with his black buggy attached: it rolls along on the flat beside him, flies up the ramp with him, and when he bails it lies in a heap by his feet and even sinks into the floor under the ramp. It looks like a glitch, and every other skater is just a person on a board. August needs his own skating pose, drawn without the buggy, the way he already has one for the pogo stick and for swimming and diving. It will also fix him on snowboard courses.",
+			"shots": [
+				{
+					"file": "august-buggy-grind.png",
+					"caption": "August grinding with his buggy rolling behind him, in the air at the rail's end",
+					"box": [
+						515,
+						365,
+						125,
+						75
+					]
+				},
+				{
+					"file": "august-buggy-fallen.png",
+					"caption": "After a bail the buggy sits sunk into the floor under the ramp",
+					"box": [
+						295,
+						445,
+						65,
+						95
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/runners/playable.ts",
+					"line": 362,
+					"match": "snowboard: MEMBER_SNOWBOARDS[member] ?? poses?.snowboard,",
+					"note": "the member's sprite set: `MEMBER_SNOWBOARDS` is every `src/assets/board/<member>.png`, and August has none, so his `snowboard` is undefined"
+				},
+				{
+					"file": "src/draw/sprites.tsx",
+					"line": 505,
+					"match": "body.skate ? sprite.snowboard : stanceOf(sprite, body.board)",
+					"note": "`stance()`: on a skateboard, a runner is drawn in their `snowboard` pose; with none, they fall back to the stand pose, which for August has the buggy in it"
+				}
+			],
+			"steps": [
+				"Draw `src/assets/board/august.png` by hand with the `pixel-art` skill, in the same stance as `src/assets/board/keith.png` (30 x 29 cells: knees bent, arms out for balance, feet side on as on a snowboard) but August, with no buggy anywhere. The other board poses are 30 wide and 29 to 31 high, so use 30 x 29 (his swim pose is 30 wide too, `playable.ts` line 269). Match his head, hair and clothes to `src/assets/stand/august.png` (that one is 50 x 30 because the buggy is in it).",
+				"Nothing to wire up: `MEMBER_SNOWBOARDS` (playable.ts line 175) reads every file in `src/assets/board/` by member name, and `stance()` in sprites.tsx then draws it on the skateboard.",
+				"Check the neck point at `playable.ts` line 304 (`august: { x: 34.5, y: 7 }`) still fits: it is measured on his stand pose, so if heads or hats float off a 30-wide pose, give the board pose its own entry the way the pogo and swim poses do.",
+				"Also look at Lyra: she has a stand pose but no board pose either, so she skates in her stand pose; if that looks stiff, give her a `board/lyra.png` the same way. Skate Jam only needs August's.",
+				"This also changes August on every snowboard course (Slopes, Everest and the like) the same way, which is the intent: he has the same buggy problem there."
+			],
+			"check": "`npx tsx .claude/skills/minigame/play.mts shot skate-jam <s> --players 2 --as august --at 200 700 1000`: August skates, grinds and bails with no buggy, and his head, board and the trick poses line up like the others'.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "fine",
+					"text": "It’s fine as it is.",
+					"at": "2026-12-02T16:10",
+					"status": "skipped"
+				}
+			]
+		},
+		{
+			"id": "minigame-skate-jam-2",
+			"title": "Stop combo scores printing over each other in a full game",
+			"priority": "medium",
+			"area": "layout",
+			"effort": "medium",
+			"status": "skipped",
+			"simple": "With six or eight skaters, several combo scores (like \"172 ×3\" and \"15\", or \"161\", \"88 ×4\" and \"×2\") end up piled on top of each other over the middle of the ramp and turn into an unreadable smudge. The score is the point of the game, and it is hardest to read exactly when it is busiest. Each score will now check where the others already are and step up a line until it has a clear spot.",
+			"shots": [
+				{
+					"file": "combos-overlap-right.png",
+					"caption": "Three combo labels in one pile beside the bus graffiti",
+					"box": [
+						640,
+						272,
+						130,
+						48
+					]
+				},
+				{
+					"file": "combos-overlap-top.png",
+					"caption": "'172 ×3' with another skater's '15' run into the end of it",
+					"box": [
+						618,
+						236,
+						110,
+						30
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/draw/skateJam.ts",
+					"line": 168,
+					"match": "const ordered = [...show.skaters.values()].sort((a, b) => a.x - b.x)",
+					"note": "the `over` layer: the loop that works out each combo's `lift` from how close the other skaters are across"
+				},
+				{
+					"file": "src/draw/skateJam.ts",
+					"line": 546,
+					"match": "function paintCombo(",
+					"note": "paintCombo: where the score's top (`head`) is worked out (line 560) and where it already steps clear of arrows (line 565) and the scoreboard (line 574)"
+				},
+				{
+					"file": "src/draw/skateJam.ts",
+					"line": 52,
+					"match": "const COMBO_NEAR = 80",
+					"note": "how close two skaters across can be before their scores stack"
+				}
+			],
+			"steps": [
+				"The cause: `lift` stacks a score only against another skater within `COMBO_NEAR` (80 px) across, by a fixed `COMBO_STACK` (24 px) a step, and ignores how high each skater is. Two skaters at different heights, or 80 to 100 px apart (a score is up to about 100 px wide, e.g. '900 ×4'), still land on top of each other.",
+				"Replace the `lift` map and `findLast` (lines 169 to 176) with a list of the rectangles already painted this frame: `const placed: { left: number; right: number; top: number }[] = []`. Pass it to `paintCombo` in place of `up` (line 177), and keep `ordered` as the last argument.",
+				"In `paintCombo`, delete `up` and the `- up * COMBO_STACK` on line 560 so `head` starts at `Math.round(s.y - TALL - COMBO_UP)`. After the arrow and scoreboard steps (after line 578), add: `while (placed.some((p) => left < p.right && left + width > p.left && head < p.top + COMBO_TEXT + 6 && head + COMBO_TEXT + 6 > p.top)) head -= COMBO_TEXT + 6`. Then `placed.push({ left, right: left + width, top: head })`.",
+				"Keep `head` from going off the top of the screen: after the loop, `head = Math.max(head, 8)`. A score at the very top may then touch another, which is better than being cut off.",
+				"The bar under a score is drawn from `head`, so it follows. Remove the now-unused `COMBO_STACK` and `COMBO_NEAR` constants (lines 50 and 52) and their comments.",
+				"Only Skate Jam's combo drawing changes."
+			],
+			"check": "`play.mts shot skate-jam <s> --players 8 --at 900 1200 1500 2100`: every combo score fully readable, none over another or over a neighbour's, and a score that has been moved up still clearly belongs to its skater.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "fine",
+					"text": "It’s fine as it is.",
+					"at": "2026-12-02T16:10",
+					"status": "skipped"
+				}
+			]
+		}
+	],
+	"fine": [
+		"Round 2's changes landed as meant: a bailed skater's arrow drops down to their body (the `tagRise` hook), 'Head bounce!' and 'Bonk!' sit apart, and scores step clear of other skaters' arrows and the scoreboard.",
+		"The crane works well: the rail and hoop hoist out up their chains and the next set is lowered in with a shadow on the flat, all on the 2 px grid. The hoisted rail's posts pass behind the clock at the top for about a second at each 15 second change (double-points.png), but the clock is outlined and still reads, so it is left.",
+		"The special meter over each head, the hoop with its x2, the hand-drawn skateboard and the kickflip and shove-it frames all look finished and fit the scene.",
+		"Bots play it properly: sims at 1, 4 and 8 players end at about 62 seconds with 6,000 to 50,000 points, differing by skill.",
+		"The how-to-play card, the pause menu and the result card are the standard ones, and the dense card wording was closed in round 1 and is raised in menu-minigame-solo.",
+		"Phone: the arrows sit over the foot of each ramp and the SCOOP BUS and SKATE JAM wall art, not the flat or the rail, so the play area stays clear. The hoop's chain runs behind the scoreboard on the right, which is not a problem.",
+		"The page threw no errors in the recipe run or the shots."
+	]
+}

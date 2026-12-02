@@ -33,7 +33,6 @@ import {
 	bambooScaffold,
 	breach,
 	dragonBanner,
-	greatWallBirds,
 	mingCannon,
 	wallBushes,
 	wallForest,
@@ -364,20 +363,6 @@ export const greatWall: CourseDefinition = {
 			],
 		},
 		horizonTrees: false,
-		// The odd bird drifting across the sky, far off.
-		skyFlyers: [
-			{
-				asset: greatWallBirds,
-				width: 20,
-				height: 6,
-				frames: 2,
-				scale: 2,
-				count: 2,
-				seconds: 48,
-				bob: 10,
-				band: [40, 150],
-			},
-		],
 		// The parapet behind, the walkway, the parapet in front, and the
 		// wall's face on down, in brick; the bushes round its foot, and the
 		// hill on down.

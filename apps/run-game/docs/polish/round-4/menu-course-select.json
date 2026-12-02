@@ -1,0 +1,288 @@
+{
+	"kind": "menu",
+	"id": "course-select",
+	"name": "Course select",
+	"reviewed": "2026-12-02",
+	"commit": "35d5f5b",
+	"summary": "Round 2's changes all landed well: the top of the screen now matches the runner select, the line of keys is gone, the minigame panel holds its How to play to three lines, and the Run and Play buttons are small enough to leave the picture clear. The screen is in good shape, and what's left is small. On Endless the goals' medals sit right beside the top scores, so they read as the scores' medals. A minigame has a medal in the list but its panel never mentions it. And the How to play paragraphs end by saying the goal a second time, in text that's small and dim, hard to read on a phone. No errors in the page.",
+	"overview": [
+		{
+			"file": "endless-goals.png",
+			"caption": "Endless picked, with scores and medals saved"
+		},
+		{
+			"file": "course-scoop-cruises.png",
+			"caption": "A course picked: its preview, goals and top scores"
+		},
+		{
+			"file": "minigame-beach-volleyball.png",
+			"caption": "A minigame picked: its picture, how to play, and bots"
+		},
+		{
+			"file": "locked-course.png",
+			"caption": "A locked course picked"
+		},
+		{
+			"file": "phone-races.png",
+			"caption": "On a phone held sideways"
+		}
+	],
+	"changes": [
+		{
+			"id": "menu-course-select-1",
+			"title": "Put each goal's icon first, so Endless's medals don't read as the scores' medals",
+			"priority": "medium",
+			"area": "layout",
+			"effort": "small",
+			"status": "skipped",
+			"simple": "On Endless, the little medal beside each goal ('Beat 5 courses', 'Make it halfway') sits at the right end of the goals column, right up against the top scores next to it, so it looks like the medal of the score on that line: the bronze medal appears to belong to the top runner. Put the icon at the start of each goal line instead, in a tidy column, as the list's number boxes are, and the goals and scores read as two separate lists. Courses' goal lines (medal, collectables, special goal) get the same, so they match.",
+			"shots": [
+				{
+					"file": "endless-goals.png",
+					"caption": "Endless: the goal medals end right beside the score rows' numbers",
+					"box": [
+						650,
+						438,
+						30,
+						76
+					]
+				},
+				{
+					"file": "course-scoop-cruises.png",
+					"caption": "A course's goals: the same icons at the far end of their column"
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/CourseSelect.tsx",
+					"line": 958,
+					"match": "goalLine: {",
+					"note": "`styles.goalLine`: each goal's row, text then icon, spread to both ends"
+				},
+				{
+					"file": "src/screens/CourseSelect.tsx",
+					"line": 986,
+					"match": "goalIcon: {",
+					"note": "`styles.goalIcon`: the icon's box"
+				},
+				{
+					"file": "src/screens/CourseSelect.tsx",
+					"line": 544,
+					"match": "<span style={styles.goalIcon}>",
+					"note": "Endless goals' icon, after the text"
+				},
+				{
+					"file": "src/screens/CourseSelect.tsx",
+					"line": 571,
+					"match": "<span style={styles.goalIcon}>",
+					"note": "a course's medal goal icon"
+				},
+				{
+					"file": "src/screens/CourseSelect.tsx",
+					"line": 581,
+					"match": "<span style={styles.goalIcon}>",
+					"note": "the collectables goal's hat"
+				},
+				{
+					"file": "src/screens/CourseSelect.tsx",
+					"line": 595,
+					"match": "<span style={styles.goalIcon}>",
+					"note": "the special goal's art"
+				}
+			],
+			"steps": [
+				"`styles.goalLine` (line 958): `'justify-content'` from `'space-between'` to `'flex-start'`, and `gap` from `'10px'` to `'8px'`.",
+				"`styles.goalIcon` (line 986): add `order: -1`, so the icon comes before the text without moving any JSX (all four uses in the file, lines 544, 571, 581 and 595, follow).",
+				"Nothing else moves: `goalText` has no width, so a long goal such as 'Make it halfway (10 courses)' still fits `stats` (flex 1.3). Check the longest course special goal text in `courses/*.ts` still fits on one line at `font-size: 15px` next to the 16 px icon; `GoalIconArt` and `SpecialGoalArt` are 16 px boxes, so lines don't change height.",
+				"Only this screen uses `styles.goalLine`; no shared code changes."
+			],
+			"check": "Re-run `app.mts course-select`: in `courses-endless`, the three medals sit in a column at the left of the goals, with the text after them, and the top scores column has nothing but its own rank numbers. In `courses-middle` the medal, hat and special-goal icons line up the same way.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "fine",
+					"text": "It’s fine as it is.",
+					"at": "2026-12-02T15:38",
+					"status": "skipped"
+				}
+			]
+		},
+		{
+			"id": "menu-course-select-2",
+			"title": "Show a minigame's best medal in its panel",
+			"priority": "medium",
+			"area": "feedback",
+			"effort": "small",
+			"status": "done",
+			"simple": "Every minigame in the list has a medal at its end, but the panel when one is picked only says 'Minigame': nothing says what the medal is, which you've got, or what wins it. A course's panel tells you ('Gold score!', 'No medal yet'). Beside 'Minigame' at the top right of the panel there'll be the medal and either 'Gold medal' or 'No medal yet', the same way a course's does, so a first-timer sees there's a prize to play for. (The best-medal lines for minigames are the place's: a win is gold.)",
+			"shots": [
+				{
+					"file": "minigame-beach-volleyball.png",
+					"caption": "A minigame: 'Minigame' alone, though the row has a medal",
+					"box": [
+						838,
+						290,
+						80,
+						20
+					]
+				},
+				{
+					"file": "minigame-jughead.png",
+					"caption": "Same for every minigame (Jughead)"
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/CourseSelect.tsx",
+					"line": 507,
+					"match": "<span style={styles.headingDetail}>",
+					"note": "the heading's right side"
+				},
+				{
+					"file": "src/screens/CourseSelect.tsx",
+					"line": 512,
+					"match": "? 'Minigame'",
+					"note": "the minigame's branch of the `Show` fallback"
+				}
+			],
+			"steps": [
+				"Change the `'Minigame'` branch of the fallback (line 512) to a fragment: `<MedalArt medal={bestMedal(minigameMedalId(pickedGame()!.id))} scale={1} />` then the text `Minigame`, with the medal and word `Gold`, `Silver`, `Bronze` after it as `MEDAL_NAMES[best]` when there's one, else `No medal yet`: for example `Minigame · Gold medal` / `Minigame · No medal yet`. `MedalArt`, `bestMedal`, `minigameMedalId` and `MEDAL_NAMES` are already in the file.",
+				"Give `styles.headingDetail` `display: 'flex'`, `'align-items': 'center'`, `gap: '6px'` so the icon sits on the text's line. Keep `white-space: nowrap`; the longest game name (Hungry Hungry Goose, 32 px) plus this must fit the 538 px heading: check it.",
+				"A medal in minigames only comes from where you came (`placeMedal` in `src/game/medals.ts`, used by `SoloMinigame.tsx` line 181), so keep the words to the medal itself, and don't say what it takes in this change."
+			],
+			"check": "`courses-minigame` shows the medal icon (a shadow if none) and 'No medal yet' at the heading's right end beside 'Minigame', on one line with the name; save a gold on `minigame:beach-volleyball` in `scoopbus-run:medals` and it shows 'Gold medal' in colour."
+		},
+		{
+			"id": "menu-course-select-3",
+			"title": "Stop each How to play ending with its goal again, and make it easier to read",
+			"priority": "low",
+			"area": "text",
+			"effort": "large",
+			"status": "done",
+			"simple": "Under 'How to play' the two or three bullets above the paragraph — the last one in yellow — already say how a minigame is won, and then the paragraph repeats it: Beach Volleyball's ends 'First to 3 wins!', Fruit Kebab's 'First to six wins!', and most of the rest do the same. Rework each minigame's paragraph so it carries only what the bullets leave out — a control, a tip, a twist, or a bit of flavour — and never restates a bullet or the win line. Kept to what's new, each paragraph is shorter, earns its place, and fits inside the panel's three lines with nothing cut off; the text can come up a touch larger and brighter too, as it's small and dim and hard to read on a phone.",
+			"shots": [
+				{
+					"file": "minigame-beach-volleyball.png",
+					"caption": "Beach Volleyball: the goal, then the paragraph ending 'First to 3 wins!'",
+					"box": [
+						372,
+						332,
+						545,
+						132
+					]
+				},
+				{
+					"file": "minigame-jughead.png",
+					"caption": "Jughead: the same repeat, and small dim text",
+					"box": [
+						186,
+						175,
+						270,
+						70
+					]
+				},
+				{
+					"file": "phone-minigames.png",
+					"caption": "On a phone the paragraph is about 9 px tall",
+					"box": [
+						340,
+						292,
+						390,
+						44
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/CourseSelect.tsx",
+					"line": 619,
+					"match": "<Goals goals={game().goals} size={15} />",
+					"note": "the panel's goals bullets, with `blurb` in `styles.howToPlay` on the line below (621)"
+				},
+				{
+					"file": "src/screens/CourseSelect.tsx",
+					"line": 975,
+					"match": "howToPlay: {",
+					"note": "`styles.howToPlay`: 13 px at 70% opacity, clamped to `GOAL_LINES` (3) with a '…' cut past it"
+				},
+				{
+					"file": "src/multiplayer/CoursePick.tsx",
+					"line": 129,
+					"match": "<Goals goals={minigame.goals} size={14} />",
+					"note": "the same bullets-then-blurb pair in the multiplayer course pick (blurb at 137)"
+				},
+				{
+					"file": "src/multiplayer/Round.tsx",
+					"line": 223,
+					"match": "<Goals goals={minigame().goals} size={20} />",
+					"note": "a round's start card shows these bullets; its blurb (225) is behind `SHOW_START_BLURB` (false), so off for now"
+				},
+				{
+					"file": "src/minigames/types.ts",
+					"line": 36,
+					"match": "How it's played",
+					"note": "`blurb`'s doc: note it adds to the goals rather than repeating them"
+				},
+				{
+					"file": "src/minigames/beachVolleyball.ts",
+					"line": 135,
+					"match": "First to 3 wins!",
+					"note": "one of the blurbs that repeats its win line; each game's blurb line is in the steps"
+				},
+				{
+					"file": "src/minigames/scoopSlam.ts",
+					"line": 527,
+					"match": "Last one standing wins!",
+					"note": "another; the full per-game list of blurbs to rework is in the steps"
+				}
+			],
+			"steps": [
+				"The bullets (`goals`) stay exactly as they are. For each single-player minigame in `src/minigames/*.ts`, rework its `blurb` so it carries only what the bullets above it don't — a control they skip, a tip, a twist, or a line of flavour — and drop every sentence that restates a bullet or repeats the yellow win line. The owner has uncommitted edits to `bombHat.ts`, `lollapascoopza.ts`, `memoryDunk.ts` and `skateJam.ts`; make this after they're committed so it doesn't clash. The rewrites below are a starting point, to tune:",
+				"**Beach Volleyball** (`beachVolleyball.ts`): `'Two teams, a net and a big floaty ball: run or jump into it to send it over. If it lands on your side, they score. It shrinks and speeds up as a point goes on. First to 3 wins!'` → `'Run or jump into the big floaty ball to send it over the net. It shrinks and speeds up the longer a point goes on.'`",
+				"**Fruit Kebab** (`fruitKebab.ts`): `'Cannons fire fruit into the air: catch it on the sword on your head. First to six wins!'` → `'Cannons fire the fruit high into the air — line up under it and skewer it as it falls.'` (both old sentences were the two bullets; the cannons are what's new).",
+				"**Jughead** (`jughead.ts`): `'Fill the jug on your head and empty it under your team's sucker. Run too fast or stop too hard and it sloshes out. Bounce on heads to spill theirs. First tank to the line wins!'` → `'Run too fast or stop too hard and the jug sloshes out. Bounce on heads to spill what the other team is carrying.'`",
+				"**Hungry Hungry Goose** (`hungryGoose.ts`): `'A giant goose is laying eggs! Carry them to your team's nest, or steal them from theirs. Bounce on a carrier to make them drop it. Golden eggs are worth 3. Most eggs wins!'` → `'A giant goose keeps laying eggs across the field. Bounce on a carrier to make them drop what they're holding.'`",
+				"**Scoop Slam** (`scoopSlam.ts`): `'Bounce on heads and clothesline people, running flat out. The ropes sling you back. Low on HP, you fly further: over the top rope and out! Last one standing wins!'` → `'The ropes sling you back into the fight, and the more damage you've taken the further you fly — over the top rope and you're out.'`",
+				"**Bomb Hat** (`bombHat.ts`): `'Got the bomb on your head? Touch someone to pass it on before the fuse burns down! It's heavy: you're a little slower. Last one not blown up wins!'` → `'Pass it on before the fuse burns down. The bomb's heavy, so whoever's wearing it moves a little slower.'`",
+				"**Fika Defence** (`fikaDefence.ts`): `'Thieves want your fika! Bounce on geese, jump into gulls, catch squirrels, shove the moose. Carry dropped fika home, and duck the sneaky seagull. Most fika wins!'` → `'Each raider takes its own move: bounce on geese, jump into gulls, catch squirrels, shove the moose — and duck the sneaky seagull.'`",
+				"**Iceberg Bump** (`icebergBump.ts`): `'Stay on the iceberg! It tips wherever everyone stands, and it's slippery. Bump the others into the sea. Last one on wins!'` → `'The iceberg tips whichever way the crowd leans, and the ice is slippery underfoot.'`",
+				"**Mr Claws** (`mrClaws.ts`): `'Crab on your head: up to Pinch, down to Guard. Grab someone and Drop them in the Sea! Grabbed? Mash to wriggle free. Last one on top wins.'` → `'There's a crab on your head doing the grabbing. Caught by someone else? Mash the buttons to wriggle free.'`",
+				"**Paintbrush** (`paintbrush.ts`): `'Your hat paints the wall wherever you go. Grab cans for a bigger brush, bounce on heads to splat, and climb before the planks crumble. Most wall after a minute wins!'` → `'Grab cans for a bigger brush, bounce on heads to splat a rival, and climb before the planks crumble. You get a minute.'`",
+				"**Pogo Sticks** (`pogoSticks.ts`): `'Keep your balance on a pogo stick: lean the other way when you tip. Hold jump as you land to bounce high, and land on heads to knock people over! Last one standing wins!'` → `'You're balancing on a pogo stick the whole time — hold jump as you land to bounce higher.'`",
+				"**Potato Rain** (`potatoRain.ts`): `'Pick the tulips as they flower, and keep out from under the falling potatoes: watch for their shadows! Most tulips wins. The last one standing gets 5 seconds more to pick.'` → `'Get caught under a potato and you're out — but the last one still standing gets 5 more seconds to pick.'` (keeps the 5-seconds rule, which the bullets don't carry).",
+				"**Red Light Green Light** (`redLightGreenLight.ts`): `'Run for the line while the doll sings, and freeze the moment she turns round! If she sees you move, you get a ball in the face. First across wins!'` → `'Move after the doll turns round and she'll catch you — a ball in the face.'`",
+				"**Lollapascoopza** (`lollapascoopza.ts`): `'Press each arrow as it hits the line. Hold the long ones, and press double arrows together. Ten in a row doubles your points. Highest score wins!'` → `'Hold the long arrows, and hit double arrows together. Ten in a row doubles your points.'`",
+				"**Jump Rope** (`jumpRope.ts`, the `BLURB` constant): `'Press up or tap the up button to jump the rope. It gets faster! Last one jumping wins!'` → `'Press up, or tap the up button, to hop the rope — and it keeps getting faster.'` (the constant feeds `courseArena` too, so both uses change together).",
+				"**Memory Dunk** (`memoryDunk.ts`): `'Remember the shapes! Be on the right platform when the trapdoors open, or it's a dunk in the sea. Every round's one shape longer.'` → `'Miss the platform and the trapdoor drops you in the sea. Every round adds one more shape to remember.'`",
+				"**Skate Jam** (`skateJam.ts`): doesn't repeat the win line, but it runs long; trim it to fit three lines, e.g. `'Up for kickflips, down for shove-its, left or right to grab; land into a manual, or onto a rail to grind. Fly through the hoop to double it.'`",
+				"`styles.howToPlay` in `CourseSelect.tsx` (line 975): bring `font-size` from `'13px'` to `'14px'` and `opacity` from `0.7` to `0.85` so the paragraph reads better on a phone; the three-line clamp (`GOAL_LINES` × `GOAL_LINE` = 54 px) is unchanged, so the panel stays the same height.",
+				"Check every reworked `blurb` fits the panel's three lines with no '…': the clamp is `styles.howToPlay`, tightest in `CourseSelect` at 15 px goals over ~504 px. The same `blurb` also shows under its bullets in `multiplayer/CoursePick.tsx` (14 px; `menu-round`'s change 4 proposes dropping it there for minigames). On a round's start card it's behind `SHOW_START_BLURB` (false in `Round.tsx`), so it isn't shown there now — but keep each rewrite short enough to read as a sentence a line, in case it's ever turned on.",
+				"Update `blurb`'s doc in `minigames/types.ts` (line 36) to say it adds to the goals rather than repeating them."
+			],
+			"check": "Re-run the course-select recipe's `courses-minigame` (Beach Volleyball) and the Jughead, Hungry Hungry Goose and Scoop Slam shots: under the bullets the paragraph now adds something new, never repeats the yellow win line, and isn't cut with '…'. Spot-check the longest (Skate Jam, Fika Defence) fit three lines. In the multiplayer course pick (where it's still shown) the same paragraphs read right under their bullets.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "Okay, lets change this to rework these texts so that they are extra information after the 2 or 3 bullet points.\nMake sure none of them are more than 3 lines long.",
+					"at": "2026-12-02T15:39"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Reworked this to match what you asked. Instead of just dropping the repeated line, the plan now rewrites each minigame's paragraph so it only adds what the two or three bullet points leave out — a control, a tip, a twist, or a bit of flavour — and never says the win again. It goes game by game with the paragraph as it is now and a shorter rewrite for each, every one kept inside the panel's three lines so none is cut off, and Skate Jam (already extra, but long) trimmed to fit. I kept the small readability bump too, since the paragraphs were hard to read on a phone. Left open for you to look over the new wording.",
+					"at": "2026-12-02T16:10"
+				}
+			]
+		}
+	],
+	"fine": [
+		"The top of the screen: the title and the ← Runners button now match the runner select's, and the line of keys along the bottom is gone, with the list and preview in the room it left (round 2's changes 7 and 8).",
+		"The picture: round 2's smaller Run Course and Play Minigame buttons leave most of the course or minigame visible, and the preview fills its box.",
+		"Minigame panels: How to play is held to three lines whatever the game, so the picture is the same height for each, and the bots buttons are big enough and dim at their ends (round 2's change 1 and the round 1 bots change), at the longest game (Hungry Hungry Goose, Jughead, Scoop Slam) and wrapping from the last game to the first.",
+		"The list: rows, number boxes, medals and the star line up, long names shrink to fit, details don't wrap, the picked row's outline is clear and the tabs show their R and M keys.",
+		"A locked course: the Locked box names the course to finish first, and the goals below still show what there is to win; the shake isn't in the recipe's shot, as it's over by then.",
+		"On a phone: Run and Play are big and clear, the tabs drop their key badges, and a tap picks before a second tap starts it.",
+		"'You play with ◀ 3 ▶ bots' is right for team games and one-bot games alike."
+	]
+}

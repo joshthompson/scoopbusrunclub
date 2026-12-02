@@ -8,12 +8,15 @@ import {
 } from 'solid-js'
 import { TICK_MS } from '../game/constants'
 import type { Racer, World } from '../game/world'
+import { touchScreen } from '../input'
 import type { MinigameRun } from '../minigames/types'
 import { Medal, ordinal } from './Medal'
 import { RobotIcon } from './NameTag'
 
 /** How big it's shown in the corner, against the Podium's Standings: half, so it hides little of the game. */
 const BOARD_SCALE = 0.5
+/** On a touch screen, three-quarters: at half, a phone's rows are too small to read. */
+const TOUCH_BOARD_SCALE = 0.75
 /** How long a winner's row stays yellow, then white, flashing: slowly, 0.6 seconds each. */
 const FLASH_TICKS = 36
 /** A winner's row's two colours, by turns. */
@@ -133,11 +136,19 @@ export function MinigameBoard(props: {
 	textScale?: number
 	/** How far down from the top it starts: under a pause button. */
 	top?: number
+	/** Your racer's id, on your own: your row shaded and tagged YOU. */
+	youId?: string
 }) {
 	/** As it stands. Read with the tick, so it keeps up. */
 	const board = createMemo(() => {
 		props.world.ticks()
-		return boardOf(props.world, props.minigame, props.title, props.kicker)
+		return boardOf(
+			props.world,
+			props.minigame,
+			props.title,
+			props.kicker,
+			props.youId,
+		)
 	})
 	return (
 		<BoardView
@@ -147,7 +158,7 @@ export function MinigameBoard(props: {
 			style={{
 				...styles.corner,
 				top: `${props.top ?? 14}px`,
-				transform: `scale(${BOARD_SCALE})`,
+				transform: `scale(${touchScreen() ? TOUCH_BOARD_SCALE : BOARD_SCALE})`,
 			}}
 		/>
 	)
@@ -158,7 +169,7 @@ export function MinigameBoard(props: {
  * medal for the top three, their colour, their name and their chip
  * ("34%"); or each team and its score, and who's on it under it. Anyone
  * done all there is to do flashing yellow and white. As wide as its title
- * (or, with none, its longest name), and at least `220` px times `textScale`.
+ * (or, with none, its longest name), and at least `260` px times `textScale`.
  */
 export function BoardView(props: {
 	board: Board
@@ -228,8 +239,9 @@ export function BoardView(props: {
 		<div
 			style={{
 				...styles.board,
-				// At least this wide, and wider for a long name: "Red Light, Green Light".
-				'min-width': size(220),
+				// At least this wide, room for "Other Josh", YOU and "12 · Out" in a
+				// row; and wider for a long title: "Red Light, Green Light".
+				'min-width': size(260),
 				...props.style,
 			}}
 		>

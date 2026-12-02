@@ -1,0 +1,22 @@
+{
+	"kind": "course",
+	"id": "midnattsloppet",
+	"name": "Midnattsloppet",
+	"reviewed": "2026-12-02",
+	"commit": "35d5f5b",
+	"summary": "Midnattsloppet needs no changes this round. Round 3's searchlight fix landed: the beams now fade out before their tips, even zoomed out for a Round. The whole course, start to finish and at 2.9x zoom, draws to the screen's edges, and nothing threw errors. What is left is the shared backdrop (a small, low skyline over a flat band), covered on other parts.",
+	"overview": [
+		{ "file": "start.png", "caption": "The start: bus, crowd, gate and how-to-play card." },
+		{ "file": "church-choir.png", "caption": "Sofiakyrkan lit up with its choir." },
+		{ "file": "zoomed-docks.png", "caption": "The docks and stage at 2.9x, beams fading out." },
+		{ "file": "zoomed-hornsgatan.png", "caption": "Hornsgatan at 2.9x." }
+	],
+	"changes": [],
+	"fine": [
+		"Round 3's change 1 (searchlight beams fading at their tips): landed. Zoomed out, the beams thin to nothing and no flat tops show. BEAM_LONG is now 1100.",
+		"Shared backdrop (small, low skyline and a flat grey band above the street zoomed out): covered on course-everest and elsewhere, not raised again here.",
+		"Start screen, countdown, running, pause, finished and scooped screens, and the phone shots: readable, nothing clipped.",
+		"Whole course at 1x, x 500 to 19500: street, pavement, docks, band stage, park, Sofiakyrkan and choir, drinks, showers, korv kiosk, banana stand and Hornsgatan all draw cleanly.",
+		"Round 1's fixes (street past the finish, park grass, pavement marks) still hold. The block of flats behind the FINISH arch and the faint park grass are on purpose, per the owner in round 2."
+	]
+}

@@ -138,6 +138,13 @@ export function Round(props: {
 	})
 
 	const [paused, setPaused] = createSignal(false)
+	/** The start card's prompt: whose turn it is, in a Room; on your own, just what to do. */
+	const startPrompt = (starter: NonNullable<typeof props.starter>) => {
+		const action = touchScreen() ? 'tap a button' : 'press any key'
+		return props.solo
+			? `${action[0].toUpperCase()}${action.slice(1)} to start`
+			: `${starter.name || `P${starter.number}`}: ${action} to start`
+	}
 	// Covered while it's got ready, then its start screen, held till its
 	// Starter presses anything: every Round's a course raced for the first time.
 	const start = createRaceStart({
@@ -211,7 +218,7 @@ export function Round(props: {
 							}
 							prompt={
 								props.starter
-									? `${props.starter.name || `P${props.starter.number}`}: ${touchScreen() ? 'tap a button' : 'press any key'} to start`
+									? startPrompt(props.starter)
 									: 'Press Enter to start'
 							}
 						>
@@ -547,11 +554,19 @@ export function RoundHud(props: {
 						kicker={props.solo ? undefined : roundWords()}
 						textScale={props.textScale}
 						top={props.onPause && touchScreen() ? 80 : 14}
+						youId={props.solo ? 'solo' : undefined}
 					/>
 				)}
 			</Show>
 			{/* On a touch screen: with a keyboard, it's Esc or P. */}
-			<Show when={props.onPause && touchScreen() && props.canPause !== false}>
+			<Show
+				when={
+					props.onPause &&
+					touchScreen() &&
+					props.canPause !== false &&
+					!props.paused
+				}
+			>
 				<div style={styles.topRight}>
 					<button
 						type="button"
@@ -705,6 +720,7 @@ export function RoundHud(props: {
 								Math.min(96, Math.floor(800 / (words().length * 0.65))),
 							),
 							color: world.minigame?.announceColour?.() ?? '#ffd23f',
+							top: world.minigame?.announceTop ?? '22%',
 							// Wobbling, it's that exciting.
 							transform: `rotate(${Math.sin(world.ticks() / 4) * 4}deg) scale(${1 + 0.06 * Math.sin(world.ticks() / 6)})`,
 						}}
@@ -745,8 +761,10 @@ export function RoundHud(props: {
 						<div
 							style={{
 								...styles.popup,
+								...(popup.colour ? { color: popup.colour } : {}),
 								'font-size': size(22),
-								left: `${at().x}px`,
+								// Pushed in off the edges, so a word by one is whole.
+								left: `clamp(${size(70)}, ${at().x}px, calc(100% - ${size(70)}))`,
 								top: `${at().y - 24 - (world.ticks() - popup.born) * POPUP_RISE}px`,
 								opacity: 1 - (world.ticks() - popup.born) / POPUP_TICKS,
 							}}

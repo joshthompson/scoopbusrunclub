@@ -105,6 +105,8 @@ export interface GameRoom {
 	 * likely, with no TURN server to go between them.
 	 */
 	onBlocked: (handle: () => void) => void
+	/** How long a message takes to get to `peer` and back, in ms; undefined, if it's not there to ask. */
+	ping: (peer: string) => Promise<number | undefined>
 	leave: () => Promise<void>
 }
 
@@ -237,6 +239,14 @@ export function openRoom(code: string): GameRoom {
 		},
 		onBlocked(handle) {
 			blocked = handle
+		},
+		async ping(peer) {
+			try {
+				return await room?.ping(peer)
+			} catch {
+				// Gone, or never there.
+				return undefined
+			}
 		},
 		async leave() {
 			left = true

@@ -1,0 +1,268 @@
+{
+	"kind": "menu",
+	"id": "lobby",
+	"name": "Multi Player lobby",
+	"reviewed": "2026-12-02",
+	"commit": "35d5f5b",
+	"summary": "The lobby is in good shape: round 2's five changes all landed (Player 1 names, the Close the Room question, locked choices during the countdown, white empty-seat labels, one shared key-cap look) and nothing broke or threw errors. What is left is small. The most real bug is that the 'How far' box talks about courses when the Room is set to minigames only. After that, the join help keeps offering keyboard keys that are already used, a few of the little texts are too small or unclear, and one line in the pop-up list wraps.",
+	"overview": [
+		{
+			"file": "empty-room.png",
+			"caption": "A new Room: Room Code, QR code, empty boxes and the three choices"
+		},
+		{
+			"file": "two-players.png",
+			"caption": "Two players on the keyboard: Starter and You badges, Ready"
+		},
+		{
+			"file": "five-players.png",
+			"caption": "Five players, three on phones"
+		},
+		{
+			"file": "countdown.png",
+			"caption": "Countdown: choices locked, Cancel beside the line"
+		}
+	],
+	"changes": [
+		{
+			"id": "menu-lobby-1",
+			"title": "Say Rounds, not courses, when it is all minigames",
+			"priority": "medium",
+			"area": "text",
+			"effort": "small",
+			"status": "done",
+			"simple": "When the Room is set to Minigames, the 'How far' box still says '5 courses', '10 courses' or 'Every course', though there are no courses in a minigames-only go. The pop-up list right beside it already says '5 Rounds' and 'Every minigame'. After this the box says '5 Rounds', '10 Rounds' and 'Every minigame', so the box and the list agree and the words are true.",
+			"shots": [
+				{
+					"file": "minigames-parkrun.png",
+					"caption": "Minigames, parkrun length: the box says '5 courses'",
+					"box": [
+						483,
+						438,
+						225,
+						56
+					]
+				},
+				{
+					"file": "minigames-marathon.png",
+					"caption": "Minigames, Marathon: 'Every course' (the pop-up says 'Every minigame, once each')",
+					"box": [
+						483,
+						455,
+						225,
+						40
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/multiplayer/roomModes.ts",
+					"line": 68,
+					"match": "const MINIGAME_ABOUT",
+					"note": "Minigames-only wording for each length: add a shorter one beside it for the box"
+				},
+				{
+					"file": "src/multiplayer/Lobby.tsx",
+					"line": 421,
+					"match": "about: roomModeAbout(m, props.roundKind),",
+					"note": "The 'How far' picker's options: only `about` is swapped for minigames, `note` (what the box shows) is not"
+				}
+			],
+			"steps": [
+				"In `roomModes.ts`, after `MINIGAME_ABOUT`, add `const MINIGAME_NOTE: Partial<Record<RoomMode, string>> = { parkrun: '5 Rounds', half: '10 Rounds', marathon: 'Every minigame' }` (backyard's `'As long as you can go'` and pick's `'A random Player picks'` are true as they are, so leave them out).",
+				"Add `export const roomModeNote = (mode: RoomModeInfo, kind: RoundKind) => (kind === 'minigames' && MINIGAME_NOTE[mode.mode]) || mode.note`, beside `roomModeAbout`.",
+				"In `Lobby.tsx` line 421, change the spread to `({ ...m, note: roomModeNote(m, props.roundKind), about: roomModeAbout(m, props.roundKind) })`, and add `roomModeNote` to the import from `./roomModes` (line 27).",
+				"Only the big-screen box and its pop-up use `note`; the Starter's phone uses `roomModeAbout` already, so nothing else changes."
+			],
+			"check": "Run the `lobby` recipe's way in, press R once (Minigames), then M to Parkrun, Half Marathon and Marathon: the box says '5 Rounds', '10 Rounds', 'Every minigame'. Press R back to Races: '5 courses' etc. return."
+		},
+		{
+			"id": "menu-lobby-2",
+			"title": "Take the join keys off the help once they're used",
+			"priority": "medium",
+			"area": "feedback",
+			"effort": "small",
+			"status": "skipped",
+			"simple": "The help down the left always says 'Join here: W or ↑', even after both of those keys have a player. The next empty box then shows nothing at all, so a third person on a gamepad has no sign that they can still join. After this the help only lists keys that are still free, and once W and ↑ are both used it says 'A on a gamepad' (also in the first empty box), so the screen never offers a key that no longer works.",
+			"shots": [
+				{
+					"file": "two-players.png",
+					"caption": "Both keyboard seats taken, yet the help still says 'Join here: W or ↑', and the empty P3 box is blank",
+					"box": [
+						30,
+						435,
+						200,
+						38
+					]
+				},
+				{
+					"file": "two-players.png",
+					"caption": "The first empty box (P3) has no hint",
+					"box": [
+						600,
+						66,
+						164,
+						170
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/multiplayer/Lobby.tsx",
+					"line": 211,
+					"match": "Join here: <Key size=\"xs\">W</Key> or <Key size=\"xs\">↑</Key>",
+					"note": "Side panel's join help in `Lobby`: lists W and ↑ whatever is taken"
+				},
+				{
+					"file": "src/multiplayer/Lobby.tsx",
+					"line": 316,
+					"match": "const joinKeys = () => {",
+					"note": "`LobbyView`: the free keys for the next empty box; returns nothing when both are taken"
+				},
+				{
+					"file": "src/multiplayer/Lobby.tsx",
+					"line": 375,
+					"match": "Press {keys()} to join",
+					"note": "The first empty box's hint"
+				}
+			],
+			"steps": [
+				"Move `joinKeys` out of `LobbyView` to a helper that takes the seats (export it, or put it above `Lobby`), so the side panel can use it too.",
+				"Make it return both the free keys and whether a gamepad can still join: a gamepad needs no key, so it is always possible. When W and ↑ are both free it renders as now (`<Key size=\"xs\">W</Key> or <Key size=\"xs\">↑</Key>`); with one free, only that key; with none, it returns `undefined` for the keys.",
+				"In the side panel (line 211), render `Join here: {keys} ` plus `<br />or A on a gamepad` when a key is free; when none is free, render just `Join here: <Key size=\"xs\">A</Key> on a gamepad`. Keep the `S or ↓ leaves your seat` line as it is.",
+				"In the empty box (line 375), when `joinKeys()` is undefined but `props.canJoinHere` and it is the next free box, show `Press <Key size=\"xs\">A</Key> on a gamepad to join` instead of nothing (the Show at line 373 wraps on `joinKeys()` today).",
+				"Both places only show on the Host's computer (`canJoinHere`, not on touch), so phones and the Starter's phone view are unchanged."
+			],
+			"check": "Open a Room, press W then ↑: the help reads 'Join here: A on a gamepad' and P3's box says 'Press A on a gamepad to join'. Press S on P1: W comes back in both places.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "fine",
+					"text": "It’s fine as it is.",
+					"at": "2026-12-02T16:16",
+					"status": "skipped"
+				}
+			]
+		},
+		{
+			"id": "menu-lobby-3",
+			"title": "Make the little notes under each choice bigger",
+			"priority": "low",
+			"area": "layout",
+			"effort": "small",
+			"status": "done",
+			"simple": "The grey words under each of the three choices ('Courses, raced', 'As long as you can go', 'The bus is coming') are tiny, 10 pixels tall, and a bit see-through, the smallest text on the screen and hard to read from a sofa. After this they are a little bigger and fully solid, and still fit in their boxes.",
+			"shots": [
+				{
+					"file": "empty-room.png",
+					"caption": "The notes under 'Races', 'Backyard Ultra' and 'Scoop Mode' are 10 px and faded",
+					"box": [
+						283,
+						466,
+						640,
+						16
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/multiplayer/Lobby.tsx",
+					"line": 1059,
+					"match": "optionNote: {",
+					"note": "Style of the line under each choice's name (`font-size: '10px'`, `opacity: 0.8`)"
+				}
+			],
+			"steps": [
+				"In `styles.optionNote` change `'font-size': '10px'` to `'12px'` and `opacity: 0.8` to `opacity: 0.95`.",
+				"The box is 52 px tall: label 15 px + 3 px gap + 12 px note fits. The longest notes are 'A random Player picks' and 'As long as you can go' (21 characters) in a box about 150 px wide between the arrows; if either is clipped at 12 px, use `'11px'` instead.",
+				"The same style is used for the 'No racing / Minigames only' fallback, which has its own `opacity` on top, so it stays dimmer."
+			],
+			"check": "Take the `lobby-empty` shot again: the three notes read clearly, none is cut off. Then press R to Minigames and M to Pick and Choose and look again."
+		},
+		{
+			"id": "menu-lobby-4",
+			"title": "Say a phone player isn't ready yet",
+			"priority": "low",
+			"area": "text",
+			"effort": "small",
+			"status": "done",
+			"simple": "A phone player who has not pressed ready is shown as 'On their own screen', which sounds like a status rather than a job, while the bottom line says the Room is waiting for them. After this the card says 'Not ready yet' until they tap ready on their phone, and then 'Ready!' as now, so you can see who is holding things up.",
+			"shots": [
+				{
+					"file": "five-players.png",
+					"caption": "P3, P4 and P5 say 'On their own screen' while the line below waits for them",
+					"box": [
+						600,
+						195,
+						340,
+						30
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/multiplayer/Lobby.tsx",
+					"line": 853,
+					"match": "? 'On their own screen'",
+					"note": "`SeatCard`'s state line for a seat that isn't here, not ready, not the Starter"
+				}
+			],
+			"steps": [
+				"Change `'On their own screen'` to `'Not ready yet'` (the Starter's phone keeps its own 'Starts it' / 'Starting…').",
+				"Only phone seats reach this branch; computers that joined show 'At the big screen' and are not touched.",
+				"Do not change the 'Picking…' text over the runner (it is the right word while they choose)."
+			],
+			"check": "Take the `lobby-five-players` shot again: P3, P4 and P5 say 'Not ready yet'. Ready one on its phone: that card says 'Ready!'."
+		},
+		{
+			"id": "menu-lobby-5",
+			"title": "Shorten Pick and Choose so it fits one line in the list",
+			"priority": "low",
+			"area": "layout",
+			"effort": "small",
+			"status": "done",
+			"simple": "In the pop-up list for 'How far', the Pick and Choose line is the only one that runs onto a second line ('…as long as you like'), so that row is taller than the rest and the list is uneven. After this the line is short enough to stay on one line, like the others.",
+			"shots": [
+				{
+					"file": "how-far-dialog.png",
+					"caption": "Pick and Choose's line wraps onto a second line",
+					"box": [
+						245,
+						370,
+						470,
+						70
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/multiplayer/roomModes.ts",
+					"line": 73,
+					"match": "pick: 'Someone at random picks each Round, as long as you like',",
+					"note": "Minigames-only wording"
+				},
+				{
+					"file": "src/multiplayer/roomModes.ts",
+					"line": 58,
+					"match": "about: 'Someone at random picks each course, as long as you like',",
+					"note": "Races wording (also too long)"
+				}
+			],
+			"steps": [
+				"Line 73: change to `'Someone at random picks each Round'` and line 58 to `'Someone at random picks each course'`. (Both modes already repeat; Backyard Ultra's line says so, and the list's other lines don't need it repeated.)",
+				"Check the Starter's phone, which shows the same `about` lines: it has more room, so the shorter words are fine there."
+			],
+			"check": "Tap the middle of the 'How far' box (or run the `lobby` recipe and click it): every option fits on one line, the list is evenly spaced."
+		}
+	],
+	"fine": [
+		"Round 2's changes: 'Player 1' default names, the Close the Room? question (its layout and buttons), locked choices dimmed in the countdown, white empty-seat labels, shared key caps (two-players, countdown)",
+		"Cards: Starter and You badges, WASD and arrow labels, gold border on Ready, Jump: start greyed until everyone's ready, pencil only while the name can be changed (two-players, countdown)",
+		"Long names are cut to fit the card; the rename dialog",
+		"The status line: names who is holding it up ('P3, P4 and P5'), 'P1: Jump to start', and 'Waiting for P1 to start…' on a phone Starter (five-players)",
+		"Pressing Down un-readies you first, then leaves the seat, and the Starter badge moves on",
+		"Minigames hides 'How to race' as 'No racing' (greyed) and the G key does nothing there",
+		"Eight seats laid out without overlap; phone seats show 'Picking…' and the Starter's phone shows 'P1 picks' on the choices (five-players)",
+		"Backdrop and panel match the other menus; the countdown text stays centred beside Cancel"
+	]
+}

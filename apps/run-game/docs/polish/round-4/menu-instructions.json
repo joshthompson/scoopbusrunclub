@@ -1,0 +1,97 @@
+{
+	"kind": "menu",
+	"id": "instructions",
+	"name": "Instructions",
+	"reviewed": "2026-12-02",
+	"commit": "35d5f5b",
+	"summary": "The How to play screen is in good shape and threw no errors in the page. Round 2's changes all landed as meant: the Goal line sits above the columns, the touch list sits close to its buttons, the note has room above Back, and the bun is as big as its neighbours. The panel still fits with no scrollbars on a computer (960 by 540), and on phones from 667 by 375 to 932 by 430. Every key still matches the real controls, and Esc goes back. Two small things are left: the first line on the course says 'you're out' and 'caught', where the game's own words are 'scooped' and 'out of the race', and the Obstacles pictures fill their whole column so the mummy nearly touches the words beside it.",
+	"overview": [
+		{
+			"file": "instructions.png",
+			"caption": "How to play on a computer: the Goal line, then controls on the left and what's on a course on the right"
+		},
+		{
+			"file": "instructions-phone.png",
+			"caption": "The same screen on a phone held sideways, with the touch buttons"
+		}
+	],
+	"changes": [
+		{
+			"id": "menu-instructions-1",
+			"title": "Say 'scooped' and 'out of the race', as the rest of the game does",
+			"priority": "low",
+			"area": "text",
+			"effort": "small",
+			"status": "done",
+			"simple": "The first line on the course says 'Get caught, or fall down a gap, and you're out.' The game's own word for what the bus does is 'scooped' (the title screen says 'Don't get scooped'), and a runner who is scooped or falls is 'out of the race', not just 'out'. After the change the line reads 'The Scoop Bus is right behind you. Get scooped, or fall down a gap, and you're out of the race.' It teaches the word players will see on the result screens, and it reads less like the Goal line above it, which already says 'catching you'.",
+			"shots": [
+				{
+					"file": "instructions.png",
+					"caption": "The bus line says 'caught' and 'out'",
+					"box": [
+						572,
+						192,
+						330,
+						40
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/InstructionsScreen.tsx",
+					"line": 64,
+					"match": "The Scoop Bus is right behind you.",
+					"note": "the `text` of the first entry in the `course` array inside InstructionsScreen"
+				}
+			],
+			"steps": [
+				"Change the string `\"The Scoop Bus is right behind you. Get caught, or fall down a gap, and you're out.\"` to `\"The Scoop Bus is right behind you. Get scooped, or fall down a gap, and you're out of the race.\"`.",
+				"GLOSSARY.md's Scooped and Fallen entries both say 'out of the race', and list bare 'out' under Avoid for Scooped. The Goal line above (`catching you`) is the owner's wording from round 2: leave it.",
+				"The line is a little longer and still wraps to two lines in the 340 px-plus text column on a computer; on a phone it may wrap to three, so check the panel still fits (it has about 11 px to spare top and bottom at 844 by 390)."
+			],
+			"check": "Run the `instructions` recipe again: the first line on the course should read 'Get scooped, or fall down a gap, and you're out of the race.' The panel must stay inside the screen with Back visible, on both the computer and phone shots."
+		},
+		{
+			"id": "menu-instructions-2",
+			"title": "Give the Obstacles pictures some air beside their words",
+			"priority": "low",
+			"area": "layout",
+			"effort": "small",
+			"status": "done",
+			"simple": "The rock, mud and mummy beside 'Obstacles' fill their whole 120 px column, so the mummy stands about 14 px from the first word, while every other picture here has plenty of space on its right (the bus and bun are centred with 40 to 50 px each side). The tall mummy also pushes this row taller than the rest. After the change the three obstacles are a little smaller, like the rides, so they sit with some air beside the words and the rows even out.",
+			"shots": [
+				{
+					"file": "instructions.png",
+					"caption": "The mummy's hand nearly touches the word 'Obstacles'",
+					"box": [
+						436,
+						236,
+						135,
+						54
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/InstructionsScreen.tsx",
+					"line": 68,
+					"match": "<Examples>",
+					"note": "the Obstacles entry's icon: the rock, mud and mummy, in the second entry of the `course` array"
+				}
+			],
+			"steps": [
+				"Change `<Examples>` (line 68) to `<Examples zoom={0.85}>`. `Examples` takes a `zoom` already (the rides use `0.75` through `Pictures`), and it is only used in this file.",
+				"The group is about 118 px wide at zoom 1, so about 100 px at 0.85: roughly 10 px each side in the 120 px column, which puts about 24 px between the mummy and the text instead of 14. The rock (22 px), mud (14 px) and mummy (43.5 px) heights become about 19, 12 and 37 px. The pixel art stays on whole-pixel scales only if the browser rounds the zoom: if the mummy looks uneven in the shot, use `0.8` instead.",
+				"Nothing else changes: the other icons and the row heights stay as they are, apart from the Obstacles row shrinking by about 6 px."
+			],
+			"check": "Run the `instructions` recipe again: the mummy should stand clear of the words (about 24 px), the rock, mud and mummy should still read as obstacles, and the panel should stay inside the screen on both the computer and phone shots."
+		}
+	],
+	"fine": [
+		"Every key listed (arrows and WASD, Space, Esc and P to pause) still matches input.ts and Game.tsx's PAUSE_KEYS, and Esc goes back to the title.",
+		"The touch list (four arrows and II) matches the on-screen buttons, and each button sits right beside its words.",
+		"The panel fits with no scrollbars on a computer (960 by 540) and on phones held sideways, 667 by 375 up to 932 by 430, with Back in reach.",
+		"Round 2's Goal line, the larger bun and the gap above Back all landed well and nothing nearby is crowded.",
+		"The art is crisp on the 2 px grid, the colours and fonts match the game's other menus, and Boosts and Rides match GLOSSARY.md."
+	]
+}

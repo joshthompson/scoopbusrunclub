@@ -602,6 +602,99 @@ export const borshuset = (() => {
 export const BORSHUSET_WIDTH = BORSHUSET_W
 
 /* -------------------------------------------------------------------------- */
+/* Kungliga slottet                                                            */
+/* -------------------------------------------------------------------------- */
+
+const PALACE_PANE = '#2f4259'
+const PALACE_PANE_LIT = '#4d6480'
+
+const SLOTTET_W = 150
+const SLOTTET_H = 70
+/** Its cornice, under the roof, where its walls start, and its ground floor's top. */
+const SLOTTET_EAVES = 18
+const SLOTTET_GROUND = 50
+/** Its middle, stood forward, and how far either side of it. */
+const SLOTTET_MIDDLE = SLOTTET_W / 2
+const SLOTTET_RISALIT = 26
+/** Its windows' tops, a storey each, and how far apart they are. */
+const SLOTTET_STOREYS = [23, 37, 55]
+const SLOTTET_BAY = 12
+
+/**
+ * Kungliga slottet: a long pale palace under a green roof, plain and
+ * square, three storeys of tall windows in rows, its middle stood a little
+ * forward with the doorway under it, and a little copper-capped turret at
+ * either end of its roof. 150 by 70.
+ */
+export const slottet = (() => {
+	const r: PixelRect[] = []
+	const W = SLOTTET_W
+	const H = SLOTTET_H
+	const mid = SLOTTET_MIDDLE
+	const half = SLOTTET_RISALIT
+	// Its roof, copper, hipped, lit along its ridge, in shade at its far end;
+	// its middle's a step higher.
+	r.push([8, 8, W - 16, SLOTTET_EAVES - 8, COPPER])
+	r.push([12, 6, W - 24, 2, COPPER])
+	r.push([12, 6, W - 24, 1, COPPER_LIT])
+	r.push([8, 8, W - 16, 1, COPPER_LIT])
+	r.push([W - 14, 6, 6, SLOTTET_EAVES - 6, COPPER_SHADE])
+	r.push([mid - half, 3, half * 2, SLOTTET_EAVES - 3, COPPER])
+	r.push([mid - half + 3, 2, half * 2 - 6, 1, COPPER_LIT])
+	r.push([mid - half, 3, half * 2, 1, COPPER_LIT])
+	r.push([mid + half - 4, 2, 4, SLOTTET_EAVES - 2, COPPER_SHADE])
+	// A turret at either end of it: a little pale drum, a window in it, a
+	// copper cap.
+	for (const x of [12, W - 22]) {
+		r.push([x, 4, 10, 6, WHITE_STONE])
+		r.push([x, 4, 10, 1, WHITE_STONE_LIT])
+		r.push([x + 8, 4, 2, 6, WHITE_STONE_SHADE])
+		r.push([x + 4, 5, 2, 4, PALACE_PANE])
+		r.push([x - 1, 1, 12, 3, COPPER])
+		r.push([x + 1, 0, 8, 1, COPPER_LIT])
+		r.push([x - 1, 1, 12, 1, COPPER_LIT])
+		r.push([x + 9, 1, 2, 3, COPPER_SHADE])
+	}
+	// Its walls, pale stone, a cornice along their top, lit, in shade down
+	// their far end.
+	r.push([0, SLOTTET_EAVES, W, H - SLOTTET_EAVES, WHITE_STONE])
+	r.push([0, SLOTTET_EAVES, W, 2, WHITE_STONE_LIT])
+	r.push([0, SLOTTET_EAVES + 2, W, 1, WHITE_STONE_SHADE])
+	r.push([W - 2, SLOTTET_EAVES, 2, H - SLOTTET_EAVES, WHITE_STONE_SHADE])
+	// Its middle, stood forward: lit down its left, in shade down its right.
+	r.push([mid - half, SLOTTET_EAVES, 2, H - SLOTTET_EAVES, WHITE_STONE_LIT])
+	r.push([
+		mid + half - 2,
+		SLOTTET_EAVES,
+		2,
+		H - SLOTTET_EAVES,
+		WHITE_STONE_SHADE,
+	])
+	// Its ground floor, rusticated: a course of stone every few cells.
+	r.push([0, SLOTTET_GROUND, W, 1, WHITE_STONE_LIT])
+	for (let y = SLOTTET_GROUND + 5; y < H - 1; y += 5)
+		r.push([0, y, W, 1, WHITE_STONE_SHADE])
+	// Its windows, storey by storey, all alike: tall, a glint in each, a
+	// sill under it. None where the doorway is.
+	for (let x = 6; x <= W - 12; x += SLOTTET_BAY)
+		for (const y of SLOTTET_STOREYS) {
+			if (y === SLOTTET_STOREYS[2] && Math.abs(x + 3 - mid) < 10) continue
+			r.push([x, y, 6, 8, PALACE_PANE])
+			r.push([x, y, 1, 2, PALACE_PANE_LIT])
+			r.push([x - 1, y + 8, 8, 1, WHITE_STONE_LIT])
+		}
+	// The doorway in the middle, arched, up a step.
+	r.push(
+		...archAt(mid - 7, SLOTTET_GROUND + 3, 14, H - SLOTTET_GROUND - 5, DOOR),
+	)
+	r.push([mid - 8, SLOTTET_GROUND + 2, 16, 1, WHITE_STONE_LIT])
+	r.push([mid - 9, H - 2, 18, 2, WHITE_STONE_SHADE])
+	r.push([mid - 9, H - 2, 18, 1, WHITE_STONE_LIT])
+	return pixelArt(W, H, r)
+})()
+export const SLOTTET_WIDTH = SLOTTET_W
+
+/* -------------------------------------------------------------------------- */
 /* Gamla Stan's streets                                                        */
 /* -------------------------------------------------------------------------- */
 

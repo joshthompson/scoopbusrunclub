@@ -216,7 +216,7 @@ const GULL_DIVES = 40
 /** Slow enough that a moose at each table, twice a game, doesn't strip them. */
 export const MOOSE_MUNCHES = 160
 /** How fed up a moose gets, shoved, before it goes; a tick of each shoving it, and a bounce on its back; and how quickly it gets over it. */
-export const MOOSE_FED_UP = 150
+export const MOOSE_FED_UP = 300
 const MOOSE_SHOVE = 1
 const MOOSE_BOUNCE = 45
 const MOOSE_CALMS = 0.25
@@ -357,10 +357,10 @@ export const fikaDefence: Minigame = {
 	name: 'Fika Defence',
 	tagline: 'Guard your team’s fika',
 	blurb:
-		'Thieves want your fika! Bounce on geese, jump into gulls, catch squirrels, shove the moose. Carry dropped fika home, and duck the sneaky seagull. Most fika wins!',
+		'Each thief has its own weakness: bounce on geese, jump into gulls, catch squirrels, shove the moose. And duck the sneaky seagull.',
 	goals: [
-		'Stop the animals stealing your team’s fika',
-		'Carry any that’s dropped back to your table',
+		'Stop the animals stealing your fika',
+		'Carry dropped fika back to your table',
 		'Most fika wins',
 	],
 	tune: 'haga',
@@ -1191,7 +1191,8 @@ function startFikaDefence(world: World): MinigameRun {
 					if (landedOn(racer, i, r)) {
 						bounce(racer, r.y - RAIDER_SIZE.moose.tall)
 						r.shoo += MOOSE_BOUNCE * mooseShare
-						world.popup('Shoo!', r.x, r.y - 110)
+						// The bounce that sends it off says 'Off it goes!' alone, below.
+						if (r.shoo < MOOSE_FED_UP) world.popup('Shoo!', r.x, r.y - 110)
 						play('stomp')
 					} else if (touching(racer, r)) r.shoo += MOOSE_SHOVE * mooseShare
 					if (r.shoo >= MOOSE_FED_UP) {
@@ -1199,7 +1200,8 @@ function startFikaDefence(world: World): MinigameRun {
 						r.since = now
 						r.side = r.x < START_X ? -1 : 1
 						shooed[i]++
-						world.popup('Off it goes!', r.x, r.y - 120)
+						// Under where a 'Shoo!' starts: any still rising off an earlier bounce is only ever higher.
+						world.popup('Off it goes!', r.x, r.y - 90)
 						play('cheer')
 					}
 					continue
@@ -1499,12 +1501,9 @@ function startFikaDefence(world: World): MinigameRun {
 		}
 	}
 
-	/** How much fika `racer`'s carried home to their table, and that on the leaderboard: "3 saves". */
-	const savedOf = (racer: Racer) => saved[racers.indexOf(racer)] ?? 0
-	const savesSaid = (racer: Racer) => {
-		const n = savedOf(racer)
-		return `${n} save${n === 1 ? '' : 's'}`
-	}
+	/** How many thieves `racer`'s seen off, the game's main job, and that on the team panel and result card: "7 shooed", as `note()` says it. */
+	const shooedOf = (racer: Racer) => shooed[racers.indexOf(racer)] ?? 0
+	const chipOf = (racer: Racer) => `${shooedOf(racer)} shooed`
 
 	const run: MinigameRun = {
 		id: 'fika-defence',
@@ -1515,11 +1514,11 @@ function startFikaDefence(world: World): MinigameRun {
 				name,
 				colour: TEAM_COLOURS[team],
 				score: `${counts()[team]}`,
-				// What each on it has carried home, most first.
+				// How many thieves each on it has seen off, most first.
 				members: racers
 					.filter((r) => teamOf(r) === team)
-					.sort((a, b) => savedOf(b) - savedOf(a))
-					.map((racer) => ({ racer, chip: savesSaid(racer) })),
+					.sort((a, b) => shooedOf(b) - shooedOf(a))
+					.map((racer) => ({ racer, chip: chipOf(racer) })),
 			})),
 		score: (racer) => {
 			const i = racers.indexOf(racer)

@@ -1,0 +1,163 @@
+{
+	"kind": "menu",
+	"id": "high-scores",
+	"name": "High scores",
+	"reviewed": "2026-12-02",
+	"commit": "35d5f5b",
+	"summary": "High scores is in good shape: round 1 and 2's fixes (scroll lane, gold/silver/bronze, slide between tables, dots before your own row) all landed and nothing is clipped on a computer or a phone, with no errors in the page. Three small things are left. If you're ranked 8 to 10, or below the ten, you open the table and can't see your own row until you scroll; September is written 'Sept' where every other month is three letters, so the dates don't line up; and on a phone the arrow buttons are small to tap.",
+	"overview": [
+		{
+			"file": "endless.png",
+			"caption": "Endless, as it opens (one real score)"
+		},
+		{
+			"file": "all-levels.png",
+			"caption": "All levels, with the scroll lane and top three coloured"
+		},
+		{
+			"file": "own-row-below-ten.png",
+			"caption": "Endless: your own row (37) below the ten, with the dots between"
+		},
+		{
+			"file": "phone.png",
+			"caption": "On a phone held sideways"
+		}
+	],
+	"changes": [
+		{
+			"id": "menu-high-scores-1",
+			"title": "Open the table scrolled to your own row",
+			"priority": "medium",
+			"area": "feedback",
+			"effort": "small",
+			"status": "done",
+			"simple": "The table only shows seven of its rows. If you are 8th, 9th, 10th or further down (your row is added under the ten), you open the table and see ranks 1 to 7, and have to scroll to find yourself. The first thing most players look for is where they are. After the change, a table opens with your own row in view when it would otherwise be hidden, and tables where you are in the top seven open at the top as now.",
+			"shots": [
+				{
+					"file": "own-row-below-ten.png",
+					"caption": "Your row (37) is a scroll away; the table opens on rank 1",
+					"box": [
+						181,
+						215,
+						598,
+						210
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/HighScoresScreen.tsx",
+					"line": 81,
+					"match": "createEffect(() => {",
+					"note": "the effect that fetches the current table"
+				},
+				{
+					"file": "src/screens/HighScoresScreen.tsx",
+					"line": 113,
+					"match": "rowsBox?.scrollTo({ top: 0 })",
+					"note": "cycle(): the table is put back at the top when you turn to the next"
+				},
+				{
+					"file": "src/screens/HighScoresScreen.tsx",
+					"line": 220,
+					"match": "<For each={rows()}>",
+					"note": "where each row is drawn; give your own row an attribute to find it by"
+				}
+			],
+			"steps": [
+				"On the row `<div>` in the `For` (the one with `...(mine ? styles.mine : {})`), add `data-mine={mine ? '' : undefined}`.",
+				"Add a function `showMine()` near `cycle`: `rowsBox?.querySelector('[data-mine]')?.scrollIntoView({ block: 'nearest' })`. `block: 'nearest'` does nothing when your row is already in view, and with `scroll-snap-type` on the box it ends on a whole row.",
+				"Call it in two places: at the end of the `requestAnimationFrame` chain in `cycle()` (after `setFlip(0)`), and in a new `createEffect` that runs when `rows()` first arrives for the current table, e.g. `createEffect(on(() => rows()?.length, () => queueMicrotask(showMine)))` (import `on` from solid-js). Do not call it on every refetch: only when the row count for this table changes, so the owner scrolling by hand is not pulled back.",
+				"The scroll in `cycle()` to the top (line 113) stays, `showMine()` runs after it. Only this screen changes."
+			],
+			"check": "Run `testHighScores()` until your row is below the ten (the high-scores recipe's `scores-full` step): the table opens with the dots and your yellow row at the bottom of the box, not ranks 1 to 7. A table where you are in the top seven opens at the top."
+		},
+		{
+			"id": "menu-high-scores-2",
+			"title": "Write September as 'Sep', like the other months",
+			"priority": "low",
+			"area": "consistency",
+			"effort": "small",
+			"status": "done",
+			"simple": "Every date has a three-letter month (Aug, Oct, Nov, Dec) except September, which is written 'Sept'. The dates are right-aligned, so a 'Sept' date starts further left than the rows around it and the column looks ragged. After the change September is 'Sep' and every date is the same width.",
+			"shots": [
+				{
+					"file": "all-levels.png",
+					"caption": "'10 SEPT 2026' and '25 SEPT 2026' are wider than '11 AUG 2026'",
+					"box": [
+						640,
+						250,
+						120,
+						160
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/HighScoresScreen.tsx",
+					"line": 53,
+					"match": "function day(date: string) {",
+					"note": "day(): the date's text, from toLocaleDateString('en-GB')"
+				}
+			],
+			"steps": [
+				"The browser's en-GB short month for September is 'Sept'. In `day()`, after building the string, add `.replace('Sept', 'Sep')`: `return new Date(...).toLocaleDateString('en-GB', {...}).replace('Sept', 'Sep')`.",
+				"Only this screen uses `day()`; nothing else changes. Check no other screen shows dates (Course select does not)."
+			],
+			"check": "Run the high-scores recipe: dates in September read '10 SEP 2026', lined up with the others."
+		},
+		{
+			"id": "menu-high-scores-3",
+			"title": "Bigger arrow buttons on a phone",
+			"priority": "low",
+			"area": "phone",
+			"effort": "small",
+			"status": "done",
+			"simple": "On a phone held sideways, the game is scaled down, so the two yellow arrows that turn the table are about 32 px wide, below the usual 44 px for a thumb, and with 22 tables they are the only way to move between them. After the change they are bigger on every screen, which makes them easier to hit and still fits beside the table's name.",
+			"shots": [
+				{
+					"file": "phone.png",
+					"caption": "The left arrow, about 32 px on the phone",
+					"box": [
+						203,
+						98,
+						40,
+						38
+					]
+				},
+				{
+					"file": "phone.png",
+					"caption": "The right arrow",
+					"box": [
+						606,
+						98,
+						40,
+						38
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/HighScoresScreen.tsx",
+					"line": 292,
+					"match": "arrow: {",
+					"note": "styles.arrow: the yellow ◀ ▶ buttons"
+				}
+			],
+			"steps": [
+				"In `styles.arrow` set `width` and `height` from `'44px'` to `'56px'`, and the glyph `'font-size'` from `'18px'` to `'22px'`.",
+				"The name's block between them is `flex` with `space-between`, so it keeps its place; the switcher grows 12 px taller, the panel with it, which has room at 960 x 540 (the panel is about 460 px high). Check the Back button still clears the bottom edge on the phone shot (844 x 390).",
+				"Only this screen uses `styles.arrow`."
+			],
+			"check": "Run the high-scores recipe's `scores-phone` and `scores` shots: bigger arrows, nothing clipped, Back still inside the panel."
+		}
+	],
+	"fine": [
+		"Round 1 and 2's fixes held: scroll lane, no hint line, Back alone at the bottom right, shorter subtitles, readable headings, gold/silver/bronze, the slide between tables, and the three dots before your own row.",
+		"Your own row in solid yellow reads clearly in the top ten and below it, and is easy to tell from the gold first place.",
+		"The row of dots under the table's name stays as it is (owner's choice in round 1).",
+		"The Loading line, the empty and offline messages are centred in the table and readable.",
+		"Long names are cut with an ellipsis and faceless names keep the gap, so columns line up.",
+		"No errors were thrown in the page, on a computer or a phone."
+	]
+}

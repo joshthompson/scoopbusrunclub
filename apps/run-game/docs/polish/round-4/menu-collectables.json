@@ -1,0 +1,214 @@
+{
+	"kind": "menu",
+	"id": "collectables",
+	"name": "Collectables",
+	"reviewed": "2026-12-02",
+	"commit": "35d5f5b",
+	"summary": "The Collectables screen is in good shape and rounds 1 and 2's fixes all held: the group heading stays pinned, the small text is a size bigger, every card's details now fit their box (checked across all 143 cards, with counts as high as 12345, and not one needs a scroll bar), Page Up and Down jump between groups, and nothing threw in the page. What is left is small: the Captain's hat's details say it gives 'a burst of speed' and then 'just for looks', the Propeller beanie's line is the one line in the game without a full stop, and a player who finds everything gets no sign that they've finished.",
+	"overview": [
+		{
+			"file": "start-none-found.png",
+			"caption": "Nothing found yet: shadows, ??? and a hint for the first card"
+		},
+		{
+			"file": "hats-to-rides.png",
+			"caption": "Down through Hats into Rides, headings mid-scroll"
+		},
+		{
+			"file": "rides-all-found.png",
+			"caption": "Every ride found, even at x12345 the counts fit"
+		},
+		{
+			"file": "phone.png",
+			"caption": "On a phone held sideways"
+		}
+	],
+	"changes": [
+		{
+			"id": "menu-collectables-1",
+			"title": "Make the Captain's hat a real hat, not a worn fika",
+			"priority": "low",
+			"area": "gameplay",
+			"effort": "medium",
+			"status": "done",
+			"simple": "The Captain's hat, up on the Scoop Cruises ferry roof, is the only thing in the game that lives a double life: you run into it like a snack, it gives a burst of speed like a snack, and it also lands on your head like a hat. That is why it is the one hat filed under Items rather than Hats, and why its box says both 'A burst of speed.' and 'Just for looks.' — the two halves of that double life. After the change it is simply a hat, like the ski helmet or the pharaoh's headdress: you pick it up on the roof, it goes on your head, and that is all. On the Collectables screen it moves out of Items and into Hats, and its box reads one honest line. It no longer gives a burst of speed, because that burst was the snack's, and there is no snack any more. On the roof it now glows and bobs like every other hat you can find, instead of sitting there as its own larger picture. Because the game saves it under a new name, anyone who had already found it will see it as not-found until they grab it once more on the ferry.",
+			"shots": [
+				{
+					"file": "captains-hat.png",
+					"caption": "The Captain's hat's two yellow lines disagree",
+					"box": [
+						668,
+						328,
+						230,
+						44
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/game/hats.ts",
+					"line": 129,
+					"match": "export type PickupHat = Exclude<HatKind, 'pumpkin' | 'captain' | 'spaceHelmet'>",
+					"note": "PickupHat: the hats that are a Boost of their own. captain is excluded here, which is why it can't be a hat pickup today."
+				},
+				{
+					"file": "src/game/hats.ts",
+					"line": 200,
+					"match": "captainsHat: 'captain',",
+					"note": "WORN_FIKA: the one entry making the captainsHat fika wear as a hat. Emptying it ends the double life."
+				},
+				{
+					"file": "src/courses/scoopLine.ts",
+					"line": 932,
+					"match": "item: 'captainsHat',",
+					"note": "The roof pickup, pushed to `extra` as a fika boost, with `fika++` just after on line 934."
+				},
+				{
+					"file": "src/game/collectables.ts",
+					"line": 141,
+					"match": "'fika:captainsHat': \"Captain's hat\",",
+					"note": "COLLECTABLE_NAMES; the same id also has a PICKUP_WORD entry (line 292) and a COLLECTABLE_ABOUT entry (line 449)."
+				},
+				{
+					"file": "src/game/collectables.ts",
+					"line": 682,
+					"match": "? ['A burst of speed.', ...hatPowers(worn)]",
+					"note": "collectableBehaviour's worn-fika branch. With WORN_FIKA empty it goes dead; hat:captain instead runs the generic hat branch -> hatPowers('captain') -> ['Just for looks.']."
+				},
+				{
+					"file": "src/game/fika.ts",
+					"line": 41,
+					"match": "| 'captainsHat'",
+					"note": "The FikaItem union member to retire, with its FIKA_SIZES entry on line 307."
+				},
+				{
+					"file": "src/draw/art/fika.tsx",
+					"line": 195,
+					"match": "captainsHat,",
+					"note": "The fika art map entry (and its import on line 26) for the roof picture."
+				},
+				{
+					"file": "src/courses/kit/ferryFika.ts",
+					"line": 93,
+					"match": "export const captainsHat = pixelArt(12, 8, [",
+					"note": "The bespoke 12x8 roof-hat picture, left unused once the pickup is a hat."
+				}
+			],
+			"steps": [
+				"In `game/hats.ts`, make `captain` a pickup hat: change `PickupHat = Exclude<HatKind, 'pumpkin' | 'captain' | 'spaceHelmet'>` (line 129) to `Exclude<HatKind, 'pumpkin' | 'spaceHelmet'>`. Its `HAT_RULES.captain` is already `PLAIN`, so it stays a looks-only hat — leave that.",
+				"In the same file remove the `captainsHat: 'captain',` line from `WORN_FIKA` (line 200), leaving `WORN_FIKA` `{}` (a `Partial<Record<…>>`, so an empty object still typechecks).",
+				"In `courses/scoopLine.ts` change the roof pickup (lines 928-933) from a fika to a hat: `extra.push({ kind: 'hat', x: HAT_ON, height: overRoof(HAT_ON, ROOF_LIFEBOAT_UP + 30), hat: 'captain' })`, and delete the `fika++` on line 934 (it was counting the hat against the course's fika budget). `courseHat` keeps returning the captain's hat for the ferry's collectables goal, now from its `b.kind === 'hat'` branch. A worn-hat sprite is a different size from the old 12x8 picture, so eyeball the roof and nudge `height` if it sits oddly.",
+				"In `game/collectables.ts` move the three `'fika:captainsHat'` entries to `'hat:captain'`, placed right after `'hat:miner'` so it sits in the hats' own order (miner, captain, skiHelmet, …): `COLLECTABLE_NAMES` (line 141) -> `'hat:captain': \"Captain's hat\",`; `PICKUP_WORD` (line 292) -> `'hat:captain': 'Aye aye, Captain!',`; `COLLECTABLE_ABOUT` (line 449) -> `'hat:captain': \"Up on the ferry's roof. Put it on: you're the captain now.\",`. Remove the old `fika:captainsHat` line from each.",
+				"Retire the orphaned fika so no `fika:captainsHat` is left: remove `'captainsHat'` from the `FikaItem` union in `game/fika.ts` (line 41) and its `FIKA_SIZES` entry (line 307); remove the `captainsHat` import and map entry in `draw/art/fika.tsx` (lines 26 and 195); and delete the now-unused `captainsHat` art in `courses/kit/ferryFika.ts` (line 93). The `satisfies Record<Collectable, …>` and `Record<FikaItem, …>` maps then stay complete.",
+				"Optional tidy, now that `WORN_FIKA` is empty: `collectableBehaviour`'s worn-fika branch (lines 680-683) can collapse to `return ['A burst of speed.']`, and the `b.kind === 'fika' && WORN_FIKA[b.item]` branch in `courseHat` (line 761) is now dead and can go. Not needed for it to work."
+			],
+			"check": "Run the collectables recipe with every collectable saved: the Captain's hat is now in the Hats group (right after the Miner's helmet), not in Items, and its box reads one line, 'Just for looks.', with no 'A burst of speed.'. On Scoop Cruises, up on the roof, the captain's hat pickup glows and bobs like the other hats and, run into, goes on your head with no speed burst; the ferry's collectables goal is still its captain's hat. `tsc` reports no new errors from a leftover `fika:captainsHat` or `captainsHat` fika.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "it should not be a fika item. it was the first hat so perhaps it's legacy based on that.",
+					"at": "2026-12-02T16:27"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "You're right, and the code bears out the legacy guess. The Captain's hat is the only 'worn fika' in the game: it's placed on the ferry roof as a fika pickup, but it's also a hat with no powers of its own (a plain hat). That's exactly why it alone shows both lines. Picking it up runs the fika path, which gives a real speed burst, and because it's a worn fika it also goes on your head as the cap. And because it's filed as a fika, the Collectables screen lists it under Items, not Hats. So the two lines aren't a wording slip: they're the two halves of its double life. Making it a proper hat is more than a text change, and it has a gameplay side I shouldn't decide for you: if it stops being a fika, it moves from Items to Hats and loses the speed burst, because that burst belongs to the fika, not to the cap. So which would you like: leave it a fika and just fix the wording (the change as planned), or re-categorise it as a hat? And if a hat, should it keep the speed burst or become a plain cap with none? I'll rewrite the change to match once you say.",
+					"asks": true,
+					"at": "2026-12-02T16:38"
+				},
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "make it a hat for real",
+					"at": "2026-12-02T17:08"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Done — I've rewritten the change to make it a hat for real, and widened its scope to match. The Captain's hat stops being a worn fika and becomes an ordinary pickup hat like the ski helmet: on the ferry roof you run into it and it goes on your head, and on the Collectables screen it moves out of Items and into the Hats group (right after the Miner's helmet), with its box reading the single honest line 'Just for looks.' — so the old 'burst of speed / just for looks' clash is gone at the root, not patched in wording. Two knock-on effects worth flagging, since 'for real' is what decides them and you can wave me off either: it loses the burst of speed (that burst was the fika's, and there's no fika any more — a plain hat gives no pickup boost), and up on the roof it now glows and bobs like every other findable hat instead of showing its own larger picture, so the bespoke roof drawing retires. One more: because the game saves it under a new id, anyone who'd already found it will see it as not-found until they pick it up once more. If you'd actually like it to keep a speed effect — say, faster while it's worn — tell me and I'll fold that into the hat's rules instead. I bumped the change from low/text/small to low/gameplay/medium, since it now touches the hat list, the ferry course and the fika that's being retired, across a handful of files. Nothing else in this round rests on the choice, so there's nothing to offer elsewhere.",
+					"at": "2026-12-02T17:12"
+				}
+			]
+		},
+		{
+			"id": "menu-collectables-2",
+			"title": "Propeller beanie: end its line with a full stop",
+			"priority": "low",
+			"area": "text",
+			"effort": "small",
+			"status": "done",
+			"simple": "Every other line in a collectable's box ends in a full stop or exclamation mark, but the Propeller beanie's 'Hold jump on the way down to float (only in Furby Fields)' just stops, with the aside in brackets. After the change it ends properly and the Furby Fields part is its own short sentence, so it reads like the rest.",
+			"shots": [
+				{
+					"file": "propeller-beanie.png",
+					"caption": "The beanie's yellow line stops with no full stop",
+					"box": [
+						668,
+						312,
+						230,
+						40
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/game/collectables.ts",
+					"line": 666,
+					"match": "'Hold jump on the way down to float (only in Furby Fields)'",
+					"note": "hatPowers, the `rules.floats` line"
+				}
+			],
+			"steps": [
+				"In `hatPowers`, change `'Hold jump on the way down to float (only in Furby Fields)'` to `'Hold jump on the way down to float. Only in Furby Fields.'`.",
+				"It is about as long as before, so the box still fits it; check in the shot that nothing is pushed into the 'Found in' line."
+			],
+			"check": "Run the collectables recipe with all saved, step to the Propeller beanie (Hats, ninth card) and look at its box: the yellow line ends with 'Only in Furby Fields.' and the box has no scroll bar."
+		},
+		{
+			"id": "menu-collectables-3",
+			"title": "Mark the tally when everything has been found",
+			"priority": "low",
+			"area": "feel",
+			"effort": "small",
+			"status": "done",
+			"simple": "Finding the last collectable changes nothing on this screen: it says '143 of 143 found' in the same grey as '3 of 143'. After the change, once everything is found the line turns the game's gold and reads 'Everything found!', so a completionist gets a moment of reward for finishing, and the screen shows at a glance that nothing is missing.",
+			"shots": [
+				{
+					"file": "all-found-tally.png",
+					"caption": "143 of 143, in the same plain text as any other count",
+					"box": [
+						410,
+						96,
+						140,
+						20
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/CollectablesScreen.tsx",
+					"line": 177,
+					"match": "<div style={styles.tally}>",
+					"note": "CollectablesScreen's tally line above the grid; styles.tally is at line 445"
+				}
+			],
+			"steps": [
+				"Add `const complete = () => found() === COLLECTABLES.length` beside `found` (line 83).",
+				"Change the tally's JSX (lines 177-179) to: `<div style={{ ...styles.tally, ...(complete() ? { color: '#ffd23f', opacity: 1 } : {}) }}>{complete() ? 'Everything found!' : <>{found()} of {COLLECTABLES.length} found</>}</div>`. #ffd23f is the yellow `styles.behaviour` already uses.",
+				"Keep the group tallies as they are; they already say '75 of 75'."
+			],
+			"check": "Run the collectables recipe with every collectable saved (as `all-found`): the line under the title is yellow and reads 'Everything found!'. With 8 found it is still grey and reads '8 of 143 found'."
+		}
+	],
+	"fine": [
+		"Round 2's change 1 held: all 143 cards' details fit their box with no scroll bar, including the Sneaky seagull, the Pirate glider and counts of 12345.",
+		"The pinned group heading and the bigger small text from round 1 are still right: the heading switches cleanly between Items, Hats and Rides, and the counts read at 13 px.",
+		"Page Up and Down jump to the next or previous group, arrows and WASD go row by row into Back, Escape leaves, and hovering a card selects it.",
+		"Cards not found show a shadow, '???' and a 'Somewhere ...' hint, centred under the name; found cards end 'Found in ...' with a full stop.",
+		"Tall ride art over the count (goat, rocket, skis) is outlined and the count stays readable.",
+		"Numbers have no thousands separators, so the pixel font's comma problem doesn't arise.",
+		"Phone held sideways: nothing clipped, Back reachable, text is the screen scaled down as on every menu. Nothing threw in the page.",
+		"The half-cut row under the pinned heading mid-scroll is on purpose (owner, round 2)."
+	]
+}

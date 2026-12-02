@@ -24,7 +24,13 @@ import {
 	seatName,
 	seatPlayable,
 } from './room'
-import { GAME_MODES, ROOM_MODES, ROUND_KINDS, roomModeAbout } from './roomModes'
+import {
+	GAME_MODES,
+	ROOM_MODES,
+	ROUND_KINDS,
+	roomModeAbout,
+	roomModeNote,
+} from './roomModes'
 
 /** A pencil's size, in cells, drawn at 2 px a cell. */
 const PENCIL_CELLS = 9
@@ -418,6 +424,7 @@ export function LobbyView(props: {
 							keyName={touch ? undefined : 'M'}
 							options={MODES.map((m) => ({
 								...m,
+								note: roomModeNote(m, props.roundKind),
 								about: roomModeAbout(m, props.roundKind),
 							}))}
 							value={props.mode}
@@ -850,7 +857,7 @@ function SeatCard(props: {
 								: props.seat.ready
 									? 'Ready!'
 									: props.seat.kind === 'phone'
-										? 'On their own screen'
+										? 'Not ready yet'
 										: 'At the big screen'}
 						</div>
 					}
@@ -1057,9 +1064,9 @@ const styles = {
 		'line-height': 1,
 	},
 	optionNote: {
-		'font-size': '10px',
+		'font-size': '12px',
 		'line-height': 1,
-		opacity: 0.8,
+		opacity: 0.95,
 	},
 	starterBadge: {
 		padding: '2px 6px 0',

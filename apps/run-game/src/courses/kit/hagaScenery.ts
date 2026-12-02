@@ -1159,3 +1159,306 @@ export const picnicBlanket = (() => {
 	)
 	return pixelArt(W, H, rects)
 })()
+
+const TAPE_RED = '#d8342c'
+const TAPE_RED_DARK = '#a8281f'
+const TAPE_WHITE = '#f6f7f8'
+const VEST = '#e4dc2c'
+const VEST_LIT = '#f2ec6a'
+const VEST_SHADE = '#b8ae1c'
+const REFLECTIVE = '#dfe3e6'
+const SCANNER = '#2b2b30'
+const SCANNER_LIGHT = '#e8402c'
+const SHOE = '#2b2722'
+const PALE = '#f2c7a5'
+const PALE_SHADE = '#d9a885'
+const TAN = '#d9a07a'
+const TAN_SHADE = '#b8825e'
+const BROWN = '#9a6a48'
+const BROWN_SHADE = '#7c5236'
+
+/** How many frames the finish funnel's strip has: its crowd clapping. */
+export const FUNNEL_FRAMES = 2
+/** How wide one frame of the finish funnel is, in cells, and how tall. */
+const FUNNEL_W = 92
+const FUNNEL_H = 32
+
+/**
+ * A stake of the funnel, `foot` its bottom row: white, banded red, its cap
+ * red.
+ */
+function stake(x: number, foot: number): PixelRect[] {
+	return [
+		[x, foot - 9, 1, 10, TAPE_WHITE],
+		[x, foot - 9, 1, 1, TAPE_RED],
+		[x, foot - 6, 1, 2, TAPE_RED],
+		[x, foot - 2, 1, 2, TAPE_RED_DARK],
+	]
+}
+
+/**
+ * The tape from one stake to the next, a cell high near their tops, red
+ * and white by turns; and its stakes.
+ */
+function funnelLine(stakes: [x: number, foot: number][]): PixelRect[] {
+	const rects: PixelRect[] = []
+	for (let i = 1; i < stakes.length; i++) {
+		const [xa, fa] = stakes[i - 1]
+		const [xb, fb] = stakes[i]
+		for (let x = xa + 1; x < xb; x++) {
+			const y = Math.round(fa + ((fb - fa) * (x - xa)) / (xb - xa)) - 8
+			rects.push([x, y, 1, 1, Math.floor(x / 2) % 2 ? TAPE_WHITE : TAPE_RED])
+		}
+	}
+	for (const [x, foot] of stakes) rects.push(...stake(x, foot))
+	return rects
+}
+
+/**
+ * A volunteer with a beanie on, in a hi-vis vest over a navy top, holding a
+ * barcode scanner up, out towards the line. Facing left, `x` the front of
+ * their face, `t` the top of their head; the same in both frames.
+ */
+function scannerVolunteer(x: number, t: number): PixelRect[] {
+	return [
+		// A navy beanie, its turn-up lighter.
+		[x + 1, t - 1, 4, 2, '#2b3f66'],
+		[x + 1, t - 1, 3, 1, '#3d5684'],
+		[x + 1, t + 1, 4, 1, '#4b6596'],
+		// Their head: a nose, an eye, hair at the back.
+		[x + 1, t + 2, 4, 4, PALE],
+		[x, t + 3, 1, 1, PALE],
+		[x + 4, t + 2, 1, 3, '#6a4a32'],
+		[x + 1, t + 3, 1, 1, SHOE],
+		[x + 2, t + 5, 2, 1, PALE_SHADE],
+		// The vest, its reflective band, its far side in shade.
+		[x + 1, t + 6, 5, 8, VEST],
+		[x + 1, t + 6, 5, 1, VEST_LIT],
+		[x + 5, t + 7, 1, 7, VEST_SHADE],
+		[x + 1, t + 10, 5, 1, REFLECTIVE],
+		// A navy arm, bent, forward.
+		[x + 2, t + 7, 2, 3, '#2b3f66'],
+		[x, t + 9, 3, 1, '#2b3f66'],
+		[x - 1, t + 9, 1, 1, PALE],
+		// The scanner, its red light at the front.
+		[x - 1, t + 8, 1, 1, SCANNER],
+		[x - 3, t + 7, 3, 1, SCANNER],
+		[x - 3, t + 7, 1, 1, SCANNER_LIGHT],
+		// Black trousers, then shoes.
+		[x + 1, t + 14, 4, 9, '#2a2d36'],
+		[x + 3, t + 14, 1, 9, '#1f2129'],
+		[x, t + 23, 4, 1, SHOE],
+	]
+}
+
+/**
+ * The other volunteer, no hat, black curls, in a hi-vis vest over a green
+ * top, the scanner held lower, at the chest, ready.
+ */
+function chestVolunteer(x: number, t: number): PixelRect[] {
+	return [
+		// Curls, over the top and down the back.
+		[x + 1, t, 4, 2, '#1f1a17'],
+		[x + 2, t - 1, 2, 1, '#1f1a17'],
+		[x + 4, t + 2, 1, 3, '#1f1a17'],
+		[x + 1, t + 2, 3, 4, BROWN],
+		[x, t + 3, 1, 1, BROWN],
+		[x + 1, t + 3, 1, 1, SHOE],
+		[x + 2, t + 5, 2, 1, BROWN_SHADE],
+		// The vest, and its band.
+		[x + 1, t + 6, 5, 8, VEST],
+		[x + 1, t + 6, 5, 1, VEST_LIT],
+		[x + 5, t + 7, 1, 7, VEST_SHADE],
+		[x + 1, t + 10, 5, 1, REFLECTIVE],
+		// A green arm, forward, the scanner in hand.
+		[x + 2, t + 7, 2, 4, '#3a6a44'],
+		[x, t + 10, 2, 1, '#3a6a44'],
+		[x - 1, t + 10, 1, 1, BROWN],
+		[x - 1, t + 11, 1, 1, SCANNER],
+		[x - 3, t + 9, 3, 1, SCANNER],
+		[x - 3, t + 9, 1, 1, SCANNER_LIGHT],
+		// Jeans, then trainers.
+		[x + 1, t + 14, 4, 9, '#3a4f6e'],
+		[x + 3, t + 14, 1, 9, '#2c3d56'],
+		[x, t + 23, 4, 1, '#e8e8e4'],
+		[x + 3, t + 23, 1, 1, '#b0b0aa'],
+	]
+}
+
+/**
+ * Someone come to watch, in a red raincoat and a bobble hat, clapping: hands
+ * together, then apart.
+ */
+function raincoatClapper(x: number, t: number, together: boolean): PixelRect[] {
+	const COAT = '#c8382c'
+	const COAT_LIT = '#de5a48'
+	const COAT_SHADE = '#9b2b23'
+	return [
+		// A blue bobble hat.
+		[x + 2, t - 2, 1, 1, '#f6f7f8'],
+		[x + 1, t - 1, 4, 2, '#2d6fd0'],
+		[x + 1, t - 1, 3, 1, '#4f8ae0'],
+		[x + 4, t + 1, 1, 3, '#8a5a30'],
+		[x + 1, t + 1, 3, 5, TAN],
+		[x, t + 3, 1, 1, TAN],
+		[x + 1, t + 3, 1, 1, SHOE],
+		[x + 2, t + 5, 2, 1, TAN_SHADE],
+		// The raincoat, long, its hood down at the back.
+		[x + 1, t + 6, 5, 10, COAT],
+		[x + 1, t + 6, 5, 1, COAT_LIT],
+		[x + 5, t + 6, 1, 10, COAT_SHADE],
+		[x + 5, t + 5, 1, 2, COAT_SHADE],
+		// Its arm, forward, clapping.
+		[x + 2, t + 7, 2, 3, COAT_SHADE],
+		...((together
+			? [
+					[x, t + 9, 2, 1, COAT_SHADE],
+					[x - 1, t + 8, 1, 2, TAN],
+				]
+			: [
+					[x, t + 8, 2, 1, COAT_SHADE],
+					[x - 1, t + 7, 1, 1, TAN],
+					[x, t + 10, 1, 1, COAT_SHADE],
+					[x - 1, t + 10, 1, 1, TAN],
+				]) as PixelRect[]),
+		// Grey trousers, then wellies.
+		[x + 1, t + 16, 4, 6, '#5d646d'],
+		[x + 3, t + 16, 1, 6, '#4a5058'],
+		[x, t + 22, 4, 2, '#2f4a37'],
+		[x, t + 22, 3, 1, '#456b50'],
+	]
+}
+
+/**
+ * Someone else, fair hair down their back, in a green jacket, clapping out
+ * of time with the raincoat beside them.
+ */
+function jacketClapper(x: number, t: number, together: boolean): PixelRect[] {
+	const JACKET = '#2f6f5a'
+	const JACKET_LIT = '#3f8a70'
+	const JACKET_SHADE = '#22503f'
+	return [
+		// Fair hair, long, down the back.
+		[x + 1, t, 4, 2, '#e0c070'],
+		[x + 1, t, 3, 1, '#ecd38f'],
+		[x + 4, t + 2, 2, 6, '#e0c070'],
+		[x + 5, t + 3, 1, 5, '#c4a454'],
+		[x + 1, t + 2, 3, 4, PALE],
+		[x, t + 3, 1, 1, PALE],
+		[x + 1, t + 3, 1, 1, SHOE],
+		[x + 2, t + 5, 2, 1, PALE_SHADE],
+		// The jacket.
+		[x + 1, t + 6, 5, 8, JACKET],
+		[x + 1, t + 6, 4, 1, JACKET_LIT],
+		[x + 5, t + 8, 1, 6, JACKET_SHADE],
+		// Its arm, clapping.
+		[x + 2, t + 7, 2, 3, JACKET_SHADE],
+		...((together
+			? [
+					[x, t + 9, 2, 1, JACKET_SHADE],
+					[x - 1, t + 8, 1, 2, PALE],
+				]
+			: [
+					[x, t + 8, 2, 1, JACKET_SHADE],
+					[x - 1, t + 7, 1, 1, PALE],
+					[x, t + 10, 1, 1, JACKET_SHADE],
+					[x - 1, t + 10, 1, 1, PALE],
+				]) as PixelRect[]),
+		// Black leggings, and running shoes: a runner, come to watch.
+		[x + 1, t + 14, 4, 9, '#23252f'],
+		[x + 3, t + 14, 1, 9, '#1a1b22'],
+		[x, t + 23, 4, 1, '#ef5fa7'],
+		[x, t + 23, 1, 1, '#f6f7f8'],
+	]
+}
+
+/**
+ * And an old boy in a flat cap and a grey jumper, a white beard, waving
+ * his arm over his head.
+ */
+function waver(x: number, t: number, up: boolean): PixelRect[] {
+	const JUMPER = '#7d858f'
+	const JUMPER_LIT = '#9aa2ab'
+	const JUMPER_SHADE = '#5f666e'
+	return [
+		// A brown flat cap, its peak out front.
+		[x, t + 1, 5, 1, '#6b4a2b'],
+		[x + 1, t, 4, 1, '#87603a'],
+		[x + 1, t + 2, 4, 4, PALE],
+		[x, t + 3, 1, 1, PALE],
+		[x + 4, t + 2, 1, 2, '#d6d6d0'],
+		[x + 1, t + 3, 1, 1, SHOE],
+		// His beard.
+		[x + 1, t + 4, 3, 2, '#e8e8e4'],
+		[x + 1, t + 6, 2, 1, '#d0d0ca'],
+		// His jumper, a little round in the middle.
+		[x + 1, t + 6, 5, 8, JUMPER],
+		[x + 3, t + 6, 3, 1, JUMPER_LIT],
+		[x + 5, t + 7, 1, 7, JUMPER_SHADE],
+		[x, t + 9, 1, 3, JUMPER],
+		// His arm, up, waving: straight up, then out forward.
+		...((up
+			? [
+					[x, t + 6, 1, 2, JUMPER_SHADE],
+					[x - 1, t - 2, 1, 8, JUMPER_SHADE],
+					[x - 1, t - 3, 1, 1, PALE],
+				]
+			: [
+					[x + 1, t + 7, 1, 1, JUMPER_SHADE],
+					[x, t + 6, 1, 1, JUMPER_SHADE],
+					[x - 1, t + 3, 1, 3, JUMPER_SHADE],
+					[x - 2, t + 2, 1, 1, PALE],
+				]) as PixelRect[]),
+		// Brown cords, then brown shoes.
+		[x + 1, t + 14, 4, 9, '#6a5440'],
+		[x + 3, t + 14, 1, 9, '#56432f'],
+		[x, t + 23, 4, 1, '#3a2a1c'],
+	]
+}
+
+/** One frame of the funnel: `clap` which way the crowd's hands are. */
+function funnelFrame(clap: boolean): PixelRect[] {
+	return [
+		// The funnel's far line, going back up the field, narrowing in.
+		...funnelLine([
+			[6, 21],
+			[14, 22],
+			[22, 23],
+			[30, 24],
+			[38, 25],
+			[46, 26],
+		]),
+		// Its crowd, at the narrow end, the furthest back drawn first.
+		...scannerVolunteer(52, 6),
+		...chestVolunteer(61, 7),
+		...waver(86, 7, clap),
+		...raincoatClapper(70, 8, clap),
+		...jacketClapper(78, 8, !clap),
+		// And its near line, in front of them.
+		...funnelLine([
+			[2, 31],
+			[10, 31],
+			[18, 30],
+			[26, 30],
+			[34, 29],
+			[42, 29],
+		]),
+	]
+}
+
+/**
+ * The finish funnel, behind the arch: two lines of red and white stakes,
+ * tape between them, narrowing to a chute; and at its end a couple of
+ * volunteers in hi-vis with barcode scanners, and a few people come to
+ * watch, clapping and waving. Facing left, towards the finishers. 92 by 32 a
+ * frame, two frames side by side.
+ */
+export const finishFunnel = pixelArt(
+	FUNNEL_W * FUNNEL_FRAMES,
+	FUNNEL_H,
+	[false, true].flatMap((clap, frame) =>
+		funnelFrame(clap).map(
+			([x, y, w, h, fill]): PixelRect => [x + frame * FUNNEL_W, y, w, h, fill],
+		),
+	),
+)

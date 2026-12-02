@@ -39,8 +39,8 @@ import {
  * Down's Guard: claws crossed, no Pinch gets you, but each one shoves you
  * back a step; and it wears out, the crab fading to grey, coming back
  * slowly once you let go. Two Pinches at once Clash, and shove both apart. Grabbed,
- * mash to Struggle free: easier the longer you're held. In the last
- * three-quarters of a minute the edges crumble away, a slice at a time. The last one on top
+ * mash to Struggle free: easier the longer you're held. From eight
+ * seconds in the edges crumble away, a slice at a time. The last one on top
  * wins; or after a minute, whoever's still on top, by how many they've
  * sent into the Sea.
  */
@@ -69,7 +69,7 @@ const EDGE_GIVE = 12
  * every `SLICE_EVERY`, the outermost first, each wobbling for
  * `WOBBLE_TICKS` before it goes.
  */
-export const CRUMBLE_LEFT = Math.round(45_000 / TICK_MS)
+export const CRUMBLE_LEFT = Math.round(52_000 / TICK_MS)
 const SLICE_EVERY = Math.round(6_000 / TICK_MS)
 export const WOBBLE_TICKS = 90
 /** How long "Crumbling!" is up on the screen, as it starts. */
@@ -131,7 +131,7 @@ const SWIM_IN = 24
 export const SPLASH_TICKS = 40
 export const CLASH_TICKS = 24
 /** How far apart, up and down, words popping up in one spot are stacked: a word's height and a bit. */
-const POPUP_GAP = 26
+const POPUP_GAP = 34
 
 /** Where each slice is, `side` -1 left or 1 right, `i` 0 against the core to 4 at the edge: its inner and outer x. */
 export function sliceSpan(side: number, i: number) {
@@ -224,11 +224,11 @@ export const mrClaws: Minigame = {
 	name: 'Mr Claws',
 	tagline: 'Pinch them into the sea',
 	blurb:
-		'Crab on your head: up to Pinch, down to Guard. Grab someone and Drop them in the Sea! Grabbed? Mash to wriggle free. Last one on top wins.',
+		'The crab on your head does the grabbing. Caught by someone else’s? Mash the buttons to wriggle free.',
 	goals: [
 		'Up to pinch someone, down to guard',
 		'Drop them in the sea',
-		'Last one left wins',
+		'Last one on top wins',
 	],
 	tune: 'dino-island:sea',
 	collectables: ['hat:crabHat'],
@@ -393,7 +393,7 @@ function startMrClaws(world: World): MinigameRun {
 		const k = clawOf(by)
 		k.carrying = racer
 		k.carryingSince = now()
-		say('Grabbed!', racer.body.x, racer.body.feetY - 90)
+		say('Grabbed!', racer.body.x, racer.body.feetY - 110)
 		play('scooped')
 	}
 
@@ -494,7 +494,7 @@ function startMrClaws(world: World): MinigameRun {
 		if (c.creditTo && now() <= c.creditTill && c.creditTo !== racer)
 			clawOf(c.creditTo).drops++
 		show.splashes.push({ x: b.x, at: world.ticks() })
-		world.popup(
+		say(
 			solo ? `Lasted ${clock(now(), 'down')}` : 'Splash!',
 			b.x,
 			WATERLINE - 70,

@@ -62,6 +62,8 @@ import {
 	LIFEBOAT_TOP,
 	LIFEBOAT_WIDTH,
 	NAME_HEIGHT,
+	NAME_PAD_X,
+	NAME_PAD_Y,
 	NAME_WIDTH,
 	SKYLIGHT_HEIGHT,
 	SKYLIGHT_ROOF,
@@ -402,9 +404,9 @@ function features(): NonNullable<Cave['features']> {
 			placed(
 				lineName,
 				s.from + (s.to - s.from) * along,
-				Math.round((ROOF + ceiling) / 2 - NAME_HEIGHT / 2 + 6),
-				NAME_WIDTH,
-				NAME_HEIGHT,
+				Math.round((ROOF + ceiling) / 2 - NAME_HEIGHT / 2 - NAME_PAD_Y + 6),
+				NAME_WIDTH + 2 * NAME_PAD_X,
+				NAME_HEIGHT + 2 * NAME_PAD_Y,
 			),
 		)
 	}
@@ -924,12 +926,11 @@ function layOut(): Pick<Course, 'obstacles' | 'boosts' | 'scenery'> {
 	})
 	// Up on the roof, on a lifeboat: a captain's hat.
 	extra.push({
-		kind: 'fika',
+		kind: 'hat',
 		x: HAT_ON,
 		height: overRoof(HAT_ON, ROOF_LIFEBOAT_UP + 30),
-		item: 'captainsHat',
+		hat: 'captain',
 	})
-	fika++
 	// Fika up on the high shelves, and on the stage.
 	for (const p of PLATFORMS)
 		if (

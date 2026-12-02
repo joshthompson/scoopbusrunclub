@@ -213,7 +213,7 @@ export const hungryGoose: Minigame = {
 	name: 'Hungry Hungry Goose',
 	tagline: 'Egg heist, team against team',
 	blurb:
-		'A giant goose is laying eggs! Carry them to your team’s nest, or steal them from theirs. Bounce on a carrier to make them drop it. Golden eggs are worth 3. Most eggs wins!',
+		'A giant goose keeps laying eggs across the field. Bounce on a carrier to make them drop what they’re holding.',
 	goals: [
 		'Carry the goose’s eggs to your team’s nest',
 		'Steal theirs; golden eggs are worth 3',
@@ -783,7 +783,9 @@ function startHungryGoose(world: World): MinigameRun {
 				egg.vy = 0
 			}
 			settle(show.eggs)
-			count()
+			// Counted till the winner's decided, then kept: the score they won on,
+			// however the eggs still rolling about land after.
+			if (!world.order()) count()
 
 			// Over: at the minute, unless it's level; then the first to be
 			// ahead, or a draw, if neither is in time.

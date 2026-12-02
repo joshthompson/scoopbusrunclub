@@ -585,7 +585,7 @@ function scenery(): Scenery[] {
 	for (const x of [-250, 300, 1700]) out(x, floodlight, 20)
 	out(-560, waterTower, 70)
 	out(95, countdownClock, 30)
-	out(355, launchSign, 14)
+	out(355, launchSign, 30)
 	out(420, spectators, 4)
 	out(620, viewingStand, 24)
 	out(1820, fuelTruck, 10)

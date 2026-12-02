@@ -71,6 +71,13 @@ export interface Racer {
 	number?: number
 	/** Played by the game, not a Player: a robot on their name tag. */
 	bot?: boolean
+	/**
+	 * How far behind the Host's screen their presses are, in ticks, about:
+	 * a phone's, the time its presses take to get here, and playing
+	 * remotely, the race's time to get to it too. For a rhythm game to judge
+	 * them by what they saw (Lollapascoopza). None, if not said.
+	 */
+	lag?: () => number
 	/** Plain state, like the body: why they stopped, and the tick they did. */
 	out?: Out
 	outAt: number
@@ -86,7 +93,7 @@ export interface Racer {
  */
 export type RacerEntry = Pick<
 	Racer,
-	'id' | 'runner' | 'controls' | 'colour' | 'number' | 'bot'
+	'id' | 'runner' | 'controls' | 'colour' | 'number' | 'bot' | 'lag'
 > & { hat?: Hat }
 
 /** The runner, as the physics sees them: `x` is the middle of their feet. */
@@ -324,6 +331,8 @@ export interface Body {
 	ghost?: boolean
 	/** Fruit Kebab: the fruit skewered on their sword, the first at the bottom. */
 	skewered?: FruitKind[]
+	/** Fruit Kebab: the tick the latest piece went on, so it can slide down. */
+	skewerAt?: number
 	/**
 	 * Done all there is to do in a minigame (see `MinigameRun['done']`):
 	 * stood still, they dance, as over the line.
@@ -356,9 +365,21 @@ export interface Body {
 	 * ramp, turned `turn` degrees; `across` their width, 1 to -1 and back,
 	 * spun round; curled up in a trick, or in a heap, wiped out; and the
 	 * board, in a kickflip, turning over under them, which of its frames
-	 * (`SKATEBOARD_FLIP`), if it is.
+	 * (`SKATEBOARD_FLIP`), if it is; or in a shove-it, turning round flat
+	 * (`SKATEBOARD_SHOVE`). `over`: degrees more they're turned over, about
+	 * their middle, not their feet, in a flip. `superdude`: flat out in the
+	 * air in their dive pose, the board out ahead on their hands (drawn by
+	 * Skate Jam), not under their feet.
 	 */
-	skate?: { turn: number; across: number; crouched: boolean; flip?: number }
+	skate?: {
+		turn: number
+		across: number
+		crouched: boolean
+		flip?: number
+		shove?: number
+		over?: number
+		superdude?: boolean
+	}
 }
 
 /**
@@ -584,6 +605,8 @@ export interface Popup {
 	x: number
 	y: number
 	born: number
+	/** Its colour, if not the usual white: Skate Jam's specials, pink. */
+	colour?: string
 }
 
 /**
@@ -834,8 +857,18 @@ export function createWorld(
 	})
 
 	let popupId = 0
-	const popup = (text: string, x: number, y: number) =>
-		setPopups((all) => [...all, { id: popupId++, text, x, y, born: ticks() }])
+	const popup = (text: string, x: number, y: number, colour?: string) =>
+		setPopups((all) => [
+			...all,
+			{
+				id: popupId++,
+				text,
+				x,
+				y,
+				born: ticks(),
+				...(colour ? { colour } : {}),
+			},
+		])
 
 	/** How much of the course the camera shows: 1, or up to `MAX_ZOOM` zoomed out to frame a Round (more, with someone down a Secret). */
 	const [zoom, setZoom] = createSignal(1)

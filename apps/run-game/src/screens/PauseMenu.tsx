@@ -160,7 +160,9 @@ const styles = {
 		'flex-direction': 'column',
 		'align-items': 'stretch',
 		gap: '0px',
-		width: '290px',
+		// Wider to fit a longer line, as Endless's "Yes, go to the main menu".
+		'min-width': '290px',
+		'max-width': '340px',
 		padding: '12px 18px 10px',
 		background: 'var(--ink)',
 		color: 'white',

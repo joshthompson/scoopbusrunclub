@@ -136,7 +136,7 @@ export const pogoSticks: Minigame = {
 	name: 'Pogo Sticks',
 	tagline: 'Boing, balance, bump',
 	blurb:
-		'Keep your balance on a pogo stick: lean the other way when you tip. Hold jump as you land to bounce high, and land on heads to knock people over! Last one standing wins!',
+		'You’re on a pogo stick the whole time. Hold jump as you land to bounce higher.',
 	goals: [
 		'Lean the other way to keep your balance',
 		'Land on heads to knock people off',

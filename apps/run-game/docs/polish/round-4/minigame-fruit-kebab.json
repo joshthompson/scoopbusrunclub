@@ -1,0 +1,207 @@
+{
+	"kind": "minigame",
+	"id": "fruit-kebab",
+	"name": "Fruit Kebab",
+	"reviewed": "2026-12-02",
+	"commit": "35d5f5b",
+	"summary": "Fruit Kebab is in good shape. Rounds 1 and 2 landed well: the beach sits high enough that on a phone the cannons and the edge runners clear the touch buttons, landed fruit is a flat splat, and the bots spread out, each heading back to their own spot between catches. Bots finish whole games at one, four and eight players, and no errors showed in the page. What is left is about weight. Catching a piece just snaps it onto the stack with nothing to sell it, so the best moment in the game is quiet. The thin pale banana is hard to follow against the sky, and every miss squelches louder than a catch chimes, so with many players the misses drown the catches. Catch weight first, then the squelch, then the banana.",
+	"overview": [
+		{
+			"file": "start-card.png",
+			"caption": "The start card on your own: goals, over the beach, the sea dimmed behind."
+		},
+		{
+			"file": "go-four-runners.png",
+			"caption": "Just after Go! with four runners spread along the beach, swords up, the first fruit in the air."
+		},
+		{
+			"file": "middle-kebab-stacks.png",
+			"caption": "Twenty-four seconds in: two runners with fruit stacked up their swords, splats along the sand."
+		},
+		{
+			"file": "eight-players-stacks.png",
+			"caption": "Eight players: stacks on most swords, arrows only (names are arrows in a minigame on purpose)."
+		},
+		{
+			"file": "phone-playing.png",
+			"caption": "Playing on a phone: both cannons and the runners sit above the touch buttons."
+		},
+		{
+			"file": "result-card.png",
+			"caption": "The result card: you won, Kebab in 0:25, over the beach."
+		}
+	],
+	"changes": [
+		{
+			"id": "minigame-fruit-kebab-1",
+			"title": "Make a catch feel like a catch: slide the fruit on and pop it",
+			"priority": "medium",
+			"area": "feel",
+			"effort": "medium",
+			"status": "done",
+			"simple": "Catching a piece of fruit is the whole game, but when it lands on your sword the piece just appears on the stack, smaller than it was in the air, with a small number above it. After the change the new piece starts at the sword's point, shrinks to stack size and slides down the blade into its place in a few frames, with a short burst of sparkle at the point as it goes on. Catching feels like skewering something, and everyone in the game can see who just scored without reading the number.",
+			"shots": [
+				{
+					"file": "middle-kebab-stacks.png",
+					"caption": "A stack on each of two swords: the latest piece is simply there, indistinguishable from the old ones.",
+					"box": [
+						88,
+						240,
+						40,
+						150
+					]
+				},
+				{
+					"file": "eight-players-stacks.png",
+					"caption": "With eight players, a lot of stacks are growing at once and nothing marks the one that just changed.",
+					"box": [
+						680,
+						300,
+						50,
+						90
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/fruitKebab.ts",
+					"line": 268,
+					"match": "b.skewered = [...(b.skewered ?? []), piece.kind]",
+					"note": "skewer(): record when this racer caught, next to lastAt"
+				},
+				{
+					"file": "src/minigames/fruitKebab.ts",
+					"line": 505,
+					"match": "racer.body.skewered = kinds",
+					"note": "apply() on a phone or guest: the stack is set from the Host's frame; notice it growing here"
+				},
+				{
+					"file": "src/draw/sprites.tsx",
+					"line": 6072,
+					"match": "function paintSkewered(",
+					"note": "paints the stack; the newest piece is the last in the list"
+				},
+				{
+					"file": "src/game/world.ts",
+					"line": 333,
+					"match": "skewered?: FruitKind[]",
+					"note": "the Body field list: add skewerAt next to it"
+				}
+			],
+			"steps": [
+				"In `src/game/world.ts`, under `skewered?: FruitKind[]` (line 333) add `/** Fruit Kebab: the tick the latest piece went on, so it can slide down. */ skewerAt?: number`.",
+				"In `skewer()` in `fruitKebab.ts`, after the `b.skewered = ...` line, add `b.skewerAt = world.ticks()`.",
+				"In `apply()`, where `racer.body.skewered = kinds` is set, first add `if (kinds.length > (racer.body.skewered?.length ?? 0)) racer.body.skewerAt = world.ticks()`, so a guest sees the same slide for a catch the Host made.",
+				"In `paintSkewered` add parameters `since: number` (ticks since `body.skewerAt`, or a large number if unset) and use it only for the last piece: with `SLIDE_TICKS = 8` and `t = Math.min(1, since / SLIDE_TICKS)`, add `Math.round((1 - t) * 4 * SKEWERED_GAP)` to its `middle` y offset upwards (so it starts about 48 px up, over the sword's point, and settles). Do not scale or tilt it: keep its normal skewered size, and keep it upright.",
+				"Both call sites (lines 930 and 956) pass `world.ticks() - (body.skewerAt ?? -999)`. Check what `now` is already in scope there and use it if so.",
+				"For the pop: in `draw/fruitKebab.ts`'s `fruit` controller draw, for each racer whose `skewerAt` is under 10 ticks ago, paint three single-cell (2 px) sparkles in the fruit's colour at the sword's point (`swordPoint`), spreading 6 px each way by tick and fading with `globalAlpha`. Square cells only, no rotation. Import `swordPoint` from `../minigames/fruitKebab`.",
+				"Shared code touched: `paintSkewered` is only called for the sword hat, so nothing outside Fruit Kebab changes. `Body.skewerAt` is optional and ignored elsewhere."
+			],
+			"check": "Run `npx tsx .claude/skills/minigame/play.mts shot fruit-kebab <s> --players 4 --at 600 1800` a few times: a freshly caught piece should be near the sword's point in some frames, with sparkle, then sit in its place a few frames later. Run `sim ... --players 1 4 8` to see nothing else changed."
+		},
+		{
+			"id": "minigame-fruit-kebab-2",
+			"title": "Only squelch for a miss that lands near someone",
+			"priority": "low",
+			"area": "feedback",
+			"effort": "small",
+			"status": "skipped",
+			"simple": "Every piece of fruit that splats makes a squelch, and the squelch is a bit louder than the chime for a catch. With eight players and a cannon either side, the sand is splatting all the time, so the squelching drowns the chime that tells you someone scored. After the change a miss only squelches if it lands near a runner, so the sound means a near miss, and catches stay the loudest thing happening.",
+			"shots": [
+				{
+					"file": "eight-players-splats.png",
+					"caption": "Eight players, about 23 seconds in: a row of splats already, each one made its own sound as it landed.",
+					"box": [
+						0,
+						418,
+						960,
+						22
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/fruitKebab.ts",
+					"line": 432,
+					"match": "play('squelch')",
+					"note": "step(): the fruit's second landing on the sand"
+				},
+				{
+					"file": "src/sfx.ts",
+					"line": 186,
+					"match": "squelch: { notes: [[110, 0.2, 'sine']], volume: 0.15, slide: 0.6 },",
+					"note": "the sound: louder than fika (volume 0.12), at line 168. Left alone here, it is shared with other games"
+				}
+			],
+			"steps": [
+				"In `step()`, change `play('squelch')` at line 432 to `if (racers.some((r) => Math.abs(r.body.x - f.x) < 60)) play('squelch')` (60 is about two runner widths, inside which it counts as a near miss).",
+				"Do not change `squelch`'s volume in `sfx.ts`: Paintbrush, Potato Rain, Jughead and the courses use it.",
+				"Nothing shared changes."
+			],
+			"check": "Run `npx tsx .claude/skills/minigame/play.mts sim fruit-kebab <s> --players 8` to check games still end; then play a game and listen: far splats are quiet, near misses squelch.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "fine",
+					"text": "It’s fine as it is.",
+					"at": "2026-12-02T16:11",
+					"status": "skipped"
+				}
+			]
+		},
+		{
+			"id": "minigame-fruit-kebab-3",
+			"title": "Make the banana easier to follow in the air",
+			"priority": "low",
+			"area": "art",
+			"effort": "small",
+			"status": "done",
+			"simple": "Of the five fruits, the banana is the hardest to see while it flies: it is only a thin pale-yellow curve, six cells tall and two cells thick, and it fades into the pale sky and the yellow sun it often crosses. After the change the banana is drawn a little thicker, with a darker underside, so it is as easy to follow as the apple or the orange. The other fruit are left as they are.",
+			"shots": [
+				{
+					"file": "middle-kebab-stacks.png",
+					"caption": "A banana high over the beach: a thin pale crescent, much smaller to the eye than the apples near it.",
+					"box": [
+						664,
+						118,
+						24,
+						28
+					]
+				},
+				{
+					"file": "eight-players-splats.png",
+					"caption": "Another banana against the sky: a hairline of yellow.",
+					"box": [
+						858,
+						130,
+						24,
+						28
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/draw/art/fruit.ts",
+					"line": 39,
+					"match": "const BANANA = art(",
+					"note": "the banana's art, 10 cells wide by 6 tall"
+				}
+			],
+			"steps": [
+				"Redraw `BANANA` at 10 cells wide by 8 tall (so 20 by 16 px, from 20 by 12), hand drawn with the `pixel-art` skill: keep the smile curve and the brown ends (`#5a3a1a`), make the body three cells thick in the middle instead of two, with the lower two rows in the darker `#f2c12e` and `#c9971c`, so the underside reads against pale sky.",
+				"`art()` takes the size from the rows, so nothing else changes. The skewered banana is drawn from the same art at 0.75, so it gets thicker on the stack too: check it still fits within `SKEWERED_GAP` (12 px) at 0.75 of 16 px (12 px): it just does, so keep the art no taller than 8 rows.",
+				"Do not skew or generate it; draw the rows by hand."
+			],
+			"check": "Run `npx tsx .claude/skills/minigame/play.mts shot fruit-kebab <s> --players 4 --at 600 1800 3000` and find a banana in the air and on a stack: both should read as clearly as the other fruit and not crowd the piece above."
+		}
+	],
+	"fine": [
+		"Round 2's raised beach: on a phone both cannons and the runners at either end sit clear of the touch buttons, and on desktop the beach fills the screen to the bottom.",
+		"Round 2's idle bots: they head back to their own spots, and the four runners at Go are spread evenly with nothing stacked.",
+		"Round 1's splats: flat coloured juice, the old ones a little faded.",
+		"No marker where fruit will land, and a short start card: both on purpose, settled in rounds 1 and 2.",
+		"The beach, tide, palms, crab, sailboat, cannon kick and smoke puffs.",
+		"The countdown, pause and result cards match the other minigames; the result card's rows and the tie order read correctly.",
+		"Sim at 1, 4 and 8 players ends correctly: games finish with a winner, 8 players in about 21 to 24 seconds, 4 in 27 to 35, or at the minute. A lone bot only gets 2 to 4 fruit in a minute, but that is only the bot; a person gets a kebab in about 25 seconds."
+	]
+}

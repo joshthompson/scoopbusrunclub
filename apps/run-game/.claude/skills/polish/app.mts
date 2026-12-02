@@ -48,6 +48,12 @@ if (args[0] === '--list') {
 }
 const stepsAt = args.indexOf('--steps')
 const stepsFile = stepsAt >= 0 ? args.splice(stepsAt, 2)[1] : undefined
+// A steps file takes no target: one given too would be read as the out-dir,
+// and the shots would land in `./<target>/`.
+if (stepsFile && args.length !== 1) {
+	console.error('--steps takes no target: app.mts --steps <file.js> <out-dir>')
+	process.exit(1)
+}
 const [target, outArg] = stepsFile ? [undefined, args[0]] : args
 const recipe = target ? recipeFor(target) : undefined
 if ((!stepsFile && !recipe) || !outArg) {

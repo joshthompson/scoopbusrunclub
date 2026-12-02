@@ -1,0 +1,194 @@
+{
+ "kind": "course",
+ "id": "gamla-stan",
+ "name": "Gamla Stan",
+ "reviewed": "2026-12-02",
+ "commit": "35d5f5b",
+ "summary": "Gamla Stan is in very good shape and every round 2 fix landed: Stortorget has its market stalls and Borshuset, the raised well drops you into the tavern (the 'Into the well!' popup and the Viking, vaults and duct below all work), the slow-walk manhole is gone, and the finish and Guldbron end are clean. Round 3's multiplayer zoom-out still draws street, quays and the tavern with nothing ending short, and no errors were thrown in the page. What is still rough is small. Only the square breaks up the unbroken row of houses over 3 km, so the lanes and Skeppsbron look like the first kilometre; the three market stalls are the same stall copied; and the well is so low and plain that it reads as a stone step.",
+ "overview": [
+  {
+   "file": "start-screen.png",
+   "caption": "The start screen: gantry, crowd, bus and the instructions card"
+  },
+  {
+   "file": "x1500-riksdag.png",
+   "caption": "Helgeandsholmen: the Riksdag, Stallbron and the first old-town houses"
+  },
+  {
+   "file": "x6600-square.png",
+   "caption": "Stortorget: Borshuset, the market stalls and the well"
+  },
+  {
+   "file": "x14500-old-town.png",
+   "caption": "Skeppsbron: the house row, as the lanes before it"
+  },
+  {
+   "file": "x18500-guldbron.png",
+   "caption": "Guldbron near the end: gold bridge, water and cyclists"
+  }
+ ],
+ "changes": [
+  {
+   "id": "course-gamla-stan-1",
+   "title": "Give the lanes a second landmark: the Royal Palace opening",
+   "priority": "medium",
+   "area": "art",
+   "effort": "large",
+   "status": "done",
+   "simple": "Stortorget is the only place on the 5 km where the houses open up, so everything from the square to Guldbron (about 3 km) is one unbroken row of gabled houses with the same lamps, tables and tubs, and the 'lanes' stretch looks just like V\u00e4sterl\u00e5nggatan. Round 2 held this back until the square existed; now it does. After this, a second opening, further on, lets the Royal Palace (Kungliga slottet) stand behind the street, wide and pale with a green copper roof, so the second half of the run has its own landmark and a reason to look up.",
+   "shots": [
+    {
+     "file": "x11500-lanes.png",
+     "caption": "The lanes at 2.8 km: the same gabled houses, lamps and tables as the first kilometre, with no landmark",
+     "box": [
+      0,
+      160,
+      960,
+      330
+     ]
+    }
+   ],
+   "where": [
+    {
+     "file": "src/courses/gamlaStan.ts",
+     "line": 275,
+     "match": "const SQUARE_HALF = 380",
+     "note": "next to the square constants: add the palace opening here"
+    },
+    {
+     "file": "src/courses/gamlaStan.ts",
+     "line": 139,
+     "match": "if (left + 40 > WELL - SQUARE_HALF && left < WELL + SQUARE_HALF) {",
+     "note": "oldTownStreet: the loop that leaves the square empty of houses; it must leave the palace opening empty too"
+    },
+    {
+     "file": "src/courses/gamlaStan.ts",
+     "line": 368,
+     "match": "{ x: WELL, asset: borshuset, scale: 2, footing: true },",
+     "note": "the gamlaStan scenery list: where Borshuset stands; add the palace after it"
+    },
+    {
+     "file": "src/courses/gamlaStan.ts",
+     "line": 296,
+     "match": "if (Math.abs(at - WELL) < 80) continue",
+     "note": "streetLife scatter loop: keep caf\u00e9 tables, tubs and bikes off the palace front too"
+    },
+    {
+     "file": "src/courses/kit/gamlaStanScenery.ts",
+     "line": 497,
+     "match": "export const borshuset = (() => {",
+     "note": "where the big buildings are drawn and exported; add slottet after BORSHUSET_WIDTH (line 602)"
+    }
+   ],
+   "steps": [
+    "In `src/courses/kit/gamlaStanScenery.ts`, after `export const BORSHUSET_WIDTH` (line 602), add and export `slottet` and `SLOTTET_WIDTH`. Draw it with the `pixel-art` skill in the same flat style and palette as `borshuset`/`riksdag` (pale `WHITE_STONE`, `SLATE` and the green copper of the Riksdag's roof): a long, plain, symmetrical palace 150 cells wide and 70 high, with three storeys of tall regular windows (rows of 6 by 8-cell windows, dark `#2f4259` panes), a slightly projecting central block, a copper-green hipped roof along the top with a small turret at each end, and a doorway in the middle at street level. Plainer and longer than Borshuset, since the palace is a block, not a townhouse. Give it a doc comment like the others (`/** Kungliga slottet: a long pale palace under a green roof. 150 by 70. */`).",
+    "In `src/courses/gamlaStan.ts`, import `slottet` and `SLOTTET_WIDTH` beside `borshuset` (line 28), and add after `SQUARE_HALF` (line 275): `/** Where the Royal Palace stands: along the old town, past the lanes' middle, with its own opening in the houses. */` then `const PALACE = Math.round(STALLBRON_END + (BRIDGE - STALLBRON_END) * 0.68)` and `const PALACE_HALF = SLOTTET_WIDTH + 40`.",
+    "In `oldTownStreet` (line 139) make the skip cover both openings: replace the condition with `for (const [middle, half] of [[WELL, SQUARE_HALF], [PALACE, PALACE_HALF]]) if (left + 40 > middle - half && left < middle + half) { left = middle + half; alleyBefore = true; continue outer }`, naming the `for (let left ...)` loop `outer:`, or simpler, write a small `const openingAt = (left) => OPENINGS.find(({ middle, half }) => left + 40 > middle - half && left < middle + half)` and `const opening = openingAt(left); if (opening) { left = opening.middle + opening.half; alleyBefore = true; continue }`, with `OPENINGS = [{ middle: WELL, half: SQUARE_HALF }, { middle: PALACE, half: PALACE_HALF }]`. The random numbers drawn per house stay as they are, so the other houses do not move except the ones after the new opening.",
+    "In the scenery list (line 368), add `{ x: PALACE, asset: slottet, scale: 2, footing: true },` after the Borshuset line.",
+    "In `streetLife` (line 296), under `if (Math.abs(at - WELL) < 80) continue`, add `if (Math.abs(at - PALACE) < SLOTTET_WIDTH + 20) continue`. In the lamp loop (line 376), add `&& Math.abs(at - PALACE) > 40` so a lamp does not stand against the door, as the loop already does for stalls.",
+    "Check the manhole's clear-pavement filter (line 636) and the horses' and Steam Vents' placement loops (from line 395): none should land inside `PALACE \u00b1 PALACE_HALF`, since they pick their own spots; run the tour below and move any that do, to the nearest `x` outside it. The palace is scenery only: no obstacle, boost or secret changes. It is shared by no other course (Gamla Stan's kit only)."
+   ],
+   "check": "Run the tour at the palace (`PALACE`, about x12600; pass x11800, x12600 and x13400): the houses stop either side of an open stretch of street, the long pale palace with its green roof stands in it, lamps and tables clear of its door, and the houses either side pick up cleanly, with no gap in lamps or props. Then run the whole tour: the second half of the street now has a landmark.",
+   "thread": []
+  },
+  {
+   "id": "course-gamla-stan-2",
+   "title": "Vary the awnings on Stortorget's market stalls",
+   "priority": "low",
+   "area": "art",
+   "effort": "small",
+   "status": "done",
+   "simple": "Round 2's three market stalls are the same stall three times over: identical red-and-white awning and the same crates, set about an arm's length apart in a row. It reads as one stall copied and pasted. After this, the middle stall has a blue-and-white awning and pears instead of oranges, and the third a green-and-white one, so the market looks like different traders.",
+   "shots": [
+    {
+     "file": "x6600-square.png",
+     "caption": "The three stalls, right of Borshuset: the same awning and crates three times",
+     "box": [
+      745,
+      385,
+      215,
+      65
+     ]
+    }
+   ],
+   "where": [
+    {
+     "file": "src/courses/kit/gamlaStanStreet.ts",
+     "line": 182,
+     "match": "export const marketStall = (() => {",
+     "note": "marketStall: one stall art, with the red awning baked in; turn it into a function of its colours"
+    },
+    {
+     "file": "src/courses/gamlaStan.ts",
+     "line": 289,
+     "match": "...STALLS.map((x) => ({ x, asset: marketStall, scale: 2 })),",
+     "note": "streetLife: the three stalls, all marketStall"
+    },
+    {
+     "file": "src/courses/gamlaStan.ts",
+     "line": 636,
+     "match": "![cafeTable, flowerTub, leaningBike, marketStall].includes(",
+     "note": "the manhole filter, which lists marketStall"
+    }
+   ],
+   "steps": [
+    "In `src/courses/kit/gamlaStanStreet.ts`, turn `marketStall` (line 182) into `const stall = (awning: string, awningShade: string, fruit: string): PixelArt => ...` with the same body, using `awning`/`awningShade` where it uses `AWNING`/`AWNING_SHADE` and `fruit` in place of `ORANGE` for the second crate (`[18, 14, 10, 1, ...]`, `[19, 13, 3, 1, ...]`, `[23, 13, 2, 1, ...]`, `[26, 13, 1, 1, ...]`). Add `const AWNING_BLUE = '#3f6fa8'`, `'#2f5584'` (shade), and `const AWNING_GREEN = '#4f8a4a'`, `'#3a6a37'`, and `const PEAR = '#b9c94a'`.",
+    "Export three: `marketStall = stall(AWNING, AWNING_SHADE, ORANGE)` (unchanged look), `marketStallBlue = stall(AWNING_BLUE, AWNING_BLUE_SHADE, PEAR)` and `marketStallGreen = stall(AWNING_GREEN, AWNING_GREEN_SHADE, ORANGE)`. Keep the doc comment on `marketStall`, with one line on the others.",
+    "In `src/courses/gamlaStan.ts` import the two new ones with `marketStall` (line 39). Change line 289 to `...STALLS.map((x, i) => ({ x, asset: [marketStall, marketStallBlue, marketStallGreen][i], scale: 2 })),` and add both to the list on line 636: `[cafeTable, flowerTub, leaningBike, marketStall, marketStallBlue, marketStallGreen]`.",
+    "Nothing moves: same positions, same size, same footing."
+   ],
+   "check": "Run the tour at x6900: the three stalls in the square have a red, a blue and a green awning, the middle one with pears, and nothing else on the course changes.",
+   "thread": []
+  },
+  {
+   "id": "course-gamla-stan-3",
+   "title": "Make the old-town well look like a well, not a step",
+   "priority": "low",
+   "area": "art",
+   "effort": "small",
+   "status": "done",
+   "simple": "The raised well you drop into is a low, flat-topped block of pale stone, about as high as a kerb, so from a distance it reads as a bench or a step on the cobbles rather than a well, even to a player who is just running past. After this, it has a small wooden crossbeam on posts over one side of the mouth with a bucket hanging from it, so it is clearly a well. It stays open on top, so jumping onto it still drops you in as before.",
+   "shots": [
+    {
+     "file": "x6600-square.png",
+     "caption": "The well in the road: a flat sandstone slab with a dark slot, like a stone step",
+     "box": [
+      398,
+      452,
+      78,
+      36
+     ]
+    }
+   ],
+   "where": [
+    {
+     "file": "src/courses/kit/gamlaStanStreet.ts",
+     "line": 21,
+     "match": "const WELL_W = 34",
+     "note": "the wellhead art: WELL_W, WELL_H, WELL_RECTS and oldTownWell, which gamlaStan.ts uses for `back`, `front` and `sunk`"
+    },
+    {
+     "file": "src/courses/kit/gamlaStanStreet.ts",
+     "line": 28,
+     "match": "const WELL_RECTS: PixelRect[] = [",
+     "note": "WELL_RECTS: the cells; add the beam and bucket here, in the part that is `back`, behind the runner"
+    }
+   ],
+   "steps": [
+    "Draw the new bits with the `pixel-art` skill, in `WELL_RECTS`, in the `back` art only (they sit behind whoever drops in, so it is behind the runner): two posts `POLE` (`#6b4a2b`) 2 cells wide, at columns 3 and 29, from the ring's top up 8 cells, a crossbeam between them 28 cells wide and 2 high at the posts' top, and a bucket 4 by 4 cells (`COUNTER_LIT` `#a77b49` with a `POLE` rim and a 1-cell rope `POLE` up to the beam) hanging at column 8, over the ring's left end, well clear of the middle of the mouth. So `WELL_H` goes from `12` to `20`, and every existing rect's `y` goes up by 8 (or add the new ones at negative `y` and shift in one place: add `const WELL_UP = 8` and wrap the existing rects with `.map(([x, y, w, h, fill]) => [x, y + WELL_UP, w, h, fill])`).",
+    "`front` is cut from `WELL_RECTS` by `y >= WELL_LIP` and `rim` is measured from the ring, so with the shift, change `WELL_LIP` from `4` to `4 + WELL_UP` and check `oldTownWell.rim` and `.sunk` in the same file still point at the ring's lip and foot (they must come out the same height above the cobbles as now, so the trigger in `src/game/secret.ts` `wellOf` does not move), and that the posts, which are only in `back`, never cover the runner. The art is taller by 16 px, so its top stays well inside the frame.",
+    "The same well art draws in the tavern below (`back`, `front`, `sunk` at gamlaStan.ts line 600): the beam and bucket must not show there, since they would hang in the shaft. If they do, draw the beam only in the street's copy, from a second `back` asset, and leave the tavern's `back` as it is."
+   ],
+   "check": "Tour x6300 and x6600: the well has a wooden beam and a bucket over its left end, still open in the middle. Then drop in (jump onto it from a jump): you still fall in, and the tavern's well shaft looks as before, with no beam or bucket in it.",
+   "thread": []
+  }
+ ],
+ "fine": [
+  "The start, countdown, running, pause, finished and scooped screens, and the phone start and run, read cleanly with nothing clipped",
+  "Round 2's market stalls (change 1), raised well (change 2) and the closed hint (change 3) all landed: the stalls stand along the back of the square clear of Borshuset and the well, the well is in the road over the shaft, and a runner who drops in lands in the tavern with 'Into the well!'",
+  "The tavern, played down after a drop: vaults, hearth, KROGEN bar, Viking, and the duct that throws you out on the street, with the grate where you land",
+  "Multiplayer zoom-out (round 3): street, quays, Guldbron and the square still draw right across a wide frame; the sky and horizon strip is the shared finding on course-everest",
+  "The FINISH banner on the quay before Katarinahissen, and the cyclists shuttling over Guldbron",
+  "Riksbron, the Riksdag, Stallbron, the old town's houses, lamps, tables and tubs, the spires, and the horses, tourists and pigeons, which all have clear room"
+ ]
+}

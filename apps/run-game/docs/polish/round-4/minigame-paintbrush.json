@@ -1,0 +1,97 @@
+{
+	"kind": "minigame",
+	"id": "paintbrush",
+	"name": "Paintbrush",
+	"reviewed": "2026-12-02",
+	"commit": "35d5f5b",
+	"summary": "Paintbrush is in good shape and round 2's fixes all landed: the x2 and x4 plates read, the way up to each side panel has a bobbing arrow, cans flicker before they go, and the bots now spread over the wall and reach the panels. What's left is one gap: the lift up to the middle panel, the biggest prize on the wall, is the one way up with no arrow, so it looks like any other hanging pallet waiting in the yard.",
+	"overview": [
+		{
+			"file": "start-screen.png",
+			"caption": "The start card"
+		},
+		{
+			"file": "early-the-wall.png",
+			"caption": "Six seconds in: everyone near the foot of the wall, bobbing arrows over the two planks"
+		},
+		{
+			"file": "thirty-six-seconds.png",
+			"caption": "Twenty-four seconds in: paint going on, the panels still mostly bare"
+		},
+		{
+			"file": "result-card.png",
+			"caption": "The result card"
+		}
+	],
+	"changes": [
+		{
+			"id": "minigame-paintbrush-1",
+			"title": "Take the yellow way-up arrows off the planks",
+			"priority": "medium",
+			"area": "feedback",
+			"effort": "small",
+			"status": "done",
+			"simple": "A yellow arrow bobs over each of the two planks that lead up to the side panels, pointing out the way up. The owner would rather the wall had none of them, so players find the way up by looking, the way they find the lift. After this, neither plank has an arrow, and the wall reads as a plain climbing wall of planks and pallets, with nothing hovering over it.",
+			"shots": [
+				{
+					"file": "lift-no-arrow.png",
+					"caption": "A yellow arrow bobbing over the plank on the left, one of two on the wall, to be removed",
+					"box": [
+						126,
+						140,
+						52,
+						38
+					]
+				},
+				{
+					"file": "lift-waiting.png",
+					"caption": "The matching arrow over the plank on the right",
+					"box": [
+						730,
+						160,
+						52,
+						38
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/draw/paintbrush.ts",
+					"line": 439,
+					"match": "for (const plank of show.planks) {",
+					"note": "the plank loop in the `behind` layer; the `plank.since === undefined` block inside it draws the arrow"
+				}
+			],
+			"steps": [
+				"In `src/draw/paintbrush.ts`, inside the `for (const plank of show.planks)` loop (line 439), delete the whole `if (plank.since === undefined) { … }` block (the comment and lines 442 to 458): the `bob`, `x`, `y`, the `arrow` rows and the two `cells.fillStyle` fills that draw the yellow arrow.",
+				"Leave the two blocks after it as they are: the dust (`plank.since !== undefined && plank.gone === undefined`) and the falling bits (`plank.gone !== undefined`). They still use `cells`, so keep `const cells = cellBatch(ctx)` (line 438) and the `cells.flush()` after the loop. `INK` and `PLATE` are still used by the plates higher up (lines 196 and 206), so the imports don't change.",
+				"The lift gets no arrow either: the earlier idea of adding one is dropped, so nothing new is drawn. The planks still carry players up the same way; the arrows were only a hint."
+			],
+			"check": "Run `npx tsx .claude/skills/polish/app.mts minigame:paintbrush <s>/app` and look at `go.png` and `early.png`: no yellow arrow over either plank, the wall clear above them, and the planks, pallets and lift otherwise unchanged.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "Instead remove those yellow arrows",
+					"at": "2026-12-02T15:32"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Done — I've turned this change around. Instead of adding an arrow over the lift, it now removes the two yellow arrows over the planks, so the wall has none. The steps point at the block that draws them and the shots box the two arrows that go. Left it open for you to make.",
+					"at": "2026-12-02T15:38"
+				}
+			]
+		}
+	],
+	"fine": [
+		"Round 2's changes all landed as meant: bots spread over the wall, ride the lift and reach the side panels in most games; the x4 plate is clear of the hoist chain; plank arrows bob; cans flicker before they go.",
+		"The x2 and x4 plates are small at 960 by 540 but clearly read x2 and x4.",
+		"The start card leaving the panels' bonus and the way up unspoken, and the result card coming up the moment the minute ends: on purpose (rounds 1 and 2, rejected). Name tag overlap is covered by the general fix.",
+		"Countdown, the 60 second clock, the pause menu, the leaderboard and the result card (medals, ranked board, buttons) match the other minigames.",
+		"The three hoist chains cross the middle panel and the clock sits over them: busy, but they're scenery behind the clock and the paint still shows through between them.",
+		"On a phone, the touch buttons over the foot of the wall and the small corner leaderboard are the shared issues in `menu-race-screens` and `menu-minigame-solo`.",
+		"`sim` ends at 62.5 s with a winner for 1, 4 and 8 players; the spread between bots is wide in some games (4% to 23%) but nobody is stuck.",
+		"No errors thrown in the page."
+	]
+}

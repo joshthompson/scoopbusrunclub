@@ -1,0 +1,125 @@
+{
+	"kind": "course",
+	"id": "dino-island",
+	"name": "Dino Island",
+	"reviewed": "2026-12-02",
+	"commit": "35d5f5b",
+	"summary": "Dino Island is in very good shape. Every fix from rounds 1 to 3 landed and holds: fish cross the open water, the forest floor has plants, the palm is gone from the finish arch, the beach has a buried chest, and zoomed out (two players spread apart) the black volcano stretch follows the leader and the floating box of sky is gone. Nothing threw an error in the page. All that is left is repetition: the plants on the forest floor are the same three drawings in a fixed order, and every school of fish is the same seven fish in the same shape.",
+	"overview": [
+		{
+			"file": "start-forest.png",
+			"caption": "Start: the purple sign, path and forest, with plants down in the grass"
+		},
+		{
+			"file": "diplodocus.png",
+			"caption": "The diplodocus climb, trees standing behind its tail"
+		},
+		{
+			"file": "volcano-climb.png",
+			"caption": "The ash slope up the volcano"
+		},
+		{
+			"file": "crater-bridge.png",
+			"caption": "The crater and rope bridge under the erupted sky"
+		},
+		{
+			"file": "silhouette-run.png",
+			"caption": "The black silhouette run down the far side"
+		},
+		{
+			"file": "beach-finish.png",
+			"caption": "The beach and finish arch, with the buried chest, ammonite and shells"
+		}
+	],
+	"changes": [
+		{
+			"id": "course-dino-island-1",
+			"title": "Vary the plants on the forest floor",
+			"priority": "low",
+			"area": "art",
+			"effort": "small",
+			"status": "done",
+			"simple": "This follows up round 2's change 1. The grass below the path now has plants, but they are only three drawings (a green twig, a green cone and a red cone on a stump) coming round in the same order, so any screen shows the same red cone three or four times and the same twig beside it. It reads as a pattern stamped on a lawn. After this a fourth and fifth kind of low thing joins the rotation, a fallen log and a clump of horsetails with a different spacing, and the order is shuffled, so no two neighbours are the same and the floor looks grown rather than laid out.",
+			"shots": [
+				{
+					"file": "forest-floor.png",
+					"caption": "Three identical red cycads and three identical twigs in the grass below the path",
+					"box": [
+						20,
+						275,
+						300,
+						170
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/dinoIsland.ts",
+					"line": 544,
+					"match": "const undergrowth = [sapling, horsetails, coneCycad]",
+					"note": "scenery(): the cycle of plants stood down in the grass, three drawings picked in turn by `u++ % undergrowth.length`"
+				}
+			],
+			"steps": [
+				"Line 544: add the fallen log, `fallenLog`, which is already read on line 451 from `FLORA_MORE` and used up on the path's edge. Change `const undergrowth = [sapling, horsetails, coneCycad]` to `const undergrowth = [sapling, horsetails, coneCycad, sapling, fallenLog, horsetails, coneCycad, sapling]`. That gives a cycle of 8 where no two neighbours match and the red cone comes round once every 4, not every 3.",
+				"Line 551 and 560 pick with `u++ % undergrowth.length` and `(u + 1) % undergrowth.length`: leave them as they are. But 8 is even, so the clump rule `if (u % 2)` on line 558 stays in step with the cycle; change it to `if (grass() < 0.5)` so clumps fall at random from the existing `grass` random (this only changes the seeded floor pieces, nothing else is laid out from `grass`).",
+				"Check the log first: if it is taller than about 40 px it stands too high in the grass, drop it from the list and use a second `horsetails` and a `sapling` instead. Do not draw anything new.",
+				"This is only in this course's `scenery()`: no shared code changes."
+			],
+			"check": "Run `tour.mts dino-island <s> --as after 1500 3000 7000`: in each shot the grass below the path has no run of the same plant twice side by side, and the red cone is not in every clump. Nothing reaches the path, a pickup or the pond."
+		},
+		{
+			"id": "course-dino-island-2",
+			"title": "Give the second school of fish its own shape",
+			"priority": "low",
+			"area": "art",
+			"effort": "small",
+			"status": "done",
+			"simple": "This follows up round 1's change 1. The fish in the open water look good, but every school is the same seven fish in the same arrangement, so two schools on one screen are a copy of each other (the same yellow fish top left, the same blue ones under it). After this there are two shapes, a loose one and a tight one, so the schools you pass read as different shoals.",
+			"shots": [
+				{
+					"file": "swim-fish.png",
+					"caption": "Three schools on screen, all the same seven fish in the same spots",
+					"box": [
+						205,
+						170,
+						320,
+						265
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/kit/dinoSea.ts",
+					"line": 376,
+					"match": "const SCHOOL: [number, number, boolean, number][] = [",
+					"note": "SCHOOL: the one arrangement of seven fish, [x, y, blue?, drift]; schoolFrame() and FISH_SCHOOL draw it"
+				},
+				{
+					"file": "src/courses/dinoIsland.ts",
+					"line": 1153,
+					"match": "schools: [",
+					"note": "deepWater.swimmers.schools: a single school entry, `count: 3` on line 1161"
+				}
+			],
+			"steps": [
+				"In `dinoSea.ts` turn `schoolFrame(open, second)` into `schoolFrame(fish, open, second)` taking the list of fish as its first argument, and name the existing list `SCHOOL_LOOSE`.",
+				"Add `SCHOOL_TIGHT: [number, number, boolean, number][]` beside it: six fish packed close in a wedge, e.g. `[20,14,true,1],[14,20,true,0],[26,20,false,1],[8,27,false,0],[20,27,true,1],[32,27,true,0]` (the order is x, y, blue, drift; it sits in the same 40 by 100 grid, so keep x from 4 to 32 and y from 8 to 50). Hand-place them, don't generate them.",
+				"Export `FISH_SCHOOL_TIGHT = { asset: strip([schoolFrame(SCHOOL_TIGHT, true, false), schoolFrame(SCHOOL_TIGHT, false, true)]), width: 40, count: 2 }` and make `FISH_SCHOOL` use `SCHOOL_LOOSE`. Update the doc comment's 'Seven of them' to say there are two shoals.",
+				"In `dinoIsland.ts` line 1153, import `FISH_SCHOOL_TIGHT` (the import list is near line 50) and add a second entry to `schools`, a copy of the first (lines 1154 to 1165) with `asset: FISH_SCHOOL_TIGHT.asset`, `count: 2`, `seconds: 17`, `bob: 6` and `band: [200, 460]`. Change the first entry's `count` from 3 to 2.",
+				"Nothing else shares these exports: `FISH_SCHOOL` is only used by this course."
+			],
+			"check": "Run `tour.mts dino-island <s> --as after 15500 16000 17500`: the schools on a screen are two different shapes, the swimmer's lane (around y 280) still has no fish on top of the diver, and fish still fade at each end of the water."
+		}
+	],
+	"fine": [
+		"Start screen, countdown, HUD, pause menu, scooped card, finish summary card and the phone start and running shots (the phone arrow buttons are in round 4's menu-race-screens)",
+		"Round 2's changes: plants on the forest floor and round the pond, the finish arch clear of palms, and the buried chest, ammonite, starfish and shells in the beach sand (small, but plain to see in the finish frame and clear of the arch and torches)",
+		"Round 3's zoom-out changes, run again with a second player 2150 px behind: the black silhouette follows the leader (a diver in the sea is in colour while the other player is still on the ridge), and no box of sky floats over the forest floor or pond",
+		"Forest, triceratops and raptor herds, km signs, the nest and egg, the diplodocus climb and the trees behind its tail, the pond",
+		"The ash slope up the volcano, the crater, rope bridge and lava, the eruption sky and the black silhouette run with the little raptors",
+		"The dive: the sky fading from red through ash to day over the first of the swim, the dive line down to the shelf, fish schools, jellyfish and the shelf of rock",
+		"The reef rising to the shore and the beach with hut, torches and surfboard",
+		"No errors thrown in the page"
+	]
+}

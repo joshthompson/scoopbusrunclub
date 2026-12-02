@@ -1,7 +1,7 @@
 import type { Course } from '../courses/types'
 import type { Collectable } from '../game/collectables'
 import type { Racer, World } from '../game/world'
-import type { Controls } from '../input'
+import type { Action, Controls } from '../input'
 import type { Arena } from './arena'
 
 /**
@@ -33,14 +33,18 @@ export type MinigameId =
 export interface Minigame {
 	id: MinigameId
 	name: string
-	/** How it's played, where it's picked and on its start screen: three lines at most, there. */
+	/**
+	 * What `goals` leave out, shown under them: a control, a tip, a twist or a
+	 * bit of flavour. Never a bullet again, nor how it's won. Three lines at
+	 * most, where it's picked.
+	 */
 	blurb: string
 	/**
-	 * What you do, in one to three short bullets, the last how it's won:
+	 * What you do, in two to three short bullets, the last how it's won:
 	 * "Catch flying fruit on the sword on your head", "First to 6 fruit
 	 * wins". Shown over `blurb`, wherever it is, to see the goal at a glance.
 	 */
-	goals: string[]
+	goals: [string, string] | [string, string, string]
 	/** It in a few words, under its name in Single Player's list. */
 	tagline: string
 	/**
@@ -50,6 +54,12 @@ export interface Minigame {
 	voiced?: boolean
 	/** The most Players it's for: any more, and it's left out. Any, if not said. */
 	maxPlayers?: number
+	/**
+	 * Its phones' buttons, and Single Player's on a touch screen, drawn as
+	 * its own arrows are: Lollapascoopza's, each its lane's colour. Plain,
+	 * if not said.
+	 */
+	arrowLook?: 'rock'
 	/**
 	 * Played in two even teams, by at least this many: bots make it up to
 	 * that, and to an even number, if there aren't (see Jughead). Played on
@@ -104,6 +114,12 @@ export interface MinigameRun {
 	 * held, if not said. On the Host only.
 	 */
 	controls?(racer: Racer, held: Controls): Controls
+	/**
+	 * Which of the four buttons `racer` has to play with just now, for their
+	 * phone, or the touch screen, to show only those: Lollapascoopza's, its
+	 * two arrows on Easy. All four, if not said.
+	 */
+	buttons?(racer: Racer): Action[]
 	/** Ticks left on its clock, which starts on "Go!", by the race's ticks. */
 	ticksLeft(): number
 	/** How `racer`'s doing, in a word or two, on the HUD: "2/4", "Out". */
@@ -139,6 +155,8 @@ export interface MinigameRun {
 	announce?(): string | undefined
 	/** The colour of what `announce` says, if not the usual yellow. */
 	announceColour?(): string | undefined
+	/** How far down the screen the big words sit, as a CSS length: 22% if not said. */
+	announceTop?: string
 	/**
 	 * A bot's controls, playing it as `racer`: not that good, but trying.
 	 * For Single Player, where you play against them. On the Host only.
@@ -338,6 +356,10 @@ export interface MinigameFrame {
 	 * (out of 100; -999 not in one), on its nose (1)], by the world's ticks.
 	 */
 	skaters?: number[][]
+	/** Skate Jam's park: the rail on the flat, each 15 seconds in turn, by their places in `RAIL_KINDS`. */
+	skatePark?: number[]
+	/** And where its hoop's hung, each 15 seconds in turn (places in `HOOP_SPOTS`), then when it was last flown through, by the world's ticks. */
+	skateHoops?: number[]
 	// Jughead's fields, below this line.
 	/** Jughead: each racer's jug, [how full (out of 1000), its surface's tilt (out of 1000), being sucked empty into their team's tank (1), how much they've poured into it, all told, in jugs (out of 1000)]; and how full each team's tank is, in jugs (out of 1000). Its teams and who won in Hungry Goose's and Beach Volleyball's fields. */
 	jugs?: [number, number, number, number][]

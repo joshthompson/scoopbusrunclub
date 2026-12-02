@@ -46,10 +46,17 @@ export function CreditsScreen(props: { onBack: () => void }) {
 									}}
 								>
 									<For each={credit.names}>
-										{(name) => (
+										{(name, i) => (
 											<div
 												style={{
 													...styles.name,
+													// Two columns meet at a gutter down the middle.
+													'justify-self':
+														credit.names.length > 2
+															? i() % 2 === 0
+																? 'end'
+																: 'start'
+															: 'center',
 													...(credit.big ? { 'font-size': '28px' } : {}),
 												}}
 											>
@@ -119,9 +126,8 @@ const styles = {
 	},
 	names: {
 		display: 'grid',
-		'column-gap': '36px',
+		'column-gap': '28px',
 		'row-gap': '2px',
-		'justify-items': 'center',
 	},
 	name: {
 		'font-size': '20px',

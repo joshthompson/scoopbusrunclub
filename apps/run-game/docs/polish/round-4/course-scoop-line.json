@@ -1,0 +1,98 @@
+{
+  "kind": "course",
+  "id": "scoop-line",
+  "name": "Scoop Cruises",
+  "reviewed": "2026-12-02",
+  "commit": "35d5f5b",
+  "summary": "Scoop Cruises has held up well. All of round 2's changes landed (the hazards on the long empty stretches, the 3 KM sign clear of the tables, SCOOPY MCSCOOPBOAT clear of the windows on the bow, the awning's bracket, and the grimy hull with rust runs and soot) and round 3's zoom-out check still holds: nothing is missing at 2.9x, the below-decks rooms stay hidden, and no errors are thrown in the page. The one thing still rough is the big red SCOOP CRUISES lettering on the hull above the corridor and the bow hall: it's painted straight across rows of windows, so the glass cuts through the letters and the name is hard to read. It is the same trouble round 2 fixed for the small ship's names, and this change follows it up.",
+  "overview": [
+    {
+      "file": "start-screen.png",
+      "caption": "The start screen on the quay at Slussen: the bus, the sign, the card with the controls"
+    },
+    {
+      "file": "x1900-car-deck.png",
+      "caption": "The car deck at the stern, with MARIEHAMN on the hull above"
+    },
+    {
+      "file": "x8400-sun-deck.png",
+      "caption": "The sun deck: the 2 KM sign, a lifeboat, the funnel, and the grimy hull below"
+    },
+    {
+      "file": "x13500-dance-bar.png",
+      "caption": "The dance bar: stage, disco ball and speakers"
+    },
+    {
+      "file": "x14900-bow-hall-name.png",
+      "caption": "The bow hall: the info desk, and the big hull name with windows running through it"
+    },
+    {
+      "file": "x17000-finish.png",
+      "caption": "Turku's quay, a long way down it, before the finish"
+    }
+  ],
+  "fine": [
+    "The start screen, countdown, running, pause, finished and phone screens read cleanly: nothing clipped, the card's key hints match the real controls.",
+    "Round 2's new hazards (mud at the end of the dance bar, tourists and a rock in the bow hall, steam on the sun deck, a rock and geese on Turku's quay): all in place, so no long stretch asks nothing of a runner now.",
+    "Round 2's 3 KM sign, the awning bracket over the buffet stairs, and the bow's SCOOPY MCSCOOPBOAT and the stern's MARIEHAMN, each set in a clear band between window rows: all landed as meant.",
+    "Round 2's hull grime: rust runs and grey streaks break up the windows on the sun deck's side and under the dance bar, and the pattern no longer reads as columns. It's subtle but does its job.",
+    "Round 3's zoom-out: at 2.9x the quay, hull, rooms, sun deck, buffet, bar, bow, and Turku's quay are all drawn to the edges, with no seams and no errors. The sky and horizon sitting small is the shared backdrop problem written up elsewhere.",
+    "The finish: the arch is clear of everything, and Posankka stands beside it.",
+    "Sounds: nothing on this course lands, scores or ends in a way that is missing a sound."
+  ],
+  "changes": [
+    {
+      "id": "course-scoop-line-1",
+      "title": "Put SCOOP CRUISES on a white plate so the windows don't cut through it",
+      "priority": "low",
+      "area": "art",
+      "effort": "small",
+      "status": "done",
+      "simple": "The big red SCOOP CRUISES painted on the ferry's side above the corridor and the bow hall is laid straight over the rows of windows, so the dark window rows run through the middle of the letters and chop them up. It's the ship's name, and everyone sees it. This is the same trouble round 2 fixed for the small bow and stern names. After the change each name sits on a plain white panel of hull, a little bigger than the letters, so it reads cleanly in solid red and the windows run up to its edges.",
+      "shots": [
+        {
+          "file": "x14900-bow-hall-name.png",
+          "caption": "The window rows run through SCOOP CRUISES, breaking the letters up",
+          "box": [
+            340,
+            85,
+            475,
+            60
+          ]
+        },
+        {
+          "file": "x3200-corridor-name.png",
+          "caption": "The same above the corridor: two window rows cross the letters",
+          "box": [
+            600,
+            112,
+            360,
+            60
+          ]
+        }
+      ],
+      "where": [
+        {
+          "file": "src/courses/kit/ferryScenery.ts",
+          "line": 152,
+          "match": "export const lineName = svgUrl(",
+          "note": "lineName: the SCOOP CRUISES art, drawn as bare red pixel text at 0,0 with no background"
+        },
+        {
+          "file": "src/courses/scoopLine.ts",
+          "line": 403,
+          "match": "lineName,",
+          "note": "features(): the two placements of the name (corridor at half way along, bow hall at 0.45), sized by NAME_WIDTH and NAME_HEIGHT"
+        }
+      ],
+      "steps": [
+        "In ferryScenery.ts, add `export const NAME_PAD_X = 14` and `export const NAME_PAD_Y = 10` under `NAME_HEIGHT`.",
+        "Make the art one plate bigger than the text: `lineName = svgUrl(NAME_WIDTH + 2 * NAME_PAD_X, NAME_HEIGHT + 2 * NAME_PAD_Y, rect(0, 0, NAME_WIDTH + 2 * NAME_PAD_X, NAME_HEIGHT + 2 * NAME_PAD_Y, FERRY_WHITE) + pixelText('SCOOP CRUISES', NAME_PAD_X, NAME_PAD_Y, NAME_CELL, FERRY_RED))`. Use the hull's own FERRY_WHITE (#f3f4f1) so the plate matches the paint around it. `rect` is the helper this file already uses.",
+        "In scoopLine.ts (lines 405-407) the placement uses NAME_WIDTH and NAME_HEIGHT for its size: change them to `NAME_WIDTH + 2 * NAME_PAD_X` and `NAME_HEIGHT + 2 * NAME_PAD_Y`, and import NAME_PAD_X and NAME_PAD_Y beside them (line 64). In the y expression (`(ROOF + ceiling) / 2 - NAME_HEIGHT / 2 + 6`), use `NAME_HEIGHT / 2 + NAME_PAD_Y` so the letters stay where they are and the plate grows evenly around them.",
+        "Nothing else uses `lineName`, NAME_WIDTH or NAME_HEIGHT, so only these two names change. The plate covers the window rows behind it, which is the point; the hull's faint seam lines and the windows' lit and rust marks behind the plate go with it."
+      ],
+      "check": "Tour x3200 and x14900: SCOOP CRUISES should be solid red on a white panel with the window rows stopping at its edges, and the panel's white the same as the hull around it (no visible box edge other than where it covers the windows).",
+      "thread": []
+    }
+  ]
+}

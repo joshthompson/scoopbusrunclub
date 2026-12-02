@@ -116,7 +116,7 @@ function hash(n: number) {
 
 /**
  * Mr Claws, drawn: the sea stack, its edge slices wobbling and breaking
- * off into the Sea in the last three-quarters of a minute (everyone's Crab Hat is a hat,
+ * off into the Sea from eight seconds in (everyone's Crab Hat is a hat,
  * drawn on their head, posed: see `hatArt`); the Sea in front, over the stack's foot and anyone in it;
  * splashes, Clashes' sparks, and the Struggle meter over anyone Grabbed.
  * Nothing, if the world's not a game of it.

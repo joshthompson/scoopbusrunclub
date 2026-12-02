@@ -1,0 +1,129 @@
+{
+	"kind": "minigame",
+	"id": "pogo-sticks",
+	"name": "Pogo Sticks",
+	"reviewed": "2026-12-02",
+	"commit": "35d5f5b",
+	"summary": "Pogo Sticks has held up through three rounds: the car park reads well, every stick has a shadow, falls topple convincingly, the arrows come down to a fallen player, bots play it (a perfect player lasts the full minute, a hands-off one 15 to 25 seconds, four bots about 25) and every game ends. One real gap is left, caused by the new rules card: it now shows three short goals instead of the old paragraph, and the big bounce, the best trick in the game, has dropped off it, so it is only mentioned on the course-select screen. One small art point: the shadow nearly vanishes just when you are high up and trying to line up a head landing.",
+	"overview": [
+		{
+			"file": "start-screen.png",
+			"caption": "The rules card over the car park: three goals, no word on jump"
+		},
+		{
+			"file": "countdown.png",
+			"caption": "The countdown, with names over everyone"
+		},
+		{
+			"file": "six-players.png",
+			"caption": "Six players bouncing, each with a shadow on the tarmac"
+		},
+		{
+			"file": "middle-bump.png",
+			"caption": "Twenty seconds in: a bump up top, one player lying down, the arrows over everyone"
+		},
+		{
+			"file": "result-card.png",
+			"caption": "The result card after a four-player game"
+		},
+		{
+			"file": "phone-playing.png",
+			"caption": "Playing on a phone: lean buttons left, down and up on the right"
+		}
+	],
+	"changes": [
+		{
+			"id": "minigame-pogo-sticks-1",
+			"title": "Say 'hold jump to bounce high' on the rules card again",
+			"priority": "high",
+			"area": "text",
+			"effort": "small",
+			"status": "skipped",
+			"simple": "The rules card every player sees before a game now lists three goals: lean to balance, land on heads, last one standing. It no longer mentions that holding jump as you land gives a huge bounce, which is how you get high enough to land on anyone's head. The only place that says so now is the course-select blurb, which most players skip past. After this, the card's second line says to hold jump to bounce high onto heads, so everyone knows what to press.",
+			"shots": [
+				{
+					"file": "start-screen.png",
+					"caption": "The rules card: nothing about jump",
+					"box": [
+						245,
+						255,
+						470,
+						85
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/pogoSticks.ts",
+					"line": 142,
+					"match": "'Land on heads to knock people off',",
+					"note": "second entry of `goals` in `pogoSticks`, the lines of the start-screen card (`goals` takes at most three)"
+				}
+			],
+			"steps": [
+				"Change the second goal from `'Land on heads to knock people off'` to `'Hold jump to bounce high onto heads'` (35 characters, shorter than the first line, so it won't wrap on the card).",
+				"Leave the first and third goals as they are, and leave `blurb` alone: trimming its repeated goals is already in round 4's `menu-course-select` plan, and it still names the jump there.",
+				"`goals` is also shown on the course-select screen (`Goals` in `src/screens/CourseSelect.tsx`), so that screen gets the same line."
+			],
+			"check": "Run `npx tsx .claude/skills/polish/app.mts minigame:pogo-sticks <s>/out` and read start.png: the second line reads 'Hold jump to bounce high onto heads', the card is the same size, and nothing wraps.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "fine",
+					"text": "It’s fine as it is.",
+					"at": "2026-12-02T16:52",
+					"status": "skipped"
+				}
+			]
+		},
+		{
+			"id": "minigame-pogo-sticks-2",
+			"title": "Keep the shadow visible when someone bounces high",
+			"priority": "low",
+			"area": "art",
+			"effort": "small",
+			"status": "done",
+			"simple": "On a big bounce a player goes high up the car park, and their shadow shrinks to a few pixels and fades to almost nothing, exactly when you want it to line up a landing on their head. After this, it shrinks less and stays a little darker, so you can still see where they will come down.",
+			"shots": [
+				{
+					"file": "big-bounces-high.png",
+					"caption": "Three players high in a big bounce: their shadows are tiny faint dots on the tarmac",
+					"box": [
+						200,
+						470,
+						700,
+						40
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/draw/pogoSticks.ts",
+					"line": 72,
+					"match": "const scale = Math.max(0.4, 1 - height / 160)",
+					"note": "in `draw`, the shadow's size by height"
+				},
+				{
+					"file": "src/draw/pogoSticks.ts",
+					"line": 25,
+					"match": "const SHADOW_HIGH = 'rgba(0,0,0,0.18)'",
+					"note": "the shadow's colour when higher than 80 px"
+				}
+			],
+			"steps": [
+				"Change the smallest size in `Math.max(0.4, 1 - height / 160)` from `0.4` to `0.6`, so the widest row is never under about 14 px.",
+				"Change `SHADOW_HIGH` from `'rgba(0,0,0,0.18)'` to `'rgba(0,0,0,0.24)'`.",
+				"Only this file's drawing changes."
+			],
+			"check": "Run `npx tsx .claude/skills/minigame/play.mts shot pogo-sticks <s> --players 4 --at 540 --bot <a bot that always holds up>`: the shadows under high bouncers are small but easy to see."
+		}
+	],
+	"fine": [
+		"The car park setting, the lane lines and the shadows when close to the ground all read well, and the sticks' tip, squash and the red warning mark still look right.",
+		"August's pogo pose has no buggy and matches the others; falls topple over the stick's foot and lie on the tarmac with the arrow down over them.",
+		"Balance: a player who plays perfectly lasts the full minute and four bots last about 25 seconds; one who only holds jump lasts 15 to 25 seconds; every game ends with the right result.",
+		"The result card, pause card, scoreboard and countdown match the other minigames; the 'Lasted 2.3 seconds' wording is raised in menu-minigame-solo.",
+		"On a phone the lean buttons are on the left and down and up on the right, so one thumb leans while the other holds jump; the down button does nothing here, as in every minigame.",
+		"Fallen runners lying on top of each other, and two Bump! pop-ups at once in a crowd, read as a pile-up and are short-lived."
+	]
+}

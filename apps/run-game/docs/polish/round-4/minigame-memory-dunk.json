@@ -1,0 +1,91 @@
+{
+	"kind": "minigame",
+	"id": "memory-dunk",
+	"name": "Memory Dunk",
+	"reviewed": "2026-12-02",
+	"commit": "35d5f5b",
+	"summary": "Memory Dunk is in good shape, and the round-2 fixes all landed well: the sea is lower so a fallen runner clears the platform, the leaderboard and result card agree, and every shape gets a sound. The big new thing is that the platforms now shrink and drift apart round by round, from four edge-to-edge platforms to four small ones with open sea between them. That works nicely on screen and the bots cope, but it happens silently: the platforms slide during the WATCH! pause with no sound and nothing on the board, so the first time a player notices the gaps is when they have to jump one. That's the one thing worth adding this round. Everything else I looked at (the board, the doors on narrow platforms, the splash, the stilts, the result card, the phone layout) looks finished.",
+	"overview": [
+		{
+			"file": "start-card.png",
+			"caption": "The start card over the four platforms and the board saying READY."
+		},
+		{
+			"file": "round1-flush.png",
+			"caption": "Round 1: four platforms side by side, edge to edge, no sea between them."
+		},
+		{
+			"file": "round2-spread.png",
+			"caption": "Round 2: the platforms are narrower and sea has opened up between them."
+		},
+		{
+			"file": "round4-doors-open.png",
+			"caption": "Round 4: small platforms, wide gaps, doors open on three of them and the board blinking the safe shape's turn."
+		},
+		{
+			"file": "splash.png",
+			"caption": "A runner just dunked, the splash popup over the blue platform and the sea well below its face."
+		},
+		{
+			"file": "result-card.png",
+			"caption": "The result card; its places and counts agree with the leaderboard."
+		}
+	],
+	"changes": [
+		{
+			"id": "minigame-memory-dunk-1",
+			"title": "Cue the platforms shrinking and drifting apart",
+			"priority": "medium",
+			"area": "feedback",
+			"effort": "small",
+			"status": "done",
+			"simple": "At the start of every round after the first, the platforms quietly slide inwards and apart while the board says WATCH!, and nothing marks it. Everyone's looking at the board, so they don't see it happen, and the first they know of the new gaps is when they have to jump one with the clock running. After the change each of those rounds starts with a short grinding slide of a sound as the platforms move, so players know the course has changed and glance down at it before the doors start.",
+			"shots": [
+				{
+					"file": "round1-flush.png",
+					"caption": "Round 1: the platforms fill the width with no sea between them.",
+					"box": [
+						0,
+						330,
+						960,
+						95
+					]
+				},
+				{
+					"file": "round2-spread.png",
+					"caption": "Round 2: the same platforms a few seconds later, narrower, with sea between them. Nothing told the player.",
+					"box": [
+						34,
+						330,
+						892,
+						95
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/memoryDunk.ts",
+					"line": 622,
+					"match": "const cue =",
+					"note": "step(): the chain of cues; `layoutAt` (line 63) is what narrows them over `SHRINK_TICKS` at the start of each round's `watch` phase."
+				}
+			],
+			"steps": [
+				"In the `cue` chain at line 622, put a new first branch before `m.phase === 'watch' && m.shown >= 0`: `m.phase === 'watch' && m.t === 0 && m.round > 1 ? `grind:${m.round}``, so the chain starts `const cue = m.phase === 'watch' && m.t === 0 && m.round > 1 ? `grind:${m.round}` : m.phase === 'watch' && m.shown >= 0 ? ...` (re-indent with biome).",
+				"Widen the cast on the `play(...)` line (about 636): `as 'scan' | 'go' | 'count' | 'select' | 'cheer' | 'grind'`. `'grind'` already exists in `src/sfx.ts` (line 296, a quiet falling sawtooth scrape, volume 0.025), so no new sound is needed. If it's too quiet to carry over the music, raise its volume only for this use by adding a second entry rather than changing Skate Jam's.",
+				"Only the Host runs `step()`, like the other cues, so a Remote Player hears it only if the Host's cue plays for them; nothing else changes. `heard` already stops it repeating."
+			],
+			"check": "Play `play.mts shot memory-dunk <s> --players 1 --at 1030 1060` (round 2's watch phase starts at tick 1025) to see the platforms mid-slide, and listen with sound on: a short scrape as round 2 and each later round begin, none in round 1."
+		}
+	],
+	"fine": [
+		"Round 2's fixes landed: the sea is lower so a fallen runner's head sits just under the platform's face, the swimmer's name arrow comes down with them, the result card counts shapes like the leaderboard, and each shape you clear gets its own cue.",
+		"The shrinking platforms: they narrow smoothly over half a second, runners standing on one are carried with it and stay on, and the stilts, crossbeam and shape stay centred on the narrowest (78 px) platform.",
+		"The doors on narrow platforms: the dark hole and the two doors hanging at either end still read clearly at 78 px wide, and the rattle warning still shows.",
+		"The board: ROUND, the shape count, the dots, the draining bar and the blinking safe shape read well, and THE END shows when it's over.",
+		"The splash and the sunk runner: the column, drops and foam ring are on the 2 px grid, and the SPLASH! popup is readable over the platform's top edge.",
+		"Bots: a four- or eight-player game of bots lasts 25 to 30 seconds and ends in round 2 or 3, a solo bot gets to a sequence of 4 to 8, and results are ranked by shapes right as the leaderboard says.",
+		"Phone: the touch buttons sit over the stilts and sea only, so none of the action is covered, and the board is clear above the platforms.",
+		"The start card's long blurb is already raised in `menu-course-select`, and the leaderboard's size on a phone in `menu-minigame-solo`; the arrow-button see-through in `menu-race-screens`."
+	]
+}

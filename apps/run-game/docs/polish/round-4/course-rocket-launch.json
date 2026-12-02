@@ -1,0 +1,140 @@
+{
+	"kind": "course",
+	"id": "rocket-launch",
+	"name": "Rocket Launch",
+	"reviewed": "2026-12-02",
+	"commit": "35d5f5b",
+	"summary": "Round 2's five changes all landed well (the glare over the cut into space, no sun or clouds in space, the clear finish arch, the darker dust and the start gate with room round it), round 3's zoom-out held up, and nothing threw an error. The launch, the swim through space, the fall onto the planet, the green domes and Gloop's chamber are still the best run of places in the game. What's left is small: the 'Scoop Space Centre' sign at the start has its second word hidden behind the crowd's heads and fence (and the '2' countdown badge sits over its front), and the little race-progress bar disappears against the white clouds of the launch site's sky. The real finish arch could not be seen in the game, since the debug jump to the finish drops the runner into the shut boss chamber, so it was checked in the code only.",
+	"overview": [
+		{
+			"file": "start-screen.png",
+			"caption": "The start card over the launch site"
+		},
+		{
+			"file": "lift-off.png",
+			"caption": "Lift-off: the rocket rising on its flame"
+		},
+		{
+			"file": "space.png",
+			"caption": "Out in space: the swimmer, Earth, asteroids and a satellite"
+		},
+		{
+			"file": "x8500-planet.png",
+			"caption": "The planet, its dust now darker in two steps"
+		},
+		{
+			"file": "x12500-dome-mouth.png",
+			"caption": "The dome mouth"
+		},
+		{
+			"file": "x19500-boss.png",
+			"caption": "Gloop's chamber"
+		}
+	],
+	"changes": [
+		{
+			"id": "course-rocket-launch-1",
+			"title": "Lift the 'Scoop Space Centre' sign so the crowd stops covering its second word",
+			"priority": "medium",
+			"area": "art",
+			"effort": "small",
+			"status": "done",
+			"simple": "Everyone sees the start of this course, and the blue 'Scoop Space Centre' sign beside the start gate is meant to be a little welcome. But the cheering crowd and their fence stand right in front of its lower half, so 'CENTRE' is hidden behind their heads and the sign reads only 'Scoop Space'. On the countdown the number badge over the starter also sits on its front, and the sign runs off the edge of the screen. This follows up round 2's change 5, which moved the sign clear of the gate's leg but not clear of the crowd. Lifting the sign a little further up the field puts its board above the heads, so both lines read.",
+			"shots": [
+				{
+					"file": "x500-start-sign.png",
+					"caption": "'CENTRE' hidden behind the fence and the heads",
+					"box": [
+						110,
+						390,
+						170,
+						65
+					]
+				},
+				{
+					"file": "countdown.png",
+					"caption": "On the countdown, the '2' badge and the screen edge cover most of it",
+					"box": [
+						810,
+						390,
+						150,
+						60
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/rocketLaunch.ts",
+					"line": 588,
+					"match": "out(355, launchSign, 14)",
+					"note": "scenery(): the launch site, the sign (third argument is how far back up the field it stands)"
+				},
+				{
+					"file": "src/courses/rocketLaunch.ts",
+					"line": 589,
+					"match": "out(420, spectators, 4)",
+					"note": "the crowd and fence in front of it"
+				}
+			],
+			"steps": [
+				"The sign's board is about 44 px tall (22 cells at scale 2) on 24 px posts; the crowd's heads and fence, stood at setBack 4, reach as high as the board's lower line at setBack 14.",
+				"Line 588: change `out(355, launchSign, 14)` to `out(355, launchSign, 30)`. A bigger third number stands it further up the field, so its board sits about 16 px higher on screen, over the heads.",
+				"Leave the x (355) alone: it is clear of the gate's right leg since round 2. The '2' badge is the starter's and is drawn by the race itself, so it is not changed. If at 30 the sign's posts float, drop it to 24.",
+				"Nothing shared changes: only this one piece of scenery moves."
+			],
+			"check": "Run `npx tsx .claude/skills/polish/app.mts course:rocket-launch <s>/app` and open start.png and countdown.png, and tour x500: both lines 'SCOOP SPACE' and 'CENTRE' read clear above the crowd's heads, the posts still reaching down behind the fence."
+		},
+		{
+			"id": "course-rocket-launch-2",
+			"title": "Race progress bar: keep it readable against the launch site's white clouds",
+			"priority": "low",
+			"area": "consistency",
+			"effort": "small",
+			"status": "done",
+			"simple": "At the top left, under the score, is a thin white bar that shows how far along the course you are. On the launch site's pale blue sky the clouds drift right behind it, and where they do the white bar simply vanishes into the white cloud. The score text above it has a dark outline so it never gets lost, but the bar has none. Giving the bar the same kind of dark edge keeps it readable on any sky, and costs nothing on dark courses. This is shared by every course, so the owner may prefer to see it on a bright one first.",
+			"shots": [
+				{
+					"file": "countdown.png",
+					"caption": "A cloud behind the right half of the bar: the line is gone",
+					"box": [
+						100,
+						62,
+						100,
+						30
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/ui/CourseProgress.tsx",
+					"line": 160,
+					"match": "track: {",
+					"note": "styles.track, the bar itself"
+				},
+				{
+					"file": "src/ui/CourseProgress.tsx",
+					"line": 172,
+					"match": "background: 'var(--hud-ink, var(--ink))',",
+					"note": "styles.finish, the finish tick, which wants the same edge"
+				}
+			],
+			"steps": [
+				"In `styles.track` (line 160) add `'box-shadow': '0 0 0 1px rgba(0, 0, 0, 0.45)',` under `opacity: 0.85,`, so the bar gets a one-pixel dark edge all round.",
+				"In `styles.finish` add the same `'box-shadow'` line.",
+				"Shared code: `CourseProgress` is the bar on every course and in Endless, so every course's bar gets the faint dark edge. On dark skies it is nearly invisible; on bright ones (Haga, Gamla Stan, Slopes) it keeps the bar from melting into clouds and snow. Check one of those after."
+			],
+			"check": "Run `npx tsx .claude/skills/polish/app.mts course:rocket-launch <s>/app` and open countdown.png: the bar has a thin dark edge where the cloud passes behind it, and still looks like the same bar on the start screen of a dark course."
+		}
+	],
+	"fine": [
+		"Round 2's five fixes landed as meant: a white glare covers the cut from the launch site into space, with no sun or clouds left once in space (including through the fade into the planet's sky); the dust darkens in two steps under the planet's path; the clock and sign stand clear of the gate's legs; and the finish crowd's code now stands clear of the arch's posts (the finish itself could not be seen in the game, see the tool quirk below).",
+		"Round 3's zoom-out: nothing changed in the course, as planned, and the course still holds together at a wide view.",
+		"Start card, pause menu, and the phone's start and running layouts: nothing clipped, and the buttons stay clear of the action. The 'Run / Jump / Duck' card stays as it is (the owner's choice, round 1).",
+		"The launch: boarding the gantry, 'Lift off!', the white cut into space, the rocket coming up from below, the zoom in on the windows (one is empty with a single runner, as there is one aboard), 'Uh oh...', the bang and 'Wheee!' all read well and have weight.",
+		"Space: asteroids, satellites, the Earth, the nebula and fika are clear, with the dark silhouettes far back not mistakable for obstacles.",
+		"The planet: craters, geysers, bones, the crashed rocket, the saucer and the space buggy, the sky colours and the glow along the edge.",
+		"The domes: ribs, vines, plants, platforms and troopers; the dome mouth with its airlock post; the chamber's door, wall, girders and health bar; Gloop's 'Jump here' signs.",
+		"No errors came from the page in any of the recipes, runs or tours.",
+		"Tool quirks, not course findings: the recipe's toFinish (and testMedal) drops the run mid-rocket or into the shut boss chamber, so no real finish line was seen; the tour keeps the chamber shut past x 19800, and its x20300 frame wraps to the start."
+	]
+}

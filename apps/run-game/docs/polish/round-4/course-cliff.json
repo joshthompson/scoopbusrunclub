@@ -1,0 +1,158 @@
+{
+	"kind": "course",
+	"id": "cliff",
+	"name": "The Cliff",
+	"reviewed": "2026-12-02",
+	"commit": "35d5f5b",
+	"summary": "The Cliff is in good shape and everything from round 2 landed: the bus label is up out of the gliders' way on the cliff top, the island's shore now shelves in, the beach has its own palms, hut and a proper rowing boat, and the multiplayer zoom-out still draws the cliff, sea and beach to the bottom of the frame. Nothing threw an error. What's left is three small things: the island is only a thin strip of sand with open sea straight behind it, so it reads as a sandbar; the far-off boats added in round 2 sail in the foreground beside the buoys and seal rocks instead of out near the horizon, and one ferry overlaps a skerry; and the bus label drops back onto the last parked gliders a moment too early.",
+	"overview": [
+		{
+			"file": "overview-run-up.png",
+			"caption": "The cliff top: the field, runners, windsock and the row of gliders"
+		},
+		{
+			"file": "overview-glide.png",
+			"caption": "Out over the sea, climbing through a Ring"
+		},
+		{
+			"file": "overview-island-shore.png",
+			"caption": "The island's shelving shore, rocks and the first palm"
+		},
+		{
+			"file": "overview-finish.png",
+			"caption": "The finish arch, hut and rowing boat on the beach"
+		}
+	],
+	"changes": [
+		{
+			"id": "course-cliff-1",
+			"title": "Give the island some land behind its beach",
+			"priority": "medium",
+			"area": "art",
+			"effort": "medium",
+			"status": "skipped",
+			"simple": "After the long glide you land on a strip of sand with nothing behind it but open blue sea up to the horizon. The palms, the umbrella and the finish arch all stand against empty water, so the island looks like a sandbar rather than a desert island. A low ridge of dunes with a few scrub bushes along the back of the beach, in two different pieces so it doesn't repeat, would make it feel like land and give the last 800 metres something to run past.",
+			"shots": [
+				{
+					"file": "beach-sandbar.png",
+					"caption": "Open sea right up to the back edge of the sand",
+					"box": [
+						0,
+						300,
+						960,
+						115
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/cliff.ts",
+					"line": 337,
+					"match": "for (let x = ISLAND + 140; x < FINISH + 900; x += 130 + random() * 200) {",
+					"note": "scenery(): the beach loop. The new ridge goes after this loop, with its own random numbers"
+				},
+				{
+					"file": "src/courses/kit/cliffScenery.ts",
+					"line": 454,
+					"match": "export const dunegrass = pixelArt(14, 12, [",
+					"note": "the beach props: add the two new exports after dunegrass"
+				}
+			],
+			"steps": [
+				"Draw two pieces with the `pixel-art` skill as new exports in cliffScenery.ts after `dunegrass`: `dunesLow`, 110 by 14 cells, a long low ridge of sand (`#e2c487` body, `#f1d9a0` lit along the top, a darker `#c9a96a` shade under it) with a few sea-oat tufts like dunegrass; and `dunesScrub`, 90 by 22 cells, a taller rounded dune with two or three dark-green bushes (`#4e9a36`, `#6cbf4a` lit) on its top and a bare patch. Both start and end low (1 to 2 cells high at each end) so overlapping ends join up. Never skew or shear the art, and draw every cell by hand.",
+				"In scenery() after the beach loop (line 337 to 350), add a loop with its own `const ridge = seeded(3310)`: `let r = 0; for (let x = ISLAND + 200; x < FINISH + 1000; x += 170 + ridge() * 90) pieces.push({ x: Math.round(x), asset: r++ % 2 ? dunesScrub : dunesLow, scale: 2, setBack: 34 + Math.floor(ridge() * 8), overGap: false })`. Its own seeded stream keeps every other piece where it is.",
+				"`setBack` raises a piece up the screen, so 34 to 42 should put the ridge's foot just behind the sand's back edge (the sand's back edge is about 75 px above the foam line). Look at it in the tour: the ridge must sit on the sand, not float over the water, and must not hide the hut at LANDMARK or the palms' crowns. Adjust `setBack` by a few px if needed."
+			],
+			"check": "Tour `--as after 18200 18700 19300 20000`: dunes should run along the back of the sand in all four, never twice the same piece next to each other, with the palms, hut and finish arch in front of them.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "fine",
+					"text": "It’s fine as it is.",
+					"at": "2026-12-02T16:28",
+					"status": "skipped"
+				}
+			]
+		},
+		{
+			"id": "course-cliff-2",
+			"title": "Sail the far-off boats out near the horizon",
+			"priority": "low",
+			"area": "art",
+			"effort": "small",
+			"status": "done",
+			"simple": "Follows up round 2's \"Something to see out on the open sea\". The sailing boats and the ferry were meant to be far off, near the horizon, but they sail in the foreground, a few pixels above the sea floor, level with the buoys and seal rocks. The ferry is as big as a house next to a glider, and in this shot its bow runs into a seal skerry. They should sit out near the horizon, small and hazy, where there's nothing for them to bump into.",
+			"shots": [
+				{
+					"file": "ferry-low-on-sea.png",
+					"caption": "The ferry is in the foreground, touching the seal skerry",
+					"box": [
+						440,
+						400,
+						145,
+						72
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/cliff.ts",
+					"line": 397,
+					"match": "const setBack = 60 + Math.floor(afar() * 20)",
+					"note": "farOff(): how far up the screen each boat is"
+				}
+			],
+			"steps": [
+				"Change `const setBack = 60 + Math.floor(afar() * 20)` to `const setBack = 150 + Math.floor(afar() * 30)`. Larger `setBack` is higher on the screen, and the horizon is about 240 px above the sea floor, so 150 to 180 puts each hull just under it with the sail rising over the horizon line. Keep the same number of `afar()` calls.",
+				"Check where they land in the tour: the hull should sit under the horizon band, not on the far islands' bases. If it still looks too big, that's the art's size, not this value: leave the art alone.",
+				"The skerries, seal rocks and buoys (`outAtSea()`, `setBack` 6 to 50) stay as they are, so a boat and a rock no longer share a depth."
+			],
+			"check": "Tour `--as after 2500 4500 6500 9500`: boats near the horizon, nothing overlapping a skerry, and they clear every Ring and balloon on screen."
+		},
+		{
+			"id": "course-cliff-3",
+			"title": "Keep the bus label clear of the last parked gliders",
+			"priority": "low",
+			"area": "layout",
+			"effort": "small",
+			"status": "done",
+			"simple": "Follows up round 2's \"Keep the bus label off the parked gliders\". The label now sits high while you stand on the cliff top, but it drops back to its low position the moment you pass the cliff's edge, while the last row of parked gliders (and their riders) is still on the left of the screen. In this shot it covers the nearest glider and a rider's head. It should stay high until the gliders have scrolled off, then drop.",
+			"shots": [
+				{
+					"file": "boarding-bus-label.png",
+					"caption": "The label has dropped back onto the parked gliders",
+					"box": [
+						0,
+						225,
+						160,
+						48
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/Game.tsx",
+					"line": 940,
+					"match": "const onCliffTop = () =>",
+					"note": "the check that lifts the bus label, in the HUD"
+				}
+			],
+			"steps": [
+				"On the line after `const onCliffTop = () =>` (line 941), change `world.playerX() < world.course.sea.from` to `world.playerX() < world.course.sea.from + 700`. The gliders stand up to 560 px behind the edge, and the label covers the left 150 px of the screen, so the player has to be about 700 px past the edge before the last glider has scrolled off behind it.",
+				"Update the comment above it (line 936 to 939) to say \"on the cliff top, or just off it, with the gliders still on screen\".",
+				"Shared code: the HUD every course uses, but `course.sea` is only set on The Cliff, so no other course changes."
+			],
+			"check": "Run `npx tsx .claude/skills/polish/app.mts course:cliff <s>/app` and open boarding.png: the label should be high above the gliders. It should be back at its usual height in dive.png."
+		}
+	],
+	"fine": [
+		"Start screen: the cliff top, lighthouse, gate, windsock and cheering runners read clearly. The card says Run, Jump and Duck on purpose (round 1, closed after talk).",
+		"Round 2's fixes landed: the bus label sits high over the gliders while you run up to them, the island's shore shelves into the sea with rocks in the shallows and two palm islets ahead of it, the rowing boat at the finish now has a pointed bow, and the old flat-topped palm is gone from the beach.",
+		"The cliff face: textured and shaded down, with a ragged edge and surf at the foot. It has no strata on purpose, since layers across it looked like bricks (its comment in Sea.tsx).",
+		"Countdown, pause menu, the Finished and Scooped cards, and the gold medal reveal: nothing clipped, medals and the Rings goal readable. The race summary's layout is in round 4's menu-race-screens.",
+		"The glide: rings, gulls, balloons, turbines, storm bolts, whales, buoys with km signs and the shipwreck all read, with the sound for each hit in place (zap, clang, scan for a Ring). \"Land ahoy!\" marks the landing.",
+		"Multiplayer zoom-out (round 3's change): at the cliff top, off the cliff foot, and on the island's shore and finish, the rock, sea and sand all reach the bottom of the frame with no strips or tiles ending.",
+		"Phone: the start card and the cliff top fit, and the touch buttons sit in the corners clear of the gliders. The \"Bus 25206 M\" in the phone recipe shot is only the recipe's `busOff()`, not a bug.",
+		"No errors thrown in the page across the recipe, the glide or the tour. The Cliff has no Secret."
+	]
+}

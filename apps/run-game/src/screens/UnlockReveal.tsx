@@ -126,7 +126,6 @@ export function UnlockReveal(props: {
 				<Show when={props.runner.unlock}>
 					<div style={styles.why}>{props.runner.unlock}</div>
 				</Show>
-				<div style={styles.hint}>Choose them next time you pick a runner</div>
 				<button type="button" style={styles.go} onClick={props.onContinue}>
 					{last() ? 'Continue' : 'Next unlock'}
 					{touchScreen() ? ' ▶' : ' ↵'}
@@ -179,11 +178,6 @@ const styles = {
 	},
 	/** Where they were found: one line. */
 	why: { 'font-size': '16px', color: '#7fe08a', 'white-space': 'nowrap' },
-	hint: {
-		'font-family': '"Cabin", sans-serif',
-		'font-size': '15px',
-		opacity: 0.9,
-	},
 	/**
 	 * One of `SPARKS`, over and over (its animation's on it, with its
 	 * delay). Hidden till its first burst.

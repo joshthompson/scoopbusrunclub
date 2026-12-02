@@ -19,6 +19,7 @@ import {
 	STREAK_STEP,
 	isBad,
 	isLong,
+	lanesIn,
 	levelOf,
 	multiplierOf,
 	notesFor,
@@ -30,6 +31,7 @@ import {
 	tickAt,
 } from '../minigames/lollapascoopza'
 import { createLollapascoopzaSong } from '../music/lollapascoopzaPlayer'
+import { LANE_COLOURS, arrowsOf } from './art/rockArrows'
 import { headTop } from './heads'
 import { headFromFeetOf } from './sprites'
 
@@ -46,6 +48,8 @@ import { headFromFeetOf } from './sprites'
 
 /** A pixel, as everything's drawn: 2 px. */
 const CELL = 2
+
+export { LANE_COLOURS }
 
 // --- The tracks ------------------------------------------------------------
 
@@ -64,19 +68,16 @@ export const TRACK_BOTTOM = TRACK_TOP + 146
 const TRAVEL_STEPS = 8
 const PX_PER_STEP = (LINE_Y - LANES_TOP + 8) / TRAVEL_STEPS
 
-/** Each arrow's colours: base, lit, shade. Left, down, up, right. */
-export const LANE_COLOURS: [string, string, string][] = [
-	['#f04fd0', '#ff9cec', '#a8278e'],
-	['#36c4f8', '#a0e8ff', '#1d78b8'],
-	['#5cd858', '#b4f59c', '#2c903a'],
-	['#ffa22c', '#ffd88c', '#c0660e'],
-]
 const PANEL = '#0e0a1e'
 const PANEL_LANE = '#130e28'
 const BEAT_LINE = '#2c2452'
 const BAR_LINE = '#4a3c80'
 const RECEPTOR_EDGE = '#8a84a8'
 const RECEPTOR_INSIDE = '#262040'
+/** An arrow they've not got on their level, at the line: only just there. */
+const RECEPTOR_OFF = '#221c3a'
+/** How far ahead the arrows a level's adding are lit up, in ticks: as its first notes come into sight. */
+const COMING_TICKS = 60
 const DUD: [string, string, string] = ['#4e4866', '#6c6688', '#3a3550']
 const CABLE = '#2a2738'
 /** The multiplier's bar: empty, and filling, by how many times over: one, two, three, and four, when it's all blue. */
@@ -91,64 +92,6 @@ const STAR_PANEL = '#0a1436'
 /** Its notes, outlines: white along their lit edges, blue round the rest. */
 const STAR_EDGE_LIT = '#ffffff'
 const STAR_GLOW = '#6cc8ff'
-
-/** Arrows, `size` cells square, for each lane: their cells, by what they're painted. */
-type ArrowCells = {
-	body: number[][]
-	lit: number[][]
-	shade: number[][]
-	edge: number[][]
-}
-const arrowSets = new Map<number, ArrowCells[]>()
-
-/**
- * Each lane's arrow, `size` cells square: a left arrow, its head to its
- * tip at the left and a shaft out right, turned each way; lit along its
- * top edges and shaded along its bottom ones, the same lit from above
- * whichever way it points.
- */
-function arrowsOf(size: number): ArrowCells[] {
-	const found = arrowSets.get(size)
-	if (found) return found
-	const half = Math.floor(size / 2)
-	const left = Array.from({ length: size }, (_, y) =>
-		Array.from({ length: size }, (_, x) => {
-			const fromMiddle = Math.abs(y - (size - 1) / 2)
-			const head = x <= half && x >= Math.floor(fromMiddle)
-			const shaft = x > half && fromMiddle < size * 0.22
-			return head || shaft
-		}),
-	)
-	const has = (lane: Lane, x: number, y: number) => {
-		if (x < 0 || y < 0 || x >= size || y >= size) return false
-		switch (lane) {
-			case 0:
-				return left[y][x]
-			case 3:
-				return left[y][size - 1 - x]
-			case 2:
-				return left[x][y]
-			default:
-				return left[x][size - 1 - y]
-		}
-	}
-	const sets = ([0, 1, 2, 3] as Lane[]).map((lane) => {
-		const cells: ArrowCells = { body: [], lit: [], shade: [], edge: [] }
-		for (let y = 0; y < size; y++)
-			for (let x = 0; x < size; x++) {
-				if (!has(lane, x, y)) continue
-				const open = (dx: number, dy: number) => !has(lane, x + dx, y + dy)
-				if (open(0, -1)) cells.lit.push([x, y])
-				else if (open(0, 1) || open(1, 0)) cells.shade.push([x, y])
-				else cells.body.push([x, y])
-				if (open(0, -1) || open(0, 1) || open(1, 0) || open(-1, 0))
-					cells.edge.push([x, y])
-			}
-		return cells
-	})
-	arrowSets.set(size, sets)
-	return sets
-}
 
 /** An arrow, `size` cells square, its middle at `cx`, `cy`. */
 function paintArrow(
@@ -260,6 +203,9 @@ export function beatOf(world: World) {
 /** How far back, in steps, a long note's arrow can be and its tail still be to go past the line. */
 const HOLD_BACK = 32
 
+/** Each lane's arrow, as a letter. */
+const ARROW_GLYPHS = ['←', '↓', '↑', '→']
+
 /** How long a change of level's news is up. */
 const LEVEL_NEWS_TICKS = 90
 
@@ -269,6 +215,7 @@ const LOST_TICKS = 30
 /** Words too long for a narrow podium's panel, said shorter. */
 const SHORT_WORDS: Record<string, string> = {
 	'Let go': 'Drop',
+	WINNER: 'WIN!',
 }
 
 /** Where someone came, said short: 2nd, 3rd, 4th. */
@@ -453,6 +400,12 @@ export function createLollapascoopza(world: World) {
 			const lanesLeft = snap(left + (width - 4 * laneWide) / 2)
 			const laneMiddle = (lane: number) =>
 				lanesLeft + lane * laneWide + laneWide / 2
+			// The arrows they've got, on their level: now, and coming down
+			// the track. The others are there, dark, for when they have.
+			const has = new Set([
+				...lanesIn(r.levels, sectionAt(show.song, now)),
+				...lanesIn(r.levels, sectionAt(show.song, now + COMING_TICKS)),
+			])
 
 			// Hung from the rig: a cable up from each side of it.
 			ctx.fillStyle = CABLE
@@ -490,6 +443,7 @@ export function createLollapascoopza(world: World) {
 			ctx.fillStyle = star ? STAR_PANEL : PANEL
 			ctx.fillRect(left, TRACK_TOP, width, TRACK_BOTTOM - TRACK_TOP)
 			for (let lane = 0; lane < 4; lane++) {
+				if (!has.has(lane as Lane)) continue
 				ctx.fillStyle = PANEL_LANE
 				ctx.fillRect(
 					lanesLeft + lane * laneWide + CELL,
@@ -522,14 +476,15 @@ export function createLollapascoopza(world: World) {
 			const pressed = running && now - r.moveAt >= 0 && now - r.moveAt < 8
 			for (let lane = 0 as Lane; lane < 4; lane = (lane + 1) as Lane) {
 				const on = pressed && r.move === lane
+				const off = !has.has(lane)
 				paintReceptor(
 					ctx,
 					lane,
 					size,
 					laneMiddle(lane),
 					LINE_Y,
-					on ? '#ffffff' : RECEPTOR_EDGE,
-					on ? coloursOf(lane)[0] : RECEPTOR_INSIDE,
+					off ? RECEPTOR_OFF : on ? '#ffffff' : RECEPTOR_EDGE,
+					off ? PANEL : on ? coloursOf(lane)[0] : RECEPTOR_INSIDE,
 				)
 			}
 			// Long notes' tails, behind their arrows: up from the arrow to
@@ -728,30 +683,42 @@ export function createLollapascoopza(world: World) {
 		const section = sectionAt(song, now)
 		const level = levelOf(levels, section)
 		const y = TRACK_TOP - 60
+		// Beside the middle, at the track's outer side, clear of the clock.
+		const mid = VIEW_WIDTH / 2
+		const centre = left + width / 2
+		const side = centre < mid - 20 ? -1 : centre > mid + 20 ? 1 : 0
+		const across = (text: string) =>
+			snap(
+				side < 0
+					? left + 2
+					: side > 0
+						? left + width - 2 - textWide(text, CELL)
+						: left + (width - textWide(text, CELL)) / 2,
+			)
 		const word = LEVELS[level]
-		paintText(
-			ctx,
-			word,
-			snap(left + (width - textWide(word, CELL)) / 2),
-			y,
-			CELL,
-			LEVEL_COLOURS[level],
-		)
+		paintText(ctx, word, across(word), y, CELL, LEVEL_COLOURS[level])
 		const before = section > 0 ? levelOf(levels, section - 1) : level
 		const since = now - sectionStart(song, section)
 		if (before === level || since < 0 || since >= LEVEL_NEWS_TICKS) return
 		const up = level > before
-		let text = up ? 'LEVEL UP!' : 'EASIER'
-		if (textWide(text, CELL) > width - 4) text = up ? 'UP!' : 'EASY'
+		// A new arrow: which.
+		const lanes = lanesIn(levels, section)
+		const added = lanes.find(
+			(lane) => !lanesIn(levels, section - 1).includes(lane),
+		)
+		const arrow = added === undefined ? undefined : ARROW_GLYPHS[added]
+		let text = arrow ? `NEW ${arrow}!` : up ? 'LEVEL UP!' : 'EASIER'
+		if (textWide(text, CELL) > width - 4)
+			text = arrow ? `${arrow}!` : up ? 'UP!' : 'EASY'
 		ctx.save()
 		ctx.globalAlpha = 1 - Math.max(0, since - 40) / (LEVEL_NEWS_TICKS - 40)
 		paintText(
 			ctx,
 			text,
-			snap(left + (width - textWide(text, CELL)) / 2),
-			snap(y - 6 - since * 0.15),
+			across(text),
+			snap(y - 16 - since * 0.08),
 			CELL,
-			up ? '#ffffff' : '#9fa8ff',
+			up ? '#ffffff' : '#b8c0ff',
 		)
 		ctx.restore()
 	}
@@ -786,9 +753,12 @@ export function createLollapascoopza(world: World) {
 		streak.score = points
 		streak.times = times
 		const bottom = TRACK_TOP - 10
-		/** Digits as big as fit over the track, their bottom at `y`, `dx` across. */
+		/**
+		 * Digits over the track, their bottom at `y`, `dx` across: big if a
+		 * five-digit score would fit, so a score never shrinks as it grows.
+		 */
 		const digits = (text: string, fill: string, y: number, dx = 0) => {
-			const cell = textWide(text, CELL * 2) <= width - 8 ? CELL * 2 : CELL
+			const cell = textWide('00000', CELL * 2) <= width - 8 ? CELL * 2 : CELL
 			paintText(
 				ctx,
 				text,

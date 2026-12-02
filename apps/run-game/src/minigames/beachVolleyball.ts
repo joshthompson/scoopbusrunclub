@@ -102,7 +102,7 @@ const BOUNCE_KEEP = 0.6
 const THUD_SPEED = 2
 
 /** A point's start: the ball held up over the serving side, this high, this long, then dropped. */
-const DROP_HIGH = 330
+const DROP_HIGH = 450
 const SERVE_HOLD = 50
 /** How long after a point's scored before the next: the umpire's arm up. */
 export const SCORED_PAUSE = 110
@@ -132,7 +132,7 @@ export const beachVolleyball: Minigame = {
 	name: 'Beach Volleyball',
 	tagline: 'Two teams, one floaty ball',
 	blurb:
-		'Two teams, a net and a big floaty ball: run or jump into it to send it over. If it lands on your side, they score. It shrinks and speeds up as a point goes on. First to 3 wins!',
+		'Run or jump into the big floaty ball to hit it. The longer a point goes on, the smaller and faster it gets.',
 	goals: [
 		'Hit the ball over the net',
 		'Don’t let it land on your side',
@@ -523,6 +523,8 @@ function startBeachVolleyball(world: World): MinigameRun {
 			const t = show.scored?.team ?? (points[0] > points[1] ? 0 : 1)
 			return world.order() || show.scored ? POINT_COLOURS[t] : undefined
 		},
+		// Up in the sky, clear of the scoreboard (the held serve's above them).
+		announceTop: '13%',
 		// A bot: making for where the ball'll come down, if it's on its side
 		// and it's the nearest of its team to it, a little off, the worse it
 		// is the more; back to its place, if not. Slow to think again, the

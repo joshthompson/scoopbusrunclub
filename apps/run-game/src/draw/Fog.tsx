@@ -195,13 +195,57 @@ const DEEP_BOTTOM = VIEW_HEIGHT * 2
 const DEEP_FADE = 90
 /** How much darker it gets the further down, over how far under the deck's bottom. */
 const DEEP_SHADE = '#8aa4b8'
-const DEEP_SHADING = 140
+const DEEP_SHADING = 220
+/**
+ * And over the deck's own body, there: a wash of that shade, none at its
+ * top, so its lit puffs stay white, and thicker the further down, to
+ * `DEEP_WASH` of it by `DEEP_WASH_DEPTH` under its top and on down. Its
+ * body is a pale slab otherwise, with nothing to say how far down it goes.
+ */
+const DEEP_WASH = 0.5
+const DEEP_WASH_DEPTH = 200
+const deepWash = (alpha: number) => `rgba(138, 164, 184, ${alpha})`
 
 /**
- * Under a deck, over its `deep` stretch: the cloud going on down, `left`
- * to `right` of it in view, from inside its body, under its tiles, so its
- * bottom's puffs hang in it. Thickening from nothing at its near end, as
- * the deck does, and thinning out at its far end.
+ * Paints `fill` over a deck's `deep` stretch, `left` to `right` of it in
+ * view (as `l` to `r`): thickening from nothing at its near end, as the
+ * deck does, and thinning out at its far end.
+ */
+function inDeep(
+	ctx: CanvasRenderingContext2D,
+	deck: DeckLook,
+	left: number,
+	right: number,
+	height: number,
+	fill: (c: CanvasRenderingContext2D, l: number, r: number) => void,
+) {
+	if (!deck.deep) return
+	const from = deck.deep.from - deck.from
+	const to = deck.deep.to - deck.from
+	const l = Math.max(left, from)
+	const r = Math.min(right, to)
+	if (r <= l) return
+	if (l >= from + DECK_FADE && r <= to - DEEP_FADE) return fill(ctx, l, r)
+	inLayer(
+		ctx,
+		1,
+		(c) => fill(c, l, r),
+		(c) => {
+			const fade = c.createLinearGradient(from, 0, to, 0)
+			const span = to - from
+			fade.addColorStop(0, 'rgba(0, 0, 0, 0)')
+			fade.addColorStop(Math.min(0.5, DECK_FADE / span), 'black')
+			fade.addColorStop(Math.max(0.5, 1 - DEEP_FADE / span), 'black')
+			fade.addColorStop(1, 'rgba(0, 0, 0, 0)')
+			c.fillStyle = fade
+			c.fillRect(l, 0, r - l, height)
+		},
+	)
+}
+
+/**
+ * Under a deck, over its `deep` stretch: the cloud going on down, from
+ * inside its body, under its tiles, so its bottom's puffs hang in it.
  */
 function paintDeep(
 	ctx: CanvasRenderingContext2D,
@@ -210,36 +254,34 @@ function paintDeep(
 	right: number,
 	height: number,
 ) {
-	if (!deck.deep) return
-	const from = deck.deep.from - deck.from
-	const to = deck.deep.to - deck.from
-	const l = Math.max(left, from)
-	const r = Math.min(right, to)
-	if (r <= l) return
 	const top = PUFF + 40
-	const fill = (c: CanvasRenderingContext2D) => {
-		// As the deck's body is, down to its bottom, then darker on down.
+	inDeep(ctx, deck, left, right, height, (c, l, r) => {
+		// As the deck's body is, then darker on down.
 		const bottom = PUFF + deck.depth
 		const shade = c.createLinearGradient(0, top, 0, bottom + DEEP_SHADING)
 		shade.addColorStop(0, CLOUD)
-		shade.addColorStop(
-			(bottom - top) / (bottom + DEEP_SHADING - top),
-			CLOUD_SHADE,
-		)
+		shade.addColorStop(0.3, CLOUD_SHADE)
 		shade.addColorStop(1, DEEP_SHADE)
 		c.fillStyle = shade
 		c.fillRect(l, top, r - l, height - top)
-	}
-	if (l >= from + DECK_FADE && r <= to - DEEP_FADE) return fill(ctx)
-	inLayer(ctx, 1, fill, (c) => {
-		const fade = c.createLinearGradient(from, 0, to, 0)
-		const span = to - from
-		fade.addColorStop(0, 'rgba(0, 0, 0, 0)')
-		fade.addColorStop(Math.min(0.5, DECK_FADE / span), 'black')
-		fade.addColorStop(Math.max(0.5, 1 - DEEP_FADE / span), 'black')
-		fade.addColorStop(1, 'rgba(0, 0, 0, 0)')
-		c.fillStyle = fade
-		c.fillRect(l, top, r - l, height - top)
+	})
+}
+
+/** Over a deck's tiles, over its `deep` stretch: its wash of shade (see `DEEP_WASH`). */
+function washDeep(
+	ctx: CanvasRenderingContext2D,
+	deck: DeckLook,
+	left: number,
+	right: number,
+	height: number,
+) {
+	inDeep(ctx, deck, left, right, height, (c, l, r) => {
+		const wash = c.createLinearGradient(0, PUFF, 0, PUFF + DEEP_WASH_DEPTH)
+		wash.addColorStop(0, deepWash(0))
+		wash.addColorStop(0.2, deepWash(DEEP_WASH * 0.4))
+		wash.addColorStop(1, deepWash(DEEP_WASH))
+		c.fillStyle = wash
+		c.fillRect(l, PUFF, r - l, height - PUFF)
 	})
 }
 
@@ -260,7 +302,8 @@ export function paintFogDeck(
 	const left = Math.max(0, view.left)
 	const right = Math.min(width, view.right)
 	if (right <= left) return
-	paintDeep(ctx, deck, left, right, deckBox(deck, world.zoom()).height)
+	const height = deckBox(deck, world.zoom()).height
+	paintDeep(ctx, deck, left, right, height)
 	tiles.forEach((tile, i) => {
 		const draw = (c: CanvasRenderingContext2D) =>
 			paintTiled(
@@ -294,6 +337,7 @@ export function paintFogDeck(
 			c.fillRect(0, -PUFF, width, deck.depth + PUFF * 4 + 40)
 		})
 	})
+	washDeep(ctx, deck, left, right, height)
 }
 
 /** The deck's tiles, along it. */

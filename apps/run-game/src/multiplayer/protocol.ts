@@ -1,5 +1,6 @@
 import type { BeastFrame } from '../game/manBearPig'
 import type { Phase } from '../game/world'
+import type { Action } from '../input'
 import type { MinigameFrame } from '../minigames/types'
 import type { CustomRunner } from '../runners/customRunners'
 import type { Avatar } from '../runners/looks'
@@ -59,6 +60,12 @@ export function codeFromScan(text: string) {
 	const code = cleanCode(text.trim())
 	return code.length === CODE_LENGTH ? code : ''
 }
+
+/**
+ * How far behind the newest frame it's sent a Remote Player's phone plays
+ * the race back, in ticks: two frames, so there's always one to head for.
+ */
+export const PLAYBACK_BEHIND_TICKS = 4
 
 /** The longest name a Player can go by: long enough, and still fits over their head. */
 export const MAX_PLAYER_NAME = 12
@@ -314,6 +321,10 @@ export interface PadView {
 	minigame?: string
 	/** And what to do in it, in a line ("Pick tulips, dodge potatoes"). */
 	minigameHint?: string
+	/** In a minigame, the buttons they've to play with just now, if not all four (see `MinigameRun['buttons']`). */
+	buttons?: Action[]
+	/** And how they're drawn, if not plainly (see `Minigame['arrowLook']`). */
+	arrowLook?: 'rock'
 	paused: boolean
 	/**
 	 * A Round on its start screen, held till its Starter presses anything: the
@@ -609,7 +620,14 @@ export interface RaceFrame {
 	obstacles: ObstacleFrame[]
 	/** Every boost that's been had or is cheering. */
 	boosts: BoostFrame[]
-	popups: { id: number; text: string; x: number; y: number; born: number }[]
+	popups: {
+		id: number
+		text: string
+		x: number
+		y: number
+		born: number
+		colour?: string
+	}[]
 	/** Reactions on their way up the screen, from whoever's watching. */
 	reactions?: ShownReaction[]
 	/** Racers' ids in the order they came, once the Round's decided. */

@@ -2406,12 +2406,14 @@ function zonePart(
 	if (!zone.fault || here === 0 || along >= zone.fault)
 		return here === k ? [top, bottom] : undefined
 	// Ragged, a little up and down, 2 px at a time; and wandering as it
-	// climbs, so it's a fault, not a ruler line.
+	// climbs, so it's a fault, not a ruler line: a slow lean, and a zigzag
+	// about 90 px long that bends it back and forth on its way up.
 	const rag =
 		Math.round(
 			Math.sin(x * 0.37) * 2 +
 				Math.sin(x * 0.11) * 2 +
-				Math.sin(x * 0.021 + zone.from) * 14,
+				Math.sin(x * 0.021 + zone.from) * 14 +
+				Math.sin(x * 0.07 + zone.from * 0.5) * 7,
 		) * 2
 	const fault =
 		Math.round((VIEW_HEIGHT * (1 - along / zone.fault)) / 2) * 2 + rag

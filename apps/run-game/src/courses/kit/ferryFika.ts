@@ -85,17 +85,3 @@ export const karelianPie = pixelArt(12, 7, [
 		'#7a5028',
 	]),
 ])
-
-/**
- * A captain's hat, left up on the ferry's roof: white, its peak black, a
- * gold anchor on its band. Not fika, but well worth having. 12 by 8.
- */
-export const captainsHat = pixelArt(12, 8, [
-	[2, 0, 8, 2, '#ffffff'],
-	[1, 1, 10, 3, '#f3f1ea'],
-	[1, 4, 10, 2, '#1e2328'],
-	[5, 4, 2, 2, '#e2c25a'],
-	[0, 6, 9, 2, '#1e2328'],
-	[2, 1, 4, 1, '#ffffff'],
-	[9, 6, 3, 1, '#3a4047'],
-])

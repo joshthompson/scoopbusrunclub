@@ -48,6 +48,7 @@ import {
 	BEACH,
 	CORAL,
 	FISH_SCHOOL,
+	FISH_SCHOOL_TIGHT,
 	KELP,
 	OCTOPUS,
 	REEF,
@@ -541,7 +542,19 @@ function scenery(random: () => number, clearOf: number[]): Scenery[] {
 	// diplodocus and the pond too. Its own random, so nothing laid out
 	// after it moves.
 	const grass = seeded(6503)
-	const undergrowth = [sapling, horsetails, coneCycad]
+	// Eight in turn, any three running alike-free (a clump's second plant
+	// is one on from the next and two on from its own), the red cone
+	// twice in the eight.
+	const undergrowth = [
+		sapling,
+		horsetails,
+		coneCycad,
+		fallenLog,
+		horsetails,
+		sapling,
+		fallenLog,
+		coneCycad,
+	]
 	let u = 0
 	for (let x = START_X + 300; x < VOLCANO.from; x += 90 + grass() * 110) {
 		// Lower still under the pond, clear of its near bank.
@@ -553,8 +566,8 @@ function scenery(random: () => number, clearOf: number[]): Scenery[] {
 			setBack: -(PATH_BACK + PATH_FRONT + 110 + down),
 			front: true,
 		})
-		// Every other one, a second plant lower down, to make a clump.
-		if (u % 2)
+		// Now and then, a second plant lower down, to make a clump.
+		if (grass() < 0.5)
 			pieces.push({
 				x: Math.round(x + 60),
 				asset: undergrowth[(u + 1) % undergrowth.length],
@@ -1158,10 +1171,23 @@ export const dinoIsland: CourseDefinition = {
 						height: 56,
 						frames: FISH_SCHOOL.count,
 						scale: 2,
-						count: 3,
+						count: 2,
 						seconds: 14,
 						bob: 8,
 						band: [120, 420],
+					},
+					// A tighter shoal, its own shape, so no two look alike: one
+					// up near the surface, one down low, clear of the diver.
+					{
+						asset: FISH_SCHOOL_TIGHT.asset,
+						width: FISH_SCHOOL_TIGHT.width,
+						height: 56,
+						frames: FISH_SCHOOL_TIGHT.count,
+						scale: 2,
+						count: 2,
+						seconds: 17,
+						bob: 6,
+						band: [40, 400],
 					},
 				],
 			},

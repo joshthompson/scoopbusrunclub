@@ -1,0 +1,132 @@
+{
+  "kind": "course",
+  "id": "huddinge",
+  "name": "Huddinge",
+  "reviewed": "2026-12-02",
+  "commit": "35d5f5b",
+  "summary": "Huddinge is still one of the best-looking courses and nothing threw an error in the page. Round 2's changes all landed (the antlers are clear of the birch, the strip under the forest was lightened, the front plants are bigger and in autumn colours), and round 3's zoom-out check still holds: the whole course draws across a zoomed-out two-player view. What's left is the lower third of the screen, which is still plain speckled olive between the front plants, and the forest's dark band, which still stops in a straight line, most obviously when zoomed out.",
+  "overview": [
+    {
+      "file": "overview-start.png",
+      "caption": "Just past the start gate"
+    },
+    {
+      "file": "overview-harvester.png",
+      "caption": "The harvester, nearly 2 km in"
+    },
+    {
+      "file": "overview-ledge.png",
+      "caption": "The granite ledge and the second deer"
+    },
+    {
+      "file": "overview-finish.png",
+      "caption": "The finish arch"
+    }
+  ],
+  "changes": [
+    {
+      "id": "course-huddinge-1",
+      "title": "Put plants lower down the screen so the bottom third isn't empty",
+      "priority": "medium",
+      "area": "art",
+      "effort": "small",
+      "status": "done",
+      "simple": "This follows up round 2's change 2. The front plants now stand in the band just below the path, but the bottom third of the screen, below them, is still plain speckled olive with nothing on it for long stretches. After this, the plants are placed over a deeper band, down to the bottom edge, so something drifts by down there as well, and there are a few more of them. The ground reads as a forest floor all the way down instead of a flat carpet.",
+      "shots": [
+        {
+          "file": "x4000-bare-lower-screen.png",
+          "caption": "1 km: below the path, the bottom 150 px has one red tuft in it",
+          "box": [
+            0,
+            400,
+            960,
+            140
+          ]
+        },
+        {
+          "file": "x6000-bare-lower-screen.png",
+          "caption": "1.5 km: the whole lower third is bare olive",
+          "box": [
+            0,
+            400,
+            960,
+            140
+          ]
+        }
+      ],
+      "where": [
+        {
+          "file": "src/courses/huddinge.ts",
+          "line": 182,
+          "match": "const down = Math.round(random() * 110)",
+          "note": "foreground: how far below the path's front edge a plant stands"
+        },
+        {
+          "file": "src/courses/huddinge.ts",
+          "line": 178,
+          "match": "at += 130 + random() * 230",
+          "note": "foreground: the gap between plants"
+        }
+      ],
+      "steps": [
+        "Line 182: change `Math.round(random() * 110)` to `Math.round(random() * 210)`, so plants stand down to about the bottom edge of the screen (a plant's own height is added on top, so the tallest, the bracken at 36, may be clipped by the bottom: that's fine, plants can run off the edge).",
+        "Line 178: change `at += 130 + random() * 230` to `at += 100 + random() * 180`, so there are about a quarter more plants to fill the deeper band.",
+        "Check the plants still clear the harvester, deer and ledge (the `nearHarvester`, `nearDeer`, `nearLedge` test on the line above is unchanged). Nothing else shares `foreground()`."
+      ],
+      "check": "Run the tour at x4000 and x6000: the bottom 150 px should have a plant, leaf drift or log in it most of the way along, and no plant should hide the runner or the pause HUD."
+    },
+    {
+      "id": "course-huddinge-2",
+      "title": "Soften the straight edge where the dark hill band meets the field",
+      "priority": "low",
+      "area": "art",
+      "effort": "small",
+      "status": "done",
+      "simple": "This follows up round 2's change 4. The dark brown band behind the trees is lighter than it was, but it still stops in a dead straight line across the whole screen where the lighter yellow-olive field starts. Zoomed out for two players it's a clear horizontal stripe. After this, the band is nearly the same colour as the field where they meet, so the join barely shows and the forest floor reads as one slope.",
+      "shots": [
+        {
+          "file": "zoomed-x4500-band-edge.png",
+          "caption": "Zoomed out: the dark band ends in a hard straight line above the path",
+          "box": [
+            0,
+            150,
+            960,
+            70
+          ]
+        },
+        {
+          "file": "x4000-bare-lower-screen.png",
+          "caption": "Normal view: the same edge, a colour step at about y 305",
+          "box": [
+            0,
+            295,
+            960,
+            20
+          ]
+        }
+      ],
+      "where": [
+        {
+          "file": "src/courses/huddinge.ts",
+          "line": 360,
+          "match": "'sepia(0.9) saturate(1.6) brightness(0.66)',",
+          "note": "look.hills: the third (nearest) hill's filter, whose bottom edge is the straight line"
+        }
+      ],
+      "steps": [
+        "Line 360: the nearest hill's filter gives a pixel of about `#7d6e44` (125,110,68) above the edge, and the field below is `#857538` (133,117,56). Change `brightness(0.66)` to `brightness(0.7)` and `saturate(1.6)` to `saturate(1.9)`, then sample a pixel just above the edge in the tour frame and tune the two until it's within about 6 of each channel of `#857538`.",
+        "This filter only styles the third hill layer. The other two lines of `hills` are for the far hills, and stay as they are."
+      ],
+      "check": "Run the tour (and the zoomed copy) at x4000 and x4500: the line where the band meets the field should be hard to find. Also look at x13500, a hill, in case the band there looks too light against the trees."
+    }
+  ],
+  "fine": [
+    "Start screen, countdown, running view, pause menu, finished and scooped cards, and the phone's start and running views: match the rest of the game and read clearly",
+    "Round 2's antlers fix: the golden birch no longer hides the antlers' spot above the ledge's end (x11575), and the ledge reads the same zoomed out",
+    "Round 2's front plants: bracken, wine-red blueberry, leaf drifts and logs are all autumn colours and fit the forest (change 1 only asks for more of them, lower down)",
+    "Round 3's zoom-out: at 2.9x with the other racer 1000 px behind, the forest bands, ground, path, harvester, ledge and finish all draw across the whole width, and the small sky and forest are the shared zoom finding on course-everest",
+    "The harvester and its log pile, the deer, boars and piglets, anthills, fallen logs, km signs and obstacle spacing",
+    "The finish arch with pines and spruce behind its left post: on purpose, the owner closed it in round 2",
+    "No errors in the page during the recipe or the tours"
+  ]
+}

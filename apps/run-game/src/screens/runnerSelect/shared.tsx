@@ -527,6 +527,8 @@ export function EditButton(props: {
 					style={{
 						...previewStyles.back,
 						...previewStyles.edit,
+						// Taller on a phone, to match Run's touch size; no key, so even sides.
+						...(touchScreen() ? { padding: '12px 14px 13px' } : {}),
 						...props.style,
 					}}
 					aria-label={`Edit ${custom().name}`}
@@ -555,6 +557,8 @@ export function GoRow(props: { sel: RunnerSelect; style?: JSX.CSSProperties }) {
 				type="button"
 				style={{
 					...previewStyles.go,
+					// Taller on a phone, where the scaled-down stage makes it hard to hit.
+					...(touchScreen() ? { padding: '14px 20px 15px' } : {}),
 					...(sel.locked() ? previewStyles.goLocked : {}),
 					...(sel.denied() ? previewStyles.goDenied : {}),
 				}}

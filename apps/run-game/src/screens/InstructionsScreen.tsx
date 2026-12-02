@@ -61,11 +61,11 @@ export function InstructionsScreen(props: { onBack: () => void }) {
 					style={{ width: '48px', transform: 'scaleX(-1)' }}
 				/>
 			),
-			text: "The Scoop Bus is right behind you. Get caught, or fall down a gap, and you're out.",
+			text: "The Scoop Bus is right behind you. Get scooped, or fall down a gap, and you're out of the race.",
 		},
 		{
 			icon: (
-				<Examples>
+				<Examples zoom={0.85}>
 					<img
 						src={ROCK.asset}
 						alt=""

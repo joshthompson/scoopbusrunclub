@@ -1,0 +1,206 @@
+{
+	"kind": "minigame",
+	"id": "lollapascoopza",
+	"name": "Lollapascoopza",
+	"reviewed": "2026-12-02",
+	"commit": "35d5f5b",
+	"summary": "Lollapascoopza has grown a lot since round 2: every player now plays at their own level (Easy up to Expert), starting with just left and right, with a level label and a LEVEL UP or EASIER message over each track, more points at the higher levels, and the phone buttons that appear as arrows are added. It works well. Round 2's fixes held (clock, song name on the wall, Super grade at every size), the bots hit about 70 percent of the notes, games end at about 66 seconds with a clear winner at 1, 4 and 8 players, and no errors were thrown in the page. What is rough is all around the new level labels and the score numbers: the big clock in the middle covers the labels of the middle tracks, the level-change message floats on top of the label it belongs to, the winner's panel reads WINNE at eight players, and once a score passes 1000 at seven or eight players its digits suddenly shrink to half size, so the player in the lead has the smallest number.",
+	"overview": [
+		{
+			"file": "start-card.png",
+			"caption": "The start card over the stage: two goal lines and the clock at 1:04."
+		},
+		{
+			"file": "go-wall.png",
+			"caption": "Just before the song: title, NOW PLAYING and the song name on the wall, the level labels over the scores."
+		},
+		{
+			"file": "four-players-middle.png",
+			"caption": "Four players on a song: all on Easy, left and right arrows only, the clock in the middle."
+		},
+		{
+			"file": "eight-players.png",
+			"caption": "Eight players: one has already moved up to Medium, and up and down arrows light on their receptors."
+		},
+		{
+			"file": "eight-winner.png",
+			"caption": "The song over at eight players: the places on the podiums, and ELINE ROCKS! on the wall."
+		},
+		{
+			"file": "phone-playing.png",
+			"caption": "On a phone at Easy: just the two buttons, left and right, in their lane colours."
+		},
+		{
+			"file": "result-card.png",
+			"caption": "The result card after the song."
+		}
+	],
+	"changes": [
+		{
+			"id": "minigame-lollapascoopza-1",
+			"title": "Make the winner's panel read WINNER at eight players",
+			"priority": "medium",
+			"area": "bug",
+			"effort": "small",
+			"status": "done",
+			"simple": "When the song ends, the winner's podium is meant to flash WINNER. With eight players the podiums are narrow, the word does not fit, and the game just chops it to the first five letters, so the winner's own panel says WINNE, while everyone else's reads 2ND, 3RD and so on. After the change the winner's panel says WIN! at the narrow size and WINNER everywhere else, so nobody sees a half word.",
+			"shots": [
+				{
+					"file": "eight-winner.png",
+					"caption": "The winner's podium reads WINNE; the others read 2ND to 8TH.",
+					"box": [
+						738,
+						452,
+						80,
+						34
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/draw/lollapascoopza.ts",
+					"line": 216,
+					"match": "const SHORT_WORDS: Record<string, string> = {",
+					"note": "SHORT_WORDS, the shorter way of saying a word that is too wide for a narrow podium's panel (used in `say`, line 316, which otherwise cuts a word to its first 5 letters)"
+				}
+			],
+			"steps": [
+				"In `SHORT_WORDS` (line 216), add a second entry under `'Let go': 'Drop',`: `WINNER: 'WIN!',`. The `say` call for the winner passes the word `'WINNER'` (line 327), so this key matches exactly.",
+				"`WIN!` is 4 letters, 23 px wide at 2 px cells, which fits the 68 px panel (64 px usable) that eight players get; `WINNER` (35 px) already fits at seven players and fewer, so only the eight-player podium changes.",
+				"No other word needs it: the places (`2ND`, `8TH`) and the grade words are all short enough."
+			],
+			"check": "Run `play.mts shot lollapascoopza <s> --players 8 --bot <bot.js> --at 3960` (bot.js is `return world.minigame.bot(racer)`) and read the winner's podium: it says WIN! and flashes. Then the same with `--players 4`: it still says WINNER."
+		},
+		{
+			"id": "minigame-lollapascoopza-2",
+			"title": "Keep the level labels clear of the clock, and their messages clear of the label",
+			"priority": "medium",
+			"area": "layout",
+			"effort": "small",
+			"status": "done",
+			"simple": "The new level word (EASY, MEDIUM...) sits over each player's score, at the very height of the big clock in the middle of the screen. With two, four or six players the two tracks either side of the middle have their labels cut by the clock: the end of EASY is covered, and a level-change message like EASIER is hidden behind the clock's digits. The message also starts right on top of the level word it belongs to and only slowly floats up, so for the first second the two overprint, and it is dim and low contrast against the stage's lights. After the change the labels next to the middle sit at the outer side of their track, clear of the clock, and the message starts above the label instead of on it.",
+			"shots": [
+				{
+					"file": "level-news-clock.png",
+					"caption": "0:22 covers the end of the second track's EASY and the EASIER message over the third; NEW ↓! sits on MEDIUM.",
+					"box": [
+						215,
+						25,
+						440,
+						50
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/draw/lollapascoopza.ts",
+					"line": 689,
+					"match": "snap(left + (width - textWide(word, CELL)) / 2),",
+					"note": "`paintLevel`: the level word's x (line 689) and y (`TRACK_TOP - 60`, line 684); the message's x (line 712) and y `snap(y - 6 - since * 0.15)` (line 713)"
+				}
+			],
+			"steps": [
+				"In `paintLevel` (line 684 area), after `const y = TRACK_TOP - 60`, add `const mid = VIEW_WIDTH / 2` and `const side = left + width / 2 < mid - 20 ? -1 : left + width / 2 > mid + 20 ? 1 : 0` (`left` is relative to the layer, which starts at the arena wall, so the arena middle is `VIEW_WIDTH / 2`; check it on a shot).",
+				"Add a helper `const across = (text: string) => snap(side < 0 ? left + 2 : side > 0 ? left + width - 2 - textWide(text, CELL) : left + (width - textWide(text, CELL)) / 2)` and use it for both texts: the level word (line 689, replacing `snap(left + (width - textWide(word, CELL)) / 2)` with `across(word)`) and the message (line 712, with `across(text)`). At 4 players the clock covers x 425 to 535 on screen; the second track is then left-aligned (about x 337 to 383) and the third right-aligned (about 584 to 630), both clear of it.",
+				"Line 713: change `snap(y - 6 - since * 0.15)` to `snap(y - 16 - since * 0.08)`, so the message starts 2 px above the label (the label is 14 px tall) and drifts up about 7 px over its 90 ticks, instead of overprinting the label for its first second.",
+				"Line 719: the message colour for `EASIER`, `#9fa8ff`, to `#b8c0ff`, so it reads against the rig.",
+				"A track centred on the middle (3, 5 or 7 players) stays centred and so is still partly under the clock. That case was not captured in this review: after the change take a 3 player shot, and if its label is covered, tell the owner rather than moving it (the score digits start at y 74, so there is no room to lower the label)."
+			],
+			"check": "Run `app.mts minigame:lollapascoopza <s>/out` and read `middle.png` and `late.png` (4 players): no level word or message is under the clock, and a LEVEL UP or EASIER message sits clear above its own label. Then `play.mts shot lollapascoopza <s> --players 3 --bot <bot.js> --at 1800` to look at the middle track (the shot has no clock; use `app.mts` with a 3 player Room if it needs seeing)."
+		},
+		{
+			"id": "minigame-lollapascoopza-3",
+			"title": "Stop the score digits jumping to half size past 1000",
+			"priority": "low",
+			"area": "layout",
+			"effort": "small",
+			"status": "done",
+			"simple": "Scores are drawn as big as will fit over each track. With seven or eight players there is room for three big digits but not four, so the moment a score reaches 1000 it shrinks to half size, and by the song's middle the player in the lead has the smallest number on the screen, next to rivals whose numbers are twice as big, while 3 digit neighbours nearly touch (575 and 570 run together). After the change every score is drawn at one fixed size from the start — big for up to five players, half-size for six to eight — chosen to fit even a five-digit score, so nobody's number jumps when it passes 1000 (or 10000) and none run together.",
+			"shots": [
+				{
+					"file": "eight-score-sizes.png",
+					"caption": "The leader's 1361 is drawn at half size between 3-digit scores that are twice as big; 575 and 570 almost touch.",
+					"box": [
+						140,
+						45,
+						690,
+						50
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/draw/lollapascoopza.ts",
+					"line": 752,
+					"match": "const cell = textWide(text, CELL * 2) <= width - 8 ? CELL * 2 : CELL",
+					"note": "`digits` inside `paintScore`: picks 4 px cells if the text fits the track width minus 8, otherwise 2 px cells"
+				}
+			],
+			"steps": [
+				"Line 752: replace the test so the size does not depend on the current score but on the widest a score can reach — five digits — so it is fixed for the whole game and still fits a 5-digit leader without jumping: `const cell = textWide('00000', CELL * 2) <= width - 8 ? CELL * 2 : CELL`. A 5-digit score at 4 px cells is 116 px, so this keeps big digits for up to 5 players (tracks 128 px or wider) and uses 2 px cells for 6, 7 and 8 players (tracks 76 to 104 px) from the first note.",
+				"Scores do reach five digits: a strong player on the Expert sections scores up to 300 a note (25 for a double note, times the 4× streak and the 3× Expert level), so a full song can pass 10000. The game's own bots are kept near Easy and stay in four digits, so a bot shot won't show a 5-digit score — the fixed size is what keeps it from jumping when a human reaches one.",
+				"The score's bottom stays at `TRACK_TOP - 10` (line 748), so the half-size digits sit lower, with a gap to the level label above. If that gap reads as empty, also move `paintLevel`'s `y` (`TRACK_TOP - 60`, line 684) down by 8 to `TRACK_TOP - 52`; it then ends at y 74, clear of the digits, which start at y 88.",
+				"Only the scoring digits change; the popping white flash, the lost-multiplier X and the 1 to 5 player layouts (which keep the big digits) are unchanged."
+			],
+			"check": "Run `play.mts shot lollapascoopza <s> --players 8 --bot <bot.js> --at 1700 3300`: every score is the same small size, before and after 1000. Do the same at `--players 6` (small now too) and `--players 5` (still big). The bots won't reach five digits, so also confirm it by width: a 5-digit score is 116 px, which fits the 128 px five-player track at big cells and the 76 px eight-player track easily at small cells, so it never has to shrink.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "Make sure it works well for 5 digit scores also",
+					"at": "2026-12-02T16:20"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Reworked so the fixed size is chosen to fit a five-digit score, not a four-digit one: the test now uses '00000'. A 5-digit score is 116 px at the big cells, which fits tracks of 128 px and wider, so big digits stay for up to five players and six, seven and eight players use the half-size cells from the first note. That means six-player tracks (104 px) now go half-size too, where before they stayed big and a 5-digit score would have overflowed them. A strong human on the Expert sections can pass 10000, so this stops the jump at 10000 as well as at 1000; the game's own bots stay in four digits, so I also gave the check the width maths to confirm the 5-digit case, since a bot shot won't produce one.",
+					"at": "2026-12-02T16:27"
+				}
+			]
+		},
+		{
+			"id": "minigame-lollapascoopza-4",
+			"title": "Tell the player to hold the long notes",
+			"priority": "low",
+			"area": "text",
+			"effort": "small",
+			"status": "done",
+			"simple": "The start card says only to press each arrow as it hits the line. Long notes with a tail need the arrow held down for the whole tail to score the extra points, and nothing before the song says so, so a first-time player taps them and loses points without knowing why. The longer how-to (hold the long ones) lives only on the minigame's menu text. After the change the start card has a middle line, Hold the long ones till the tail ends, so it is said just before the song starts.",
+			"shots": [
+				{
+					"file": "start-card.png",
+					"caption": "Two goal lines and nothing about holding long notes.",
+					"box": [
+						275,
+						270,
+						420,
+						60
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/lollapascoopza.ts",
+					"line": 468,
+					"match": "goals: ['Press each arrow as it hits the line', 'Highest score wins'],",
+					"note": "`goals` on the `lollapascoopza` minigame: the lines of the start card, in order"
+				}
+			],
+			"steps": [
+				"Line 468: change to `goals: ['Press each arrow as it hits the line', 'Hold the long ones to the end', 'Highest score wins'],` (the card showed four lines in round 1, so three fit). Prettier will put each on its own line.",
+				"This is the start card's text only; the blurb on the menu is not touched here (its trimming is in the menu-course-select plan)."
+			],
+			"check": "Run `app.mts minigame:lollapascoopza <s>/out` and read `start.png` and `phone-start.png`: three lines, none wrapping or clipped."
+		}
+	],
+	"fine": [
+		"Round 2's changes held: the song name and a readable NOW PLAYING sit clear of the name tags on the wall before the start; the best grade reads Super at every player count.",
+		"The winner's name and ROCKS! behind the performers is on purpose (owner, round 2): it is up on the stage's big back screen.",
+		"Levels: the labels, their colours, the lit-up receptors for arrows still to come, and the NEW arrow message all read well, and the phone shows only the arrows a player has.",
+		"Playing with the game's own bot: 66 to 74 percent of notes hit, games end at about 66 seconds with a clear winner at 1, 4 and 8 players, and the level system keeps most bots on Easy to Medium, as it should.",
+		"Hold notes with their tails and the double-note bars are clear; at four times over the track goes blue and glows as before.",
+		"Pause menu, result card and the phone's two lane-coloured buttons are fine.",
+		"The how-to-play, the hit bursts, the FASTER! message and the chorus title still read well and are unchanged from round 2.",
+		"No errors were thrown in the page in the recipe, the shots or the sims."
+	]
+}

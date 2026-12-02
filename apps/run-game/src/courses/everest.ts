@@ -670,9 +670,14 @@ export const everest: CourseDefinition = {
 				PATH_FRONT + 14,
 				'url(#everest-face)',
 				false,
-				only(within([MORAINE, SNOW_LINE])),
+				only(within([MORAINE, SNOW_LINE + 400])),
 			],
-			[PATH_FRONT + 14, 'url(#everest-snow)', false, only(inSnow)],
+			[
+				PATH_FRONT + 14,
+				'url(#everest-snow)',
+				false,
+				only((along) => along >= SNOW_LINE - 400),
+			],
 			[
 				PATH_FRONT + 14,
 				'url(#everest-blue-ice)',

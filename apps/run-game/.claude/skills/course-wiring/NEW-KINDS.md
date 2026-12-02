@@ -13,7 +13,7 @@ Newest: `pizzaSlice` (Midnattsloppet's).
 - `FikaItem` union, `FIKA_SIZE`, and the course's `<NAME>_FIKA` list in `game/fika.ts`
 - its art drawn in the course's `courses/kit/<course>Fika.ts`, and listed in `ART`, `draw/art/fika.tsx`
 - `COLLECTABLE_NAMES` and `PICKUP_WORD` in `game/collectables.ts` (most fika says `'Fika!'`; the course's own items get their own word)
-- worn as a hat when picked up (like the captain's hat)? `WORN_FIKA` in `game/hats.ts`
+- worn as a hat when picked up (none are, now; a findable hat is a `hat` boost instead)? `WORN_FIKA` in `game/hats.ts`
 
 ## Hat
 

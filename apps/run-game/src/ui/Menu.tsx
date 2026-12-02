@@ -165,6 +165,9 @@ export function Menu(props: {
 								padding: `${props.rowPad ?? '4px'} 16px ${props.rowPad ?? '4px'} 8px`,
 								...(isSelected() ? styles.itemSelected : {}),
 								...(item.disabled ? styles.itemDisabled : {}),
+								...(item.disabled && isSelected()
+									? styles.itemSelectedDisabled
+									: {}),
 							}}
 							onMouseEnter={onHover(() => {
 								props.onPoint?.()
@@ -361,6 +364,13 @@ const styles = {
 	},
 	itemDisabled: {
 		color: 'rgba(255, 255, 255, 0.4)',
+	},
+	/** Picked but can't be chosen: a faded bar, its words still readable. */
+	itemSelectedDisabled: {
+		background: 'rgba(255, 210, 63, 0.3)',
+		color: 'rgba(255, 255, 255, 0.6)',
+		border: '3px solid rgba(255, 255, 255, 0.4)',
+		'box-shadow': 'none',
 	},
 	cursor: {
 		width: '22px',

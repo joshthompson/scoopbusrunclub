@@ -144,7 +144,7 @@ export const fruitKebab: Minigame = {
 	name: 'Fruit Kebab',
 	tagline: 'Skewer the flying fruit',
 	blurb:
-		'Cannons fire fruit into the air: catch it on the sword on your head. First to six wins!',
+		'Cannons fire the fruit high into the air: get under it and skewer it as it falls.',
 	goals: [
 		'Catch flying fruit on the sword on your head',
 		'First to 6 fruit wins',
@@ -266,6 +266,7 @@ function startFruitKebab(world: World): MinigameRun {
 	function skewer(racer: Racer, piece: Fruit) {
 		const b = racer.body
 		b.skewered = [...(b.skewered ?? []), piece.kind]
+		b.skewerAt = world.ticks()
 		lastAt.set(racer.id, world.raceTicks())
 		const point = swordPoint(racer)
 		if (done(racer)) {
@@ -502,6 +503,9 @@ function startFruitKebab(world: World): MinigameRun {
 				const kinds = (a.skewers?.[i] ?? []).map(
 					(k) => FRUIT_KINDS[k] ?? 'apple',
 				)
+				// A catch the Host made: slid on here too.
+				if (kinds.length > (racer.body.skewered?.length ?? 0))
+					racer.body.skewerAt = world.ticks()
 				racer.body.skewered = kinds
 				racer.body.celebrating =
 					kinds.length >= KEBAB || world.order()?.[0] === racer

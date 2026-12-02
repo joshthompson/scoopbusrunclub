@@ -1,0 +1,250 @@
+{
+	"kind": "menu",
+	"id": "round",
+	"name": "Multi Player rounds and results",
+	"reviewed": "2026-12-02",
+	"commit": "35d5f5b",
+	"summary": "The Round screens still hold together: start card, race HUD, pause, Standings (with and without a leaderboard beside them) and Pick and Choose, and the round 2 fixes all landed well. What is rough now is Pick and Choose with minigames: long names like Hungry Hungry Goose overflow their cards, played cards go see-through so their text is hard to read, and the preview picture is just empty grass for a minigame while its rules are said twice. After that there is a repeated minigame name over the results board.",
+	"overview": [
+		{
+			"file": "race-start.png",
+			"caption": "A race Round's start card"
+		},
+		{
+			"file": "race-hud.png",
+			"caption": "A race under way: HUD and progress bar"
+		},
+		{
+			"file": "race-standings.png",
+			"caption": "The Standings after a race"
+		},
+		{
+			"file": "minigame-start.png",
+			"caption": "A minigame Round's start card"
+		},
+		{
+			"file": "minigame-standings.png",
+			"caption": "Standings beside the minigame leaderboard"
+		},
+		{
+			"file": "pick-goose-overflow.png",
+			"caption": "Pick and Choose with minigames"
+		}
+	],
+	"changes": [
+		{
+			"id": "menu-round-1",
+			"title": "Stop the long minigame names overflowing their cards in Pick and Choose",
+			"priority": "medium",
+			"area": "layout",
+			"effort": "small",
+			"status": "done",
+			"simple": "In Pick and Choose, a long name like Hungry Hungry Goose wraps to three lines. Together with the word Minigame under it and the Played note, that is more than the card can hold, so the lines crowd the card's edges and the Played note is jammed against the bottom. When every choice is a minigame, the word Minigame on every card says nothing, so it will only be shown when the choices are a mix of courses and minigames. That gives the long names room, and anything that still won't fit is clipped inside the card, not spilling out.",
+			"shots": [
+				{
+					"file": "pick-goose-overflow.png",
+					"caption": "Hungry Hungry Goose highlighted: three-line name, Minigame and Played crammed to the card's edges",
+					"box": [
+						538,
+						260,
+						130,
+						84
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/multiplayer/CoursePick.tsx",
+					"line": 161,
+					"match": "<span style={styles.cardNote}>Minigame</span>",
+					"note": "The Minigame note shown on every minigame card"
+				},
+				{
+					"file": "src/multiplayer/CoursePick.tsx",
+					"line": 243,
+					"match": "card: {",
+					"note": "Card style: add overflow hidden"
+				}
+			],
+			"steps": [
+				"Above `return`, add `const mixed = () => pool().some((i) => !PLAYS[i].minigame)`.",
+				"Line 160: change `<Show when={PLAYS[i].minigame}>` to `<Show when={mixed() && PLAYS[i].minigame}>`, so cards say Minigame only beside real courses.",
+				"In `styles.card` (line 243) add `overflow: 'hidden'` so nothing can spill over the 3 px border.",
+				"Nothing else shares this: `CoursePick` is only used by the Pick and Choose Round."
+			],
+			"check": "Re-run the `round` recipe to the pick shots: the Hungry Hungry Goose card shows three name lines and Played, all inside the card with a gap above and below; no card says Minigame when the pool is all minigames."
+		},
+		{
+			"id": "menu-round-2",
+			"title": "Keep already-played cards readable, not see-through",
+			"priority": "medium",
+			"area": "art",
+			"effort": "small",
+			"status": "done",
+			"simple": "In Pick and Choose, courses that have already been played are drawn 60% see-through, so the scenery behind shows through the card and the white text gets lost in it (Hungry Hungry Goose is almost unreadable while the cursor is elsewhere). They will instead stay solid but with a darker, greyer look: faded text and border over the same dark panel, so you can still see they are played, and still read them.",
+			"shots": [
+				{
+					"file": "pick-goose-dimmed.png",
+					"caption": "Hungry Hungry Goose played and not selected: the trees behind show through the text",
+					"box": [
+						538,
+						260,
+						130,
+						84
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/multiplayer/CoursePick.tsx",
+					"line": 258,
+					"match": "cardPlayed: { opacity: 0.6 },",
+					"note": "The played-card look"
+				}
+			],
+			"steps": [
+				"Replace line 258 with `cardPlayed: { color: 'rgba(255, 255, 255, 0.55)', 'border-color': 'rgba(255, 255, 255, 0.4)' },` so the card keeps its 0.9-opaque dark background (from `styles.card`) and only the text and border fade.",
+				"`cardPlayed` is applied only on line 150 (`played(i).dim && i !== props.cursor`), so nothing else changes."
+			],
+			"check": "Re-run the pick shots with the cursor off the played Goose card: its name and Played note read clearly on a solid dark card, a little greyer than the unplayed ones, and the scenery no longer shows through it."
+		},
+		{
+			"id": "menu-round-3",
+			"title": "Don't show an empty green picture for minigames on the pick screen",
+			"priority": "medium",
+			"area": "art",
+			"effort": "small",
+			"status": "done",
+			"simple": "On the pick screen, the picture window at the top left shows what the next Round looks like. For a minigame it is only a strip of sky and bare grass, the same for every game, because the arena is drawn by the game itself and not by the course. A blank picture tells you nothing and takes a third of the panel. For minigames the window will be left out, so the goals and description can be bigger and easier to read; real courses keep their moving preview.",
+			"shots": [
+				{
+					"file": "pick-goose-overflow.png",
+					"caption": "The preview window is only sky and grass for a minigame",
+					"box": [
+						36,
+						92,
+						300,
+						168
+					]
+				},
+				{
+					"file": "pick-goose-dimmed.png",
+					"caption": "Same blank picture for Jughead",
+					"box": [
+						36,
+						92,
+						300,
+						168
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/multiplayer/CoursePick.tsx",
+					"line": 117,
+					"match": "<div style={styles.window}>",
+					"note": "The preview window"
+				},
+				{
+					"file": "src/multiplayer/CoursePick.tsx",
+					"line": 129,
+					"match": "<Goals goals={minigame.goals} size={14} />",
+					"note": "Goals list, small because the window took the room"
+				}
+			],
+			"steps": [
+				"Wrap the whole `<div style={styles.window}>...</div>` (lines 117-123) in `<Show when={!PLAYS[props.cursor]?.minigame}>`. It still shows for courses.",
+				"Line 129: change `size={14}` to `size={18}` so the goals fill the room the window left (the Round start card uses 18 by default).",
+				"Keep the 3 px white frame on the panel as is. Check Pick and Choose with a mixed pool (courses and minigames): the window still shows on courses and the panel doesn't jump height badly when moving between them (the panel is a fixed column, content is top-aligned, so it only leaves empty space under a course)."
+			],
+			"check": "Re-run the pick shots: on a minigame the panel starts with its name, then big goals; moving onto a course brings the moving preview back."
+		},
+		{
+			"id": "menu-round-4",
+			"title": "Say how each minigame is won once on the pick screen, not twice",
+			"priority": "low",
+			"area": "text",
+			"effort": "small",
+			"status": "done",
+			"simple": "Under a minigame's goals, the pick screen repeats the same rules again as a paragraph (carry the eggs to your nest, steal theirs, most eggs wins). The Round's own start card already dropped that paragraph because the goals say it all. It will be dropped here too, so the panel is short and the two screens match.",
+			"shots": [
+				{
+					"file": "pick-goose-overflow.png",
+					"caption": "Goals, then the same rules as a paragraph",
+					"box": [
+						22,
+						262,
+						326,
+						215
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/multiplayer/CoursePick.tsx",
+					"line": 131,
+					"match": "<div",
+					"note": "The blurb div, shown for minigames too"
+				},
+				{
+					"file": "src/multiplayer/CoursePick.tsx",
+					"line": 137,
+					"match": "{PLAYS[props.cursor]?.minigame?.blurb ??",
+					"note": "Minigame blurb"
+				}
+			],
+			"steps": [
+				"Make the blurb show only for courses: change line 137 to `{PLAYS[props.cursor]?.minigame ? undefined : PLAYS[props.cursor]?.course.blurb}`, or wrap the div in `<Show when={!PLAYS[props.cursor]?.minigame}>`.",
+				"Then `styles.blurbUnder` (line 234) is unused: delete it, and the `...(PLAYS[props.cursor]?.minigame ? styles.blurbUnder : {})` spread on line 134.",
+				"This matches `SHOW_START_BLURB = false` in `Round.tsx` (line 54)."
+			],
+			"check": "Re-run the pick shots: a minigame's panel shows name and goals only; a course still shows its blurb."
+		},
+		{
+			"id": "menu-round-5",
+			"title": "Don't repeat the minigame's name over its leaderboard on the Standings screen",
+			"priority": "low",
+			"area": "consistency",
+			"effort": "small",
+			"status": "done",
+			"simple": "After a minigame, the screen title already says Round 1 and the minigame's name, and the leaderboard beside the Standings repeats the name again as its own heading. The heading will go, leaving just the ranked rows, as the board's own notes say it should where everyone knows what was just played.",
+			"shots": [
+				{
+					"file": "minigame-standings.png",
+					"caption": "LOLLAPASCOOPZA as the title and again as the board's heading",
+					"box": [
+						604,
+						92,
+						236,
+						32
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/multiplayer/Party.tsx",
+					"line": 739,
+					"match": "boardOf(world, game, world.course.name)",
+					"note": "The board kept for the screens after the Round"
+				}
+			],
+			"steps": [
+				"Change line 739 to `boardOf(world, game)`, so `title` is undefined (see the doc on `Board.title`: none, where everyone knows what was just played).",
+				"The corner board in `MinigameBoard.tsx` makes its own board with a title and is not affected. Check that the board is still a good size beside the Standings: it's at least 220 px wide from `BoardView`'s `min-width`."
+			],
+			"check": "Re-run the `round` recipe to the minigame Standings: the board beside the Standings has no heading, only medals, names and scores, its top lined up with the Standings panel."
+		}
+	],
+	"fine": [
+		"The race start card, minigame start card (goals only), and their blinking prompts naming the Starter",
+		"The race HUD: 'Round N \u00b7 course', 'N of M running', the progress bar, bus distance and name tags",
+		"The Standings after a race: two-player panel, place and note, points and (+N); buttons with the picked one yellow",
+		"The Standings beside a minigame board: names, place and points fit",
+		"The minigame corner board stays small, on purpose (owner, round 1)",
+		"The pause menu in a minigame Round",
+		"The picked card at full yellow strength (round 2's fix landed)",
+		"The pick clock and its red last five seconds, no hint line",
+		"No errors in the page in any shot",
+		"The progress bar with bunched runners, the Standings without column headings, and a name tag clipped at the left edge: fine (owner, round 2)"
+	]
+}

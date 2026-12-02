@@ -17,15 +17,43 @@ const IRON = '#2e2b29'
 const DARK = '#0e0c0b'
 const DARK_SHADE = '#2a241d'
 
+/** How far its winch's beam stands over the top of its ring, in cells. */
+const WELL_UP = 8
 /** A wellhead, in cells: its width and height, its mouth's width, and how far down its front lip is from its top. */
 const WELL_W = 34
-const WELL_H = 12
+const WELL_H = 12 + WELL_UP
 const WELL_MOUTH = 24
-const WELL_LIP = 4
+const WELL_LIP = 4 + WELL_UP
 /** How far its foot's sunk into the cobbles. */
 const WELL_SUNK = 2
 
-const WELL_RECTS: PixelRect[] = [
+const WINCH = '#6b4a2b'
+const WINCH_LIT = '#8a6238'
+const BUCKET = '#a77b49'
+const BUCKET_SHADE = '#8a6238'
+
+/**
+ * Its winch, over its far side, all behind whoever's at it: a post either
+ * end, stood on the ring's far side, a crossbeam over them, and a bucket
+ * hanging on its rope over the mouth's left end, clear of its middle.
+ */
+const WINCH_RECTS: PixelRect[] = [
+	[3, 1, 2, WELL_UP + 2, WINCH],
+	[3, 1, 1, WELL_UP + 2, WINCH_LIT],
+	[29, 1, 2, WELL_UP + 2, WINCH],
+	[29, 1, 1, WELL_UP + 2, WINCH_LIT],
+	[3, 0, 28, 2, WINCH],
+	[3, 0, 28, 1, WINCH_LIT],
+	// The bucket, on its rope.
+	[9, 2, 1, 2, WINCH],
+	[8, 4, 4, 1, WINCH],
+	[8, 5, 4, 3, BUCKET],
+	[11, 5, 1, 3, BUCKET_SHADE],
+	[8, 6, 4, 1, WINCH],
+]
+
+/** Its ring of stone, `WELL_UP` down, under its winch. */
+const RING_RECTS: PixelRect[] = [
 	// The far side of its ring, round over the dark.
 	[6, 0, 22, 1, SANDSTONE_LIT],
 	[3, 1, 28, 1, SANDSTONE],
@@ -49,9 +77,17 @@ const WELL_RECTS: PixelRect[] = [
 	[0, 11, 34, 1, SANDSTONE_DARK],
 ]
 
+const WELL_RECTS: PixelRect[] = [
+	...WINCH_RECTS,
+	...RING_RECTS.map(
+		([x, y, w, h, fill]): PixelRect => [x, y + WELL_UP, w, h, fill],
+	),
+]
+
 /**
  * An old-town well: a low ring of pale sandstone blocks, a little proud of
- * the cobbles, open on top, dark down it. Drawn a cell to two pixels, as a
+ * the cobbles, open on top, dark down it, a wooden winch over its far side
+ * with a bucket hanging from it. Drawn a cell to two pixels, as a
  * Secret's way in: all of it, `back`, behind whoever's at it; and its near
  * lip and face, `front`, over them, so whoever drops in goes down inside
  * it. `mouth` is how wide it's open, `rim` how high its lip stands over the
@@ -177,9 +213,14 @@ const COUNTER = '#8a6238'
 const COUNTER_LIT = '#a77b49'
 const APPLE = '#d8443a'
 const ORANGE = '#e8902e'
+const PEAR = '#b9c94a'
+const AWNING_BLUE = '#3f6fa8'
+const AWNING_BLUE_SHADE = '#2f5584'
+const AWNING_GREEN = '#4f8a4a'
+const AWNING_GREEN_SHADE = '#3a6a37'
 
-/** A market stall: a striped awning over a counter of fruit crates. 34 by 30. */
-export const marketStall = (() => {
+/** A market stall, its awning striped `awning` and white, its second crate heaped with `fruit`. */
+const stall = (awning: string, awningShade: string, fruit: string) => {
 	const rects: PixelRect[] = [
 		// Its two poles, up to the awning.
 		[2, 4, 2, 26, POLE],
@@ -189,7 +230,7 @@ export const marketStall = (() => {
 	for (let x = 0, i = 0; x < 34; x += 4, i++) {
 		const w = Math.min(4, 34 - x)
 		const [fill, shade] =
-			i % 2 === 0 ? [AWNING, AWNING_SHADE] : [CANVAS, CANVAS_SHADE]
+			i % 2 === 0 ? [awning, awningShade] : [CANVAS, CANVAS_SHADE]
 		rects.push([x, 0, w, 6, fill], [x, 6, w, 1, shade])
 		if (w === 4) rects.push([x + 1, 7, 2, 1, shade])
 	}
@@ -199,7 +240,7 @@ export const marketStall = (() => {
 		[3, 18, 28, 1, COUNTER_LIT],
 		[3, 23, 28, 1, POLE],
 		[3, 28, 28, 2, POLE],
-		// Two crates on it, heaped with apples and oranges.
+		// Two crates on it, heaped with apples and the stall's other fruit.
 		[6, 15, 10, 3, COUNTER_LIT],
 		[6, 16, 10, 1, POLE],
 		[18, 15, 10, 3, COUNTER_LIT],
@@ -208,14 +249,21 @@ export const marketStall = (() => {
 		[7, 13, 2, 1, APPLE],
 		[10, 13, 3, 1, APPLE],
 		[14, 13, 1, 1, APPLE],
-		[18, 14, 10, 1, ORANGE],
-		[19, 13, 3, 1, ORANGE],
-		[23, 13, 2, 1, ORANGE],
-		[26, 13, 1, 1, ORANGE],
+		[18, 14, 10, 1, fruit],
+		[19, 13, 3, 1, fruit],
+		[23, 13, 2, 1, fruit],
+		[26, 13, 1, 1, fruit],
 		[7, 13, 1, 1, '#ffffff'],
 		[11, 13, 1, 1, '#ffffff'],
 		[20, 13, 1, 1, '#ffffff'],
 		[24, 13, 1, 1, '#ffffff'],
 	)
 	return pixelArt(34, 30, rects)
-})()
+}
+
+/** A market stall: a striped awning over a counter of fruit crates. 34 by 30. */
+export const marketStall = stall(AWNING, AWNING_SHADE, ORANGE)
+/** Another trader's: a blue-and-white awning, apples and pears. */
+export const marketStallBlue = stall(AWNING_BLUE, AWNING_BLUE_SHADE, PEAR)
+/** And another's: a green-and-white awning, apples and oranges. */
+export const marketStallGreen = stall(AWNING_GREEN, AWNING_GREEN_SHADE, ORANGE)

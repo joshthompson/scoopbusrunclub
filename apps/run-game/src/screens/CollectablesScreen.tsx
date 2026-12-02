@@ -81,6 +81,8 @@ const placeOf = (i: number) => {
  */
 export function CollectablesScreen(props: { onBack: () => void }) {
 	const found = () => COLLECTABLES.filter(hasCollected).length
+	/** Every one found: the tally in gold, a moment for finishing. */
+	const complete = () => found() === COLLECTABLES.length
 	/** The card the keys are on; or, past the last, Back. */
 	const [selected, setSelected] = createSignal(0)
 	const onBack = () => selected() === CARDS.length
@@ -174,8 +176,19 @@ export function CollectablesScreen(props: { onBack: () => void }) {
 				title="Collectables"
 				style={{ width: '900px', padding: '14px 18px' }}
 			>
-				<div style={styles.tally}>
-					{found()} of {COLLECTABLES.length} found
+				<div
+					style={{
+						...styles.tally,
+						...(complete() ? { color: '#ffd23f', opacity: 1 } : {}),
+					}}
+				>
+					{complete() ? (
+						'Everything found!'
+					) : (
+						<>
+							{found()} of {COLLECTABLES.length} found
+						</>
+					)}
 				</div>
 				<div style={styles.body}>
 					<div style={styles.gridBox}>

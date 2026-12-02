@@ -55,7 +55,7 @@ export const ROOM_MODES: RoomModeInfo[] = [
 		mode: 'pick',
 		label: 'Pick and Choose',
 		note: 'A random Player picks',
-		about: 'Someone at random picks each course, as long as you like',
+		about: 'Someone at random picks each course',
 		repeats: true,
 		picks: true,
 	},
@@ -70,12 +70,23 @@ const MINIGAME_ABOUT: Partial<Record<RoomMode, string>> = {
 	half: '10 Rounds · a good long go',
 	marathon: 'Every minigame, once each',
 	backyard: 'Round and round, till you call it',
-	pick: 'Someone at random picks each Round, as long as you like',
+	pick: 'Someone at random picks each Round',
+}
+
+/** How long a go of only minigames is, on the big screen: in Rounds, likewise. */
+const MINIGAME_NOTE: Partial<Record<RoomMode, string>> = {
+	parkrun: '5 Rounds',
+	half: '10 Rounds',
+	marathon: 'Every minigame',
 }
 
 /** What's said of `mode` to the Starter, choosing: in Rounds, if they're all minigames. */
 export const roomModeAbout = (mode: RoomModeInfo, kind: RoundKind) =>
 	(kind === 'minigames' && MINIGAME_ABOUT[mode.mode]) || mode.about
+
+/** What's said of `mode` on the big screen: in Rounds, if they're all minigames. */
+export const roomModeNote = (mode: RoomModeInfo, kind: RoundKind) =>
+	(kind === 'minigames' && MINIGAME_NOTE[mode.mode]) || mode.note
 
 /** One way a Room's Rounds can be raced, as the lobby and the Starter's phone offer it. */
 export interface GameModeInfo {

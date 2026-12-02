@@ -204,10 +204,8 @@ const FERN_FROND = '#3f8a46'
 const FERN_LIT = '#7cc060'
 const ROCK_WATER = '#f4f8f8'
 const ROCK_WATER_SHADE = '#c8dcdc'
-const STONE_LIT = '#b6b4ac'
 const STONE = '#8f8d86'
 const STONE_JOINT = '#6f6d67'
-const STONE_FOOT = '#56544f'
 
 /** A tall slender tree, trunk from `foot` up `height`, a small crown and moss hanging from its boughs. */
 function mossy(
@@ -318,7 +316,8 @@ export const TRAIL_SLOPE: Band = (() => {
 	// The waterfall down the gully at x 560: a thread of white, broken, with a pool of foam at its foot.
 	for (let y = 92; y < 176; y += 2) {
 		const sway = Math.round(Math.sin(y / 14) * 1) * 2
-		const w = y < 120 ? 2 : y < 150 ? 4 : 2
+		const w = y < 120 ? 4 : y < 150 ? 6 : 4
+		grid.rect(560 + sway - w / 2 - 2, y, w + 4, 2, ROCK_WATER_SHADE)
 		grid.rect(
 			560 + sway - w / 2,
 			y,
@@ -327,42 +326,11 @@ export const TRAIL_SLOPE: Band = (() => {
 			(y / 2) % 7 === 0 ? ROCK_WATER_SHADE : ROCK_WATER,
 		)
 	}
-	grid.rect(552, 176, 16, 2, ROCK_WATER)
-	grid.rect(556, 178, 8, 2, ROCK_WATER_SHADE)
+	grid.rect(548, 176, 24, 2, ROCK_WATER)
+	grid.rect(552, 178, 16, 2, ROCK_WATER_SHADE)
 	// Rock on each side of its top, where it leaves the cliff.
 	grid.rect(552, 88, 6, 4, STONE)
 	grid.rect(564, 90, 6, 4, STONE_JOINT)
-
-	// A stretch of old Inca terrace wall among the trees, and a stair climbing beside it.
-	{
-		const x0 = 214
-		const y0 = 134
-		for (let course = 0; course < 6; course++) {
-			for (let x = 0; x < 130; x += 2) {
-				const joint =
-					(Math.floor(x / 2) + course * 3) % (5 + (course % 2)) === 0
-				const colour =
-					course === 0
-						? STONE_LIT
-						: course === 5
-							? STONE_FOOT
-							: joint
-								? STONE_JOINT
-								: STONE
-				grid.rect(x0 + x, y0 + course * 2, 2, 2, colour)
-			}
-		}
-		// Stair: steps rising to the right, each step lit on top.
-		for (let s = 0; s < 7; s++) {
-			const sx = x0 + 140 + s * 10
-			const sy = y0 + 12 - s * 4
-			grid.rect(sx, sy, 10, 2, STONE_LIT)
-			grid.rect(sx, sy + 2, 10, 4, STONE)
-		}
-		// Bushes at the wall's foot, in front.
-		for (const dx of [8, 48, 96, 126])
-			clump(grid, x0 + dx, y0 + 16, 6, SLOPE_DARK, SLOPE_LIT, SLOPE_GULLY)
-	}
 
 	// Tree ferns in the canopy.
 	for (const [x, y, trunk, size] of [

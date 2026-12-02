@@ -80,6 +80,34 @@ async function finish(d: Driver, settleMs = 1500) {
 	await d.waitFor(/Run again|Next:/, 30000)
 	await d.release('ArrowRight')
 	await d.wait(settleMs)
+	await pastReveal(d)
+}
+
+/**
+ * A first medal (always, on a fresh profile) is revealed over the summary
+ * with a Continue: past it, to the summary itself.
+ */
+async function pastReveal(d: Driver) {
+	if (!/Continue/.test(await d.text())) return
+	await d.key('Enter')
+	await d.wait(1500)
+}
+
+/** Waits till the page no longer says `text` (an old card going), for at most `maxMs`. */
+async function waitGone(d: Driver, text: RegExp, maxMs = 10000) {
+	for (let t = 0; t < maxMs; t += 250) {
+		if (!text.test(await d.text())) return
+		await d.wait(250)
+	}
+}
+
+/** From a summary, Run again, and stood still till the bus scoops: the scooped summary. */
+async function scoopedAgain(d: Driver) {
+	await d.click('Run again')
+	// The finished summary is still up for a moment: wait for the new run first.
+	await waitGone(d, /Run again/)
+	await d.waitFor(/Run again/, 120000)
+	await d.wait(1500)
 }
 
 /** Whether a minigame's result card (or a course's summary) is up. */
@@ -187,6 +215,13 @@ export const MENUS: Menu[] = [
 			await d.shot('title-moved', 'Two down the menu, with the keyboard')
 			await d.wait(4000)
 			await d.shot('title-later', 'Four seconds on: the backdrop moving')
+			// Down past the menu's last item, Options, into the corners.
+			for (let i = 0; i < 5; i++) await d.key('ArrowDown')
+			await d.wait(300)
+			await d.shot('title-credits', 'The Credits corner picked')
+			await d.key('ArrowRight')
+			await d.wait(300)
+			await d.shot('title-site', 'The scoopbus.run corner picked')
 			await d.size(844, 390, true)
 			await d.wait(800)
 			await d.shot('title-phone', 'On a phone held sideways')
@@ -281,7 +316,8 @@ export const MENUS: Menu[] = [
 			await d.type('Pip')
 			await d.key('Enter')
 			await d.wait(800)
-			await d.click('Edit')
+			// The button reads "E Edit", its key first.
+			await d.click(/Edit$/)
 			await d.wait(800)
 			await d.key('ArrowUp')
 			for (let i = 0; i < 3; i++) await d.key('ArrowRight')
@@ -306,7 +342,7 @@ export const MENUS: Menu[] = [
 			await d.touch(/Runners/)
 			await d.wait(800)
 			await d.touch('Pip')
-			await d.touch('Edit')
+			await d.touch(/Edit$/)
 			await d.wait(800)
 			await d.touch('Delete')
 			await d.wait(400)
@@ -389,7 +425,8 @@ export const MENUS: Menu[] = [
 			await finish(d)
 			await d.shot('finished', 'Finished: the summary')
 			await d.click('Run again')
-			await d.wait(1500)
+			await waitGone(d, /Run again/)
+			await d.wait(1000)
 			await d.shot('again', 'Run again: straight into it')
 			await d.waitFor(/Run again/, 120000)
 			await d.wait(1500)
@@ -425,8 +462,10 @@ export const MENUS: Menu[] = [
 			await startRunning(d)
 			await d.wait(4000)
 			await d.shot('endless-hud', 'Endless: running, the HUD')
+			// Over the line as for real: a dance, then the banner over the finish.
 			await d.run('window.toFinish()')
-			await d.wait(900)
+			await d.waitFor(/cleared!/i, 30000)
+			await d.wait(250)
 			await d.shot(
 				'endless-finish-fade',
 				'Just over the finish: the banner and fade',
@@ -457,8 +496,9 @@ export const MENUS: Menu[] = [
 			await d.hold('ArrowRight')
 			for (let i = 0; i < 12; i++) {
 				await d.run('window.toFinish()')
-				await d.wait(3600)
+				await d.waitFor(/cleared!|Run again|Menu/i, 30000)
 				if (/Run again|Menu/.test(await d.text())) break
+				await d.wait(3600)
 			}
 			await d.waitFor(/Run again|Menu/, 120000)
 			await d.release('ArrowRight')
@@ -508,6 +548,9 @@ export const MENUS: Menu[] = [
 		async steps(d) {
 			await unlockAll(d)
 			await toCourses(d)
+			// The list opens on the races: over to the minigames' tab.
+			await d.click(/^Minigames/)
+			await d.wait(300)
 			await d.click('Fruit Kebab')
 			await d.wait(1500)
 			await d.shot('solo-start', 'A minigame’s start, on your own')
@@ -536,8 +579,12 @@ export const MENUS: Menu[] = [
 				],
 				['Beach Volleyball', 'solo-result-team', 'A team result: won or lost'],
 			]) {
-				await d.key('Escape')
+				// The result card's way back to the list (Escape no longer is).
+				await d.click(/choose another/i)
 				await d.wait(800)
+				if (!(await d.buttons()).some((b) => b.startsWith(minigame)))
+					await d.click(/^Minigames/).catch(() => {})
+				await d.wait(300)
 				await d.click(minigame)
 				await d.wait(1500)
 				await d.key('Enter')
@@ -553,6 +600,8 @@ export const MENUS: Menu[] = [
 			await d.touch('Single Player')
 			await d.key('Enter')
 			await d.wait(800)
+			await d.touch(/^Minigames/)
+			await d.wait(300)
 			await d.touch('Beach Volleyball')
 			await d.wait(500)
 			// The run it was last on is already picked, and a touch starts it.
@@ -964,11 +1013,13 @@ export const MENUS: Menu[] = [
 			await d.wait(1000)
 			await d.shot('instructions', 'Instructions')
 			await d.size(844, 390, true)
+			await d.wait(500)
 			// Touch is read when the screen opens: open it again to get the touch controls.
 			await d.click('Back')
 			await d.wait(800)
 			await d.click('Instructions')
-			await d.wait(800)
+			// Past the panel's slide in, or its top looks clipped.
+			await d.wait(2000)
 			await d.shot('instructions-phone', 'On a phone held sideways')
 		},
 	},
@@ -1037,8 +1088,16 @@ export const MENUS: Menu[] = [
 			await d.click('Credits')
 			await d.wait(1000)
 			await d.shot('credits', 'Credits')
-			await d.wait(5000)
-			await d.shot('credits-later', 'Five seconds on')
+			// It opens on Back: up to Buy me a coffee, its cup and link mark.
+			await d.key('ArrowUp')
+			await d.wait(400)
+			await d.shot('coffee-picked', 'Buy me a coffee picked')
+			await d.size(667, 375, true)
+			await d.wait(800)
+			await d.shot('credits-phone-small', 'On a small phone held sideways')
+			await d.size(390, 844, true)
+			await d.wait(800)
+			await d.shot('credits-phone-upright', 'On a phone held upright')
 		},
 	},
 ]
@@ -1095,11 +1154,9 @@ const courseSteps = (id: string) => async (d: Driver) => {
 		await d.release('ArrowRight')
 		// A tall or far-off finish: the camera needs a while to settle.
 		await d.wait(2500)
+		await pastReveal(d)
 		await d.shot('finished', `${name}: finished, the summary`)
-		await d.click('Run again')
-		await d.wait(1500)
-		await d.waitFor(/Run again/, 120000)
-		await d.wait(1500)
+		await scoopedAgain(d)
 		await d.shot('scooped', `${name}: stood still till scooped`)
 	}
 	if (glider) {

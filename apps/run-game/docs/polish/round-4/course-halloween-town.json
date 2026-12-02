@@ -1,0 +1,45 @@
+{
+	"kind": "course",
+	"id": "halloween-town",
+	"name": "Halloween Town",
+	"reviewed": "2026-12-02",
+	"commit": "35d5f5b",
+	"summary": "Halloween Town needs no changes this round. Every earlier fix landed and still looks right: the mottled turf runs under the whole path including over the vampire's crypt, the haunted house's outside wall alternates lit and shuttered windows, the start gate and the finish arch have clear ground around them, and round 3's change (the earth carried on below the bottom of the course) holds up, with the crypt looking right at the wide multiplayer zoom. The blood moon, ghosts and bats, fiery graves, named tombstones, the house's rooms and the crypt all read well, and no errors were thrown in the page.",
+	"overview": [
+		{
+			"file": "start-screen.png",
+			"caption": "The start card over the graveyard"
+		},
+		{
+			"file": "x6500-crypt-mouth.png",
+			"caption": "The foot of the coffin hill and the crypt's cave mouth"
+		},
+		{
+			"file": "x14500-house-inside.png",
+			"caption": "Inside the haunted house, over its windowed wall"
+		},
+		{
+			"file": "x20150-finish-arch.png",
+			"caption": "The finish arch, with clear ground round it"
+		},
+		{
+			"file": "zoom-x7100-crypt.png",
+			"caption": "Zoomed out for two racers, one down the crypt: earth carries on below"
+		},
+		{
+			"file": "zoom-x14500-house.png",
+			"caption": "Zoomed out at the house, opened up with a player inside"
+		}
+	],
+	"changes": [],
+	"fine": [
+		"Round 1 and 2's turf, the ground over the crypt, the tuft pattern, the shuttered windows, and the clear gate and arch: all landed and look right (x6500, x14500, x20150).",
+		"Round 3's earth below the bottom of the course: landed. At 2.9x with one racer down the crypt and the other 1000 px behind, the ground carries on with no second sky (zoom-x7100-crypt.png).",
+		"The house at 2.9x: siding from outside, opening to the rooms with someone inside (zoom-x14500-house.png).",
+		"The start screen, countdown, running shot, pause menu, summary and medal reveal, and the phone start and running shots: read well and match the other courses.",
+		"The blood moon, flying ghosts and bats, the open graves with fire in them, the named tombstones, railings, lanterns and kilometre signs.",
+		"The finish arch has a far-hill tombstone and bare tree peeking behind its banner. They are in the course's slow-moving background layers, which no scenery filter can clear, and they read as distance, not clutter.",
+		"The horizon and sky sit small when zoomed out: the shared finding on course-everest, not raised here.",
+		"No errors were thrown in the page in the recipe or the tours."
+	]
+}

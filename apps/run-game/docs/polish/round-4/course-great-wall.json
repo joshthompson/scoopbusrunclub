@@ -1,0 +1,70 @@
+{
+	"kind": "course",
+	"id": "great-wall",
+	"name": "Great Wall of China",
+	"reviewed": "2026-12-02",
+	"commit": "35d5f5b",
+	"summary": "The Great Wall is in very good shape and everything earlier rounds asked for has landed: tourists and closer gaps keep something to jump nearly everywhere, the towers differ, the scaffolding has braces and a deck, the finish arch has clear room, and zoomed out for two racers the wall, towers, staircase and breaches all draw to both edges. Nothing threw an error. The one thing wrong is a leftover: the owner closed the idea of birds in round 2, but a small flock of drifting birds is still in the code and crosses the sky, sometimes right over the points counter. Taking them out is the only change.",
+	"overview": [
+		{ "file": "start-screen.png", "caption": "The start card over the bus and the pack on the wall (birds near the points counter)" },
+		{ "file": "x4500-walkway.png", "caption": "A typical stretch: a rock, a banner, a lantern, a cannon" },
+		{ "file": "x10500-panda-tower.png", "caption": "The staircase top, Mei's tower and its scaffolding" },
+		{ "file": "x13500-breach.png", "caption": "A breach in the wall with the forest seen through it" },
+		{ "file": "zoomed-staircase.png", "caption": "Two racers 1000 px apart at zoom 2.9: the staircase, tower and scaffolding all draw" },
+		{ "file": "zoomed-finish.png", "caption": "Zoomed out at the finish: the arch, and the wall ending past it" }
+	],
+	"changes": [
+		{
+			"id": "course-great-wall-1",
+			"title": "Take out the birds the owner closed",
+			"priority": "medium",
+			"area": "art",
+			"effort": "small",
+			"status": "done",
+			"simple": "In round 2 the owner closed the idea of birds on this course, and the plan was marked skipped, but the birds are still in the game: a few tiny dark ones drift across the sky, and in the start screen two sit right beside the points counter and the bus progress bar. After this change the sky is empty again, as the owner decided, and nothing crosses the HUD.",
+			"shots": [
+				{
+					"file": "start-screen.png",
+					"caption": "Small dark birds in the sky by the points counter and progress bar",
+					"box": [78, 36, 124, 72]
+				}
+			],
+			"where": [
+				{
+					"file": "src/courses/greatWall.ts",
+					"line": 368,
+					"match": "skyFlyers: [",
+					"note": "the course's look: the skyFlyers list with the greatWallBirds entry"
+				},
+				{
+					"file": "src/courses/greatWall.ts",
+					"line": 36,
+					"match": "greatWallBirds,",
+					"note": "its import from the scenery kit"
+				},
+				{
+					"file": "src/courses/kit/greatWallScenery.ts",
+					"line": 698,
+					"match": "export const greatWallBirds = (() => {",
+					"note": "the bird sheet, only used by this entry"
+				}
+			],
+			"steps": [
+				"In src/courses/greatWall.ts delete the comment line '// The odd bird drifting across the sky, far off.' and the whole 'skyFlyers: [ { asset: greatWallBirds, ... } ],' entry (lines 367 to 379), so 'horizonTrees: false,' is followed directly by the ground comment.",
+				"Delete the 'greatWallBirds,' line from the import at line 36.",
+				"In src/courses/kit/greatWallScenery.ts delete 'greatWallBirds' (its doc comment and the IIFE, from about line 692 to 720) and the 'BIRD' colour constant at line 690 if nothing else uses it. Nothing else imports it.",
+				"The dragon ('flyer: dragon' and 'flyovers') is separate and stays. Then run tsc and biome."
+			],
+			"check": "Run the course recipe again: the start, running and finished shots have an empty sky (only clouds and the sun) and nothing near the points counter."
+		}
+	],
+	"fine": [
+		"Start card, countdown, pause menu, summary and scooped cards, and the phone start and running shots: laid out cleanly, the controls and the On top of a tower goal readable. The Bus 25195 M label on the phone running shot is only the recipe's busOff(), not a bug.",
+		"Round 1 and 2 fixes, all landed and sitting well: tourists and nearer gaps, the varied towers, the braced and decked scaffolding, the hillside bushes, and nothing behind the finish arch's legs.",
+		"The whole wall frame by frame every 250 m: brick, walkway paving, parapets and coping follow every climb and drop, a hazard is nearly always on screen, lanterns, banners, cannons and tufts are well spaced and clear of towers.",
+		"The breaches and the staircase to Mei's tower, solo and zoomed out at 2.9x with the other racer 1000 px behind: the V of broken brick, the steps, the scaffolding and the tower all draw to both edges.",
+		"Zoomed out at the finish the wall's brick and the forest stop a long way past the arch (ground is drawn to the finish plus 1600 px in shared code), leaving a plain green block; that is the same for every course, so not raised here.",
+		"The backdrop on the high stretches in the tour and the sky and treeline being left bare: the owner's calls in round 2, left alone.",
+		"No page errors in any frame."
+	]
+}

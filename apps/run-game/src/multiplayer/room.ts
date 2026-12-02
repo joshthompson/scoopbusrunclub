@@ -1,7 +1,9 @@
 import { createSignal, onCleanup } from 'solid-js'
 import { createStore, produce } from 'solid-js/store'
+import { TICK_MS } from '../game/constants'
 import type { Hat } from '../game/hats'
 import {
+	type Action,
 	type Controls,
 	NOTHING_HELD,
 	gamepadControls,
@@ -22,6 +24,7 @@ import { openRoom } from './connection'
 import {
 	type Choosing,
 	type GameMode,
+	PLAYBACK_BEHIND_TICKS,
 	type PadMessage,
 	type PadMode,
 	type PadView,
@@ -113,6 +116,11 @@ export const LOST_SEAT_MS = 60_000
 const END_GRACE_MS = 800
 /** How often phones are told what to show, even when nothing's changed. */
 const VIEW_EVERY_MS = 250
+/** How often each phone's asked how long its messages take, and how many of the latest answers are kept. */
+const PING_EVERY_MS = 2000
+const PINGS_KEPT = 5
+/** The most anyone's presses are taken to be behind, in ticks: more, and it's not lag, it's a bad connection. */
+const MOST_LAG_TICKS = 30
 
 /**
  * The Host's own custom runners, then anyone unlocked here, then the club:
@@ -184,12 +192,17 @@ export function createRoom(code: string) {
 		name: string
 		tagline: string
 		voiced?: boolean
+		arrowLook?: 'rock'
 	}>()
-	/** How each seat's doing in the Round, for their phone: the Party says. */
-	let statusOf: (
-		seat: Seat,
-	) => { status: PlayerStatus; place?: number; of?: number } | undefined = () =>
-		undefined
+	/** How each seat's doing in the Round, for their phone, and the buttons they've to play with: the Party says. */
+	let statusOf: (seat: Seat) =>
+		| {
+				status: PlayerStatus
+				place?: number
+				of?: number
+				buttons?: Action[]
+		  }
+		| undefined = () => undefined
 
 	/** The lobby, for its Starter's phone: the Party says. */
 	let lobby: () => {
@@ -260,6 +273,8 @@ export function createRoom(code: string) {
 
 	/** What each phone's holding, as it last said. */
 	const held = new Map<string, Controls>()
+	/** How long each phone's messages take there and back, in ms, by seat: the latest few times it was asked. */
+	const pings = new Map<string, number[]>()
 	/**
 	 * Everyone who's left the Room, or dropped out of it for good, as they
 	 * were, by their seat's id: their points kept, for the Standings and
@@ -535,10 +550,24 @@ export function createRoom(code: string) {
 		if (seat) held.set(seat.id, unpackControls(bits))
 	})
 
+	// Every phone asked, every so often, how long its messages take.
+	const pinger = window.setInterval(() => {
+		for (const seat of seats) {
+			const { id, peer } = seat
+			if (seat.kind !== 'phone' || !peer) continue
+			void room.ping(peer).then((ms) => {
+				if (ms === undefined || !Number.isFinite(ms)) return
+				const kept = [...(pings.get(id) ?? []), ms].slice(-PINGS_KEPT)
+				pings.set(id, kept)
+			})
+		}
+	}, PING_EVERY_MS)
+
 	room.onPeerLeave((peer) => {
 		const seat = seatOf(peer)
 		if (!seat) return
 		held.delete(seat.id)
+		pings.delete(seat.id)
 		update(seat.id, (s) => {
 			s.peer = undefined
 			s.lostAt = Date.now()
@@ -605,8 +634,15 @@ export function createRoom(code: string) {
 			gameMode: lobby().gameMode,
 			roundKind: lobby().roundKind,
 			...(minigame()
-				? { minigame: minigame()?.name, minigameHint: minigame()?.tagline }
+				? {
+						minigame: minigame()?.name,
+						minigameHint: minigame()?.tagline,
+						...(minigame()?.arrowLook
+							? { arrowLook: minigame()?.arrowLook }
+							: {}),
+					}
 				: {}),
+			...(round?.buttons ? { buttons: round.buttons } : {}),
 			...(stage() === 'results' ? betweenRounds() : {}),
 			isStarter: starter() === seat,
 			...progress(),
@@ -675,6 +711,7 @@ export function createRoom(code: string) {
 	function close() {
 		if (ended) return
 		window.clearInterval(timer)
+		window.clearInterval(pinger)
 		void room.leave()
 	}
 	onCleanup(close)
@@ -687,6 +724,7 @@ export function createRoom(code: string) {
 		if (ended) return
 		ended = true
 		window.clearInterval(timer)
+		window.clearInterval(pinger)
 		for (const seat of seats)
 			if (seat.kind === 'phone' && seat.peer)
 				view.send({ ...viewFor(seat), ended: true }, seat.peer)
@@ -705,6 +743,28 @@ export function createRoom(code: string) {
 				return touchControls
 			case 'phone':
 				return () => held.get(seat.id) ?? NOTHING_HELD
+		}
+	}
+
+	/**
+	 * How far behind the big screen a seat's presses are, in ticks (see
+	 * `Racer['lag']`): a Phone Controller's, the time they take to get
+	 * here, half a round trip; a Remote Player's, a whole one, the race
+	 * going to the phone and their presses coming back, and the phone's
+	 * playing it back a little behind the newest it has. On a keyboard or a
+	 * gamepad, none. The middle of the latest few, so one slow one's nothing.
+	 */
+	function lagFor(seat: Seat): (() => number) | undefined {
+		if (seat.kind !== 'phone') return undefined
+		return () => {
+			const times = [...(pings.get(seat.id) ?? [])].sort((a, b) => a - b)
+			if (!times.length) return 0
+			const trip = times[Math.floor(times.length / 2)]
+			const ms =
+				seat.mode === 'remote'
+					? trip + (PLAYBACK_BEHIND_TICKS + 1) * TICK_MS
+					: trip / 2
+			return Math.min(MOST_LAG_TICKS, ms / TICK_MS)
 		}
 	}
 
@@ -744,6 +804,7 @@ export function createRoom(code: string) {
 		pick,
 		setReady,
 		controlsFor,
+		lagFor,
 		tellPhones,
 		/** A Round's begun: told to every phone watching, or to `peer`, just started watching. */
 		sendRace(start: RaceStart, peer?: string) {

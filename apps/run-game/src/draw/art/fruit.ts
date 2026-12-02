@@ -35,15 +35,17 @@ const art = (rows: string[], colours: Record<string, string>): FruitArt => ({
 	height: rows.length * CELL,
 })
 
-/** A banana, curved like a smile, its ends brown. */
+/** A banana, curved like a smile, its ends brown: thick through its middle, its underside darker, to read against the sky. */
 const BANANA = art(
 	[
 		'B........B',
 		'YY......YY',
-		'yYY....YYy',
+		'YYY....YYY',
+		'yYYY..YYYy',
 		'.yYYYYYYy.',
+		'.dyyyyyyd.',
 		'..dyyyyd..',
-		'....dd....',
+		'...dddd...',
 	],
 	{ B: '#5a3a1a', Y: '#ffe066', y: '#f2c12e', d: '#c9971c' },
 )
@@ -184,6 +186,14 @@ export const SPLAT_ART: Record<FruitKind, FruitArt> = {
 export const SKEWERED_SCALE = 0.75
 /** How far apart pieces skewered on a sword are, up it, in px. */
 export const SKEWERED_GAP = 12
+/** Each fruit's own bright colour: the sparkle at a sword's point as it goes on. */
+export const FRUIT_SPARKLE: Record<FruitKind, string> = {
+	banana: '#ffe066',
+	pineapple: '#f2c12e',
+	orange: '#f28c28',
+	strawberry: '#e0303a',
+	apple: '#d8342c',
+}
 
 const IRON = '#2b2f36'
 const IRON_LIT = '#4a525e'

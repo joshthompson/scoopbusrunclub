@@ -508,9 +508,12 @@ export function CourseSelect(props: {
 						<Show
 							when={picked()}
 							fallback={
-								pickedGame()
-									? 'Minigame'
-									: `All ${COURSES.length} courses, in one go`
+								<Show
+									when={pickedGame()}
+									fallback={`All ${COURSES.length} courses, in one go`}
+								>
+									{(game) => <MinigameMedal id={game().id} />}
+								</Show>
 							}
 						>
 							{(course) => <>Course {course().number}</>}
@@ -664,6 +667,24 @@ const MEDAL_NAMES: Record<Medal, string> = {
 	bronze: 'Bronze',
 	silver: 'Silver',
 	gold: 'Gold',
+}
+
+/**
+ * A minigame's heading detail: its best medal (a shadow if none), and which.
+ * Not "Minigame" too: beside Red Light, Green Light it'd run off the panel.
+ */
+function MinigameMedal(props: { id: string }) {
+	const best = () => bestMedal(minigameMedalId(props.id))
+	const words = () => {
+		const medal = best()
+		return medal ? `${MEDAL_NAMES[medal]} medal` : 'No medal yet'
+	}
+	return (
+		<>
+			<MedalArt medal={best()} scale={1} />
+			{words()}
+		</>
+	)
 }
 
 /** The top three in a table, with a word if it's empty. */
@@ -973,8 +994,8 @@ const styles = {
 	/** A minigame's goals: three bullets' room, however few it has, so the preview's the same height for every one. */
 	goals: { height: `${GOALS_TALL}px` },
 	howToPlay: {
-		opacity: 0.7,
-		'font-size': '13px',
+		opacity: 0.85,
+		'font-size': '14px',
 		'line-height': `${GOAL_LINE}px`,
 		height: `${GOAL_LINES * GOAL_LINE}px`,
 		display: '-webkit-box',
@@ -1086,6 +1107,9 @@ const styles = {
 		'text-shadow': '3px 3px 0 #b33a2a',
 	},
 	headingDetail: {
+		display: 'flex',
+		'align-items': 'center',
+		gap: '6px',
 		'font-size': '15px',
 		opacity: 0.85,
 		'white-space': 'nowrap',

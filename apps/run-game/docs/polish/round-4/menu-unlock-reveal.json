@@ -1,0 +1,83 @@
+{
+	"kind": "menu",
+	"id": "unlock-reveal",
+	"name": "Unlock reveal",
+	"reviewed": "2026-12-02",
+	"commit": "35d5f5b",
+	"summary": "The reveal is in very good shape. All of round 2's fixes are in and sit well: the card stays up when a jump tap crosses the finish, the sparks are big, bright plus-shaped twinkles in two waves, and the hint line is short and on one line. In this round's shots, with one, two and three unlocks in a row and with the longest names and reasons, nothing is clipped, nothing throws errors, and Continue is always clear of the text. The only thing left is a small wording one: the card tells you to choose the new runner 'next time you pick a runner', but not where to find them, and the runner screen files them under a section called 'Unlocks'.",
+	"overview": [
+		{
+			"file": "reveal.png",
+			"caption": "Bushy unlocked by finishing Haga as Deri: gold-edged card, twinkling sparks, hint line under the reason"
+		},
+		{
+			"file": "second-of-three.png",
+			"caption": "The second of three unlocks (Spirit of Jazz), popping in, with the '2 of 3' count and 'Next unlock' button"
+		},
+		{
+			"file": "reveal-phone.png",
+			"caption": "On a phone held sideways (844 × 390)"
+		}
+	],
+	"changes": [
+		{
+			"id": "menu-unlock-reveal-1",
+			"title": "Drop the 'Choose them next time' hint line",
+			"priority": "low",
+			"area": "text",
+			"effort": "small",
+			"status": "done",
+			"simple": "The card ends with a line, 'Choose them next time you pick a runner'. But to have unlocked a runner at all you've already been through the screen where you pick one, so you know where new ones turn up. The line tells you nothing you don't already know, so drop it: the card is cleaner, and a little shorter, with more room under the reason for the Continue button.",
+			"shots": [
+				{
+					"file": "reveal.png",
+					"caption": "The hint line under the unlock reason",
+					"box": [
+						348,
+						396,
+						264,
+						22
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/screens/UnlockReveal.tsx",
+					"line": 129,
+					"match": "<div style={styles.hint}>Choose them next time you pick a runner</div>",
+					"note": "The `hint` line in `UnlockReveal`, to remove; `styles.hint` (lines 182–186) is then unused and goes too"
+				}
+			],
+			"steps": [
+				"Delete the hint line from the unlock card: the `<div style={styles.hint}>Choose them next time you pick a runner</div>` at line 129 of `UnlockReveal.tsx`.",
+				"That leaves `styles.hint` (lines 182–186) unused; remove it too — nothing else references it.",
+				"The minigame's own unlock reveal renders the same `UnlockReveal` component (`SoloMinigame.tsx`), so the line goes from both places at once. Nothing else moves: the name, tagline, reason and Continue button stay as they are."
+			],
+			"check": "Run the `unlock-reveal` recipe: the card now ends at the reason line (e.g. unlocked by finishing Haga as Deri), with the Continue button straight below and no hint line between. Check the phone shot (844 × 390) too.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "Just remove this line actually, it's obvious where to find them since everyone has been on the character select screen to make it this far",
+					"at": "2026-12-02T15:39"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Reworked it to just remove the line, with your reason: by the time anyone unlocks a runner they've already been through the runner-pick screen, so where to find them is obvious. The plan now deletes the line and the now-unused style with it, from both the main and the minigame reveal. Left open for you to confirm.",
+					"at": "2026-12-02T16:10"
+				}
+			]
+		}
+	],
+	"fine": [
+		"Round 2's fixes all landed well: the 800 ms guard so a jump tap can't skip the card (Game.tsx `revealShownAt`), the bigger two-tone plus-shaped sparks in two waves, and the hint line.",
+		"Several unlocks in a row: the '1 of 3' count, the 'Next unlock' button and 'Continue' on the last all read correctly, and each card pops in and cheers again.",
+		"Long names and reasons (Captain Ratsson, Eddie the Eagle, Spirit of Jazz, Mei the Panda) fit on one line each with room to spare, and a card with a count line stays inside the 540 px screen.",
+		"Runners are drawn big on the 2 px grid, with their own hats on, and the sparks come from the middle of each, whatever their height.",
+		"The backdrop fade, gold edge and glow match the rest of the menus.",
+		"On a phone held sideways (844 × 390) the card scales with the game and nothing clips; the card also holds up on a small 667 × 375 phone.",
+		"After the last card Continue goes straight to the summary, with its medal reveal following.",
+		"No errors were thrown in the page."
+	]
+}

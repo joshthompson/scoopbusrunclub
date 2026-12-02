@@ -4,6 +4,7 @@ import {
 	Show,
 	createEffect,
 	createSignal,
+	on,
 	onCleanup,
 } from 'solid-js'
 import { COURSES } from '../courses'
@@ -53,11 +54,16 @@ const TABLES: { id: TableId; name: string; detail: string }[] = [
 function day(date: string) {
 	const [year, month, dayOfMonth] = date.split('-').map(Number)
 	if (!year || !month || !dayOfMonth) return date
-	return new Date(year, month - 1, dayOfMonth).toLocaleDateString('en-GB', {
-		day: 'numeric',
-		month: 'short',
-		year: 'numeric',
-	})
+	return (
+		new Date(year, month - 1, dayOfMonth)
+			.toLocaleDateString('en-GB', {
+				day: 'numeric',
+				month: 'short',
+				year: 'numeric',
+			})
+			// en-GB's September is "Sept": three letters, as every other month.
+			.replace('Sept', 'Sep')
+	)
 }
 
 /** A row of a table: someone's score, by their face. */
@@ -115,9 +121,33 @@ export function HighScoresScreen(props: { onBack: () => void }) {
 		cancelAnimationFrame(flipping)
 		setFlip(by)
 		flipping = requestAnimationFrame(() => {
-			flipping = requestAnimationFrame(() => setFlip(0))
+			flipping = requestAnimationFrame(() => {
+				setFlip(0)
+				showMine()
+			})
 		})
 	}
+	/**
+	 * Scrolls the player's own row into view if it's below the rows shown,
+	 * as that's the first thing most look for. Left at the top otherwise.
+	 */
+	const showMine = () => {
+		const row = rowsBox?.querySelector<HTMLElement>('[data-mine]')
+		if (!rowsBox || !row) return
+		const bottom = row.offsetTop + row.offsetHeight
+		if (row.offsetTop < rowsBox.scrollTop)
+			rowsBox.scrollTo({ top: row.offsetTop })
+		else if (bottom > rowsBox.scrollTop + rowsBox.clientHeight)
+			rowsBox.scrollTo({ top: bottom - rowsBox.clientHeight })
+	}
+	// When a table's rows first come in, not on every refetch, so scrolling
+	// by hand isn't undone.
+	createEffect(
+		on(
+			() => rows()?.length,
+			() => queueMicrotask(showMine),
+		),
+	)
 	/** Where the name and rows are, turning: see `flip`. */
 	const turning = (): JSX.CSSProperties => ({
 		transform: flip() ? `translateX(${flip() * 8}px)` : undefined,
@@ -225,6 +255,7 @@ export function HighScoresScreen(props: { onBack: () => void }) {
 											<div style={styles.gap}>···</div>
 										</Show>
 										<div
+											data-mine={mine ? '' : undefined}
 											style={{
 												...styles.row,
 												...(PODIUM[rank] ?? {}),
@@ -290,14 +321,14 @@ const styles = {
 		gap: '12px',
 	},
 	arrow: {
-		width: '44px',
-		height: '44px',
+		width: '56px',
+		height: '56px',
 		padding: '4px 0 0',
 		background: '#ffd23f',
 		color: 'var(--ink)',
 		border: '3px solid white',
 		'box-shadow': '3px 3px 0 #b33a2a',
-		'font-size': '18px',
+		'font-size': '22px',
 	},
 	heading: {
 		'text-align': 'center',
@@ -341,6 +372,8 @@ const styles = {
 	 * scrolling or not.
 	 */
 	rows: {
+		// So a row's offsetTop is measured from here (`showMine`).
+		position: 'relative',
 		display: 'flex',
 		'flex-direction': 'column',
 		gap: '2px',

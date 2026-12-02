@@ -23,7 +23,6 @@ import {
 import { coconut, fossilPops, lavaCake } from '../../courses/kit/dinoIslandFika'
 import { butterTea, mintCake } from '../../courses/kit/everestFika'
 import {
-	captainsHat,
 	karelianPie,
 	kladdkaka,
 	lingondricka,
@@ -192,7 +191,6 @@ const ART: Record<FikaItem, string> = {
 	pickAndMix,
 	salmiakki,
 	karelianPie,
-	captainsHat,
 	mintCake,
 	butterTea,
 	waffle,

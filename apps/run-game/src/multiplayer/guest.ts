@@ -142,6 +142,8 @@ export function joinAfresh(code: string) {
 export function joiningMessage(
 	code: string,
 	link: { lost: () => boolean; blocked: () => boolean },
+	/** Looking for a while: hint at a wrong code or a closed game before giving up. */
+	slow = false,
 ) {
 	if (link.blocked())
 		return {
@@ -153,12 +155,14 @@ export function joiningMessage(
 		return {
 			failed: true,
 			title: `Can't find ${code}`,
-			text: 'Check the code, and that the game’s open on the big screen.',
+			text: 'Check the code, and make sure the game is open on the big screen.',
 		}
 	return {
 		failed: false,
 		title: `Joining ${code}`,
-		text: 'Finding the big screen.',
+		text: slow
+			? 'Still looking. Is the game open on the big screen?'
+			: 'Finding the big screen.',
 	}
 }
 

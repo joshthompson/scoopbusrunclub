@@ -15,14 +15,23 @@ import {
 	FLAT_LEFT,
 	FLAT_RIGHT,
 	FLOOR,
+	HOOP_SPOTS,
+	HOOP_THROUGH,
 	LIP_LEFT,
 	LIP_RIGHT,
 	LIP_Y,
 	MIDDLE,
-	RAIL_FROM,
-	RAIL_TO,
-	RAIL_Y,
+	PARK_TICKS,
+	type ParkNow,
+	RAILS,
+	RAIL_KINDS,
+	RAIL_NAMES,
 	RAMP_LEFT,
+	type Rail,
+	type RailKind,
+	parkAt,
+	railHigh,
+	railSlope,
 	rampSlope,
 	rampY,
 } from './skateRamp'
@@ -40,9 +49,10 @@ import {
  *
  * Hold the way you're rolling to pump, faster down each transition, and
  * higher up the other side, till you're flying up off the coping, floaty,
- * hanging there. Up's an ollie. In the air, up's a kickflip and down a
- * heelflip, the board turning over under your feet one way or the other;
- * left or right, a grab, ducked down onto the board. Tap up or
+ * hanging there. Up's an ollie. In the air, up's a kickflip, the board
+ * turning over under your feet, and down a pop shove-it, the board spun
+ * round flat under them; left or right, a grab, ducked down onto the
+ * board. Tap up or
  * down landing on the flat and you're into a manual, on two wheels, its
  * balance to keep with up and down. On the rail, a way pressed is another
  * grind. Landed, it's points, into your combo, more for more of them in
@@ -51,6 +61,21 @@ import {
  * too long without one, and it's banked as it is. Come down with the
  * board upside down, or tip a manual over, or have someone come
  * down on your head, and it's a wipeout: the combo not yet banked, gone.
+ *
+ * The rail changes every 15 seconds: the one it's always been to begin
+ * with, then a long low one, two with a gap between, a high one or a kinked
+ * one, a crane off the top of the screen hoisting each out on its chains
+ * and lowering the next in (see `parkAt`). Ollie from one gap rail onto the
+ * other, or grind over a kink, for more. Each time, the crane hangs its
+ * hoop somewhere new over the ramp, too: fly through it, and that air's
+ * tricks are worth twice as much. Nothing's ever in the way on the flat, so
+ * the speed carried from wall to wall is never broken.
+ *
+ * Every trick landed fills a meter over your head. Full, your next big air
+ * up off the coping is a special, all by itself, timed to land: a
+ * Superdude, flat out with the board on your hands; the 900, two and a
+ * half spins; or a Misty Flip, over forwards and round. Big points, and it
+ * empties.
  *
  * The last 15 seconds are double points. After a minute, the most points
  * wins, and the winner rolls down onto the flat and dances, on their board.
@@ -65,12 +90,38 @@ const ANNOUNCED_FOR = 100
 
 // --- The ramp ------------------------------------------------------------------
 
+/**
+ * What's on the flat just now (see `parkAt`): shared, one game at a time on
+ * a screen, as Memory Dunk's doors are. Only set down is it there to ride:
+ * up on the crane's chains, it's over everyone's heads.
+ */
+let park: ParkNow = { slot: 0, raised: 0, shown: 0 }
+/** Its rails, and the hoop's middle, set down or not. */
+let rails: Rail[] = RAILS.rail
+let hoop: [number, number] = HOOP_SPOTS[0]
+const parkDown = () => park.raised === 0
+/** The ground at `x`, and its slope, down for every px along: the ramp, nothing on its flat in the way. */
+const groundAt = rampY
+const slopeAt = rampSlope
+/** The rail set down over `x`, if there is one: which, its top there, and its slope. */
+function railAt(x: number) {
+	if (!parkDown()) return undefined
+	for (let i = 0; i < rails.length; i++) {
+		const high = railHigh(rails[i], x)
+		if (high !== undefined)
+			return { i, y: FLOOR - high, slope: railSlope(rails[i], x) }
+	}
+	return undefined
+}
+/** The hoop, if it's hung where it's to be flown through: not on its way. */
+const hoopUp = () => (parkDown() ? hoop : undefined)
+
 /** The ramp, as the engine sees it (see `skateRamp`): no further than it need be. */
 const terrain: Terrain = {
 	length: 2000,
 	finishX: MIDDLE + 2000,
-	groundY: rampY,
-	slope: rampSlope,
+	groundY: groundAt,
+	slope: slopeAt,
 	gaps: [],
 	inGap: () => false,
 	walls: [],
@@ -99,8 +150,9 @@ const PUSH_TOP = 9
 const PUSH_GRIP = 0.1
 /** The fastest anyone can go: high enough off the coping to fly, low enough to stay on screen. */
 const TOP_SPEED = 14
-/** How hard an ollie pops them up off the ramp. */
+/** How hard an ollie pops them up off the ramp; and off a rail, a smaller hop, to come down on the next. */
 const OLLIE = 7.4
+const RAIL_POP = OLLIE * 0.6
 /**
  * In the air, floaty: gravity this much of everyone else's, and what's
  * kept of the speed up off the ramp, so they hang there longer but go
@@ -122,7 +174,7 @@ const WIPEOUT_TICKS = 55
 const SAFE_TICKS = 90
 const WIPEOUT_KEEP = 0.95
 /**
- * A kickflip or heelflip, landed: counted, if it's this near done, the
+ * A kickflip or shove-it, landed: counted, if it's this near done, the
  * board all but the right way up; or begun only this long ago, too late,
  * not a trick at all, but a manual, on the flat, the board caught on its
  * wheels. Between the two, the board's upside down, and it's a bail.
@@ -151,30 +203,58 @@ const HEAD_BOUNCE = 8.5
 // --- Points ----------------------------------------------------------------------
 
 /**
- * The tricks: in the air, up a kickflip, down a heelflip, the board
- * turning over under their feet one way or the other; left or right, a
- * grab, an Indy the way they face, a Melon behind.
+ * The tricks: in the air, up a kickflip, the board turning over under
+ * their feet, down a pop shove-it, the board spun half round flat under
+ * them; left or right, a grab, an Indy the way they face, a Melon behind.
  */
-export type SkateTrick = 'kickflip' | 'heelflip' | 'indy' | 'melon'
-const SKATE_TRICKS: SkateTrick[] = ['kickflip', 'heelflip', 'indy', 'melon']
-/** How long a kickflip or heelflip takes, in ticks: the board's four frames of turning over (`SKATEBOARD_FLIP`). */
+export type SkateTrick = 'kickflip' | 'shoveit' | 'indy' | 'melon'
+const SKATE_TRICKS: SkateTrick[] = ['kickflip', 'shoveit', 'indy', 'melon']
+/**
+ * How long a kickflip or shove-it takes, in ticks: the board's four frames
+ * of turning over (`SKATEBOARD_FLIP`), or round (`SKATEBOARD_SHOVE`).
+ */
 const FLIP_TICKS = SKATEBOARD_FLIP.length * SKATEBOARD_FLIP_TICKS
-/** A heelflip's frames: a kickflip's, the other way round, the right way up last. */
-const HEELFLIP_FRAMES = [2, 1, 0, 3]
 /** What each trick's worth, landed. */
 const TRICK_POINTS: Record<SkateTrick, number> = {
 	kickflip: 100,
-	heelflip: 100,
+	shoveit: 100,
 	indy: 60,
 	melon: 60,
 }
 /** What each's called, landed. */
 const TRICK_NAMES: Record<SkateTrick, string> = {
 	kickflip: 'kickflip',
-	heelflip: 'heelflip',
+	shoveit: 'pop shove-it',
 	indy: 'Indy grab',
 	melon: 'Melon grab',
 }
+
+/**
+ * The specials, one when the meter's full, done all by itself in the next
+ * big air off the coping: a Superdude, flat out, the board out ahead on
+ * their hands; the 900, two and a half spins round; a Misty Flip, over
+ * forwards and a turn and a half round at once. The last two come down
+ * facing the other way, back in over the ramp.
+ */
+export type SkateSpecial = 'superdude' | 'nine' | 'misty'
+export const SKATE_SPECIALS: SkateSpecial[] = ['superdude', 'nine', 'misty']
+export const SPECIAL_NAMES: Record<SkateSpecial, string> = {
+	superdude: 'Superdude',
+	nine: 'The 900',
+	misty: 'Misty Flip',
+}
+/** What a special's worth, landed. */
+const SPECIAL_POINTS = 800
+/** How many points landed fill the meter. */
+export const METER_POINTS = 2500
+/** The least air a special's done in, in ticks: in less, it waits for a bigger one. */
+const SPECIAL_AIR = 34
+/** How many ticks before they're down it's over by, back on the board. */
+const SPECIAL_SPARE = 5
+/** How much higher their name tag goes, for the special meter under it. */
+export const METER_ROOM = 10
+/** A special's name, said over them as any trick's is, but hot pink. */
+const SPECIAL_COLOUR = '#ff6fae'
 /**
  * The grinds: a 50-50, landed on the rail; then a way pressed on it, a
  * Nosegrind the way they're going, a 5-0 back, a Boardslide down, each new
@@ -186,6 +266,15 @@ const GRIND_POINTS = 4
 const GRIND_SWITCH_POINTS = 100
 /** A manual: points a tick, in it. */
 const MANUAL_POINTS = 5
+/** Grinding over a kink in the rail; and ollying across from one rail to another. */
+const KINK_POINTS = 150
+const GAP_POINTS = 250
+/** Through the hoop: its own points, and what it multiplies that air's tricks by. */
+const HOOP_POINTS = 150
+const HOOP_TIMES = 2
+/** How fast a grind goes, at least, never stalling on a slope; and at most, caught by the rail coming down on it, slow enough to hop across a gap. */
+const GRIND_LEAST = 2.5
+const GRIND_TOP = 7
 /** A head bounce. */
 const BOUNCE_POINTS = 100
 /**
@@ -210,21 +299,29 @@ export interface Skater {
 	airTilt: number
 	/** Which way they face: the way they're rolling, or in the air, turned at its top to the way they're drifting. */
 	facing: 1 | -1
-	/** On the rail: grinding it, since when; which grind it is now (its place in `GRINDS`), and how many they've done on it. */
+	/** On a rail: grinding it, since when; which rail, which grind it is now (its place in `GRINDS`), and how many they've done on it. */
 	grind?: number
+	grindRail: number
 	grindKind: number
 	grinds: number
-	/** The board turning over under them, a kickflip or a heelflip, and how far into it. */
+	/** The board turning over or round under them, a kickflip or a shove-it, and how far into it. */
 	trick?: SkateTrick
 	trickTicks: number
-	/** Tricks done in this air. */
+	/** Tricks done in this air; whether it's been through the hoop; and the rail it was off, if it's off one. */
 	tricks: SkateTrick[]
+	hooped: boolean
+	offRail?: number
 	/** Ducked down onto the board in a grab, till when, by the world's ticks. */
 	grabUntil: number
 	/** When they last came down onto the ramp, by the world's ticks: for a manual, tapped just after. */
 	downAt: number
 	/** In a manual: since when, on the nose or the tail, and its balance (-1 to 1) and how fast it's tipping. */
-	manual?: { at: number; nose: boolean; balance: number; tipping: number }
+	manual?: {
+		at: number
+		nose: boolean
+		balance: number
+		tipping: number
+	}
 	/** Ticks left of a wipeout; and after it, of nobody coming down on their head. */
 	wipeout: number
 	safe: number
@@ -237,11 +334,25 @@ export interface Skater {
 	was: Controls
 	/** Won, and rolled down onto the flat: dancing, on their board. */
 	dancing: boolean
+	/** The special meter, 0 to 1; full, which special it'll be. */
+	meter: number
+	next?: SkateSpecial
+	/**
+	 * A special under way: which, when it began (by the world's ticks), how
+	 * long it lasts, and the way they faced, taking off.
+	 */
+	special?: { kind: SkateSpecial; at: number; ticks: number; from: 1 | -1 }
 }
 
 /** What's to be drawn of a game of Skate Jam. */
 export interface SkateShow {
 	skaters: Map<string, Skater>
+	/** The rail on the flat, each 15 seconds in turn (see `parkAt`): the first as it's always been, the rest any of the others. */
+	park: RailKind[]
+	/** Where the hoop's hung, each 15 seconds in turn: its places in `HOOP_SPOTS`. */
+	hoops: number[]
+	/** When someone last flew through it, by the world's ticks: it flashes. */
+	hoopHit: number
 }
 const shows = new WeakMap<World, SkateShow>()
 /** `world`'s game of Skate Jam, for drawing, if it's one. */
@@ -252,10 +363,10 @@ export const skateJam: Minigame = {
 	name: 'Skate Jam',
 	tagline: 'Kickflips for points',
 	blurb:
-		'Pump the ramp and fly! Up kickflips, down heelflips, left or right grabs. Up or down as you land to manual, any way on a rail to switch grinds. Keep landing them for a combo!',
+		'Up kickflips, down shove-its, left or right grabs. Up or down as you land to manual. Fly through the hoop for double points.',
 	goals: [
-		'Pump the ramp and do tricks in the air',
-		'Land them in a row for a combo',
+		'Ride the ramps and do tricks in the air',
+		'Land them in a row for score combos and special tricks',
 		'Most points after a minute wins',
 	],
 	tune: 'midnattsloppet:rock',
@@ -289,7 +400,93 @@ export const skateJam: Minigame = {
 /** Which way `x` is from the middle: -1 the left quarter pipe's side. */
 const sideOf = (x: number) => (x < MIDDLE ? -1 : 1)
 /** How steep the ramp is at `x`, as an angle, in radians: positive, going down to the right. */
-const angleAt = (x: number) => Math.atan(rampSlope(x))
+const angleAt = (x: number) => Math.atan(slopeAt(x))
+
+/**
+ * Where an ollie from `fromX`, `fromY`, rolling at `v` along ground `a` steep (in
+ * radians), would go, as things are: onto which rail, if any, and with a
+ * way to grind along it; and whether up through the hoop on the way. For
+ * the bots.
+ */
+function ollieGoes(
+	fromX: number,
+	fromY: number,
+	v: number,
+	a: number,
+	pop = OLLIE,
+) {
+	let x = fromX
+	let y = fromY
+	const vx = v * Math.cos(a) + pop * Math.sin(a)
+	let vy = (v * Math.sin(a) - pop * Math.cos(a)) * LIFT
+	const ring = hoopUp()
+	let hooped = false
+	for (let t = 0; t < 120; t++) {
+		const wasX = x
+		const wasY = y
+		vy += AIR_GRAVITY
+		x += vx
+		y += vy
+		if (x <= LIP_LEFT || x >= LIP_RIGHT) break
+		const middle = TALL / 2
+		if (
+			ring &&
+			nearest(ring, wasX, wasY - middle, x, y - middle) <= HOOP_THROUGH
+		)
+			hooped = true
+		if (vy <= 0) continue
+		const rail = railAt(x)
+		if (rail && wasY <= rail.y + 2 && y >= rail.y)
+			return {
+				rail,
+				// Landing on it with room to grind before its end.
+				grindable: railAt(x + Math.sign(vx) * 30)?.i === rail.i,
+				hoop: hooped,
+			}
+		if (y >= groundAt(x)) break
+	}
+	return { rail: undefined, grindable: false, hoop: hooped }
+}
+
+/** How near the line from `x0`, `y0` to `x1`, `y1` comes to `point`. */
+function nearest(
+	point: [number, number],
+	x0: number,
+	y0: number,
+	x1: number,
+	y1: number,
+) {
+	const [px, py] = point
+	const dx = x1 - x0
+	const dy = y1 - y0
+	const long = dx * dx + dy * dy
+	const t = long
+		? Math.max(0, Math.min(1, ((px - x0) * dx + (py - y0) * dy) / long))
+		: 0
+	return Math.hypot(x0 + dx * t - px, y0 + dy * t - py)
+}
+
+/** The park as the race's clock has it: which rail's out, and where the hoop is. */
+function setPark(show: SkateShow, tick: number) {
+	park = parkAt(show.park.length, tick)
+	rails = RAILS[show.park[park.shown] ?? 'rail']
+	hoop = HOOP_SPOTS[show.hoops[park.shown] ?? 0]
+}
+
+/**
+ * Where the hoop's hung, each of `slots` 15 seconds: over a coping, low, to
+ * begin with, to show what it's for; then high over a coping, or over the
+ * flat, never the same twice running, from one side to the other by turns.
+ */
+function hoopOrder(slots: number) {
+	const kinds = [0]
+	while (kinds.length < slots) {
+		const others = [0, 1, 2].filter((k) => k !== kinds[kinds.length - 1])
+		kinds.push(others[Math.floor(Math.random() * others.length)])
+	}
+	const side = Math.random() < 0.5 ? 0 : 1
+	return kinds.map((kind, i) => kind * 2 + ((side + i) % 2))
+}
 
 /** What a run of tricks in one air is called, skateboarders' way: two kickflips a double kickflip. */
 export function skateName(tricks: SkateTrick[]) {
@@ -315,19 +512,31 @@ export const pointsSaid = (n: number) =>
 function startSkateJam(world: World): MinigameRun {
 	const { racers } = world
 	const skaters = new Map<string, Skater>()
-	const show: SkateShow = { skaters }
+	// The rail as it's always been to begin with; then others, in no particular order.
+	const slots = Math.ceil(SKATE_TICKS / PARK_TICKS)
+	const show: SkateShow = {
+		skaters,
+		park: [
+			'rail',
+			...RAIL_KINDS.filter((f) => f !== 'rail').sort(() => Math.random() - 0.5),
+		].slice(0, slots) as RailKind[],
+		hoops: hoopOrder(slots),
+		hoopHit: Number.NEGATIVE_INFINITY,
+	}
 	shows.set(world, show)
+	setPark(show, 0)
 	// Found, by playing it: not by watching its preview.
 	if (!world.preview) collect('ride:skateboard')
 	const solo = racers.length === 1
 	// A popup, slid in from the walls just enough to be read whole: it's
 	// centred on x, at about 13 px a letter.
-	const say = (text: string, x: number, y: number) => {
+	const say = (text: string, x: number, y: number, colour?: string) => {
 		const half = text.length * 6.5 + 8
 		world.popup(
 			text,
 			Math.max(RAMP_LEFT + half, Math.min(RAMP_LEFT + VIEW_WIDTH - half, x)),
 			y,
+			colour,
 		)
 	}
 
@@ -347,6 +556,8 @@ function startSkateJam(world: World): MinigameRun {
 			facing: x < MIDDLE ? 1 : -1,
 			trickTicks: 0,
 			tricks: [],
+			hooped: false,
+			grindRail: 0,
 			grindKind: 0,
 			grinds: 0,
 			grabUntil: Number.NEGATIVE_INFINITY,
@@ -359,6 +570,7 @@ function startSkateJam(world: World): MinigameRun {
 			landedAt: Number.NEGATIVE_INFINITY,
 			was: { ...IDLE },
 			dancing: false,
+			meter: 0,
 		})
 	})
 	const skaterOf = (racer: Racer) => skaters.get(racer.id) as Skater
@@ -369,11 +581,78 @@ function startSkateJam(world: World): MinigameRun {
 	const total = (s: Skater) => s.score + s.pot * Math.max(1, s.combo)
 	const over = () => !!world.order()
 
-	/** Points onto the combo: doubled at the end. */
-	function score(s: Skater, points: number) {
+	/**
+	 * Points onto the combo: doubled at the end. Landed, they fill the
+	 * meter too (not a special's own); full, which special's next.
+	 */
+	function score(s: Skater, points: number, fills = true) {
 		const worth = points * (doubled() ? 2 : 1)
 		s.pot += worth
+		if (fills && s.meter < 1) {
+			s.meter = Math.min(1, s.meter + worth / METER_POINTS)
+			if (s.meter >= 1) {
+				s.next ??=
+					SKATE_SPECIALS[Math.floor(Math.random() * SKATE_SPECIALS.length)]
+				play('fika')
+			}
+		}
 		return worth
+	}
+
+	/** How many ticks till `s`, in the air, is down on the ramp again, as things are. */
+	function airTicks(s: Skater) {
+		let { x, y, vx, vy } = s
+		for (let t = 1; t < 400; t++) {
+			vy += AIR_GRAVITY
+			x += vx
+			y += vy
+			if (x < LIP_LEFT + 2) {
+				x = LIP_LEFT + 2
+				vx = Math.abs(vx)
+			} else if (x > LIP_RIGHT - 2) {
+				x = LIP_RIGHT - 2
+				vx = -Math.abs(vx)
+			}
+			if (vy > 0 && y >= groundAt(x)) return t
+		}
+		return 400
+	}
+
+	/** Up off the coping with a full meter: a special, if there's air enough for one. */
+	function startSpecial(s: Skater) {
+		const air = airTicks(s)
+		if (air < SPECIAL_AIR) return
+		const kind =
+			s.next ??
+			SKATE_SPECIALS[Math.floor(Math.random() * SKATE_SPECIALS.length)]
+		const from = s.facing
+		s.special = { kind, at: world.ticks(), ticks: air - SPECIAL_SPARE, from }
+		// Flat out, already facing back in over the ramp, the way they'll fly.
+		if (kind === 'superdude') s.facing = from > 0 ? -1 : 1
+		s.meter = 0
+		s.next = undefined
+		s.trick = undefined
+		s.trickTicks = 0
+		play('special')
+	}
+
+	/** Down from a special: big points, another on the combo, and a cheer. */
+	function landSpecial(s: Skater) {
+		const sp = s.special
+		if (!sp) return
+		s.special = undefined
+		if (sp.kind !== 'superdude') s.facing = sp.from > 0 ? -1 : 1
+		const times = s.hooped ? HOOP_TIMES : 1
+		const worth = score(s, SPECIAL_POINTS * times, false)
+		// Said where any trick is, but in the special's own pink.
+		say(
+			`${SPECIAL_NAMES[sp.kind]}!${times > 1 ? ` ×${times}` : ''} +${pointsSaid(worth)}`,
+			s.x,
+			s.y - TALL - 30,
+			SPECIAL_COLOUR,
+		)
+		play('cheer')
+		landed(s)
 	}
 
 	/** Another landing in the combo: one more on it, and a whole one banked. */
@@ -405,8 +684,11 @@ function startSkateJam(world: World): MinigameRun {
 		s.trick = undefined
 		s.trickTicks = 0
 		s.tricks = []
+		s.hooped = false
+		s.offRail = undefined
 		s.grind = undefined
 		s.manual = undefined
+		s.special = undefined
 		s.grabUntil = Number.NEGATIVE_INFINITY
 		const lost = s.pot > 0
 		s.pot = 0
@@ -429,7 +711,7 @@ function startSkateJam(world: World): MinigameRun {
 		if (s.trick) {
 			if (s.trickTicks >= FLIP_TICKS - LAND_GIVE) s.tricks.push(s.trick)
 			else if (s.trickTicks < LATE_TICKS) {
-				if (flat) manual = s.trick === 'heelflip'
+				if (flat) manual = s.trick === 'shoveit'
 			} else {
 				wipeout(s, 'Bailed!')
 				return false
@@ -440,6 +722,8 @@ function startSkateJam(world: World): MinigameRun {
 		s.grabUntil = Number.NEGATIVE_INFINITY
 		s.downAt = now
 		landTricks(s)
+		landSpecial(s)
+		s.hooped = false
 		if (manual !== undefined) startManual(s, manual)
 		return true
 	}
@@ -447,13 +731,14 @@ function startSkateJam(world: World): MinigameRun {
 	/** Down on the ramp from the air: the tricks landed, or a wipeout. */
 	function land(s: Skater) {
 		const a = angleAt(s.x)
-		s.y = rampY(s.x)
+		s.y = groundAt(s.x)
 		s.air = false
+		s.offRail = undefined
 		// All their speed along the ramp, that way: off the coping and down
 		// again, as fast as they went up, what the floatiness took put back.
 		s.v = s.vx * Math.cos(a) + (s.vy / LIFT) * Math.sin(a)
 		if (s.wipeout > 0) return
-		touchDown(s, rampSlope(s.x) === 0)
+		touchDown(s, slopeAt(s.x) === 0)
 	}
 
 	/** The tricks done in the air, landed: onto the combo, each more in the one air worth more. */
@@ -462,8 +747,14 @@ function startSkateJam(world: World): MinigameRun {
 		s.tricks = []
 		if (!tricks.length) return
 		const base = tricks.reduce((sum, t) => sum + TRICK_POINTS[t], 0)
-		const worth = score(s, base * tricks.length)
-		say(`${skateName(tricks)}! +${pointsSaid(worth)}`, s.x, s.y - TALL - 30)
+		// Through the hoop on the way: twice as much.
+		const times = s.hooped ? HOOP_TIMES : 1
+		const worth = score(s, base * tricks.length * times)
+		say(
+			`${skateName(tricks)}!${times > 1 ? ` ×${times}` : ''} +${pointsSaid(worth)}`,
+			s.x,
+			s.y - TALL - 30,
+		)
 		play('trick')
 		landed(s)
 	}
@@ -543,11 +834,26 @@ function startSkateJam(world: World): MinigameRun {
 
 		if (s.dancing) return
 		if (s.grind !== undefined) {
-			// On the rail: along it, sparks flying, till its end, or an ollie
-			// off; a way pressed, another grind.
-			s.x += s.v
+			// On the rail: along it, sparks flying, faster down a slope and
+			// slower up one, till its end, or an ollie off; a way pressed,
+			// another grind; over a kink, more.
+			const rail = rails[s.grindRail]
+			const a = Math.atan(railSlope(rail, s.x))
+			s.v += GRAVITY * Math.sin(a)
 			s.v *= 0.996
-			s.y = RAIL_Y
+			if (Math.abs(s.v) < GRIND_LEAST)
+				s.v = (Math.sign(s.v) || s.facing) * GRIND_LEAST
+			const from = s.x
+			s.x += s.v * Math.cos(a)
+			for (const [kink] of rail.slice(1, -1))
+				if ((from - kink) * (s.x - kink) < 0) {
+					const worth = score(s, KINK_POINTS)
+					say(`Kink! +${pointsSaid(worth)}`, s.x, s.y - TALL - 30)
+					play('grind')
+					landed(s)
+				}
+			const high = railHigh(rail, s.x)
+			if (high !== undefined) s.y = FLOOR - high
 			const next = grindPressed(s, pressed)
 			if (next !== undefined && next !== s.grindKind) {
 				s.grindKind = next
@@ -557,7 +863,8 @@ function startSkateJam(world: World): MinigameRun {
 				play('grind')
 				landed(s)
 			}
-			const ground = s.x < RAIL_FROM || s.x > RAIL_TO
+			// Off its end; or the crane lifting it out from under them.
+			const ground = high === undefined || !parkDown()
 			if (ground || pressed('up')) {
 				const ticks = now - s.grind
 				s.grind = undefined
@@ -569,13 +876,16 @@ function startSkateJam(world: World): MinigameRun {
 				)
 				play('trick')
 				landed(s)
+				// Off it the way it goes, down a kink's slope still going down.
+				const pop = ground ? 0 : RAIL_POP
+				s.offRail = s.grindRail
 				s.air = true
-				s.airTilt = 0
-				s.vx = s.v
-				s.vy = ground ? 0 : -OLLIE * LIFT
+				s.airTilt = (a * 180) / Math.PI
+				s.vx = s.v * Math.cos(a)
+				s.vy = (s.v * Math.sin(a) - pop * Math.cos(a)) * LIFT
 			}
 		} else if (!s.air) {
-			const slope = rampSlope(s.x)
+			const slope = slopeAt(s.x)
 			const a = Math.atan(slope)
 			// Down the ramp, gathering speed; up it, losing it.
 			s.v += GRAVITY * Math.sin(a)
@@ -621,20 +931,24 @@ function startSkateJam(world: World): MinigameRun {
 				s.vx = -side * DRIFT_IN
 				s.vy = -Math.abs(s.v) * Math.sin(Math.abs(angleAt(s.x))) * LIFT
 				s.y = LIP_Y
+				// The meter full: a special, in this air.
+				if (!wiped && s.meter >= 1) startSpecial(s)
 			} else {
-				s.y = rampY(s.x)
+				s.y = groundAt(s.x)
 				if (!wiped && !s.manual && pressed('up') && now - s.downAt > 0) {
 					takeOff(s, OLLIE)
 					play('jump')
 				}
 			}
 		} else {
-			// In the air: up a kickflip, down a heelflip, one at a time.
-			if (!wiped && !s.trick) {
+			// A special: all by itself, nothing else to do in it, till it's done.
+			const special = !!s.special && now - s.special.at < s.special.ticks
+			// In the air: up a kickflip, down a pop shove-it, one at a time.
+			if (!wiped && !s.trick && !special) {
 				const kind: SkateTrick | undefined = pressed('up')
 					? 'kickflip'
 					: pressed('down')
-						? 'heelflip'
+						? 'shoveit'
 						: undefined
 				if (kind) {
 					s.trick = kind
@@ -656,7 +970,7 @@ function startSkateJam(world: World): MinigameRun {
 			// pumping: a grab, ducked down onto the board, unless they're in
 			// one already.
 			const grab = pressed('right') ? 1 : pressed('left') ? -1 : 0
-			if (!wiped && grab && now >= s.grabUntil) {
+			if (!wiped && !special && grab && now >= s.grabUntil) {
 				s.tricks.push(grab === s.facing ? 'indy' : 'melon')
 				s.grabUntil = now + GRAB_TICKS
 				play('whoosh')
@@ -664,10 +978,18 @@ function startSkateJam(world: World): MinigameRun {
 			// Settling level with the ramp under them.
 			const under = (angleAt(s.x) * 180) / Math.PI
 			s.airTilt += Math.max(-SETTLE, Math.min(SETTLE, under - s.airTilt))
+			const wasX = s.x
 			const wasY = s.y
 			// At the top of the air: turned round, to face the way they're
 			// drifting, so they come back down the ramp forwards.
-			if (!wiped && s.vy < 0 && s.vy + AIR_GRAVITY >= 0 && Math.abs(s.vx) > 0.1)
+			// Not in a special: the 900 and the Misty Flip turn them round themselves.
+			if (
+				!wiped &&
+				!s.special &&
+				s.vy < 0 &&
+				s.vy + AIR_GRAVITY >= 0 &&
+				Math.abs(s.vx) > 0.1
+			)
 				s.facing = s.vx > 0 ? 1 : -1
 			s.vy += AIR_GRAVITY
 			s.x += s.vx
@@ -680,28 +1002,48 @@ function startSkateJam(world: World): MinigameRun {
 				s.x = LIP_RIGHT - 2
 				s.vx = -Math.abs(s.vx)
 			}
-			// Coming down on the rail: grinding it, landed level, or a bail.
-			if (
-				s.vy > 0 &&
-				wasY <= RAIL_Y &&
-				s.y >= RAIL_Y &&
-				s.x > RAIL_FROM &&
-				s.x < RAIL_TO &&
-				!wiped
-			) {
-				s.y = RAIL_Y
+			// Through the hoop: that air's tricks worth twice as much.
+			const ring = hoopUp()
+			if (ring && !wiped && !s.hooped) {
+				const middle = TALL / 2
+				if (
+					nearest(ring, wasX, wasY - middle, s.x, s.y - middle) <= HOOP_THROUGH
+				) {
+					s.hooped = true
+					show.hoopHit = now
+					const worth = score(s, HOOP_POINTS)
+					say(
+						`Hoop! +${pointsSaid(worth)}, tricks ×${HOOP_TIMES}`,
+						ring[0],
+						ring[1] - 44,
+					)
+					play('bell')
+				}
+			}
+			// Coming down on a rail: grinding it, landed level, or a bail.
+			const rail = railAt(s.x)
+			if (s.vy > 0 && rail && wasY <= rail.y + 2 && s.y >= rail.y && !wiped) {
+				s.y = rail.y
 				if (touchDown(s, false)) {
+					// Across from another rail: a gap.
+					if (s.offRail !== undefined && s.offRail !== rail.i) {
+						const worth = score(s, GAP_POINTS)
+						say(`Rail gap! +${pointsSaid(worth)}`, s.x, s.y - TALL - 58)
+						landed(s)
+					}
+					s.offRail = undefined
 					s.air = false
 					s.grind = now
+					s.grindRail = rail.i
 					s.grindKind = 0
 					s.grinds = 1
 					const way = Math.sign(s.vx) || s.facing
-					s.v = way * Math.max(3.5, Math.abs(s.vx))
+					s.v = way * Math.max(3.5, Math.min(GRIND_TOP, Math.abs(s.vx)))
 					s.facing = way > 0 ? 1 : -1
 					play('grind')
 				}
 			}
-			if (s.air && s.vy > 0 && s.y >= rampY(s.x)) land(s)
+			if (s.air && s.vy > 0 && s.y >= groundAt(s.x)) land(s)
 		}
 		s.was = { ...held }
 		// Too long since a trick: the combo banked, once they're down.
@@ -714,7 +1056,8 @@ function startSkateJam(world: World): MinigameRun {
 		for (const s of list) {
 			if (!s.air || s.vy <= 1 || s.wipeout > 0) continue
 			for (const o of list) {
-				if (o === s || o.wipeout > 0 || o.safe > 0) continue
+				// Nobody's knocked out of a special.
+				if (o === s || o.wipeout > 0 || o.safe > 0 || o.special) continue
 				if (Math.abs(o.x - s.x) > HEAD_REACH) continue
 				const head = o.y - TALL
 				const from = wasY.get(s) ?? s.y
@@ -749,10 +1092,17 @@ function startSkateJam(world: World): MinigameRun {
 		if (won) {
 			// Dancing, still stood on their board, level on the flat.
 			b.skate = { turn: 0, across: 1, crouched: false }
-			b.feetY = rampY(s.x)
+			b.feetY = groundAt(s.x)
 			return
 		}
-		const ground = s.grind !== undefined ? 0 : (angleAt(s.x) * 180) / Math.PI
+		const ground =
+			(Math.atan(
+				s.grind !== undefined
+					? railSlope(rails[s.grindRail], s.x)
+					: slopeAt(s.x),
+			) *
+				180) /
+			Math.PI
 		const base = s.air ? s.airTilt : ground
 		const now = world.ticks()
 		const grabbing = now < s.grabUntil
@@ -766,6 +1116,7 @@ function startSkateJam(world: World): MinigameRun {
 			SKATEBOARD_FLIP.length - 1,
 			Math.floor(s.trickTicks / SKATEBOARD_FLIP_TICKS),
 		)
+		const turning = s.wipeout === 0 && !!s.trick
 		b.skate = {
 			turn:
 				s.wipeout > 0
@@ -773,12 +1124,41 @@ function startSkateJam(world: World): MinigameRun {
 					: base + manual + (grabbing ? -14 * s.facing : 0),
 			across: 1,
 			crouched: s.wipeout > 0 || !!s.trick || grabbing,
-			flip:
-				s.wipeout > 0 || !s.trick
-					? undefined
-					: s.trick === 'heelflip'
-						? HEELFLIP_FRAMES[frame]
-						: frame,
+			flip: turning && s.trick === 'kickflip' ? frame : undefined,
+			shove: turning && s.trick === 'shoveit' ? frame : undefined,
+		}
+		const sp = s.special
+		if (!sp || s.wipeout > 0 || now - sp.at >= sp.ticks) return
+		const p = Math.max(0, Math.min(1, (now - sp.at) / sp.ticks))
+		/** Turned `degrees` round, about which way they face: their width across, never quite nothing. */
+		const spun = (degrees: number) => {
+			const c = Math.cos((degrees * Math.PI) / 180)
+			return (c < 0 ? -1 : 1) * Math.max(0.15, Math.abs(c))
+		}
+		if (sp.kind === 'superdude') {
+			// Flat out, the board on their hands: see `draw/skateJam`.
+			b.skate = { turn: 0, across: 1, crouched: false, superdude: true }
+			return
+		}
+		// Stood up straight off the wall to spin, and leant back into it to land.
+		const upright = Math.max(0, Math.min(1, p / 0.2, (1 - p) / 0.25))
+		const tilted = base * (1 - upright)
+		if (sp.kind === 'nine') {
+			// Two and a half spins round, crouched, grabbing.
+			b.skate = {
+				turn: tilted - 14 * s.facing,
+				across: spun(900 * p),
+				crouched: true,
+			}
+			return
+		}
+		// A Misty Flip: over forwards, all the way, about their middle, and a
+		// turn and a half round as they go.
+		b.skate = {
+			turn: tilted,
+			over: 360 * p * sp.from,
+			across: spun(540 * p),
+			crouched: true,
 		}
 	}
 
@@ -834,10 +1214,10 @@ function startSkateJam(world: World): MinigameRun {
 		}
 	>()
 
-	/** How long till `s` is down again, as things are, about: on the rail, if it's under them. */
+	/** How long till `s` is down again, as things are, about: on a rail, if it's under them. */
 	const airLeft = (s: Skater) => {
-		const overRail = s.x > RAIL_FROM - 40 && s.x < RAIL_TO + 40 && s.y < RAIL_Y
-		const drop = (overRail ? RAIL_Y : rampY(s.x)) - s.y
+		const rail = railAt(s.x) ?? railAt(s.x + s.vx * 8)
+		const drop = (rail && s.y < rail.y ? rail.y : groundAt(s.x)) - s.y
 		return (
 			(-s.vy + Math.sqrt(Math.max(0, s.vy ** 2 + 2 * AIR_GRAVITY * drop))) /
 			AIR_GRAVITY
@@ -883,12 +1263,12 @@ function startSkateJam(world: World): MinigameRun {
 			// for a manual.
 			if (
 				left < LATE_TICKS - 1 &&
-				rampSlope(s.x) === 0 &&
+				slopeAt(s.x) === 0 &&
 				Math.random() < 0.08 * skill
 			)
 				return hold(Math.random() < 0.7 ? 'up' : 'down', 2)
 			// A trick, if there's time for one, as it judges it: mostly
-			// kickflips and heelflips, or a grab; one an air, two the better ones.
+			// kickflips and shove-its, or a grab; one an air, two the better ones.
 			if (plan.done >= (skill > 0.5 ? 2 : 1)) return IDLE
 			if (Math.random() > 0.03 + skill * 0.09) return IDLE
 			const roll = Math.random()
@@ -901,6 +1281,24 @@ function startSkateJam(world: World): MinigameRun {
 		plans.delete(racer.id)
 		if (s.wipeout > 0) return IDLE
 		if (s.grind !== undefined) {
+			// Ollying across to the next rail, if it'd come down on it.
+			if (rails.length > 1 && !s.was.up) {
+				const rail = rails[s.grindRail]
+				const goes = ollieGoes(
+					s.x,
+					s.y,
+					s.v,
+					Math.atan(railSlope(rail, s.x)),
+					RAIL_POP,
+				)
+				if (
+					goes.rail &&
+					goes.rail.i !== s.grindRail &&
+					goes.grindable &&
+					Math.random() < 0.2 + skill
+				)
+					return press('up')
+			}
 			// Switching grinds now and then.
 			if (
 				!s.was.left &&
@@ -930,21 +1328,39 @@ function startSkateJam(world: World): MinigameRun {
 				down: !lapse && ahead > 0.15,
 			}
 		}
-		// Ollying onto the rail, rolling towards it along the flat, now and then.
-		const toRail = way > 0 ? RAIL_FROM - s.x : s.x - RAIL_TO
-		const flat = rampSlope(s.x) === 0
-		const ollie =
-			flat &&
+		// Ollying onto a rail, now and then, when it'd come down on it with
+		// a way to grind along it; or up through the hoop, hung over the flat.
+		let ollie = false
+		if (
+			Math.abs(s.v) > 2 &&
+			Math.abs(slopeAt(s.x)) < 1 &&
 			now - s.downAt > MANUAL_WINDOW &&
-			toRail > 10 &&
-			toRail < 10 + Math.abs(s.v) * 4 &&
-			Math.abs(s.v) > 3 &&
-			Math.random() < 0.06 * skill
+			parkDown()
+		) {
+			const goes = ollieGoes(s.x, s.y, s.v, angleAt(s.x))
+			if (goes.rail && goes.grindable) ollie ||= Math.random() < 0.35 * skill
+			if (goes.hoop) ollie ||= Math.random() < 0.5 * skill
+		}
 		return {
 			left: pumping && way < 0,
 			right: pumping && way > 0,
 			up: ollie,
 			down: false,
+		}
+	}
+
+	/**
+	 * The park, as the clock has it: every 15 seconds, the crane hoisting
+	 * the rail and hoop out, a whoosh of chains, and lowering the next in,
+	 * set down with a thump and its name said over it.
+	 */
+	function changePark() {
+		const was = park
+		setPark(show, world.raceTicks())
+		if (was.raised === 0 && park.raised > 0) play('whoosh')
+		if (was.raised > 0 && park.raised === 0) {
+			play('stomp')
+			say(`${RAIL_NAMES[show.park[park.shown]]}!`, MIDDLE, FLOOR - 120)
 		}
 	}
 
@@ -961,10 +1377,11 @@ function startSkateJam(world: World): MinigameRun {
 		done,
 		// Wiped out, lying on the ramp: their arrow down to just over them,
 		// not up at standing height over nobody.
+		// Up, over the special meter over their head (see `draw/skateJam`).
 		tagRise: (racer) =>
 			skaterOf(racer).wipeout > 0
 				? -(racer.runner.sprite.height * RUNNER_SCALE) + 14
-				: 0,
+				: METER_ROOM,
 		out: () => false,
 		announce: () => {
 			if (over()) return undefined
@@ -979,6 +1396,7 @@ function startSkateJam(world: World): MinigameRun {
 			}
 			// Double points: a cheer as it's called out.
 			if (world.raceTicks() === SKATE_TICKS - DOUBLE_TICKS) play('cheer')
+			changePark()
 			const wasY = new Map<Skater, number>()
 			for (const racer of racers) {
 				const s = skaterOf(racer)
@@ -992,7 +1410,7 @@ function startSkateJam(world: World): MinigameRun {
 			const winner = world.order()?.[0]
 			if (winner) {
 				const s = skaterOf(winner)
-				if (!s.air && s.grind === undefined && rampSlope(s.x) === 0) {
+				if (!s.air && s.grind === undefined && slopeAt(s.x) === 0) {
 					s.dancing = true
 					s.v = 0
 				}
@@ -1001,6 +1419,11 @@ function startSkateJam(world: World): MinigameRun {
 		},
 		frame(): MinigameFrame {
 			return {
+				skatePark: show.park.map((f) => RAIL_KINDS.indexOf(f)),
+				skateHoops: [
+					...show.hoops,
+					Number.isFinite(show.hoopHit) ? show.hoopHit : -1,
+				],
 				skaters: racers.map((r) => {
 					const s = skaterOf(r)
 					return [
@@ -1021,12 +1444,26 @@ function startSkateJam(world: World): MinigameRun {
 						Number.isFinite(s.grabUntil) ? s.grabUntil : -1,
 						s.manual ? Math.round(s.manual.balance * 100) : -999,
 						s.manual?.nose ? 1 : 0,
+						Math.round(s.meter * 1000),
+						s.next ? SKATE_SPECIALS.indexOf(s.next) : -1,
+						s.special ? SKATE_SPECIALS.indexOf(s.special.kind) : -1,
+						s.special?.at ?? -1,
+						s.special?.ticks ?? 0,
+						s.special?.from ?? 1,
 					]
 				}),
 			}
 		},
 		apply(a, b, share) {
 			const mix = (from: number, to: number) => from + (to - from) * share
+			if (a.skatePark?.length)
+				show.park = a.skatePark.map((i) => RAIL_KINDS[i] ?? 'rail')
+			if (a.skateHoops?.length) {
+				show.hoops = a.skateHoops.slice(0, -1)
+				const hit = a.skateHoops[a.skateHoops.length - 1]
+				show.hoopHit = hit < 0 ? Number.NEGATIVE_INFINITY : hit
+			}
+			setPark(show, world.raceTicks())
 			racers.forEach((racer, i) => {
 				const from = a.skaters?.[i]
 				if (!from) return
@@ -1047,6 +1484,17 @@ function startSkateJam(world: World): MinigameRun {
 				s.landedAt = from[12]
 				s.dancing = from[13] === 1
 				s.grabUntil = from[14] ?? -1
+				s.meter = (from[17] ?? 0) / 1000
+				s.next = from[18] >= 0 ? SKATE_SPECIALS[from[18]] : undefined
+				s.special =
+					from[19] === undefined || from[19] < 0
+						? undefined
+						: {
+								kind: SKATE_SPECIALS[from[19]],
+								at: from[20],
+								ticks: from[21],
+								from: from[22] < 0 ? -1 : 1,
+							}
 				s.manual =
 					from[15] === undefined || from[15] === -999
 						? undefined

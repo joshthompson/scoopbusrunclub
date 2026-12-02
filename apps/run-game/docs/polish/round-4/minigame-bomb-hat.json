@@ -1,0 +1,92 @@
+{
+	"kind": "minigame",
+	"id": "bomb-hat",
+	"name": "Bomb Hat",
+	"reviewed": "2026-12-02",
+	"commit": "35d5f5b",
+	"summary": "Bomb Hat is in very good shape. The autumn clearing, the creature bombs, the big banners (\"Llama bomb!\", \"Adam is out!\"), the blast with its shake and boom, and the result card all read well, and bots finish whole games with 4 and 8 players. Round 2's fixes all landed cleanly. The one thing still rough is the two huge foreground tree trunks: the walls players are held in sit right at the trunks, so runners, and especially the wide bomb, often end up half hidden behind them when bots flee into a corner.",
+	"overview": [
+		{
+			"file": "early-play.png",
+			"caption": "Four players, a few seconds in: the owl bomb, its fuse sparking and a clean top-centre clock."
+		},
+		{
+			"file": "new-bomb-banner.png",
+			"caption": "A new bomb lit: the big one-line \"Llama bomb!\" banner, with the \"Tag!\" pop and name arrows below it."
+		},
+		{
+			"file": "blast-and-out-banner.png",
+			"caption": "A bomb going off: the burst, the small \"BOOM!\" and the big \"Adam is out!\" banner, Adam already struck from the board."
+		},
+		{
+			"file": "late-play.png",
+			"caption": "Late in a four-player game: two players sat out in the leaves, the owl bomb on the last runners."
+		},
+		{
+			"file": "result-card.png",
+			"caption": "The result card: \"4th of 4\", \"Lasted 0:15\" and the three buttons."
+		},
+		{
+			"file": "phone-playing.png",
+			"caption": "On a phone: the four touch buttons on the ground strip, the clock, the board and the pause button."
+		}
+	],
+	"changes": [
+		{
+			"id": "minigame-bomb-hat-1",
+			"title": "Keep players and the bomb out from behind the big tree trunks",
+			"priority": "medium",
+			"area": "bug",
+			"effort": "small",
+			"status": "done",
+			"simple": "The two huge tree trunks at the left and right edges of the screen are drawn in front of the players. The invisible walls that stop players running off sit right at the trunks' inner edge, so someone at the edge is half hidden behind bark, and the bomb, which is much wider than a runner, is mostly hidden. Bots fleeing the bomb back into a corner do this all the time. After this, the walls are moved in a little for this game only, so everyone, and above all the bomb with its burning fuse, always stays fully in view.",
+			"shots": [
+				{
+					"file": "bomb-behind-left-trunk.png",
+					"caption": "Eight players: the pig bomb's holder is pushed against the left wall, half of the bomb hidden behind the trunk.",
+					"box": [
+						56,
+						296,
+						64,
+						80
+					]
+				},
+				{
+					"file": "bomb-behind-right-trunk.png",
+					"caption": "Four players: the bomb holder at the right edge, mostly behind the right trunk.",
+					"box": [
+						848,
+						296,
+						48,
+						100
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/bombHat.ts",
+					"line": 274,
+					"match": "const { left, right } = ARENA_WALLS",
+					"note": "startBombHat: the walls every racer is clamped to, the bots flee from and the spawn spread is worked out against"
+				}
+			],
+			"steps": [
+				"Add a constant above `startBombHat`: `/** How much further in than the shared arena walls, so a runner, and the bomb on them (about 60 px wide), stays clear of the two big front trunks. */ const WALL_EXTRA = 34`.",
+				"In `startBombHat` change `const { left, right } = ARENA_WALLS` to `const left = ARENA_WALLS.left + WALL_EXTRA` and `const right = ARENA_WALLS.right - WALL_EXTRA` (walls go from 76 px in to 110 px in from each screen edge). Do not change `ARENA_WALLS` in `arena.ts`: other minigames use it.",
+				"Nothing else needs touching: the step clamp, the spawn spread (`left + 60 + ...`), `flee`'s `room`/`cornered` and `middle` all read these two locals. The ladders (x 236 and 708 in) and both low branches' usable stretches stay well inside.",
+				"Optional: the low right branch's far tip (about 850 to 920 px) becomes unreachable, which is fine because the trunk covers it."
+			],
+			"check": "Run `play.mts shot bomb-hat <s> --players 8 --at 2500` and a 4-player run to 3000 ticks: nobody, and no bomb, is ever cut off by a trunk. Then `play.mts sim bomb-hat <s> --players 4 8` should still finish every game."
+		}
+	],
+	"fine": [
+		"The fuse clock has no label, a pass shows only \"Tag!\", the fuse keeps its full 15 seconds however few are left, and the start card does not mention ladders: all on purpose (owner, rounds 1 and 2).",
+		"Round 2's three changes landed well: the big \"Adam is out!\" banner shows right after the blast, a fresh bomb has its own match-strike sound, and no \"Go!\" ghost sits under the first \"Pig bomb!\" banner.",
+		"Round 1's fixes still hold: the clock is cream with a dark outline and reads over the canopy, the banner fits on one line at its longest (\"Mountain goat bomb!\"), and the blast shakes the screen with a proper boom (code: bombShake, play('bombBlast')).",
+		"Start card, countdown, pause menu and result card match the other minigames. The start card shows the bomb already on a head with its fuse unlit until after \"Go!\", which reads fine.",
+		"The clearing, creature bombs, scraps, smoke, blown-up players sat in the leaves and the hop of a bomb from head to head all read as one made-for-it place.",
+		"Sims: 4 players finish in about 54 s and 8 in about 126 s (3 games each) with a winner and bots that climb and pass; no errors in the page in any run. A 1-player sim always ends at 0:15, but that is only the dev sim: Single Player always adds bots (botsFor in SoloMinigame).",
+		"Sounds in code: fuseLit when a bomb is lit, a hiss while it burns, a tick each of the last three seconds, pop on a pass and bombBlast on the blast: nothing silent.",
+		"Phone: touch buttons sit on the ground strip and cover little; the board and pause button are small and close together (shared, raised in other round-4 plans)."
+	]
+}

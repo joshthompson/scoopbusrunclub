@@ -38,7 +38,6 @@ export type FikaItem =
 	| 'salmiakki'
 	| 'karelianPie'
 	/** Not fika at all: up on Scoop Cruises' roof, a captain's hat. */
-	| 'captainsHat'
 	/**
 	 * Everest's: Kendal Mint Cake, as went up it on the first ascent, and
 	 * a bowl of Sherpa butter tea.
@@ -304,7 +303,6 @@ export const FIKA_SIZE: Record<FikaItem, { width: number; height: number }> = {
 	pickAndMix: { width: 9 * CELL, height: 12 * CELL },
 	salmiakki: { width: 10 * CELL, height: 9 * CELL },
 	karelianPie: { width: 12 * CELL, height: 7 * CELL },
-	captainsHat: { width: 12 * CELL, height: 8 * CELL },
 	mintCake: { width: 12 * CELL, height: 8 * CELL },
 	butterTea: { width: 11 * CELL, height: 11 * CELL },
 	waffle: { width: 13 * CELL, height: 9 * CELL },

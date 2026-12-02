@@ -26,6 +26,8 @@ export function statusText(view: PadView) {
 		case 'ready':
 			return view.stage === 'starting' ? 'Get ready…' : 'Ready!'
 		case 'racing':
+			// On a Round's start screen, till the Starter presses a button: not go yet.
+			if (view.stage === 'round' && view.waitingForStarter) return 'Get ready…'
 			return view.stage === 'results'
 				? pts(view.points)
 				: view.minigame

@@ -62,7 +62,7 @@ export function OptionsScreen(props: { onBack: () => void }) {
 									choose: () => setMusicOn(!musicOn()),
 								},
 								{
-									label: 'Voice',
+									label: 'Commentary',
 									value: voiceOn() ? 'On' : 'Off',
 									choose: toggleVoice,
 								},
@@ -143,6 +143,8 @@ function MenuMusic(props: { onDone: () => void }) {
 	/** What's saved, as it was when the picker opened: what Back keeps. */
 	const saved = menuTune() ?? 'menu'
 	const current = options.findIndex((t) => t.id === saved)
+	/** Where the cursor is, counted in the hint so the list is seen to go on. */
+	const [at, setAt] = createSignal(Math.max(0, current))
 	let list: HTMLDivElement | undefined
 	const back = () => {
 		untryTune()
@@ -154,6 +156,7 @@ function MenuMusic(props: { onDone: () => void }) {
 				<Menu
 					initial={Math.max(0, current)}
 					onChange={(i) => {
+						setAt(i)
 						// Kept in sight, and heard (Random's, whatever's on).
 						list
 							?.querySelectorAll('button')
@@ -174,6 +177,7 @@ function MenuMusic(props: { onDone: () => void }) {
 				/>
 			</div>
 			<div style={styles.tuneHint}>
+				{at() + 1} of {options.length} ·{' '}
 				{musicOn()
 					? 'Enter picks the tune you are on. Back keeps '
 					: 'Music is off, so you will not hear the tunes. Back keeps '}
@@ -187,7 +191,7 @@ function MenuMusic(props: { onDone: () => void }) {
 const styles = {
 	/** Every tune: more than fit, so scrolled, the one picked kept in sight. */
 	tunes: {
-		'max-height': '330px',
+		'max-height': '300px',
 		'overflow-y': 'auto',
 		'scrollbar-width': 'thin',
 	},

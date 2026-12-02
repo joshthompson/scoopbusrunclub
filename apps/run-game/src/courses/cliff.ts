@@ -394,7 +394,7 @@ function farOff(inTheWay: number[]): Course['scenery'] {
 	const out: Course['scenery'] = []
 	for (let at = CLIFF + 900; at < ISLAND - 900; at += 1400 + afar() * 900) {
 		const asset = afar() < 0.35 ? ferry : sailboat
-		const setBack = 60 + Math.floor(afar() * 20)
+		const setBack = 150 + Math.floor(afar() * 30)
 		const half = (asset === ferry ? 56 : 24) + BOAT_ROOM
 		let x = Math.round(at)
 		while (x < ISLAND - 900 && inTheWay.some((o) => Math.abs(o - x) < half))

@@ -121,7 +121,7 @@ const LINES: Record<TannoyKind, string[]> = {
 		'Ladies and gentlemen, boys and girls: let’s get ready to scoop!',
 		'Welcome to the ring. Please keep arms, legs and dignity inside at all times.',
 		'The bell has gone. Please do not panic. Panic quietly.',
-		'Round one! Fight! Or at least have a good jog about.',
+		'Fight! Or at least have a good jog about.',
 	],
 	hit: [
 		'Ooh, {b} has given {a} a proper telling off!',
@@ -218,7 +218,7 @@ const LINES: Record<TannoyKind, string[]> = {
 	comeback: [
 		'{a} is back in this! Never count them out!',
 		'What a comeback from {a}!',
-		'{a} was down but not out. Quite a bun.',
+		'{a} was down but not out. Tough as a bun.',
 	],
 	pickHammer: [
 		'{a} has picked up a hammer. Oh dear.',

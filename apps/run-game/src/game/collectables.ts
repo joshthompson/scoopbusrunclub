@@ -138,7 +138,6 @@ export const COLLECTABLE_NAMES = {
 	'fika:pickAndMix': 'Lösgodis',
 	'fika:salmiakki': 'Salmiakki',
 	'fika:karelianPie': 'Karjalanpiirakka',
-	'fika:captainsHat': "Captain's hat",
 	'fika:mintCake': 'Kendal Mint Cake',
 	'fika:butterTea': 'Butter tea',
 	'fika:waffle': 'Våffla',
@@ -211,6 +210,7 @@ export const COLLECTABLE_NAMES = {
 	'ride:seagull': 'Sneaky seagull',
 	pumpkin: 'Pumpkin',
 	'hat:miner': "Miner's helmet",
+	'hat:captain': "Captain's hat",
 	'hat:skiHelmet': 'Ski helmet',
 	'hat:pharaoh': "Pharaoh's headdress",
 	'hat:bambooHat': 'Bamboo hat',
@@ -289,7 +289,6 @@ export const PICKUP_WORD = {
 	'fika:pickAndMix': 'Lösgodis!',
 	'fika:salmiakki': 'Salmiakki!',
 	'fika:karelianPie': 'Karjalanpiirakka!',
-	'fika:captainsHat': 'Aye aye, Captain!',
 	'fika:mintCake': 'Mint cake!',
 	'fika:butterTea': 'Butter tea!',
 	'fika:waffle': 'Våffla!',
@@ -362,6 +361,7 @@ export const PICKUP_WORD = {
 	'ride:snowboard': 'Shred!',
 	pumpkin: 'This is halloween!',
 	'hat:miner': "A miner's helmet!",
+	'hat:captain': 'Aye aye, Captain!',
 	'hat:skiHelmet': 'Safety first!',
 	'hat:pharaoh': 'Walk like an Egyptian!',
 	'hat:bambooHat': 'Bamboo hat!',
@@ -446,8 +446,6 @@ export const COLLECTABLE_ABOUT = {
 	'fika:salmiakki': 'Finnish salty liquorice. An acquired taste.',
 	'fika:karelianPie':
 		'A rye crust filled with rice porridge, from a Turku bakery.',
-	'fika:captainsHat':
-		"Up on the ferry's roof. Put it on: you're the captain now.",
 	'fika:mintCake': 'Kendal Mint Cake, as went up Everest on the first ascent.',
 	'fika:butterTea':
 		'Sherpa tea, with salt and yak butter. Warming, at altitude.',
@@ -542,6 +540,7 @@ export const COLLECTABLE_ABOUT = {
 	'ride:pogoStick': 'A red pogo stick, harder to stay on than it looks.',
 	'ride:seagull': 'A big herring gull. It wants you, not your fika.',
 	'hat:miner': 'Its lamp lit, in a secret gallery reached by mine cart.',
+	'hat:captain': "Up on the ferry's roof. Put it on: you're the captain now.",
 	'hat:skiHelmet': 'Safety first, on the slopes.',
 	'hat:pharaoh': 'From the tomb under the Sphinx.',
 	'hat:bambooHat': 'A conical straw hat, along the Wall.',
@@ -663,7 +662,7 @@ function hatPowers(kind: HatKind): string[] {
 		powers.push('Takes the next knock for you, coming off doing it.')
 	else if (rules.fallsOff) powers.push('Knocked off by a stumble.')
 	if (rules.floats)
-		powers.push('Hold jump on the way down to float (only in Furby Fields)')
+		powers.push('Hold jump on the way down to float. Only in Furby Fields.')
 	if (rules.splatProof) powers.push('Sewage slides right off it.')
 	if (rules.germProof) powers.push('Germs bounce right off it.')
 	return powers.length ? powers : ['Just for looks.']
@@ -751,7 +750,7 @@ export function courseCollectables(course: Course): Collectable[] {
 
 /**
  * A course's own hat, for its collectables goal: its hat to find, its
- * Pumpkin, or its captain's hat; none, if it's none.
+ * Pumpkin, or a fika it wears; none, if it's none.
  */
 export function courseHat(course: Course): Hat | undefined {
 	for (const b of course.boosts) {

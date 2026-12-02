@@ -22,7 +22,7 @@ const PEG_HALF = 7
 /** Their shadow on the tarmac: its rows' widths, in px, up close; how dark, and how dark up high. */
 const SHADOW_ROWS = [16, 24, 16]
 const SHADOW = 'rgba(0,0,0,0.28)'
-const SHADOW_HIGH = 'rgba(0,0,0,0.18)'
+const SHADOW_HIGH = 'rgba(0,0,0,0.24)'
 /** Nearly off: a red `!` outlined dark, at their head's height, flashing, past this share of the way over. */
 const WARN = '#ff3b30'
 const WARN_EDGE = '#1d1d1d'
@@ -69,7 +69,7 @@ export function createPogoSticks(world: World) {
 					if (p.fellAt === undefined) {
 						const foot = b.feetY + SPRING - p.squash
 						const height = Math.max(0, show.ground - foot)
-						const scale = Math.max(0.4, 1 - height / 160)
+						const scale = Math.max(0.6, 1 - height / 160)
 						const y = Math.round(show.ground / CELL) * CELL
 						const x = Math.round(cx / CELL) * CELL
 						ctx.fillStyle = height > 80 ? SHADOW_HIGH : SHADOW

@@ -1,0 +1,259 @@
+{
+	"kind": "minigame",
+	"id": "jump-rope",
+	"name": "Jump Rope",
+	"reviewed": "2026-12-02",
+	"commit": "35d5f5b",
+	"summary": "Jump Rope is in good shape. The rope is thick and easy to see, the zoom keeps the holders, bridge and lava in frame, the holders' speech bubbles read well, and games end with one winner in 10 to 20 seconds. The new lines (close calls, milestones, last two, faster rope) all fit a bubble. What's left is small: once someone wins, the rope keeps swinging through them as they celebrate, the result card says \"1 jumps\", a few cheers talk to a crowd when you're playing alone, and clearing the rope makes no sound while tripping does.",
+	"overview": [
+		{
+			"file": "start-screen.png",
+			"caption": "The start card, solo"
+		},
+		{
+			"file": "early-bubble.png",
+			"caption": "A few seconds in: a holder calls out, one runner already in the lava"
+		},
+		{
+			"file": "late-game.png",
+			"caption": "Twenty seconds in, the rope up over the top"
+		},
+		{
+			"file": "result-card.png",
+			"caption": "The result card"
+		},
+		{
+			"file": "phone-playing.png",
+			"caption": "On a phone, a bubble over the left holder"
+		}
+	],
+	"changes": [
+		{
+			"id": "minigame-jump-rope-1",
+			"status": "done",
+			"title": "Let the rope come to rest once someone has won",
+			"priority": "medium",
+			"area": "animation",
+			"effort": "small",
+			"simple": "When one runner is left and wins, they stand there celebrating with their arms out, but the rope keeps swinging round and through them, over their feet and over their head, until the result card comes up. It looks as if they should be tripping on it. After the change the rope finishes the turn it's on, drops to the bridge and lies still, so the winner's moment is clean.",
+			"shots": [
+				{
+					"file": "winner-rope-sweeps.png",
+					"caption": "The game is won, and the rope still sweeps along the bridge through the winner",
+					"box": [
+						320,
+						215,
+						260,
+						95
+					]
+				},
+				{
+					"file": "winner-rope-over.png",
+					"caption": "A moment later it is up over the top again, still turning",
+					"box": [
+						205,
+						105,
+						555,
+						120
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/jumpRope.ts",
+					"line": 750,
+					"match": "show.turn += ((Math.PI * 2) / turnTicks) * windUp",
+					"note": "step(): the rope is advanced every tick, whether or not the game has been decided"
+				}
+			],
+			"steps": [
+				"In `step()`, replace line 750 `show.turn += ((Math.PI * 2) / turnTicks) * windUp` with: `const speed = ((Math.PI * 2) / turnTicks) * windUp` then `if (world.order()) { /* decided: finish this turn and stop at the bottom */ const rest = Math.ceil(was / (Math.PI * 2)) * Math.PI * 2; show.turn = Math.min(was + speed * Math.max(0.3, Math.min(1, (rest - was) / Math.PI)), rest) } else show.turn += speed`.",
+				"At turn = a multiple of 2π the rope is at the bottom of its turn (`ropeDrop` is greatest, `Math.sin` is 0), so it lies flat along the deck and is drawn behind the runners (`inFront` is false in `src/draw/jumpRope.ts`). That is the resting pose wanted.",
+				"The existing `!world.order()` guards on `ropeSwish` and `ropeSlap` already keep it quiet. Phones follow, since `frame()` sends `show.turn` and `apply()` reads it back.",
+				"Nothing else uses `show.turn` after the game is decided (the bots stop at `done`, and `remark` is not called)."
+			],
+			"check": "Run `play.mts shot jump-rope <s> --players 4 --at 775 830 900` (the game is decided at about tick 762): the rope should settle flat along the bridge by about tick 900 and stay there, not be up over the top at tick 830 as it is now."
+		},
+		{
+			"id": "minigame-jump-rope-2",
+			"status": "done",
+			"title": "Say \"1 jump\", not \"1 jumps\"",
+			"priority": "low",
+			"area": "text",
+			"effort": "small",
+			"simple": "Anyone who clears the rope once and then trips is told \"Lasted 0:12 · 1 jumps\". One jump isn't plural. After the change it says \"1 jump\" and \"2 jumps\", on the result card, the board's notes and the winner's pop-up.",
+			"shots": [
+				{
+					"file": "result-card.png",
+					"caption": "The result card line: \"Lasted 0:02 · 0 jumps\" has the same wording, which is wrong for 1",
+					"box": [
+						360,
+						198,
+						240,
+						28
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/jumpRope.ts",
+					"line": 675,
+					"match": "const n = `${jumped(racer)} jumps`",
+					"note": "timeNote: the result card line"
+				},
+				{
+					"file": "src/minigames/jumpRope.ts",
+					"line": 707,
+					"match": "`Jumped the minute! · ${n} jumps`",
+					"note": "note: solo lines"
+				},
+				{
+					"file": "src/minigames/jumpRope.ts",
+					"line": 709,
+					"match": "`Last jumping · ${n} jumps`",
+					"note": "note: the winner"
+				},
+				{
+					"file": "src/minigames/jumpRope.ts",
+					"line": 641,
+					"match": "`${jumped(winner)} jumps!`",
+					"note": "decide(): the solo pop-up"
+				}
+			],
+			"steps": [
+				"Add near the top: `const jumpsOf = (n: number) => `${n} ${n === 1 ? 'jump' : 'jumps'}``.",
+				"Line 675: `const n = jumpsOf(jumped(racer))`. Lines 707 to 710: remove the trailing ` jumps` after `${n}` in each template, so `Jumped the minute! · ${jumpsOf(n)}`, `Lasted ${clock(at, 'down')} · ${jumpsOf(n)}`, `Last jumping · ${jumpsOf(n)}`, `Tripped · ${jumpsOf(n)}` (in `note`, `n` is a number there). Leave `Still jumping · ${n}`.",
+				"Line 641: `${jumpsOf(jumped(winner))}!`.",
+				"Lines 100 to 104 and the milestone lines are unaffected: milestones start at 5."
+			],
+			"check": "In `sim jump-rope --players 1 4 8` the printed notes should read `Tripped · 1 jump` where a runner cleared it once."
+		},
+		{
+			"id": "minigame-jump-rope-3",
+			"status": "done",
+			"title": "Make the cheers fit a game on your own",
+			"priority": "low",
+			"area": "text",
+			"effort": "small",
+			"simple": "Playing alone, the holders still say things like \"Everyone's still in!\", \"You're all so springy\" and \"Properly bouncy, you lot\", as if there were a crowd. After the change those three are reworded so they fit one player or many, and the holders also get a handful of fondly sarcastic lines for when you're the only one jumping (\"All on your own, then?\", \"Big turnout today\"), drawn only in a solo game.",
+			"shots": [
+				{
+					"file": "solo-bubble.png",
+					"caption": "Playing alone the holder calls out cheers drawn from the same pool, crowd lines included",
+					"box": [
+						85,
+						120,
+						230,
+						50
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/jumpRope.ts",
+					"line": 100,
+					"match": "'Everyone’s still in!',",
+					"note": "CHEERS"
+				},
+				{
+					"file": "src/minigames/jumpRope.ts",
+					"line": 103,
+					"match": "'Properly bouncy, you lot',",
+					"note": "CHEERS"
+				},
+				{
+					"file": "src/minigames/jumpRope.ts",
+					"line": 104,
+					"match": "'You’re all so springy',",
+					"note": "CHEERS"
+				},
+				{
+					"file": "src/minigames/jumpRope.ts",
+					"line": 595,
+					"match": "else say(line(CHEERS))",
+					"note": "remark(): where the going-well cheer is picked; `solo` is in scope here (set at line 498)"
+				},
+				{
+					"file": "src/minigames/jumpRope.ts",
+					"line": 267,
+					"match": "CHEERS,",
+					"note": "SAYS_MOST: the list of pools the bubble sizes itself for; a new pool must be added here"
+				}
+			],
+			"steps": [
+				"Line 100: `'Everyone’s still in!'` to `'Still in it!'`.",
+				"Line 103: `'Properly bouncy, you lot'` to `'Properly bouncy, this'`.",
+				"Line 104: `'You’re all so springy'` to `'So springy!'`. These three keep the crowd lines working for one player or many.",
+				"Add a new pool beside `CHEERS` (after line 107), fondly sarcastic lines for a lone jumper, in the holders' voice: `const ALONE = ['All on your own, then?', 'Big turnout today', 'Nobody to beat but you', 'Just you today, is it?', 'We’re all very impressed', 'Riveting, this solo stuff', 'Don’t trip, no one’s watching', 'Lonely at the top, eh?']`. Each is shorter than the existing longest line.",
+				"Add `ALONE` to the `SAYS_MOST` list (beside `CHEERS` at line 267) so the bubble sizes for it too.",
+				"Line 595: `else say(line(CHEERS))` to `else say(line(solo && Math.random() < 0.5 ? ALONE : CHEERS))`, so a solo game mixes in the sarcastic lines about half the going-well cheers, and a crowd never sees them. `solo` is already in scope from line 498.",
+				"Leave the compliments/off-topic/flavour branches above it (lines 592 to 594) as they are: those already read fine alone."
+			],
+			"check": "In a solo game (`play.mts shot jump-rope <s> --players 1 --at 700`) the holders should sometimes call out an `ALONE` line, and the reworded cheers read right; grep the file for `you lot`, `all so` and `Everyone’s still` and find none. Run a crowd game (`--players 4`) and confirm no `ALONE` line ever shows.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "comment",
+					"text": "Also add sarcastic messages about being alone",
+					"at": "2026-12-02T16:11"
+				},
+				{
+					"by": "claude",
+					"kind": "answer",
+					"text": "Added that to the change. On top of the three reworded crowd lines, the holders now get a small pool of fondly sarcastic lines for when you're the only one jumping — \"All on your own, then?\", \"Big turnout today\", \"Nobody to beat but you\", \"We're all very impressed\", and a few more. They're drawn only in a solo game, about half the going-well cheers, and a crowd never sees them. The bubble is sized for the new pool too.",
+					"at": "2026-12-02T16:19"
+				}
+			]
+		},
+		{
+			"id": "minigame-jump-rope-4",
+			"status": "done",
+			"title": "Give a clean turn its own little sound",
+			"priority": "low",
+			"area": "feedback",
+			"effort": "small",
+			"simple": "When the rope comes round and everyone clears it, there is only the same slap as when someone trips. A soft two-note chime on a turn nobody trips on tells you \"you did it\" without looking at the leaderboard. The slap and the stumble stay as they are.",
+			"shots": [
+				{
+					"file": "late-game.png",
+					"caption": "Everyone is mid-air over the rope: the only reward for clearing it is a number in the corner board",
+					"box": [
+						830,
+						10,
+						115,
+						80
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/jumpRope.ts",
+					"line": 760,
+					"match": "play('ropeSlap')",
+					"note": "step(): the turn comes round under everyone"
+				},
+				{
+					"file": "src/sfx.ts",
+					"line": 576,
+					"match": "ropeSlap: {",
+					"note": "where to add the new sound beside it, and its name in the `Sfx` union near line 100"
+				}
+			],
+			"steps": [
+				"In `src/sfx.ts` add `'ropeClear'` to the union beside `'ropeSlap'` (line 100) and an entry beside `ropeSlap` (line 576): `ropeClear: { notes: [[660, 0.05, 'sine'], [990, 0.09, 'sine']], volume: 0.05 }`, the same shape as the other entries. (`sfx.ts` has uncommitted edits from the owner; add it beside them.)",
+				"In `step()`, after `remark(fell, close, milestone)`, add `if (!fell.length && jumping().length) play('ropeClear')`. Not when anyone tripped, so it doesn't fight `stumble`.",
+				"It plays once per turn however many are in, so eight players don't stack it."
+			],
+			"check": "Muted in the shots, so read the code: a turn with no trips plays `ropeClear` once, and a turn with a trip doesn't."
+		}
+	],
+	"fine": [
+		"Round 2's fixes have all landed well: the rope is thick with a lit top and doesn't sink into the deck, and the lava has a lit crest, soft glow and shaded edges without brown bars.",
+		"The start card, countdown, pause menu and result card are laid out cleanly, and their text (\"Lasted 0:02 · 0 jumps\", the board) matches the game.",
+		"The holders' speech bubbles sit over the speaking holder, point at them, don't stack, and fit at 960 × 540 and on a phone, including the new close-call, milestone, last-two and faster-rope lines (the longest is sized for in `SAYS_MOST`).",
+		"The zoom keeps both holders, the whole bridge and the crater lava in frame, also on a phone, where the touch buttons clear the action.",
+		"Four-, eight- and solo games in `sim` all end with one winner in 10 to 20 seconds; solo lasts about 17 s with 10 jumps.",
+		"Tripped runners are knocked off, fall and sink into the lava and keep their markers.",
+		"No errors thrown in the page."
+	]
+}

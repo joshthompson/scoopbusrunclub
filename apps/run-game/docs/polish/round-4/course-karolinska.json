@@ -1,0 +1,26 @@
+{
+	"kind": "course",
+	"id": "karolinska",
+	"name": "The Hospital",
+	"reviewed": "2026-12-02",
+	"commit": "35d5f5b",
+	"summary": "The Hospital is finished: nothing here needs changing. Round 2's fixes all landed (the 1 km cheerer stands clear of its sign, the Å and É are full height with their marks above, and the ward doors are numbered 12, 14, 16, 18 and 20), and round 3's zoom-out fix landed too: with two racers far apart the giant lab's scenery now arrives when the lab does, and the body's flesh cover still fills the screen to its top. The plaza, lobby, corridor, shrink ray, mouth, lungs, heart, slide and the way out all read clearly at one player's zoom and zoomed out, and no errors were thrown in the page. The few things left are shared with other courses (the small low Solna skyline when zoomed out) or the owner's choices.",
+	"overview": [
+		{ "file": "start-entrance.png", "caption": "The plaza and the hospital's entrance, with the cafe cup on the tree." },
+		{ "file": "lab-corridor.png", "caption": "The corridor end: lab bench, shrink ray door, wheelchair and the 1 km sign." },
+		{ "file": "zoomed-corridor-lab-edge.png", "caption": "Zoomed out at the corridor: the whole building, the shrink ray and the lab beyond." },
+		{ "file": "zoomed-lungs.png", "caption": "Zoomed out at the lungs: the flesh cover reaches the top and the domes draw whole." },
+		{ "file": "way-back-cafe.png", "caption": "The way back: escalator, banner, cafe and balloons." },
+		{ "file": "finish.png", "caption": "The finish arch with the guard of honour and ambulance crew." }
+	],
+	"changes": [],
+	"fine": [
+		"Round 2's changes landed as meant: Eline stands clear of the 1 km sign, KAFÉ and PÅ have full-height letters with the accent above (the banner's sheet has room), and the ward doors read 12, 14, 16, 18 and 20.",
+		"Round 3's zoom-out fix landed: a leader in the shrunk lab sees the giant mug and flask behind them, not the outdoor skyline. A horizon is one picture for the whole screen, so for a moment the far right of a zoomed-out view can still show the outdoor skyline beside the lab's first bench: that is the switch's limit, not a fault.",
+		"Zoomed out, the hospital wall of windows, the body's flesh cover, the lungs, the heart, the slide and the face over the mouth all fill the frame as one player sees them, with no sky or backdrop showing through.",
+		"Start screen, countdown, HUD, pause menu, scooped card, finished summary and the phone shots are standard and read well. (The phone shot's 'Bus 25xxx M' and the summary's red backdrop are the recipe's, not the course's.)",
+		"The plaza, lobby, escalators, corridor, lab, shrink ray, mouth and the slime slide are each one scale with clear signs and no clumps; the 3 km sign on the heart's first ridge and the bike rack and balloons at the finish are the owner's choices (round 2).",
+		"Shared with course-everest, not raised again: the Solna skyline sits small and low under a big empty sky when zoomed out.",
+		"No errors were thrown in the page during the recipe or the tours."
+	]
+}
