@@ -2,8 +2,8 @@ import type { MemberKey } from '@shared/members'
 
 /**
  * Hand-picked Wrapped awards — the things worth celebrating that no stat can
- * find. Each one becomes its own slide at the end of that year's Wrapped, in
- * the order written here.
+ * find. Each one becomes its own slide near the end of that year's Wrapped
+ * (just before the finale), in the order written here.
  */
 export interface WrappedAward {
 	year: number

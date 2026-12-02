@@ -3,6 +3,7 @@ import {
 	MilestoneBalloons,
 } from '@/components/MilestoneBalloons'
 import { Emoji, EmojiString } from '@/components/ui/Emoji'
+import { FlagPole } from '@/components/ui/FlagPole'
 import { css, cx } from '@style/css'
 import { Match, Show, Switch } from 'solid-js'
 import { ClubRaceChart } from './ClubRaceChart'
@@ -11,6 +12,7 @@ import {
 	hasCourse,
 	resolveCourseEvent,
 } from './WrappedCourseRun'
+import { WrappedFinale } from './WrappedFinale'
 import { SpotlightMembers, type WrappedSlide } from './WrappedSlides'
 
 /**
@@ -50,6 +52,11 @@ export function StorySlide(props: {
 					</div>
 				)}
 			</Match>
+			<Match
+				when={props.slide.kind === 'card' ? props.slide.finale : undefined}
+			>
+				{(finale) => <WrappedFinale data={finale()} />}
+			</Match>
 			<Match when={courseSlide()}>
 				{(cardSlide) => (
 					<div class={styles.course}>
@@ -81,8 +88,31 @@ export function StorySlide(props: {
 									when={cardSlide().clubRace}
 									fallback={
 										<Show when={!cardSlide().lineup}>
-											<div class={styles.emoji}>
-												<Emoji emoji={cardSlide().emoji} animation="none" />
+											<div
+												class={cx(
+													styles.emoji,
+													cardSlide().flagPole &&
+														cardSlide().members &&
+														styles.flagLowered,
+												)}
+											>
+												<span
+													class={cx(
+														styles.emojiHolder,
+														cardSlide().flagPole && styles.flagHolder,
+													)}
+												>
+													<Show when={cardSlide().flagPole}>
+														<FlagPole
+															class={
+																cardSlide().members
+																	? styles.poleToFeet
+																	: styles.pole
+															}
+														/>
+													</Show>
+													<Emoji emoji={cardSlide().emoji} animation="none" />
+												</span>
 											</div>
 										</Show>
 									}
@@ -136,6 +166,9 @@ export function StorySlide(props: {
  */
 const BALLOON_KNOT_TOP = BALLOON_REACH + 6
 
+/** How much nearer its members a flag flies than an emoji sits. */
+const FLAG_DROP = '0.5rem'
+
 const styles = {
 	/**
 	 * The bunch hangs inside this, tied to its weight — the same way it hangs off
@@ -156,6 +189,50 @@ const styles = {
 		display: 'flex',
 		justifyContent: 'center',
 		'& img': { imageRendering: 'pixelated' },
+	}),
+	/**
+	 * Holds a flag and its pole. Its own stacking context, so the pole, behind
+	 * the flag, stays in front of the slide's colour — and behind the members
+	 * stood below it, whose sprites sit higher.
+	 */
+	emojiHolder: css({
+		position: 'relative',
+		isolation: 'isolate',
+		display: 'flex',
+	}),
+	/**
+	 * A flag over its members flies a little lower than an emoji would sit, for
+	 * a shorter pole. A negative margin, which takes that much off the room the
+	 * members' row keeps above it, the margin the two collapse into.
+	 */
+	flagLowered: css({
+		marginBottom: `-${FLAG_DROP}`,
+	}),
+	/**
+	 * Moved right so its pole stands nearer the middle, clear of the member to
+	 * its left.
+	 */
+	flagHolder: css({
+		translate: '0.28125em 0',
+	}),
+	/**
+	 * Down the flag's left edge from its top row (see `FlagPole`), to the words
+	 * below.
+	 */
+	pole: css({
+		left: 'calc(0.0625em * -2)',
+		top: '0.225em',
+		bottom: '-1.25rem',
+	}),
+	/**
+	 * Down to the feet of the members dancing round it: the room a stood row
+	 * keeps above it (`gridStanding`) less the drop, and the 32px from the top of
+	 * their row to their shadows.
+	 */
+	poleToFeet: css({
+		left: 'calc(0.0625em * -2)',
+		top: '0.225em',
+		bottom: `calc(${FLAG_DROP} - 96px - 32px)`,
 	}),
 	/**
 	 * The morning's replay, as tall as the slide allows, with the words over its

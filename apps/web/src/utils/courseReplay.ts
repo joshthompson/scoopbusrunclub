@@ -242,6 +242,10 @@ const TREE_ASSETS = [
 
 const TREE_COUNT = 25
 
+/** Every tree and shrub picture a course can be drawn with now, to load ahead. */
+export const courseTreeImages = () =>
+	TREE_ASSETS.map((tree) => seasonalAsset(tree.src))
+
 export interface TreePlacement {
 	x: number
 	y: number

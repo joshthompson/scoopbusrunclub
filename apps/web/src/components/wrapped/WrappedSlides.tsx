@@ -27,7 +27,8 @@ import { A } from '@solidjs/router'
 import { css, cx } from '@style/css'
 import { For, type JSX, Show } from 'solid-js'
 import type { ClubRace } from './ClubRaceChart'
-import { RunnerPose, drawnFacing } from './RunnerPose'
+import { RunnerPose, drawnFacing, hasPose } from './RunnerPose'
+import type { FinaleRider, WrappedFinaleData } from './WrappedFinale'
 import { papered } from './wrappingPaper'
 
 /**
@@ -225,6 +226,13 @@ type SlideContent =
 			/** Our club against a rival through the year, drawn in place of its emoji. */
 			clubRace?: ClubRace
 			/**
+			 * Its emoji is a flag, flown from a pole in the stories view, planted
+			 * among its members.
+			 */
+			flagPole?: boolean
+			/** The year's totals, under the bus with everyone on it: the last slide. */
+			finale?: WrappedFinaleData
+			/**
 			 * A backdrop of this slide's own, for the ones whose subject has a
 			 * colour. Everything else takes its turn from {@link SLIDE_GRADIENTS}.
 			 */
@@ -263,6 +271,10 @@ const SLIDE_GRADIENTS = [
 
 /** A night sky, for the club league's race, so both lines read on it. */
 const CLUB_RACE_GRADIENT = 'linear-gradient(160deg, #1e1b4b, #3b0764)'
+
+/** Sunrise to dusk, for the last slide: the brightest of the lot. */
+const FINALE_GRADIENT =
+	'linear-gradient(160deg, #F59E0B 0%, #EC4899 50%, #7C3AED 100%)'
 
 /** Gold, for the hand-picked awards, so they read as a set of their own. */
 const AWARD_GRADIENT = 'linear-gradient(160deg, #D4A017, #B45309)'
@@ -477,7 +489,9 @@ export function MemberSpotlight(props: { block: SpotlightBlock }) {
 						style={{
 							left: `${spot.x}%`,
 							top: `${spot.y}%`,
-							'animation-delay': `${spot.delay}ms`,
+							// Negative: already partway through its twinkle, not waiting full-size
+							// for its turn to start.
+							'animation-delay': `-${spot.delay}ms`,
 						}}
 					/>
 				)}
@@ -922,6 +936,8 @@ export function buildWrappedSlides(
 				</>
 			),
 		)
+		const last = slides[slides.length - 1]
+		if (last?.kind === 'card') last.flagPole = true
 	}
 
 	// --- Largest club league table ---
@@ -1340,7 +1356,7 @@ export function buildWrappedSlides(
 		))
 	}
 
-	// --- Awards — hand-picked, so they close the year after the numbers ---
+	// --- Awards — hand-picked, so they come after the numbers, before the finale ---
 	for (const award of getWrappedAwards(year)) {
 		const winners: SpotlightMember[] = award.winners.map((key) => ({
 			name: CLUB_MEMBERS[key].name,
@@ -1385,6 +1401,69 @@ export function buildWrappedSlides(
 				</>
 			),
 		)
+	}
+
+	// --- The finale ---
+	// The story builds to its biggest moments rather than trailing off: the
+	// busiest morning replayed with the whole club running round, then — in a
+	// year the club climbed, or held top spot — that climb drawn across the
+	// year. A year the club slipped keeps its league card back with the totals.
+	const toEnd = (id: string) => {
+		const at = slides.findIndex((slide) => slide.id === id)
+		if (at >= 0) slides.push(...slides.splice(at, 1))
+	}
+	toEnd('busiest-day')
+	const league = stats.clubLeague
+	if (league?.race && (league.isLargest || league.endRank < league.startRank))
+		toEnd('club-league')
+
+	// --- The very end: the year's totals, with everyone on the bus ---
+	const ranThisYear = stats.memberStats.filter((member) => member.runs > 0)
+	if (stats.totalRuns > 0 && ranThisYear.length > 0) {
+		const riders: FinaleRider[] = []
+		for (const member of ranThisYear) {
+			const key = parkrunIdToKey.get(member.parkrunId)
+			const runner = key ? runnerKeyToRunner.get(key)?.() : undefined
+			if (!key || !runner) continue
+			// Dancing if they've a dance, resting if not, left off if neither.
+			const pose: RunnerPose | undefined = hasPose(key, runner, 'dance')
+				? 'dance'
+				: hasPose(key, runner, 'rest')
+					? 'rest'
+					: undefined
+			if (pose) riders.push({ runnerKey: key, runner, pose })
+		}
+		const time = formatLongDuration(stats.totalRunSeconds)
+		card(
+			'finale',
+			'🚌',
+			'var(--green-brand)',
+			() => (
+				<>
+					<strong>{ranThisYear.length} Scoop Busers</strong> ran{' '}
+					<strong>{stats.totalRuns.toLocaleString()} parkruns</strong>:{' '}
+					<strong>{stats.totalDistanceKm.toLocaleString()} km</strong>
+					{stats.totalRunSeconds > 0 && (
+						<>
+							{' '}
+							in <strong>{time}</strong>
+						</>
+					)}
+					!
+				</>
+			),
+			undefined,
+			FINALE_GRADIENT,
+		)
+		const last = slides[slides.length - 1]
+		if (last?.kind === 'card')
+			last.finale = {
+				members: ranThisYear.length,
+				runs: stats.totalRuns,
+				distanceKm: stats.totalDistanceKm,
+				seconds: stats.totalRunSeconds,
+				riders,
+			}
 	}
 
 	return slides.map((slide, index) => ({

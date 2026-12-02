@@ -51,7 +51,9 @@ export function WrappedBanner(props: { year: number }) {
 						style={{
 							left: `${spot.x}%`,
 							top: `${spot.y}%`,
-							'animation-delay': `${spot.delay}ms`,
+							// Negative: already partway through its twinkle, not waiting full-size
+							// for its turn to start.
+							'animation-delay': `-${spot.delay}ms`,
 						}}
 					/>
 				)}

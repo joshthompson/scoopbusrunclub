@@ -193,6 +193,11 @@ export default defineConfig({
 				to: { opacity: 1, transform: 'translateY(0) scale(1)' },
 			},
 			/** The gradient behind the slide, fading up under the content. */
+			/** The finale's bus idling: down a pixel and back. */
+			storyBusIdle: {
+				'0%': { translate: '0 0' },
+				'50%': { translate: '0 1px' },
+			},
 			storyBackdropIn: {
 				from: { opacity: 0 },
 				to: { opacity: 1 },

@@ -8,6 +8,7 @@ import { Portal } from 'solid-js/web'
 import { StorySlide } from './StorySlide'
 import { WrappedGift } from './WrappedGift'
 import type { WrappedSlide } from './WrappedSlides'
+import { storyBackground } from './wrappingPaper'
 
 /**
  * Wrapped as a picture to share: one story slide, or the year's headline
@@ -313,7 +314,11 @@ function CardFrame(props: {
 	children: JSX.Element
 }) {
 	return (
-		<div class={styles.frame} style={{ background: props.background }}>
+		<div
+			class={styles.frame}
+			// On the wrapping paper, as the story is, from the year it began.
+			style={{ background: storyBackground(props.background, props.year) }}
+		>
 			<Show when={props.header !== false}>
 				<div class={styles.header}>
 					<WrappedGift scale={1} still />

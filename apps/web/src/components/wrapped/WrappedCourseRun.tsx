@@ -11,6 +11,7 @@ import {
 	HEAD_SIZE,
 	courseEndPoint,
 	courseRoute,
+	courseTreeImages,
 	cumulativeDistances,
 	finishScatter,
 	placeTrees,
@@ -26,12 +27,13 @@ import { css } from '@style/css'
 import {
 	For,
 	Show,
+	createEffect,
 	createMemo,
-	createResource,
 	createSignal,
 	onCleanup,
 	onMount,
 } from 'solid-js'
+import { pausableClock, useStoryPaused } from './storyPause'
 
 /**
  * A little replay for Wrapped: the club's members running round a parkrun's
@@ -62,6 +64,42 @@ export function hasCourse(eventId: string): boolean | undefined {
 			.catch(() => setCourseIds(new Set<string>()))
 	}
 	return courseIds()?.has(eventId)
+}
+
+// ---------------------------------------------------------------------------
+// Courses, fetched once and kept
+// ---------------------------------------------------------------------------
+
+/** Each course asked for, once it's in: its map, or null if there's none. */
+const [loadedCourses, setLoadedCourses] = createSignal<
+	ReadonlyMap<string, CourseData | null>
+>(new Map())
+const courseRequests = new Map<string, Promise<void>>()
+
+/** Fetches a course's map, once however often it's asked for. */
+function loadCourse(eventId: string): Promise<void> {
+	let request = courseRequests.get(eventId)
+	if (!request) {
+		request = fetchCourse(eventId)
+			.catch(() => null)
+			.then((data) => {
+				setLoadedCourses((loaded) => new Map(loaded).set(eventId, data))
+			})
+		courseRequests.set(eventId, request)
+	}
+	return request
+}
+
+const preloadedImages = new Set<string>()
+
+/** Starts a picture loading and decoding, so it's ready when it's drawn. */
+function preloadImage(src: string | undefined) {
+	const url = src?.split('#')[0]
+	if (!url || preloadedImages.has(url)) return
+	preloadedImages.add(url)
+	const image = new Image()
+	image.src = url
+	image.decode?.().catch(() => {})
 }
 
 /**
@@ -148,6 +186,31 @@ function runStrip(runner: RunnerData): RunStrip | undefined {
 	}
 }
 
+/**
+ * Gets a replay ready before its slide comes up: whether there's a course, its
+ * map, its trees, and the sprites of everyone who ran it that day. Otherwise
+ * each of those waits for the slide, and the replay takes a moment to appear.
+ */
+export function prefetchCourseRun(
+	event: string,
+	date: string,
+	results: RunResultItem[],
+) {
+	const id = resolveCourseEvent(event, date, results)
+	if (!id) return
+	// Starts the list of courses loading, if it hasn't yet.
+	hasCourse(id)
+	void loadCourse(id)
+	for (const src of courseTreeImages()) preloadImage(src)
+	for (const result of results) {
+		if (result.event !== id || result.date !== date) continue
+		const runner = runnerByParkrunId.get(result.parkrunId)?.()
+		if (!runner) continue
+		preloadImage(runStrip(runner)?.sheet)
+		preloadImage(runner.frames.sit?.[0])
+	}
+}
+
 interface CourseRunner {
 	parkrunId: string
 	finishSeconds: number
@@ -175,9 +238,15 @@ export function WrappedCourseRun(props: {
 		resolveCourseEvent(props.event, props.date, props.results),
 	)
 
-	const [course] = createResource(eventId, (id) =>
-		fetchCourse(id).catch(() => null),
-	)
+	// Usually fetched already, ahead of the slide (`prefetchCourseRun`).
+	createEffect(() => {
+		const id = eventId()
+		if (id) void loadCourse(id)
+	})
+	const course = () => {
+		const id = eventId()
+		return id ? loadedCourses().get(id) : undefined
+	}
 
 	const field = createMemo(() => {
 		const id = eventId()
@@ -223,13 +292,15 @@ export function WrappedCourseRun(props: {
 		window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 	const moving = () => !props.still && !reducedMotion
 
-	/** Real milliseconds since it started, for the run frames. */
+	/** Milliseconds it's been running (not counting a paused story), for the run frames. */
 	const [now, setNow] = createSignal(0)
+	const paused = useStoryPaused()
 	onMount(() => {
 		let frame = 0
-		const start = performance.now()
+		const clock = pausableClock(paused)
 		const tick = (time: number) => {
-			if (moving()) setNow(time - start)
+			const elapsed = clock(time)
+			if (moving()) setNow(elapsed)
 			frame = requestAnimationFrame(tick)
 		}
 		frame = requestAnimationFrame(tick)

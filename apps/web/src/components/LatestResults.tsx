@@ -1,4 +1,5 @@
 import extLinkAsset from '@/assets/misc/ext-link.png'
+import { FlagPole } from '@/components/ui/FlagPole'
 import { isBalloonMilestone } from '@/data/balloons'
 import { runners } from '@/data/runners'
 import { RoleTranslations } from '@/data/volunteer-roles'
@@ -775,15 +776,20 @@ function ParkrunFlag(props: { parkrun: ParkrunEvent }) {
 	return (
 		<Show when={flag()}>
 			{(f) => (
-				<span
-					class={styles.flag}
-					onClick={() => navigate('/map')}
-					onKeyDown={(e) => {
-						if (e.key === 'Enter' || e.key === ' ') navigate('/map')
-					}}
-				>
-					<Emoji emoji={f()} animation="none" />
-				</span>
+				<>
+					{/* Planted in the grass at the foot of the card, behind the runners'
+					    lines, with the flag flying from its top. */}
+					<FlagPole class={styles.flagPole} base />
+					<span
+						class={styles.flag}
+						onClick={() => navigate('/map')}
+						onKeyDown={(e) => {
+							if (e.key === 'Enter' || e.key === ' ') navigate('/map')
+						}}
+					>
+						<Emoji emoji={f()} animation="none" />
+					</span>
+				</>
 			)}
 		</Show>
 	)
@@ -1216,10 +1222,25 @@ const styles = {
 			background: 'var(--overlay-black-10)',
 		},
 	}),
+	/** Just left of the flag (`flag`, below), from its top to the card's foot. */
+	flagPole: css({
+		fontSize: '32px',
+		left: 'calc(4px - 0.125em)',
+		// The flag's top row (see `FlagPole`), so it flies from the knob.
+		top: 'calc(-29px + 0.225em)',
+		// Stood on its footing a few pixels above the foot of the dirt, which
+		// ends 8px below the card's words.
+		bottom: '-4px',
+	}),
+	/**
+	 * Flying a little above the card: its knob 10px over the top edge, which is
+	 * 16px above the words (the card's margin).
+	 */
 	flag: css({
 		position: 'absolute',
-		top: '-8px',
-		left: '-8px',
+		top: '-29px',
+		// In from the card's edge, so its pole has room.
+		left: '4px',
 		fontSize: '32px',
 		cursor: 'pointer',
 		transition: 'transform 0.2s ease',

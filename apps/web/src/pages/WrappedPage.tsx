@@ -31,6 +31,7 @@ import {
 	Match,
 	Show,
 	Switch,
+	createEffect,
 	createMemo,
 	createResource,
 	createSignal,
@@ -109,6 +110,27 @@ export function WrappedPage(props: WrappedPageProps) {
 	const slides = createMemo(() => buildWrappedSlides(stats(), year()))
 	const availableYears = createMemo(() => getAvailableYears(preview()))
 
+	// Each card's `#id` is its slide's, so a link lands on it — as does closing
+	// the story partway, which says which slide in the navigation's state rather
+	// than the URL. The cards only exist once the results have loaded, which is
+	// after the router's own scroll to the hash has come and gone.
+	let scrolledTo: string | undefined
+	createEffect(() => {
+		const fromStory = (location.state as { wrappedSlide?: string } | null)
+			?.wrappedSlide
+		const fromHash =
+			location.hash && !preview()
+				? decodeURIComponent(location.hash.slice(1))
+				: undefined
+		const id = fromStory ?? fromHash
+		if (!id || id === scrolledTo) return
+		if (!slides().some((slide) => slide.id === id)) return
+		scrolledTo = id
+		requestAnimationFrame(() =>
+			document.getElementById(id)?.scrollIntoView({ block: 'center' }),
+		)
+	})
+
 	/** The year's numbers, while their share sheet is open. */
 	const [shareTarget, setShareTarget] = createSignal<ShareTarget>()
 	const openShare = () =>
@@ -144,7 +166,12 @@ export function WrappedPage(props: WrappedPageProps) {
 				</div>
 			</Show>
 
-			<FieldBlock title={`Scoop Bus Wrapped ${year()}`} signType="wooden">
+			<FieldBlock
+				title={`Scoop Bus Wrapped ${year()}`}
+				signType="wooden"
+				// The sign stands up out of the block, so clear it of the years.
+				class={pageStyles.field}
+			>
 				<Show
 					when={stats().hasData}
 					fallback={
@@ -179,23 +206,25 @@ export function WrappedPage(props: WrappedPageProps) {
 					<div class={pageStyles.cardsGrid}>
 						<For each={slides()}>
 							{(slide) => (
-								<Switch>
-									<Match when={slide.kind === 'spotlight' ? slide : null}>
-										{(spotlightSlide) => (
-											<MemberSpotlight block={spotlightSlide().spotlight} />
-										)}
-									</Match>
-									<Match when={slide.kind === 'card' ? slide : null}>
-										{(cardSlide) => (
-											<WrappedCard
-												emoji={cardSlide().emoji}
-												color={cardSlide().color}
-											>
-												{cardSlide().body()}
-											</WrappedCard>
-										)}
-									</Match>
-								</Switch>
+								<div id={slide.id} class={pageStyles.anchor}>
+									<Switch>
+										<Match when={slide.kind === 'spotlight' ? slide : null}>
+											{(spotlightSlide) => (
+												<MemberSpotlight block={spotlightSlide().spotlight} />
+											)}
+										</Match>
+										<Match when={slide.kind === 'card' ? slide : null}>
+											{(cardSlide) => (
+												<WrappedCard
+													emoji={cardSlide().emoji}
+													color={cardSlide().color}
+												>
+													{cardSlide().body()}
+												</WrappedCard>
+											)}
+										</Match>
+									</Switch>
+								</div>
 							)}
 						</For>
 					</div>
@@ -288,6 +317,24 @@ export function WrappedPage(props: WrappedPageProps) {
 // Styles
 // ---------------------------------------------------------------------------
 
+const YEAR_BUTTON = {
+	padding: '0.2rem 0.6rem',
+	border: '2px solid #1a1014',
+	borderRadius: '4px',
+	cornerShape: 'notch',
+	boxShadow: '0 2px 0 #1a1014',
+	textDecoration: 'none',
+	fontSize: '0.85rem',
+	transition: 'translate 60ms ease-out, box-shadow 60ms ease-out',
+	_motionReduce: { transition: 'none' },
+} as const
+
+/** Pushed down the depth of its shadow, with the top edge in shade. */
+const PRESSED = {
+	translate: '0 2px',
+	boxShadow: 'inset 0 2px 0 rgba(0,0,0,0.25)',
+} as const
+
 const pageStyles = {
 	page: css({
 		width: 'calc(100% - 2rem)',
@@ -304,30 +351,30 @@ const pageStyles = {
 		gap: '0.4rem',
 	}),
 	yearLink: css({
-		padding: '0.2rem 0.6rem',
+		...YEAR_BUTTON,
 		background: '#fffdf7',
-		border: '2px solid #1a1014',
-		borderRadius: '4px',
-		cornerShape: 'notch',
-		boxShadow: '0 2px 0 #1a1014',
 		color: 'inherit',
-		textDecoration: 'none',
-		fontSize: '0.85rem',
 		'&:hover': {
 			background: '#f9cf43',
 		},
+		// Pressed: down onto its shadow, as the chosen year sits.
+		'&:active': PRESSED,
 	}),
+	/** The year being shown: pressed in and held there. */
 	yearActive: css({
-		padding: '0.2rem 0.6rem',
+		...YEAR_BUTTON,
+		...PRESSED,
 		background: 'var(--green-brand)',
-		border: '2px solid #1a1014',
-		borderRadius: '4px',
-		cornerShape: 'notch',
-		boxShadow: '0 2px 0 #1a1014',
 		color: 'var(--color-white)',
-		textDecoration: 'none',
-		fontSize: '0.85rem',
 		fontWeight: 'bold',
+	}),
+	field: css({
+		// The wooden sign reaches 2.8rem above the block; the page's gap is 2rem.
+		marginTop: '1.75rem',
+	}),
+	/** A card's `#id` target, kept clear of the top of the screen. */
+	anchor: css({
+		scrollMarginTop: '1rem',
 	}),
 	noData: css({
 		textAlign: 'center',

@@ -165,9 +165,10 @@ export const MILESTONE_BALLOONS: Record<number, BalloonDigit[]> = {
  *
  * Which way to take it depends on the balloon. The bright ones — red, orange,
  * lime, magenta, yellow — sit happily on a deep version of themselves, but the
- * purple, green and blue balloons are dark to begin with, so their grounds go
- * darker still rather than meeting them halfway: matched in hue, separated in
- * weight. The two with no colour of their own share the graphite — black on
+ * purple and green balloons are dark to begin with, so their grounds go
+ * lighter instead, rather than meeting them halfway: matched in hue, separated
+ * in weight. (They went darker still once, and the balloons sank into them.)
+ * The blues still take the darker way. The two with no colour of their own share the graphite — black on
  * black is nothing, and the white 10s show up best on the same slate the 100s
  * stand on.
  *
@@ -175,11 +176,11 @@ export const MILESTONE_BALLOONS: Record<number, BalloonDigit[]> = {
  */
 export const MILESTONE_GRADIENTS: Record<number, string> = {
 	10: 'linear-gradient(160deg, #7C8595, #2A2F38)',
-	25: 'linear-gradient(160deg, #3A2463, #180E2E)',
+	25: 'linear-gradient(160deg, #A07CE6, #6C44C2)',
 	50: 'linear-gradient(160deg, #C4423C, #6B1A22)',
 	100: 'linear-gradient(160deg, #8A93A3, #23272E)',
 	200: 'linear-gradient(160deg, #2E7FA6, #0E3450)',
-	250: 'linear-gradient(160deg, #1B3A30, #0B1D17)',
+	250: 'linear-gradient(160deg, #5DB592, #2C7E62)',
 	300: 'linear-gradient(160deg, #C4611A, #6B2E0A)',
 	400: 'linear-gradient(160deg, #7E2323, #3A0E0E)',
 	500: 'linear-gradient(160deg, #17356F, #0A1A3C)',

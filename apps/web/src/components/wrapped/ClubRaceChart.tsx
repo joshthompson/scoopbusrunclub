@@ -9,6 +9,7 @@ import {
 	onCleanup,
 	onMount,
 } from 'solid-js'
+import { pausableClock, useStoryPaused } from './storyPause'
 
 export type ClubRace = NonNullable<
 	NonNullable<WrappedStats['clubLeague']>['race']
@@ -60,12 +61,13 @@ export function ClubRaceChart(props: { race: ClubRace; still?: boolean }) {
 	const [progress, setProgress] = createSignal(
 		props.still || reducedMotion ? 1 : 0,
 	)
+	const paused = useStoryPaused()
 	onMount(() => {
 		if (props.still || reducedMotion) return
 		let frame = 0
-		const start = performance.now() + DELAY_MS
+		const clock = pausableClock(paused)
 		const tick = (now: number) => {
-			const t = Math.min(1, Math.max(0, (now - start) / DRAW_MS))
+			const t = Math.min(1, Math.max(0, (clock(now) - DELAY_MS) / DRAW_MS))
 			setProgress(ease(t))
 			if (t < 1) frame = requestAnimationFrame(tick)
 		}

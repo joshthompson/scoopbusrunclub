@@ -12,6 +12,13 @@ export const PAPER = `url("data:image/svg+xml,${encodeURIComponent(
 
 export const PAPER_SIZE = '24px 24px'
 
+/** The first year whose story, and its shared pictures, are on the paper. */
+export const FIRST_PAPERED_YEAR = 2026
+
+/** A year's story backdrop: on the paper from {@link FIRST_PAPERED_YEAR}. */
+export const storyBackground = (colour: string, year: number) =>
+	year >= FIRST_PAPERED_YEAR ? papered(colour) : colour
+
 /** `colour` (any CSS background: a colour or a gradient) with the paper over it. */
 export const papered = (colour: string) =>
 	`${PAPER} 0 0 / ${PAPER_SIZE}, ${colour}`

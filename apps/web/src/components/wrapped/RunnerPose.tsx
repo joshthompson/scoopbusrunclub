@@ -10,7 +10,7 @@ import {
 	restLength,
 } from '@run-game/runners/rest'
 import { type RestSprite, lookRest } from '@run-game/runners/resting'
-import { css } from '@style/css'
+import { css, cx } from '@style/css'
 import {
 	type JSX,
 	Match,
@@ -21,6 +21,7 @@ import {
 	createSignal,
 	onCleanup,
 } from 'solid-js'
+import { useStoryPaused } from './storyPause'
 
 /**
  * How a member's pictured in Wrapped. `sit` is the sitting sprite everywhere
@@ -288,13 +289,16 @@ const reducedMotion = () =>
 	typeof window !== 'undefined' &&
 	window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
-/** Counts beats while it's on the page, from 0. */
+/** Counts beats while it's on the page, from 0, holding while the story's paused. */
 function useBeat(ms: () => number | undefined) {
 	const [beat, setBeat] = createSignal(0)
+	const paused = useStoryPaused()
 	createEffect(() => {
 		const every = ms()
 		if (!every || reducedMotion()) return
-		const timer = setInterval(() => setBeat((b) => b + 1), every)
+		const timer = setInterval(() => {
+			if (!paused()) setBeat((b) => b + 1)
+		}, every)
 		onCleanup(() => clearInterval(timer))
 	})
 	return beat
@@ -348,7 +352,54 @@ export function RunnerPose(props: {
 	)
 }
 
-function Frame(props: { drawing: Drawing; beat: number }) {
+/** Whether a member has art for a pose, rather than falling back to sitting. */
+export const hasPose = (
+	runnerKey: string,
+	runner: RunnerData,
+	pose: RunnerPose,
+): boolean => drawingFor(runnerKey, runner, pose) !== undefined
+
+/**
+ * Just the member in a pose, at `px` CSS pixels to each of theirs: no box round
+ * them, no shadow, nothing when there's no art for it. For placing by hand, as
+ * the bus in Wrapped's finale has them stood on its roof.
+ */
+export function PoseSprite(props: {
+	runnerKey: string
+	runner: RunnerData
+	pose: RunnerPose
+	px: number
+	class?: string
+}): JSX.Element {
+	const drawing = createMemo(() =>
+		drawingFor(props.runnerKey, props.runner, props.pose),
+	)
+	const beat = useBeat(() => {
+		const d = drawing()
+		if (d?.kind === 'strip') return d.timing.beatMs
+		return undefined
+	})
+	return (
+		<Show when={drawing()}>
+			{(d) => (
+				<div
+					class={cx(styles.sprite, props.class)}
+					role="img"
+					aria-label={`Image of ${props.runner.name}`}
+					style={{
+						width: `${d().width * props.px}px`,
+						height: `${d().height * props.px}px`,
+					}}
+				>
+					<Frame drawing={d()} beat={beat()} px={props.px} />
+				</div>
+			)}
+		</Show>
+	)
+}
+
+function Frame(props: { drawing: Drawing; beat: number; px?: number }) {
+	const px = () => props.px ?? PX
 	return (
 		<Switch>
 			<Match when={props.drawing.kind === 'strip' ? props.drawing : undefined}>
@@ -361,9 +412,9 @@ function Frame(props: { drawing: Drawing; beat: number }) {
 							alt=""
 							class={styles.strip}
 							style={{
-								width: `${strip().width * strip().count * PX}px`,
-								height: `${strip().height * PX}px`,
-								transform: `translateX(${-frame() * strip().width * PX}px)`,
+								width: `${strip().width * strip().count * px()}px`,
+								height: `${strip().height * px()}px`,
+								transform: `translateX(${-frame() * strip().width * px()}px)`,
 							}}
 						/>
 					)
@@ -391,6 +442,10 @@ const styles = {
 		mt: '-35px',
 		mb: '-20px',
 		zIndex: 5,
+		pointerEvents: 'none',
+	}),
+	sprite: css({
+		overflow: 'hidden',
 		pointerEvents: 'none',
 	}),
 	frame: css({
