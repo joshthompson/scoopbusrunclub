@@ -155,8 +155,8 @@ textarea {
 }
 .flush-scrollbar::-webkit-scrollbar-thumb {
 	border-width: 2px 2px 2px 6px;
-	border-image: linear-gradient(to right, transparent 4px, var(--ink) 4px) 2 2
-		2 6;
+	border-image: linear-gradient(to right, transparent 4px, var(--ink) 4px) 2 2 2
+		6;
 }
 
 /*
@@ -225,6 +225,113 @@ textarea {
 	to {
 		transform: translate(var(--dx), var(--dy)) scale(0.5);
 		opacity: 0;
+	}
+}
+
+/*
+ * A medal got for the first time (see `MedalReveal`): spinning in and
+ * slowing to land face on, bumping as it does, then turning this way and
+ * that and now and then right round; a glint across it, rays behind it, a
+ * flash as it lands, and its name bouncing in a letter at a time.
+ */
+@keyframes medal-spin-in {
+	from {
+		transform: rotateY(0deg);
+	}
+	to {
+		transform: rotateY(1440deg);
+	}
+}
+@keyframes medal-land {
+	40% {
+		transform: scale(1.16);
+	}
+}
+@keyframes medal-idle {
+	0% {
+		transform: translateY(0) rotateY(0deg);
+	}
+	20% {
+		transform: translateY(-6px) rotateY(26deg);
+	}
+	40% {
+		transform: translateY(0) rotateY(-26deg);
+	}
+	55% {
+		transform: translateY(-6px) rotateY(0deg);
+	}
+	80%,
+	100% {
+		transform: translateY(0) rotateY(360deg);
+	}
+}
+@keyframes medal-gleam {
+	from {
+		background-position: 100% 0;
+	}
+	35%,
+	to {
+		background-position: 0% 0;
+	}
+}
+@keyframes medal-rays {
+	to {
+		transform: rotate(360deg);
+	}
+}
+@keyframes medal-fade-in {
+	from {
+		opacity: 0;
+	}
+}
+@keyframes medal-flash {
+	from {
+		opacity: 0.9;
+	}
+	to {
+		opacity: 0;
+	}
+}
+@keyframes medal-title-slam {
+	from {
+		transform: scale(2.4);
+		opacity: 0;
+	}
+	60% {
+		transform: scale(0.94);
+		opacity: 1;
+	}
+	to {
+		transform: none;
+	}
+}
+@keyframes medal-rise {
+	from {
+		transform: translateY(10px);
+		opacity: 0;
+	}
+}
+@keyframes medal-backdrop-in {
+	from {
+		background-color: rgba(10, 18, 24, 0);
+	}
+}
+@keyframes medal-letter-in {
+	from {
+		transform: translateY(-60px) scale(0.2);
+		opacity: 0;
+	}
+	60% {
+		transform: translateY(6px) scale(1.25);
+		opacity: 1;
+	}
+	to {
+		transform: none;
+	}
+}
+@keyframes medal-letter-bob {
+	50% {
+		transform: translateY(-5px);
 	}
 }
 

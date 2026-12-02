@@ -125,6 +125,7 @@ import type {
 } from '../game/world'
 import { zombieAt } from '../game/zombies'
 import { volleyOf } from '../minigames/beachVolleyball'
+import { swordTipOver } from '../minigames/fruitKebab'
 import { buriedDepth } from '../minigames/potatoRain'
 import { bonusRunner } from '../runners/bonus'
 import { customRunners } from '../runners/customRunners'
@@ -567,6 +568,12 @@ export function createPlayer(world: World, racer: Racer = world.racers[0]) {
 		!!sprite.twoHeads &&
 		body.hat?.kind === 'swordHat' &&
 		world.course.id === 'fruit-kebab'
+	/**
+	 * Two heads and a jug on one of them, in Jughead: turned round about the
+	 * jug, as about the sword in Fruit Kebab, so it stays put, over their
+	 * `x`, and they swing round under it, not it from one side to the other.
+	 */
+	const jugTwins = () => !!sprite.twoHeads && world.course.id === 'jughead'
 	let turnedTo: number | undefined
 	const [spray, setSpray] = createSignal(false)
 	const [sparks, setSparks] = createSignal(false)
@@ -865,6 +872,23 @@ export function createPlayer(world: World, racer: Racer = world.racers[0]) {
 				}
 				if (!worn) return
 				const art = hatArt(worn)
+				/**
+				 * Fruit Kebab's sword, on a head `headY` down their picture: its
+				 * blade longer, for anyone shorter than the tallest playing, so its
+				 * point's as high as theirs (see `swordPoint`). Not lying along.
+				 */
+				const swordLonger = (headY: number) => {
+					if (
+						worn.kind !== 'swordHat' ||
+						world.course.id !== 'fruit-kebab' ||
+						lying
+					)
+						return 0
+					const scale = body.scale ?? 1
+					const tip = height - swordTipOver(body, sprite.height * RUNNER_SCALE)
+					const over = (headY - art.crown * scale - tip) / scale
+					return Math.max(0, Math.round(over / 2) * 2)
+				}
 				// Two heads: a hat on each, the same.
 				const both =
 					sprite.twoHeads && frame
@@ -881,6 +905,7 @@ export function createPlayer(world: World, racer: Racer = world.racers[0]) {
 								lit: true,
 								whirring: floating(),
 								now,
+								longer: swordLonger(one.y),
 							})
 							if (worn.kind === 'swordHat')
 								paintSkewered(
@@ -907,6 +932,7 @@ export function createPlayer(world: World, racer: Racer = world.racers[0]) {
 						lit: true,
 						whirring: floating(),
 						now,
+						longer: swordLonger(head?.y ?? 2),
 					})
 					// Fruit Kebab's sword hat: whatever's skewered on it, slid down
 					// its blade to its guard, one on another.
@@ -1179,21 +1205,21 @@ export function createPlayer(world: World, racer: Racer = world.racers[0]) {
 			// about their one sword, not about their middle, quickly, through
 			// side on, so the sword stays put over where fruit's caught (their
 			// `x`: see `swordPoint`) and they swing round under it.
-			if (swordTwins()) {
+			// In Jughead, the same about their jug, on the head it's found on
+			// (see `jugFootOf`).
+			if (swordTwins() || jugTwins()) {
 				const facing = $.xScale()
 				turnedTo = approach(turnedTo ?? facing, facing, TWIN_TURN_STEP)
 				$.setXScale(turnedTo)
-				const sword = headTops(
-					frames[0] ?? shown() ?? '',
-					width,
-					$.height(),
-				)?.[0]
-				if (sword)
+				const pivot = swordTwins()
+					? headTops(frames[0] ?? shown() ?? '', width, $.height())?.[0]
+					: headTop(frames[0] ?? shown() ?? '', width, $.height())
+				if (pivot)
 					$.setX(
 						body.x +
 							(shift?.x ?? 0) -
 							width / 2 -
-							(sword.x - width / 2) * turnedTo,
+							(pivot.x - width / 2) * turnedTo,
 					)
 			} else turnedTo = undefined
 			// Where their head is, as they're drawn: for a hat knocked off it

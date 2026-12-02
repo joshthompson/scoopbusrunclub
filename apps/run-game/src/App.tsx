@@ -6,15 +6,16 @@ import {
 	lazy,
 	onCleanup,
 	onMount,
+	untrack,
 } from 'solid-js'
 import { COURSES } from './courses'
 import type { Course } from './courses/types'
-import { highScoreTests, podiumTests, unlockTest } from './debug'
+import { highScoreTests, medalTest, podiumTests, unlockTest } from './debug'
 import type { Hat } from './game/hats'
 import type { Minigame } from './minigames'
 import { playMenu, playTune, unlockMusic } from './music/music'
 import type { CustomRunner } from './runners/customRunners'
-import type { Playable } from './runners/playable'
+import { CLUB, type Playable } from './runners/playable'
 import {
 	lastRun,
 	lastRunner,
@@ -111,6 +112,28 @@ export function App(props: {
 	createEffect(() => {
 		const test = unlockTest()
 		if (test) setScreen({ kind: 'testUnlock', runners: test.runners })
+	})
+	// `testMedal()`: straight into a course (in Endless, near the end of a
+	// run), to its finish, as whoever was last picked.
+	createEffect(() => {
+		const test = medalTest()
+		if (!test) return
+		const runner = CLUB.find((r) => r.id === untrack(selectedId)) ?? CLUB[0]
+		setScreen({
+			kind: 'play',
+			runner,
+			course: test.course,
+			restart: true,
+			mode: test.endless
+				? {
+						kind: 'endless',
+						cleared: test.endless.cleared,
+						startScore: 0,
+						run: { courses: [], unlocked: [] },
+						runId: 'test-medal',
+					}
+				: { kind: 'practice' },
+		})
 	})
 
 	// The music: a course's tune while it's run, and in the menus, the menus'

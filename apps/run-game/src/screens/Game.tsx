@@ -8,16 +8,21 @@ import {
 	untrack,
 } from 'solid-js'
 import { COURSES } from '../courses'
-import { ENDLESS, endlessMedalFor } from '../courses/endless'
+import {
+	ENDLESS,
+	ENDLESS_MEDAL_COURSES,
+	endlessMedalFor,
+} from '../courses/endless'
 import type { Course } from '../courses/types'
 import { RaceCanvas, createRaceScene } from '../draw/RaceView'
 import { LANE_COLOURS } from '../draw/lollapascoopza'
+import { cheats } from '../game/cheats'
 import { COLLECTABLES } from '../game/collectables'
 import { PX_PER_M, VIEW_HEIGHT, VIEW_WIDTH } from '../game/constants'
 import { stillFollowed } from '../game/followers'
 import type { Hat } from '../game/hats'
 import { longJumpMetres } from '../game/longJump'
-import { type Medal, medalFor } from '../game/medals'
+import { type Medal, medalFor, medalScores } from '../game/medals'
 import { busParkedFor } from '../game/space'
 import { POPUP_RISE, POPUP_TICKS, onScreen, stepWorld } from '../game/step'
 import { type World, createWorld } from '../game/world'
@@ -46,7 +51,7 @@ import { courseFinished, markFinished } from '../saved/finished'
 import { markSpecialDone } from '../saved/goals'
 import { record, today, topScore } from '../saved/highScores'
 import { named } from '../saved/identity'
-import { award } from '../saved/medals'
+import { award, bestMedal } from '../saved/medals'
 import { reach } from '../saved/progress'
 import { unlockRunner } from '../saved/unlocked'
 import { play } from '../sfx'
@@ -60,6 +65,7 @@ import {
 } from '../ui/RaceStart'
 import { Stage } from '../ui/Stage'
 import { IdentityEditor } from './IdentityEditor'
+import { MEDAL_NAMES, MedalReveal, type MedalWon } from './MedalReveal'
 import { PauseMenu, SOUND_ITEMS } from './PauseMenu'
 import {
 	type OnlineOffer,
@@ -115,7 +121,37 @@ export interface EndlessCourse {
 	bestBefore: number
 }
 
+/** What's shown off at the end, before the summary: a new medal, or a new runner. */
 const points = (score: number) => `${score.toLocaleString('en')} pts`
+
+/** A course's medal, got for the first time scoring `score`, to show off. */
+const courseWon = (
+	course: Course,
+	medal: Medal,
+	score: number,
+	before?: Medal,
+): MedalWon => ({
+	slot: 'course',
+	medal,
+	where: course.name,
+	before,
+	got: points(score),
+	takes: `${MEDAL_NAMES[medal]} at ${points(medalScores(course)[medal])}`,
+})
+
+/** Endless's medal, got for the first time getting through `cleared` courses, to show off. */
+const endlessWon = (
+	medal: Medal,
+	cleared: number,
+	before?: Medal,
+): MedalWon => ({
+	slot: 'endless',
+	medal,
+	where: 'Endless',
+	before,
+	got: `${cleared} ${cleared === 1 ? 'course' : 'courses'}`,
+	takes: `${MEDAL_NAMES[medal]} at ${ENDLESS_MEDAL_COURSES[medal]} courses`,
+})
 const metres = (px: number) => `${Math.max(0, Math.round(px / PX_PER_M))} m`
 
 export function Game(props: {
@@ -300,27 +336,97 @@ export function Game(props: {
 			: undefined
 	}
 	/**
-	 * When the card now up appeared, so a jump tap still going as the run
-	 * ends doesn't skip it (see `onKey`). Reset for every card, the next of
-	 * several too.
+	 * Then the new medals shown off on the summary, flown out of their places
+	 * in it (see `MedalReveal`): how many have been, whether the one out is
+	 * flying back, and which it is, if there's one still to show.
+	 */
+	const [medalsShown, setMedalsShown] = createSignal(0)
+	const [medalLeaving, setMedalLeaving] = createSignal(false)
+	const medalOut = () => {
+		const medals = world.result() && !unlock() ? placing()?.newMedals : []
+		const won = medals?.[medalsShown()]
+		return won && { won, more: medalsShown() + 1 < (medals?.length ?? 0) }
+	}
+	/**
+	 * When the card or medal now up appeared, so a jump tap still going as
+	 * the run ends doesn't skip it (see `onKey`). Reset for every one, the
+	 * next of several too.
 	 */
 	let revealShownAt = 0
 	createEffect(() => {
-		if (unlock()) revealShownAt = performance.now()
+		if (unlock() || medalOut()?.won) revealShownAt = performance.now()
 	})
 	const nextUnlock = () => {
 		play('select')
 		setRevealed((n) => n + 1)
 	}
+	/** The medal out back to its place; once it's there, the next, or the summary's own. */
+	const putMedalBack = () => {
+		if (medalLeaving()) return
+		play('select')
+		setMedalLeaving(true)
+	}
+	const medalBack = () => {
+		setMedalLeaving(false)
+		setMedalsShown((n) => n + 1)
+	}
+	// `testMedal()`: straight to the finish, for its medal (see `debug.ts`).
+	if (cheats.testMedal) cheats.toFinish = true
+	/**
+	 * `testMedal()`'s end of a course: `medal` new on it, or in Endless, the
+	 * run's, over; nothing else, and nothing saved.
+	 */
+	const testPlacing = (medal: Medal): Placing => {
+		const courseBestBefore = topScore(props.course.id)
+		const placing: Placing = {
+			courseBestBefore,
+			newRunners: [],
+			newMedals: [],
+		}
+		if (mode.kind === 'endless') {
+			const cleared = mode.cleared + 1
+			placing.endless = { cleared, medal, newMedal: true }
+			placing.run = {
+				courses: [
+					...mode.run.courses,
+					{
+						name: props.course.name,
+						score: world.courseScore(),
+						newBest: false,
+						bestBefore: courseBestBefore,
+					},
+				],
+			}
+			placing.newMedals.push(endlessWon(medal, cleared))
+		} else {
+			placing.medal = medal
+			placing.newMedal = true
+			placing.newMedals.push(
+				courseWon(props.course, medal, world.courseScore()),
+			)
+		}
+		return placing
+	}
 	createEffect(() => {
 		const result = world.result()
 		if (!result) return
 		untrack(() => {
+			// `testMedal()`'s: its medal, new, and nothing saved or sent.
+			const test = cheats.testMedal
+			if (test) {
+				cheats.testMedal = undefined
+				setPlacing(testPlacing(test))
+				return
+			}
 			offerOnline(world.courseScore(), courseTally(world))
 			const finished = result.kind === 'finished'
 			const entry = { runner: props.runner.name, date: today() }
 			const courseBestBefore = topScore(props.course.id)
-			const placing: Placing = { courseBestBefore, newRunners: [] }
+			const placing: Placing = {
+				courseBestBefore,
+				newRunners: [],
+				newMedals: [],
+			}
 			// A bonus runner unlocked, finding them on the way: shown off.
 			const found = world.body.unlocked && unlockable(world.body.unlocked)
 			if (found) placing.newRunners.push(found)
@@ -361,7 +467,11 @@ export function Game(props: {
 				// got through; gold, every one of them, and its bonus runner.
 				placing.endless = { cleared, medal: endlessMedalFor(cleared) }
 				const medal = placing.endless.medal
+				const before = bestMedal(ENDLESS)
 				if (medal) placing.endless.newMedal = award(ENDLESS, medal)
+				// Shown off at the end of the run, from its summary.
+				if (medal && placing.endless.newMedal)
+					placing.newMedals.push(endlessWon(medal, cleared, before))
 				if (medal === 'gold' && unlockRunner(BONNIE_BOTTLE.id))
 					placing.newRunners.push(BONNIE_BOTTLE)
 			}
@@ -370,10 +480,22 @@ export function Game(props: {
 				placing.newRunners.push(DET_MUNCH)
 			if (finished && following !== undefined && reach(following))
 				placing.unlocked = COURSES[following].name
-			// A medal, for the points: its score goal.
+			// A medal, for the points: its score goal. Shown off, the first time
+			// it's got here, from the summary: not in Endless, whose summary
+			// hasn't the course's medal on it.
 			placing.medal = medalFor(props.course, world.courseScore())
+			const medalBefore = bestMedal(props.course.id)
 			if (placing.medal)
 				placing.newMedal = award(props.course.id, placing.medal)
+			if (placing.medal && placing.newMedal && mode.kind !== 'endless')
+				placing.newMedals.push(
+					courseWon(
+						props.course,
+						placing.medal,
+						world.courseScore(),
+						medalBefore,
+					),
+				)
 			// Its special goal, if it has one, done this go.
 			const { special } = props.course
 			if (
@@ -553,6 +675,18 @@ export function Game(props: {
 			}
 			return
 		}
+		// A medal out of the summary, shown off: the same, back to its place.
+		if (medalOut()) {
+			if (
+				!event.repeat &&
+				performance.now() - revealShownAt > 800 &&
+				(event.key === 'Enter' || event.key === ' ' || event.key === 'Escape')
+			) {
+				event.preventDefault()
+				putMedalBack()
+			}
+			return
+		}
 		// Moving on to the next course: nothing to choose.
 		if (passing()) return
 		if (world.result()) {
@@ -612,6 +746,10 @@ export function Game(props: {
 								placing={placing()}
 								unlock={unlock()}
 								onContinue={nextUnlock}
+								medal={medalOut()}
+								medalLeaving={medalLeaving()}
+								onMedalContinue={putMedalBack}
+								onMedalBack={medalBack}
 								online={offer()}
 								checkingOnline={checkingOnline()}
 								onPause={() => canPause() && setPaused(true)}
@@ -769,6 +907,12 @@ function Hud(props: {
 	unlock?: { runner: Playable; number: number; count: number }
 	/** On from it: to the next, or the summary. */
 	onContinue: () => void
+	/** Then a new medal to show off on the summary, if there's one still to show; whether it's going back. */
+	medal?: { won: MedalWon; more: boolean }
+	medalLeaving: boolean
+	/** Back to its place with it; and there. */
+	onMedalContinue: () => void
+	onMedalBack: () => void
 	online: OnlineOffer | undefined
 	/** Still finding out whether there's anything to send online. */
 	checkingOnline?: boolean
@@ -902,18 +1046,33 @@ function Hud(props: {
 						when={props.unlock}
 						keyed
 						fallback={
-							<Summary
-								world={world}
-								mode={props.mode}
-								result={result()}
-								placing={props.placing}
-								online={props.online}
-								checkingOnline={props.checkingOnline}
-								actions={props.actions}
-								picked={props.picked}
-								onPick={props.onPick}
-								breakdown={props.breakdown}
-							/>
+							<>
+								<Summary
+									world={world}
+									mode={props.mode}
+									result={result()}
+									placing={props.placing}
+									online={props.online}
+									checkingOnline={props.checkingOnline}
+									actions={props.actions}
+									picked={props.picked}
+									onPick={props.onPick}
+									breakdown={props.breakdown}
+									medalOut={props.medal?.won.slot}
+								/>
+								{/* Keyed: each its own, flying out afresh. */}
+								<Show when={props.medal?.won} keyed>
+									{(won) => (
+										<MedalReveal
+											won={won}
+											more={props.medal?.more}
+											leaving={props.medalLeaving}
+											onContinue={props.onMedalContinue}
+											onGone={props.onMedalBack}
+										/>
+									)}
+								</Show>
+							</>
 						}
 					>
 						{(unlock) => (

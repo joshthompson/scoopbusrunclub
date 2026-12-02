@@ -15,6 +15,7 @@ import { identity } from '../saved/identity'
 import { ScoreFace } from '../ui/ScoreFace'
 import { onHover } from '../ui/hover'
 import type { EndlessCourse, Mode } from './Game'
+import type { MedalSlot, MedalWon } from './MedalReveal'
 
 /** What the end of a course has to say about the high score tables. */
 export interface Placing {
@@ -33,6 +34,13 @@ export interface Placing {
 	 * (see `UnlockReveal`), not on it.
 	 */
 	newRunners: Playable[]
+	/**
+	 * Medals got for the first time, better than any got there before: this
+	 * course's, or at the end of an Endless run, Endless's. Shown off on
+	 * this, flown out of their places in it, after any new runners (see
+	 * `MedalReveal`).
+	 */
+	newMedals: MedalWon[]
 	/** The medal this go got, if any, and whether it's the course's best yet. */
 	medal?: Medal
 	newMedal?: boolean
@@ -133,12 +141,20 @@ export function Summary(props: {
 	onPick: (i: number) => void
 	/** At the end of an Endless run, its table of each course's points, open. */
 	breakdown?: boolean
+	/** A medal flown out of its place, to be shown off (see `MedalReveal`): not there meanwhile. */
+	medalOut?: MedalSlot
 }) {
 	const { world } = props
 	const finished = () => props.result.kind === 'finished'
 	/** What its silver and gold take. */
 	const targets = medalScores(world.course)
 	const endless = props.mode.kind === 'endless' ? props.mode : undefined
+	/** Where a medal goes: empty while it's out being shown off. */
+	const slotStyle = (slot: MedalSlot) => ({
+		display: 'inline-block',
+		'line-height': 0,
+		visibility: props.medalOut === slot ? ('hidden' as const) : undefined,
+	})
 
 	/**
 	 * Each line of the points: the distance, then each bonus had. Not in
@@ -279,7 +295,9 @@ export function Summary(props: {
 					    Not in Endless, the run over: its own, under. */}
 					<Show when={!endless}>
 						<div style={styles.medal}>
-							<MedalArt medal={props.placing?.medal} scale={3} />
+							<span data-medal-slot="course" style={slotStyle('course')}>
+								<MedalArt medal={props.placing?.medal} scale={3} />
+							</span>
 							<div style={styles.medalText}>
 								<span style={styles.medalName}>
 									{props.placing?.medal
@@ -303,7 +321,9 @@ export function Summary(props: {
 					<Show when={!props.breakdown && props.placing?.endless}>
 						{(run) => (
 							<div style={styles.medal}>
-								<MedalArt medal={run().medal} scale={3} />
+								<span data-medal-slot="endless" style={slotStyle('endless')}>
+									<MedalArt medal={run().medal} scale={3} />
+								</span>
 								<div style={styles.medalText}>
 									<span style={styles.medalName}>
 										{run().medal

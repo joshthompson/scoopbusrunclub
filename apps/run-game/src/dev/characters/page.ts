@@ -114,7 +114,7 @@ function templateLink(pose: Pose, anchor: string, who: string) {
 		frames: String(frames),
 		ms: String(pose.name === 'run' ? pose.stepMs : 1000),
 	})
-	return `<a class="edit" href="${import.meta.env.BASE_URL}dev/pixels?${query}" data-anchor="${anchor}" title="Edit the custom runner template it's made from, ${file}, previewed on them">✎ Template</a>`
+	return `<a class="edit" href="${import.meta.env.BASE_URL}dev/pixels?${query}" data-anchor="${anchor}" title="Edit the custom runner template it's made from, ${file}, previewed on them">✎ Template</a>${doneButton(`${TEMPLATES}/${file}`)}`
 }
 
 function editLinks(pose: Pose, anchor: string, who: string, look = false) {
@@ -146,10 +146,119 @@ function editLinks(pose: Pose, anchor: string, who: string, look = false) {
 					)
 			}
 			const label = files.length > 1 ? `✎ ${i + 1}` : '✎ Edit'
-			return `<a class="edit" href="${import.meta.env.BASE_URL}dev/pixels?${query}" data-anchor="${anchor}">${label}</a>`
+			return `<a class="edit" href="${import.meta.env.BASE_URL}dev/pixels?${query}" data-anchor="${anchor}">${label}</a>${doneButton(f.src)}`
 		})
 		.join(' ')
 }
+
+// --- Done: pictures marked as finished --------------------------------------------
+
+/**
+ * Each picture can be marked done, when it's as wanted: a tick beside its
+ * Edit link, the same on every runner it's in (a strip shared, a
+ * template). Kept by the dev server in `docs/sprites-done.json`, so it
+ * lasts and can be committed. One changed since it was marked shows it
+ * (`stale`), to look at again.
+ */
+const DONE_API = `${import.meta.env.BASE_URL}dev/pixels/api/done`
+let marks: Record<string, { stale: boolean }> = {}
+/** A picture's place: which app's assets, and where in them, however it's addressed. */
+const placeOf = (src: string) => {
+	const at = decodeURIComponent(src.split(/[?#]/)[0])
+	return `${at.includes('apps/web/') ? 'web' : 'game'}:${at.split('/src/assets/').pop()}`
+}
+
+/** The tick for a picture (`src`, its URL or its path from the repo's root). */
+function doneButton(src: string) {
+	const place = placeOf(src)
+	const mark = marks[place]
+	return `<button type="button" class="done${mark?.stale ? ' stale' : ''}" data-src="${src}" data-place="${place}" aria-pressed="${!!mark}" title="${mark ? (mark.stale ? 'Changed since it was marked done: click to mark it again' : 'Done: click to unmark it') : `Mark ${place.split(':').pop()} done`}">✓</button>`
+}
+
+/** Every tick as its picture's marked; and how many are, over everything. */
+function showMarks() {
+	for (const b of document.querySelectorAll<HTMLButtonElement>('button.done')) {
+		const mark = marks[b.dataset.place ?? '']
+		const name = (b.dataset.place ?? '').split(':').pop()
+		b.setAttribute('aria-pressed', String(!!mark))
+		b.classList.toggle('stale', !!mark?.stale)
+		b.title = !mark
+			? `Mark ${name} done`
+			: mark.stale
+				? `${name} was marked done, and it's changed since: click to mark it done again`
+				: `${name} is done: click to unmark it`
+	}
+	// Every picture with a tick, each once (a shared one's on several runners).
+	const places = new Set(
+		[...document.querySelectorAll<HTMLButtonElement>('button.done')].map(
+			(b) => b.dataset.place ?? '',
+		),
+	)
+	// Everyone whose every picture's done: ticked in the list down the side.
+	for (const section of document.querySelectorAll<HTMLElement>(
+		'section.runner',
+	)) {
+		const ticks = [
+			...section.querySelectorAll<HTMLButtonElement>('button.done'),
+		]
+		const all =
+			ticks.length > 0 &&
+			ticks.every((b) => {
+				const mark = marks[b.dataset.place ?? '']
+				return mark && !mark.stale
+			})
+		const link = document.querySelector<HTMLAnchorElement>(
+			`#index a[href="#${section.id}"]`,
+		)
+		link?.classList.toggle('all-done', all)
+		if (link) link.title = all ? 'Every picture marked done' : ''
+	}
+	const checked = [...places].filter((p) => marks[p] && !marks[p].stale)
+	const stale = [...places].filter((p) => marks[p]?.stale).length
+	const box = $('done-count')
+	box.textContent = `${checked.length} of ${places.size} Sprites Checked`
+	box.title = stale
+		? `${stale} more marked, and changed since: their ticks are amber`
+		: 'Sprites marked done, with the ticks beside their Edit links'
+}
+
+async function loadMarks() {
+	try {
+		marks = (await (await fetch(DONE_API)).json()).marks ?? {}
+	} catch {}
+	showMarks()
+}
+
+/** A tick clicked: marked done (again, if it's changed since), or unmarked. */
+document.addEventListener('click', async (e) => {
+	const b = (e.target as Element).closest<HTMLButtonElement>('button.done')
+	if (!b) return
+	e.preventDefault()
+	const mark = marks[b.dataset.place ?? '']
+	const done = !mark || mark.stale
+	b.disabled = true
+	let failed: string | undefined
+	try {
+		const res = await fetch(DONE_API, {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ src: b.dataset.src, done }),
+		})
+		const reply = await res.json()
+		if (res.ok) marks = reply.marks ?? marks
+		else failed = reply.error ?? res.statusText
+	} catch (error) {
+		failed = String(error)
+	}
+	b.disabled = false
+	showMarks()
+	// Not marked: why not, on it, rather than nothing happening.
+	if (failed) {
+		b.classList.add('failed')
+		b.title = `Couldn't mark it: ${failed}`
+		setTimeout(() => b.classList.remove('failed'), 600)
+	}
+})
 
 // --- Settings ------------------------------------------------------------------
 
@@ -256,18 +365,18 @@ requestAnimationFrame(tick)
 async function sheet(pose: Pose) {
 	const wrap = document.createElement('div')
 	wrap.className = 'sheet'
-	pose.frames.forEach(async (_, i) => {
-		const cell = document.createElement('figure')
-		const canvas = await poseCanvas({
-			...pose,
-			frames: [pose.frames[i]],
-			steps: [0],
-		})
-		const n = document.createElement('figcaption')
-		n.textContent = String(i)
-		cell.append(canvas, n)
-		wrap.append(cell)
-	})
+	// In order, however soon each is drawn.
+	const cells = await Promise.all(
+		pose.frames.map(async (frame, i) => {
+			const cell = document.createElement('figure')
+			const canvas = await poseCanvas({ ...pose, frames: [frame], steps: [0] })
+			const n = document.createElement('figcaption')
+			n.textContent = String(i)
+			cell.append(canvas, n)
+			return cell
+		}),
+	)
+	wrap.append(...cells)
 	return wrap
 }
 
@@ -330,7 +439,7 @@ async function lineUp() {
 
 const anchorOf = (runner: Playable) => runner.id.replace(/[^\w-]/g, '-')
 
-/** One runner: who they are, their animations, their single poses, and every pose's sheet. */
+/** One runner: who they are, their animations (each with its frames), and their still poses. */
 async function section(runner: Playable) {
 	const el = document.createElement('section')
 	el.className = 'runner'
@@ -355,39 +464,66 @@ async function section(runner: Playable) {
 		el.append(wrap)
 		return items
 	}
+	const look = !!runner.look
+	const actions = (pose: Pose) => {
+		const box = document.createElement('div')
+		box.className = 'actions'
+		box.innerHTML = editLinks(pose, anchorOf(runner), runner.id, look)
+		return box
+	}
+	const title = (pose: Pose) => {
+		const head = document.createElement('div')
+		head.className = 'card-title'
+		head.innerHTML = `<b>${pose.name}</b> <span>${pose.about}</span>`
+		return head
+	}
+	// Each animation a card: it playing, beside its frames one by one, numbered.
 	const animated = row('Animations')
+	animated.className = 'cards'
 	for (const pose of poses.filter(isAnimated)) {
-		const figure = document.createElement('figure')
-		figure.append(await poseCanvas(pose, offsetOf(runner.id)))
-		const cap = document.createElement('figcaption')
-		cap.innerHTML = `<b>${pose.name}</b> ${pose.about} ${editLinks(pose, anchorOf(runner), runner.id, !!runner.look)}`
-		figure.append(cap)
-		animated.append(figure)
-	}
-	const singles = row('Poses')
-	for (const pose of poses.filter((p) => !isAnimated(p))) {
-		const figure = document.createElement('figure')
-		figure.append(await poseCanvas(pose))
-		const cap = document.createElement('figcaption')
-		cap.innerHTML = `<b>${pose.name}</b> ${pose.about} ${editLinks(pose, anchorOf(runner), runner.id, !!runner.look)}`
-		figure.append(cap)
-		singles.append(figure)
-	}
-	const sheets = row('Sprite sheets')
-	for (const pose of poses.filter(isAnimated)) {
-		const figure = document.createElement('figure')
-		figure.className = 'sheet-figure'
-		figure.append(await sheet(pose))
-		const cap = document.createElement('figcaption')
+		const card = document.createElement('figure')
+		card.className = 'card anim'
+		const head = document.createElement('figcaption')
+		head.append(title(pose), actions(pose))
+		const body = document.createElement('div')
+		body.className = 'card-body'
+		const playing = document.createElement('div')
+		playing.className = 'art playing'
+		playing.title = 'As the game plays it'
+		playing.append(await poseCanvas(pose, offsetOf(runner.id)))
+		const frames = document.createElement('div')
+		frames.className = 'frames'
 		const src = parse((pose.files ?? pose.frames)[0]).src
-		cap.innerHTML = `<b>${pose.name}</b> ${
-			src.startsWith('data:')
-				? 'drawn from their look'
-				: `<a href="${src}" target="_blank">${decodeURIComponent(src.split('/').pop() ?? src)}</a>`
-		}`
-		figure.append(cap)
-		sheets.append(figure)
+		const file = document.createElement('div')
+		file.className = 'file'
+		file.innerHTML = src.startsWith('data:')
+			? 'drawn from their look'
+			: `<a href="${src}" target="_blank">${decodeURIComponent(src.split('/').pop() ?? src)}</a>`
+		frames.append(await sheet(pose), file)
+		body.append(playing, frames)
+		card.append(head, body)
+		animated.append(card)
 	}
+	// Each still pose a card the same size, all stood on the same line.
+	const singles = row('Poses')
+	singles.className = 'cards grid'
+	for (const pose of poses.filter((p) => !isAnimated(p))) {
+		const card = document.createElement('figure')
+		card.className = 'card'
+		const art = document.createElement('div')
+		art.className = 'art'
+		art.append(await poseCanvas(pose))
+		const cap = document.createElement('figcaption')
+		cap.append(title(pose), actions(pose))
+		card.append(art, cap)
+		singles.append(card)
+	}
+	// The tallest still pose sets how tall they all are.
+	const tallest = Math.max(
+		0,
+		...[...singles.querySelectorAll('canvas')].map((c) => c.height),
+	)
+	singles.style.setProperty('--art-height', `${tallest}px`)
 	return el
 }
 
@@ -572,8 +708,9 @@ for (const event of ['mousedown', 'click'])
 
 restoreView()
 document.body.dataset.background = $<HTMLSelectElement>('background').value
-void build()
+// The marks first, so every tick's drawn as it's marked.
+void loadMarks().then(build).then(showMarks)
 // The guests, from the website's backend, once they're in: if there's one to ask.
 void loadGuests().then(() => {
-	if (guests().length) void build()
+	if (guests().length) void build().then(showMarks)
 })

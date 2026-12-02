@@ -7,28 +7,16 @@
 <link rel="stylesheet" href="/src/dev/pixels/style.css">
 </head>
 <body>
-<header class="bar">
-	<a id="back" class="back" href="../characters" title="Back to the character explorer">← Characters</a>
-	<div class="title">
-		<b id="file">Pixel editor</b>
-		<span id="size" class="muted"></span>
-		<span id="state"></span>
-	</div>
-	<span class="spacer"></span>
-	<div class="group">
-		<button id="undo" type="button" class="icon-button" title="Undo (⌘Z)" aria-label="Undo">↶</button>
-		<button id="redo" type="button" class="icon-button" title="Redo (⇧⌘Z)" aria-label="Redo">↷</button>
-	</div>
-	<button id="save" type="button" class="primary" title="Save (⌘S)" disabled>Save</button>
-</header>
 <div class="layout">
 	<nav class="tools" aria-label="Tools">
+		<a id="back" class="tool-back" href="../characters" title="Back to the character explorer"><span class="icon" data-icon="back"></span><span class="name">Characters</span></a>
 		<button id="tool-labels" type="button" class="tool-toggle" aria-pressed="false" title="Show the tools' names and keys"><span class="icon" data-icon="labels"></span></button>
 		<button type="button" data-tool="brush" title="Brush (B): click or drag to paint with the first colour; right-click for the second"><span class="icon" data-icon="brush"></span><span class="name">Brush</span><kbd class="key">B</kbd></button>
+		<button type="button" data-tool="blend" title="Blend (M): paints as the brush does, but over what's there, not instead of it: at less than full opacity, a tone between the two. Each pixel once a stroke, however often it's gone over"><span class="icon" data-icon="blend"></span><span class="name">Blend</span><kbd class="key">M</kbd></button>
 		<button type="button" data-tool="eraser" title="Eraser (E): rubs pixels out"><span class="icon" data-icon="eraser"></span><span class="name">Eraser</span><kbd class="key">E</kbd></button>
 		<button type="button" data-tool="fill" title="Paint can (G): fills the patch of one colour you click; right-click fills with the second colour"><span class="icon" data-icon="fill"></span><span class="name">Paint can</span><kbd class="key">G</kbd></button>
 		<button type="button" data-tool="pick" title="Colour picker (I): click a pixel for the first colour, right-click for the second. Alt-click picks with any tool"><span class="icon" data-icon="pick"></span><span class="name">Picker</span><kbd class="key">I</kbd></button>
-		<button type="button" data-tool="select" title="Select (S): drag out a rectangle, then drag inside it to move what's in it, as one. Hold Shift to add another to it. The arrow keys nudge it, Delete clears it, Esc lets go"><span class="icon" data-icon="select"></span><span class="name">Select</span><kbd class="key">S</kbd></button>
+		<button type="button" data-tool="select" title="Select (S): drag out a rectangle, then drag inside it to move what's in it, as one, or drag a handle at a corner round to turn it. Hold Shift to add another to it. The arrow keys nudge it, Delete clears it, Esc lets go"><span class="icon" data-icon="select"></span><span class="name">Select</span><kbd class="key">S</kbd></button>
 		<button type="button" data-tool="recolour" title="Recolour (R): click a pixel, and every pixel of its colour becomes the colour you're painting with, in this frame or all of them. Hover to see which"><span class="icon" data-icon="recolour"></span><span class="name">Recolour</span><kbd class="key">R</kbd></button>
 	</nav>
 	<div class="middle">
@@ -74,6 +62,7 @@
 				<div class="sheet">
 						<canvas id="canvas"></canvas>
 						<div id="frame-labels" class="frame-labels"></div>
+						<div id="turn-handles" class="turn-handles" hidden></div>
 					</div>
 				<div id="empty" class="empty" hidden>
 					<p>Open a sprite from <a id="characters" href="../characters">Characters</a> with <b>✎ Edit</b>,
@@ -141,6 +130,23 @@
 		</section>
 	</div>
 	<aside class="side">
+		<section class="panel" id="image-panel" data-panel="image">
+			<h2><button type="button" class="disclosure" aria-expanded="true">Image settings</button></h2>
+			<div class="panel-body">
+				<div class="file-row">
+					<b id="file">No sprite open</b>
+					<span id="state"></span>
+				</div>
+				<p id="image-size" class="muted"></p>
+				<div class="file-actions">
+					<button id="canvas-open" type="button" title="Make the canvas bigger or smaller: each frame's, or the whole image's" disabled>Canvas size…</button>
+					<span class="spacer"></span>
+					<button id="undo" type="button" class="icon-button" title="Undo (⌘Z)" aria-label="Undo">↶</button>
+					<button id="redo" type="button" class="icon-button" title="Redo (⇧⌘Z)" aria-label="Redo">↷</button>
+					<button id="save" type="button" class="primary" title="Save (⌘S)" disabled>Save</button>
+				</div>
+			</div>
+		</section>
 		<section class="panel colour-panel" data-panel="colour">
 			<h2><button type="button" class="disclosure" aria-expanded="true">Colour</button></h2>
 			<div class="panel-body">
@@ -155,19 +161,17 @@
 					</div>
 					<button id="swap" type="button" title="Swap the two colours (X)">⇄ Swap <kbd class="key">X</kbd></button>
 				</div>
+				<label class="opacity" title="How see-through the first colour is ([ and ]), part of it, as picked off a pixel or a palette: the brush puts it on see-through; blend mixes it into what's there">
+					<span>Opacity</span>
+					<input id="opacity" type="range" min="0" max="100" step="1" value="100">
+					<span class="percent"><input id="opacity-value" type="text" inputmode="numeric" value="100" aria-label="Opacity, in percent" maxlength="3">%</span>
+				</label>
 				<p id="cursor" class="muted"></p>
 				<hr>
 				<h3>In this sprite</h3>
 				<div id="palette-here" class="palette"></div>
 				<h3>In every sprite <span id="palette-count" class="muted"></span></h3>
 				<div id="palette-all" class="palette small"></div>
-			</div>
-		</section>
-		<section class="panel" id="image-panel" data-panel="image" hidden>
-			<h2><button type="button" class="disclosure" aria-expanded="true">Image settings</button></h2>
-			<div class="panel-body">
-				<p id="image-size" class="muted"></p>
-				<button id="canvas-open" type="button" title="Make the canvas bigger or smaller: each frame's, or the whole image's">Canvas size…</button>
 			</div>
 		</section>
 	</aside>

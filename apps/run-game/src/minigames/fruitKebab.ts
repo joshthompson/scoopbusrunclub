@@ -26,6 +26,7 @@ import {
 	inRandomOrder,
 } from './arena'
 import { clock } from './clock'
+import { reachAsTallest, tallAs } from './reach'
 import {
 	IDLE,
 	type Minigame,
@@ -84,8 +85,8 @@ export const CANNON_IN = 4
 const FIRST_SHOTS: [number, number] = [20, 80]
 /** How long between one cannon's shots, at most and at least: sooner the more there are playing. */
 const SHOT_EVERY = (players: number) =>
-	Math.max(20, Math.round((150 - players * 10) / 3))
-const SHOT_SPREAD = 30
+	Math.max(40, Math.round(((150 - players * 10) * 2) / 3))
+const SHOT_SPREAD = 60
 /** At most this many pieces in the air at once, and three times as many more for each Player. */
 const MOST_IN_AIR = 9
 /** How high fruit goes, its highest, up from the path: between these. */
@@ -121,12 +122,21 @@ export function cannonMouth(world: World, side: 0 | 1) {
 	return { x, y }
 }
 
-/** Where the point of `racer`'s sword is: up over their head, lower ducking. */
+/**
+ * How high the point of a sword is over the feet of `body`, `own` px tall:
+ * as high as the tallest playing's is over theirs, a longer blade making
+ * it up for anyone shorter; lower ducking.
+ */
+export function swordTipOver(body: Racer['body'], own: number) {
+	const tall = tallAs(body, own)
+	return (body.ducking ? tall * 0.55 : tall) - HEAD_DOWN + SWORD_TIP_OVER_HEAD
+}
+
+/** Where the point of `racer`'s sword is: up over their head, as high as the tallest's; lower ducking. */
 export function swordPoint(racer: Racer) {
 	const b = racer.body
-	const tall = racer.runner.sprite.height * RUNNER_SCALE
-	const head = b.feetY - (b.ducking ? tall * 0.55 : tall) + HEAD_DOWN
-	return { x: b.x, y: head - SWORD_TIP_OVER_HEAD }
+	const own = racer.runner.sprite.height * RUNNER_SCALE
+	return { x: b.x, y: b.feetY - swordTipOver(b, own) }
 }
 
 export const fruitKebab: Minigame = {
@@ -185,6 +195,8 @@ function startFruitKebab(world: World): MinigameRun {
 	/** Fruit splatted on the path a while ago, left lying there. */
 	const lying: Fruit[] = []
 	shows.set(world, { fruit, fired, lying })
+	// Everyone's sword's point as high as the tallest's: longer, for anyone shorter.
+	reachAsTallest(racers)
 	/** Left lying on the path: the oldest gone, past the most there can be. */
 	const leave = (f: Fruit) => {
 		lying.push(f)
@@ -302,6 +314,11 @@ function startFruitKebab(world: World): MinigameRun {
 		id: 'fruit-kebab',
 		ticksLeft,
 		chip: (racer) => `${count(racer)}/${KEBAB}`,
+		// Their name over their sword's point, however much longer it is.
+		tagRise: (racer) => {
+			const own = racer.runner.sprite.height * RUNNER_SCALE
+			return tallAs(racer.body, own) - own
+		},
 		// Most fruit; of those done, whoever was first.
 		score: (racer) => {
 			const at = doneAt.get(racer.id)

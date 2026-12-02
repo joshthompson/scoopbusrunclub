@@ -57,38 +57,6 @@ code {
 	display: none !important;
 }
 
-/* --- The bar along the top: what's open, undo, save ------------------------- */
-
-.bar {
-	flex: none;
-	display: flex;
-	align-items: center;
-	gap: 12px;
-	padding: 8px 16px;
-	background: var(--panel);
-	border-bottom: 1px solid var(--line);
-	min-width: 0;
-}
-.title {
-	display: flex;
-	align-items: baseline;
-	gap: 10px;
-	min-width: 0;
-	white-space: nowrap;
-}
-#file {
-	font-size: 15px;
-	overflow: hidden;
-	text-overflow: ellipsis;
-	min-width: 0;
-}
-#size {
-	font-size: 13px;
-}
-#state {
-	font-size: 13px;
-	color: var(--accent);
-}
 .spacer {
 	flex: 1;
 }
@@ -298,22 +266,6 @@ label.check {
 	font-size: 12px;
 	font-variant-numeric: tabular-nums;
 }
-a.back {
-	font-weight: 600;
-	text-decoration: none;
-	display: flex;
-	align-items: center;
-	height: var(--control-h);
-	padding: 0 10px;
-	border: 1px solid var(--line);
-	border-radius: 6px;
-	background: var(--bg);
-	white-space: nowrap;
-}
-a.back:hover {
-	border-color: var(--accent);
-	color: var(--accent);
-}
 
 /* --- The window below the bar --------------------------------------------- */
 
@@ -370,21 +322,54 @@ a.back:hover {
 	display: none;
 }
 .tools.labelled button {
-	width: 124px;
+	width: 136px;
 	justify-content: flex-start;
 	padding: 0 6px 0 7px;
 }
+/* The name taking what room there is, so every key's at the right edge, lined up. */
 .tools.labelled .name {
 	display: inline;
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	text-align: left;
 }
 .tools.labelled kbd.key {
 	display: inline-grid;
+	flex: none;
 	margin-left: auto;
 }
 .tools button.on {
 	border-color: var(--accent);
 	box-shadow: inset 0 0 0 1px var(--accent);
 	background: color-mix(in srgb, var(--accent) 12%, var(--bg));
+}
+/* Back to the character explorer: small, over the tools. */
+.tools .tool-back {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+	height: 22px;
+	border-radius: 4px;
+	color: var(--muted);
+	font-size: 12px;
+	text-decoration: none;
+}
+.tools .tool-back:hover {
+	background: var(--bg);
+	color: var(--fg);
+}
+.tools .tool-back .icon {
+	width: 16px;
+	height: 16px;
+	color: inherit;
+}
+.tools.labelled .tool-back {
+	justify-content: flex-start;
+	padding-left: 7px;
 }
 /* Names and keys, or not: small, over the tools, pointing the way it'll go. */
 .tools .tool-toggle {
@@ -480,7 +465,7 @@ a.back:hover {
 	min-height: 0;
 	min-width: 0;
 	overflow: auto;
-	padding: 8px;
+	padding: 18px; /* STAGE_PADDING in page.ts */
 	display: flex;
 }
 /* The canvas, and each frame's name over it. */
@@ -529,6 +514,31 @@ a.back:hover {
 }
 #canvas[data-tool="select"] {
 	cursor: crosshair;
+}
+/* A rotate handle, at each corner of what's selected: drag it round to turn it. */
+:root {
+	--turn-cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M19 12a7 7 0 1 1-2.05-4.95' stroke='%23fff' stroke-width='5'/%3E%3Cpath d='M18.5 3.5v4.5H14' stroke='%23fff' stroke-width='5'/%3E%3Cpath d='M19 12a7 7 0 1 1-2.05-4.95' stroke='%23000' stroke-width='2'/%3E%3Cpath d='M18.5 3.5v4.5H14' stroke='%23000' stroke-width='2'/%3E%3C/g%3E%3C/svg%3E")
+		12 12, alias;
+}
+.turn-handle {
+	position: absolute;
+	width: 12px;
+	height: 12px;
+	margin: -6px 0 0 -6px;
+	border: 2px solid var(--accent);
+	border-radius: 50%;
+	background: #fff;
+	box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45);
+	touch-action: none;
+	cursor: var(--turn-cursor);
+}
+.turn-handle:hover {
+	background: var(--accent);
+}
+/* Turning: the cursor stays the turning one, wherever the pointer goes. */
+body.turning,
+body.turning * {
+	cursor: var(--turn-cursor) !important;
 }
 .empty {
 	max-width: 420px;
@@ -660,6 +670,34 @@ a.back:hover {
 #swap {
 	margin-left: auto;
 	padding: 0 8px;
+}
+/* How see-through the brush and blend paint. */
+.opacity {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin-top: 10px;
+	font-size: 12px;
+	color: var(--muted);
+}
+.opacity input {
+	flex: 1;
+	min-width: 0;
+	accent-color: var(--accent);
+}
+.opacity .percent {
+	display: flex;
+	align-items: center;
+	gap: 2px;
+	color: var(--fg);
+}
+.opacity .percent input {
+	width: 3em;
+	height: 20px;
+	padding: 0 4px;
+	font: inherit;
+	font-variant-numeric: tabular-nums;
+	text-align: right;
 }
 .swatch {
 	width: 22px;
@@ -857,9 +895,6 @@ canvas.bg {
 		height: auto;
 		overflow: auto;
 	}
-	.bar {
-		flex-wrap: wrap;
-	}
 	.layout {
 		flex-wrap: wrap;
 	}
@@ -998,16 +1033,41 @@ canvas.bg {
 	gap: 8px;
 	margin-top: 16px;
 }
-#image-panel .panel-body {
+/* What's open: its name, saved or not, its size; and what to do with it. */
+.file-row {
+	display: flex;
+	align-items: baseline;
+	gap: 8px;
+	min-width: 0;
+}
+.side #file {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 14px;
+}
+.side #state {
+	flex: none;
+	font-size: 12px;
+	color: var(--accent);
+	white-space: nowrap;
+}
+.side p#image-size {
+	min-height: 0;
+	margin: 2px 0 10px;
+}
+.file-actions {
 	display: flex;
 	align-items: center;
-	justify-content: space-between;
-	gap: 10px;
+	gap: 6px;
 }
-#image-size {
-	margin: 0;
-}
-#canvas-open {
-	height: 26px;
+.file-actions button {
+	height: 28px;
 	font-size: 12px;
+}
+.file-actions .icon-button {
+	width: 28px;
+	font-size: 15px;
 }

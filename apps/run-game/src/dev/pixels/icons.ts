@@ -27,12 +27,14 @@ const COLOURS: Record<string, string> = {
 	l: '#dff3ff',
 	a: '#f2558a',
 	A: '#c23866',
+	v: '#a070b8',
 }
 
 /**
  * - brush: a pencil. eraser: a rubber in its sleeve. fill: a paint can,
  *   spilling. pick: an eyedropper, its rubber bulb and glass. select: marching
- *   ants. recolour: one colour's square to another's. labels: the tools'
+ *   ants. recolour: one colour's square to another's. back: an arrow,
+ *   back to the character explorer. labels: the tools'
  *   names shown or not.
  */
 const ICONS = {
@@ -126,6 +128,24 @@ const ICONS = {
 		'................',
 		'................',
 	],
+	blend: [
+		'................',
+		'.kkkkkkkkk......',
+		'.kaaaaaaAk......',
+		'.kaaaaaaAk......',
+		'.kaaaaaaAk......',
+		'.kaaaaaaAk......',
+		'.kaaaakkkkkkkkk.',
+		'.kaaaakvvvbbbBk.',
+		'.kAAAAkvvvbbbBk.',
+		'.kkkkkkvvvbbbBk.',
+		'......kbbbbbbBk.',
+		'......kbbbbbbBk.',
+		'......kbbbbbbBk.',
+		'......kBBBBBBBk.',
+		'......kkkkkkkkk.',
+		'................',
+	],
 	recolour: [
 		'................',
 		'.kkkkkk.........',
@@ -142,6 +162,24 @@ const ICONS = {
 		'.........kbbbBk.',
 		'.........kBBBBk.',
 		'.........kkkkkk.',
+		'................',
+	],
+	back: [
+		'................',
+		'................',
+		'................',
+		'.......k........',
+		'......kk........',
+		'.....kkk........',
+		'....kkkkkkkkkk..',
+		'...kkkkkkkkkkk..',
+		'....kkkkkkkkkk..',
+		'.....kkk........',
+		'......kk........',
+		'.......k........',
+		'................',
+		'................',
+		'................',
 		'................',
 	],
 	labels: [

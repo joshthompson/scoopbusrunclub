@@ -35,7 +35,14 @@ import { type IconName, icon } from './icons'
  */
 
 type Rgba = [number, number, number, number]
-type Tool = 'brush' | 'eraser' | 'fill' | 'pick' | 'select' | 'recolour'
+type Tool =
+	| 'brush'
+	| 'blend'
+	| 'eraser'
+	| 'fill'
+	| 'pick'
+	| 'select'
+	| 'recolour'
 
 const API = `${import.meta.env.BASE_URL}dev/pixels/api`
 const params = new URLSearchParams(location.search)
@@ -194,9 +201,48 @@ $<HTMLSelectElement>('compare-scale').replaceChildren(
 		.map(scaleOption),
 )
 $<HTMLSelectElement>('compare-scale').value = '6'
-function setZoom(z: number) {
-	settings.zoom = z
-	$<HTMLSelectElement>('zoom').value = String(z)
+/**
+ * Fit: as big as the whole canvas fits on the stage, every frame (wrapped
+ * onto as many rows as it takes, if they're wrapped), kept fitting as the
+ * stage, the frames or the canvas change. What it opens at; any other zoom
+ * chosen, by the menu, a key or a pinch, and it's that till Fit's chosen.
+ */
+let fitting = true
+const fitOption = new Option('Fit', 'fit')
+$<HTMLSelectElement>('zoom').prepend(fitOption)
+/** The biggest zoom the whole canvas fits on the stage at, wrapped as it is. */
+function fitZoom() {
+	const sheet = frames > 1
+	const gap = sheet ? GAP : 0
+	const label = sheet ? LABEL : 0
+	const roomX = stage.clientWidth - 2 * STAGE_PADDING
+	const roomY = stage.clientHeight - 2 * STAGE_PADDING
+	const fw = frameWidth()
+	for (let z = ZOOMS.at(-1) ?? 48; z > 1; z--) {
+		const cw = fw * z
+		const perRow =
+			sheet && wrap
+				? Math.max(1, Math.min(frames, Math.floor((roomX + gap) / (cw + gap))))
+				: frames
+		const rows = Math.ceil(frames / perRow)
+		const width = perRow * cw + (perRow - 1) * gap
+		const height = rows * (label + sprite.height * z) + (rows - 1) * gap
+		if (width <= roomX && height <= roomY) return z
+	}
+	return 1
+}
+/** Fitting, the zoom it fits at, now: said on the menu. */
+function refit() {
+	if (!fitting || !sprite.width) return
+	settings.zoom = fitZoom()
+	fitOption.textContent = `Fit (${settings.zoom}×)`
+}
+function setZoom(z: number | 'fit') {
+	fitting = z === 'fit'
+	if (z !== 'fit') settings.zoom = z
+	else refit()
+	fitOption.textContent = fitting ? `Fit (${settings.zoom}×)` : 'Fit'
+	$<HTMLSelectElement>('zoom').value = fitting ? 'fit' : String(z)
 	if (sprite.width) render()
 }
 /** A point on the screen, to zoom about. */
@@ -204,8 +250,12 @@ type Point = { x: number; y: number }
 
 /** Zoomed in (`by` 1) or out (-1) a step. */
 function zoomBy(by: 1 | -1, about?: Point) {
-	const at = ZOOMS.indexOf(settings.zoom) + by
-	if (at >= 0 && at < ZOOMS.length) zoomTo(ZOOMS[at], about)
+	// From a fit between two steps, to the next one each way.
+	const next =
+		by > 0
+			? ZOOMS.find((z) => z > settings.zoom)
+			: ZOOMS.filter((z) => z < settings.zoom).at(-1)
+	if (next !== undefined) zoomTo(next, about)
 }
 /**
  * Zoomed to `z`, keeping what's at `about` (the middle of the stage, if not
@@ -363,6 +413,28 @@ let tool: Tool = 'brush'
 let colour: Rgba = [0, 0, 0, 255]
 /** The second colour: the brush's and paint can's on a right-click. */
 let second: Rgba = [255, 255, 255, 255]
+/**
+ * The first colour's opacity, 0 to 100, as the slider and its box have it:
+ * part of the colour, as picked off a pixel or a palette, not kept apart
+ * from it. The brush puts it on that see-through, instead of what's there;
+ * blend mixes it in, over what's there.
+ */
+const opacityOf = (c: Rgba) => Math.round((c[3] * 100) / 255)
+/** The first colour made `n` (0 to 100) opaque. */
+function setOpacity(n: number) {
+	const a = Math.round((Math.max(0, Math.min(100, n)) * 255) / 100)
+	colour = [colour[0], colour[1], colour[2], a]
+	showColours()
+}
+/** `top` over `under`, as see-through as each is: what blend paints. */
+function over(top: Rgba, under: Rgba): Rgba {
+	const a = top[3] / 255
+	const b = (under[3] / 255) * (1 - a)
+	const out = a + b
+	if (out <= 0) return CLEAR
+	const mix = (i: number) => Math.round((top[i] * a + under[i] * b) / out)
+	return [mix(0), mix(1), mix(2), Math.round(out * 255)]
+}
 
 // --- Onion skins -------------------------------------------------------------------
 
@@ -495,6 +567,8 @@ interface Layout {
 	width: number
 	height: number
 }
+/** Round the sprite, in the stage: room for the rotate handles, outside a selection at its edge. */
+const STAGE_PADDING = 18
 /** Between frames, and over each for its name. */
 const GAP = 12
 const LABEL = 18
@@ -512,7 +586,7 @@ function layout(): Layout {
 	const cw = fw * z
 	const ch = sprite.height * z
 	// The stage's room across, less its padding.
-	const room = stage.clientWidth - 16
+	const room = stage.clientWidth - 2 * STAGE_PADDING
 	const perRow =
 		sheet && wrap
 			? Math.max(1, Math.min(frames, Math.floor((room + gap) / (cw + gap))))
@@ -607,6 +681,7 @@ function showFrameLabels(l: Layout) {
 }
 
 function render() {
+	refit()
 	const l = layout()
 	if (canvas.width !== l.width || canvas.height !== l.height) {
 		canvas.width = l.width
@@ -628,6 +703,7 @@ function render() {
 		ctx.restore()
 	}
 	showFrameLabels(l)
+	showHandles(l)
 	previews()
 }
 
@@ -720,7 +796,7 @@ function drawSprite(z: number, w: number, h: number) {
 		ghosts &&
 		hover &&
 		frames > 1 &&
-		(tool === 'brush' || tool === 'eraser')
+		(tool === 'brush' || tool === 'blend' || tool === 'eraser')
 	) {
 		const w = frameWidth()
 		const own = frameAt(hover[0])
@@ -732,7 +808,7 @@ function drawSprite(z: number, w: number, h: number) {
 			if (edited.includes(n)) continue
 			const X = (n * w + along) * z
 			const Y = hover[1] * z
-			if (tool === 'brush') {
+			if (tool === 'brush' || tool === 'blend') {
 				ctx.globalAlpha = 0.45
 				ctx.fillStyle = hexOf(colour)
 				ctx.fillRect(X, Y, z, z)
@@ -908,8 +984,6 @@ function framesChanged() {
 	showOnion()
 	linked = new Set([...linked].filter((n) => n < frames))
 	showLinked()
-	$('size').textContent =
-		`${sprite.width}×${sprite.height}${frames > 1 || resize ? `, ${frames} frame${frames === 1 ? '' : 's'}` : ''}`
 	showCanvasForm()
 }
 
@@ -1361,6 +1435,10 @@ function showColours() {
 		$(id).style.background = hexOf(c)
 	$('hex').textContent = hexOf(colour)
 	$('hex2').textContent = hexOf(second)
+	// Its opacity, on the slider, and in its box unless it's being typed in.
+	$<HTMLInputElement>('opacity').value = String(opacityOf(colour))
+	const typed = $<HTMLInputElement>('opacity-value')
+	if (document.activeElement !== typed) typed.value = String(opacityOf(colour))
 	$<HTMLInputElement>('custom').value = hexOf(colour).slice(0, 7)
 	$<HTMLInputElement>('custom2').value = hexOf(second).slice(0, 7)
 	for (const el of document.querySelectorAll<HTMLElement>('.palette .swatch')) {
@@ -1415,6 +1493,27 @@ function fill(x: number, y: number, c: Rgba) {
 /** A pixel painted, and in each frame edited together with its own. */
 const paintAt = (x: number, y: number, c: Rgba) => {
 	for (const [px, py] of everyFrame(x, y)) set(px, py, c)
+}
+
+/**
+ * Blend, at `x`, `y` (and each frame edited with it): `c` over the pixel
+ * as it was when the stroke began, once a stroke, so going over it again
+ * doesn't build it up.
+ */
+function blendAt(
+	x: number,
+	y: number,
+	c: Rgba,
+	blending: { under: Uint8ClampedArray; done: Set<number> },
+) {
+	for (const [px, py] of everyFrame(x, y)) {
+		if (!inside(px, py)) continue
+		const i = at(px, py)
+		if (blending.done.has(i)) continue
+		blending.done.add(i)
+		const u = blending.under
+		set(px, py, over(c, [u[i], u[i + 1], u[i + 2], u[i + 3]]))
+	}
 }
 
 /**
@@ -1483,14 +1582,31 @@ function locate(e: PointerEvent): { cell: [number, number]; on: boolean } {
 	}
 }
 
-let stroke: { last: [number, number]; paint: Rgba } | undefined
+/**
+ * A stroke of the brush, blend or eraser: where it was last, and what it
+ * paints; blending, the picture as it was when it began, and the pixels
+ * it's blended already.
+ */
+let stroke:
+	| {
+			last: [number, number]
+			paint: Rgba
+			blending?: { under: Uint8ClampedArray; done: Set<number> }
+	  }
+	| undefined
+/** A cell of a stroke painted, as its tool paints. */
+const strokeAt = (x: number, y: number) => {
+	if (!stroke) return
+	if (stroke.blending) blendAt(x, y, stroke.paint, stroke.blending)
+	else paintAt(x, y, stroke.paint)
+}
 let hover: [number, number] | undefined
 /** Whether Shift's held, for the brush's and eraser's ghosts in the other frames. */
 let ghosts = false
 function showGhosts(on: boolean) {
 	if (on === ghosts) return
 	ghosts = on
-	if (tool === 'brush' || tool === 'eraser') render()
+	if (tool === 'brush' || tool === 'blend' || tool === 'eraser') render()
 }
 
 /**
@@ -1681,6 +1797,175 @@ function clearSelection() {
 	changed()
 }
 
+// --- Turning what's selected -----------------------------------------------------
+
+/** How far a rotate handle turns what's selected, at a time, in degrees. */
+const TURN_STEP = 45
+/**
+ * A rotate handle being dragged: what's selected as it was when it was
+ * picked up (turned from that each time, so nothing's lost going round),
+ * the middle it turns round and the pointer's angle from it then, on the
+ * screen, and how far it's turned now, in degrees.
+ */
+let turning:
+	| {
+			was: Selection
+			pixels: Uint8ClampedArray[]
+			middle: [number, number]
+			from: number
+			turned: number
+			lifted: boolean
+	  }
+	| undefined
+
+/**
+ * A selection turned `degrees` clockwise round its middle, and its pixels
+ * (one set for each frame it's in) with it: each cell takes the one it
+ * turns from, nearest, so a quarter turn moves every pixel, whole.
+ */
+function turned(sel: Selection, pixels: Uint8ClampedArray[], degrees: number) {
+	const a = (degrees * Math.PI) / 180
+	// Exact at quarter turns: cos 90° isn't quite 0 in floating point.
+	const cos = Math.round(Math.cos(a) * 1e9) / 1e9
+	const sin = Math.round(Math.sin(a) * 1e9) / 1e9
+	const { w, h } = sel
+	const W = Math.max(1, Math.round(Math.abs(w * cos) + Math.abs(h * sin)))
+	const H = Math.max(1, Math.round(Math.abs(w * sin) + Math.abs(h * cos)))
+	const mask = new Uint8Array(W * H)
+	const out = pixels.map(() => new Uint8ClampedArray(W * H * 4))
+	for (let j = 0; j < H; j++)
+		for (let i = 0; i < W; i++) {
+			// From the middle of the new box, back round to the old.
+			const u = i + 0.5 - W / 2
+			const v = j + 0.5 - H / 2
+			const si = Math.floor(u * cos + v * sin + w / 2)
+			const sj = Math.floor(-u * sin + v * cos + h / 2)
+			if (!selected(sel, si, sj)) continue
+			mask[j * W + i] = 1
+			out.forEach((p, n) =>
+				p.set(
+					pixels[n].subarray((sj * w + si) * 4, (sj * w + si) * 4 + 4),
+					(j * W + i) * 4,
+				),
+			)
+		}
+	return {
+		selection: {
+			x: Math.round(sel.x + w / 2 - W / 2),
+			y: Math.round(sel.y + h / 2 - H / 2),
+			w: W,
+			h: H,
+			mask,
+			home: sel.home,
+		},
+		pixels: out,
+	}
+}
+
+/** The pointer's angle round the middle of what's being turned, in degrees. */
+const angleOf = (e: PointerEvent, [x, y]: [number, number]) =>
+	(Math.atan2(e.clientY - y, e.clientX - x) * 180) / Math.PI
+
+function turnStart(e: PointerEvent) {
+	if (!selection || e.button !== 0) return
+	e.preventDefault()
+	e.stopPropagation()
+	;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
+	const wasLifted = !!lifted
+	lift()
+	if (!lifted) return
+	const l = layout()
+	const [left, top] = cellOnCanvas(l, selection.x, selection.y)
+	const r = canvas.getBoundingClientRect()
+	const middle: [number, number] = [
+		r.left + left + (selection.w * l.z) / 2,
+		r.top + top + (selection.h * l.z) / 2,
+	]
+	turning = {
+		was: selection,
+		pixels: lifted.pixels,
+		middle,
+		from: angleOf(e, middle),
+		turned: 0,
+		lifted: wasLifted,
+	}
+	document.body.classList.add('turning')
+}
+
+function turnMove(e: PointerEvent) {
+	if (!turning || !lifted) return
+	const by = angleOf(e, turning.middle) - turning.from
+	const step = (((Math.round(by / TURN_STEP) * TURN_STEP) % 360) + 360) % 360
+	if (step === turning.turned) return
+	turning.turned = step
+	const next = turned(turning.was, turning.pixels, step)
+	selection = next.selection
+	lifted.pixels = next.pixels
+	putDown()
+	changed()
+}
+
+function turnEnd() {
+	if (!turning) return
+	document.body.classList.remove('turning')
+	// Picked up and put back down unturned: nothing to undo.
+	if (!turning.turned && !turning.lifted) {
+		undos.pop()
+		lifted = undefined
+	}
+	turning = undefined
+	render()
+}
+
+/** The top left of a sprite's cell on the canvas, in the frame it's in. */
+function cellOnCanvas(l: Layout, x: number, y: number): [number, number] {
+	const n = frameAt(x)
+	const [ox, oy] = originOf(l, n)
+	return [ox + (x - n * l.fw) * l.z, oy + y * l.z]
+}
+
+/** How far out from each corner of what's selected its rotate handle is, on the screen. */
+const HANDLE_OUT = 9
+/**
+ * A rotate handle at each corner of what's selected, just outside it, with
+ * the select tool; not while a new selection is being drawn.
+ */
+function showHandles(l: Layout) {
+	const box = $('turn-handles')
+	if (!selection || tool !== 'select' || selecting?.kind === 'draw') {
+		box.hidden = true
+		return
+	}
+	box.hidden = false
+	if (!box.children.length)
+		box.replaceChildren(
+			...[0, 1, 2, 3].map(() => {
+				const b = document.createElement('span')
+				b.className = 'turn-handle'
+				b.title = `Drag round to turn it, ${TURN_STEP}° at a time`
+				b.addEventListener('pointerdown', turnStart)
+				b.addEventListener('pointermove', turnMove)
+				b.addEventListener('pointerup', turnEnd)
+				b.addEventListener('pointercancel', turnEnd)
+				return b
+			}),
+		)
+	const [left, top] = cellOnCanvas(l, selection.x, selection.y)
+	const right = left + selection.w * l.z
+	const bottom = top + selection.h * l.z
+	const corners = [
+		[left - HANDLE_OUT, top - HANDLE_OUT],
+		[right + HANDLE_OUT, top - HANDLE_OUT],
+		[right + HANDLE_OUT, bottom + HANDLE_OUT],
+		[left - HANDLE_OUT, bottom + HANDLE_OUT],
+	]
+	corners.forEach(([x, y], n) => {
+		const b = box.children[n] as HTMLElement
+		b.style.left = `${x}px`
+		b.style.top = `${y}px`
+	})
+}
+
 // --- Copying, cutting and pasting ------------------------------------------------
 
 /**
@@ -1806,7 +2091,8 @@ function selectDown(e: PointerEvent, cell: [number, number]) {
 			from: cell,
 			was: [selection.x, selection.y],
 		}
-		return
+		selectCursor(cell)
+		return render()
 	}
 	const from = clampCell(cell)
 	if (e.shiftKey && selection) {
@@ -1835,7 +2121,20 @@ function selectMove(cell: [number, number]) {
 		moveSelection(x - selection.x, y - selection.y)
 }
 
-function selectUp() {
+/**
+ * The pointer, with the select tool: an open hand over what's selected, to
+ * pick it up, and a closed one while it's moved.
+ */
+function selectCursor(cell: [number, number]) {
+	canvas.style.cursor =
+		selecting?.kind === 'move'
+			? 'grabbing'
+			: !selecting && inSelection(cell)
+				? 'grab'
+				: ''
+}
+
+function selectUp(e?: PointerEvent) {
 	if (!selecting) return
 	// A click, not a drag (and not adding to what's selected): nothing's selected.
 	const click =
@@ -1845,6 +2144,7 @@ function selectUp() {
 		selection.h === 1
 	selecting = undefined
 	if (click) letGo()
+	else if (e) selectCursor(locate(e).cell)
 }
 
 canvas.addEventListener('contextmenu', (e) => e.preventDefault())
@@ -1854,7 +2154,8 @@ canvas.addEventListener('pointerdown', (e) => {
 	if (!on) return
 	const right = e.button === 2
 	// The brush and the paint can paint with the second colour on a right-click.
-	const withSecond = right && (tool === 'brush' || tool === 'fill')
+	const withSecond =
+		right && (tool === 'brush' || tool === 'blend' || tool === 'fill')
 	if (e.altKey || tool === 'pick') return pick(cell, right && !e.altKey)
 	if (right && !withSecond) return pick(cell)
 	if (e.button === 0 && tool === 'select') return selectDown(e, cell)
@@ -1874,8 +2175,15 @@ canvas.addEventListener('pointerdown', (e) => {
 		return changed()
 	}
 	const paint = tool === 'eraser' ? CLEAR : withSecond ? second : colour
-	paintAt(...cell, paint)
-	stroke = { last: cell, paint }
+	stroke = {
+		last: cell,
+		paint,
+		blending:
+			tool === 'blend'
+				? { under: sprite.pixels.slice(), done: new Set() }
+				: undefined,
+	}
+	strokeAt(...cell)
 	canvas.setPointerCapture(e.pointerId)
 	changed()
 })
@@ -1888,21 +2196,16 @@ canvas.addEventListener('pointermove', (e) => {
 	$('cursor').textContent = hover
 		? `${hover[0]}, ${hover[1]} · ${c?.[3] ? hexOf(c) : 'clear'}`
 		: ''
-	if (tool === 'select')
-		canvas.style.cursor =
-			selecting?.kind === 'move' || (!selecting && inSelection(cell))
-				? 'move'
-				: ''
+	if (tool === 'select') selectCursor(cell)
 	if (selecting) selectMove(cell)
 	else if (stroke && on) {
-		for (const [x, y] of line(...stroke.last, ...cell))
-			paintAt(x, y, stroke.paint)
+		for (const [x, y] of line(...stroke.last, ...cell)) strokeAt(x, y)
 		stroke.last = cell
 		changed()
 	} else render()
 })
-const endStroke = () => {
-	selectUp()
+const endStroke = (e: PointerEvent) => {
+	selectUp(e)
 	if (!stroke) return
 	stroke = undefined
 	// A stroke that changed nothing isn't one to undo.
@@ -2001,7 +2304,7 @@ function showAnchor() {
 
 /** The panel, for the sprite as it is: its size, and the size to change it to, as it is. */
 function showCanvasForm() {
-	$('image-panel').hidden = !sprite.width
+	$<HTMLButtonElement>('canvas-open').disabled = !sprite.width
 	$('canvas-target-box').hidden = frames < 2
 	const size =
 		frames > 1
@@ -2196,16 +2499,9 @@ async function open() {
 	setRaceShirt(data.file)
 	setUpDress(data.file)
 	void showOthers(data.file)
-	// As big as fits, now the frame controls are in (or not) over it: a
-	// strip as tall as fits, a few frames across at least, and scrolled along.
-	const across = Math.min(frames, 3) * frameWidth()
-	const fit = Math.floor(
-		Math.min(
-			(stage.clientWidth - 20 - GAP * 2) / across,
-			(stage.clientHeight - 20 - (frames > 1 ? LABEL : 0)) / sprite.height,
-		),
-	)
-	setZoom(ZOOMS.filter((z) => z <= fit).at(-1) ?? ZOOMS[0])
+	// The whole of it, as big as fits, now the frame controls are in (or
+	// not) over it.
+	setZoom('fit')
 	// Its most used colour to start with, and the next most used as the second.
 	changed()
 	const [top, next] = [
@@ -2282,8 +2578,9 @@ $('tool-labels').addEventListener('click', () =>
 )
 pinchZoom(stage)
 // Wrapped, as many frames on a row as fit: more, or fewer, as the stage changes.
+// Fitting, as big as fits, whatever's wrapped.
 new ResizeObserver(() => {
-	if (wrap && frames > 1 && sprite.width) render()
+	if ((fitting || (wrap && frames > 1)) && sprite.width) render()
 }).observe(stage)
 $<HTMLInputElement>('wrap').checked = wrap
 $<HTMLInputElement>('wrap').addEventListener('change', (e) => {
@@ -2313,9 +2610,11 @@ $('remove-frame').title =
 	resize === 'append'
 		? 'Take out the last frame'
 		: "Take out the frame you're on (click in a frame to be on it)"
-$<HTMLSelectElement>('zoom').addEventListener('change', (e) =>
-	zoomTo(Number((e.target as HTMLSelectElement).value)),
-)
+$<HTMLSelectElement>('zoom').addEventListener('change', (e) => {
+	const value = (e.target as HTMLSelectElement).value
+	if (value === 'fit') setZoom('fit')
+	else zoomTo(Number(value))
+})
 for (const r of backgroundRadios())
 	r.addEventListener('change', () => chooseBackground(r.value))
 $<HTMLInputElement>('grid').addEventListener('change', (e) => {
@@ -2448,6 +2747,7 @@ $<HTMLAnchorElement>('back').href = back?.startsWith(explorer) ? back : explorer
 
 const KEYS: Record<string, Tool> = {
 	b: 'brush',
+	m: 'blend',
 	e: 'eraser',
 	g: 'fill',
 	i: 'pick',
@@ -2490,6 +2790,11 @@ window.addEventListener('keydown', (e) => {
 		return void save()
 	}
 	if (!cmd && !e.altKey && key === 'x') return swapColours()
+	// The first colour's opacity, a tenth at a time.
+	if (!cmd && !e.altKey && (key === '[' || key === ']'))
+		return setOpacity(
+			Math.round(opacityOf(colour) / 10) * 10 + (key === '[' ? -10 : 10),
+		)
 	if (!cmd && !e.altKey && key === 'o' && frames > 1)
 		return setOnion({ on: !onion.on })
 	if (!cmd && !e.altKey && (key === ',' || key === '.'))
@@ -2534,6 +2839,28 @@ window.addEventListener('beforeunload', (e) => {
 
 chooseBackground(remembered() ?? 'checker')
 chooseTool('brush')
+$<HTMLInputElement>('opacity').addEventListener('input', (e) =>
+	setOpacity(Number((e.target as HTMLInputElement).value)),
+)
+// Let go of, the slider's not left with the keys: they're the shortcuts.
+$<HTMLInputElement>('opacity').addEventListener('change', (e) =>
+	(e.target as HTMLInputElement).blur(),
+)
+// Typed: kept as it's typed, if it's a number; tidied, and let go of, on Enter or away.
+const typedOpacity = $<HTMLInputElement>('opacity-value')
+typedOpacity.addEventListener('input', () => {
+	const n = Number.parseFloat(typedOpacity.value)
+	if (Number.isFinite(n)) setOpacity(n)
+})
+typedOpacity.addEventListener('change', () => {
+	typedOpacity.value = String(opacityOf(colour))
+})
+typedOpacity.addEventListener('keydown', (e) => {
+	if (e.key === 'Enter' || e.key === 'Escape') typedOpacity.blur()
+})
+typedOpacity.addEventListener('blur', () => {
+	typedOpacity.value = String(opacityOf(colour))
+})
 setZoom(settings.zoom)
 showColours()
 showOnion()

@@ -1,4 +1,5 @@
 import { execFile } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 import { PNG } from 'pngjs'
@@ -24,12 +25,18 @@ import type { Plugin } from 'vite'
  *   bigger or smaller in the editor's Image panel).
  * - `GET palette` `{ colours: [{ hex, files }] }`: every colour, `#rrggbbaa`,
  *   in any PNG in the sprite folders, and how many of them it's in.
+ * - `GET done` `{ marks: { [place]: { stale } } }`: the pictures marked done
+ *   in the character explorer, by their place (`web:runners/adam/run.png`,
+ *   which app's assets and where in them); `stale`, if it's been changed
+ *   since. `POST done` `{ src, done }` marks one, or unmarks it. Kept in
+ *   `docs/sprites-done.json`, each by its path and what it was when marked.
  *
  * Only PNGs already in the sprite folders (`SPRITES`), and only for this
  * computer: `pnpm dev:phones` puts the dev server on the network.
  */
 
-const API = /^\/(?:run\/)?dev\/pixels\/api\/(read|save|palette)\/?(?:\?(.*))?$/
+const API =
+	/^\/(?:run\/)?dev\/pixels\/api\/(read|save|palette|done)\/?(?:\?(.*))?$/
 
 const repo = path.resolve(__dirname, '../..')
 
@@ -37,6 +44,16 @@ const repo = path.resolve(__dirname, '../..')
 const SPRITES = [
 	path.resolve(__dirname, 'src/assets'),
 	path.resolve(repo, 'apps/web/src/assets/runners'),
+]
+
+/**
+ * The website's Halloween pictures, which the Skeleton's made from: his
+ * run, sit and face. Open to edit and mark done, not in the palette, which
+ * would get every pumpkin and ghost.
+ */
+const EDITABLE = [
+	...SPRITES,
+	path.resolve(repo, 'apps/web/src/assets/halloween'),
 ]
 
 /**
@@ -53,7 +70,7 @@ function fileOf(src: string, root: string, base: string) {
 			? path.resolve(root, `.${at}`)
 			: path.resolve(repo, at)
 	if (!file.endsWith('.png')) throw new Error(`Not a PNG: ${src}`)
-	if (!SPRITES.some((dir) => file.startsWith(`${dir}${path.sep}`)))
+	if (!EDITABLE.some((dir) => file.startsWith(`${dir}${path.sep}`)))
 		throw new Error(`Not in a sprite folder: ${src}`)
 	if (!fs.existsSync(file)) throw new Error(`No such picture: ${src}`)
 	return file
@@ -101,6 +118,40 @@ function paletteOf() {
 	return palette
 }
 
+/**
+ * The pictures marked done: each by its path from the repo's root, and a
+ * hash of it when it was, to tell if it's changed since.
+ */
+const DONE = path.resolve(__dirname, 'docs/sprites-done.json')
+const hashOf = (file: string) =>
+	createHash('sha1').update(fs.readFileSync(file)).digest('hex').slice(0, 16)
+/** A picture's place, as the pages name it: which app's assets, and where in them. */
+const placeOf = (file: string) =>
+	`${file.includes(`${path.sep}apps${path.sep}web${path.sep}`) ? 'web' : 'game'}:${file.split(`${path.sep}src${path.sep}assets${path.sep}`).pop()?.split(path.sep).join('/')}`
+function readDone(): Record<string, string> {
+	try {
+		return JSON.parse(fs.readFileSync(DONE, 'utf8'))
+	} catch {
+		return {}
+	}
+}
+function writeDone(done: Record<string, string>) {
+	const sorted = Object.fromEntries(
+		Object.entries(done).sort(([a], [b]) => a.localeCompare(b)),
+	)
+	fs.writeFileSync(DONE, `${JSON.stringify(sorted, null, '\t')}\n`)
+}
+/** Every mark, by place: stale if the picture's changed since (one gone isn't one). */
+function marks() {
+	const out: Record<string, { stale: boolean }> = {}
+	for (const [at, hash] of Object.entries(readDone())) {
+		const file = path.resolve(repo, at)
+		if (!fs.existsSync(file)) continue
+		out[placeOf(file)] = { stale: hashOf(file) !== hash }
+	}
+	return out
+}
+
 async function body(req: import('node:http').IncomingMessage) {
 	let text = ''
 	for await (const chunk of req) text += chunk
@@ -126,6 +177,18 @@ export const spriteEditor: Plugin = {
 			const { root, base } = server.config
 			try {
 				if (what === 'palette') return reply(200, { colours: paletteOf() })
+				if (what === 'done') {
+					if (req.method === 'POST') {
+						const { src, done } = await body(req)
+						const file = fileOf(String(src), root, base)
+						const all = readDone()
+						const at = path.relative(repo, file).split(path.sep).join('/')
+						if (done) all[at] = hashOf(file)
+						else delete all[at]
+						writeDone(all)
+					}
+					return reply(200, { marks: marks() })
+				}
 				if (what === 'read') {
 					const src = new URLSearchParams(query).get('src') ?? ''
 					const file = fileOf(src, root, base)

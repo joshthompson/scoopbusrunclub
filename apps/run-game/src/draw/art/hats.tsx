@@ -1014,11 +1014,13 @@ const SWORD_ROWS = [
 	'.RRRRRRRRR.',
 	'.KKKKKKKKK.',
 ]
+/** The blade's colours, across it: its lit edge, its flat, its shaded edge. */
+const SWORD_BLADE = ['#ffffff', '#c8d0d8', '#8a95a1']
 const SWORD_HAT: HatArt = {
 	src: letterArt(SWORD_ROWS, {
-		W: '#ffffff',
-		S: '#c8d0d8',
-		L: '#8a95a1',
+		W: SWORD_BLADE[0],
+		S: SWORD_BLADE[1],
+		L: SWORD_BLADE[2],
 		G: '#e8b52c',
 		g: '#a87a12',
 		B: '#5a3418',
@@ -1390,9 +1392,19 @@ export function paintHat(
 	hat: Hat,
 	x: number,
 	y: number,
-	options: { lit?: boolean; whirring?: boolean; now: number },
+	options: {
+		lit?: boolean
+		whirring?: boolean
+		now: number
+		/** The sword hat: how much longer its blade is, in px, its point that much higher. */
+		longer?: number
+	},
 ) {
 	const art = hatArt(hat)
+	if (hat.kind === 'swordHat' && options.longer) {
+		paintLongSword(ctx, image, x, y, options.longer)
+		return
+	}
 	if (options.lit && hat.kind === 'miner')
 		// Its lamp's beam, shining ahead.
 		paintPicture(
@@ -1452,6 +1464,38 @@ export function paintHat(
 		return
 	}
 	paintPicture(ctx, image, art.src, x, y, art.width, art.height)
+}
+
+/**
+ * The sword hat, its blade `longer` px longer (on the cell grid): its cap,
+ * grip and guard on their head, as ever; its point and blade up that much
+ * higher; and as much more blade between, in its own colours, as Fruit
+ * Kebab gives anyone shorter than the tallest playing.
+ */
+function paintLongSword(
+	ctx: CanvasRenderingContext2D,
+	image: DrawPainting['image'],
+	x: number,
+	y: number,
+	longer: number,
+) {
+	const art = SWORD_HAT
+	// Its point, and its blade, down to its guard.
+	const blade = (SWORD_BLADE_ROWS + 1) * CELL
+	const part = (top: number, from: number, tall: number) => {
+		ctx.save()
+		ctx.beginPath()
+		ctx.rect(x, from, art.width, tall)
+		ctx.clip()
+		paintPicture(ctx, image, art.src, x, top, art.width, art.height)
+		ctx.restore()
+	}
+	part(y, y + blade, art.height - blade)
+	part(y - longer, y - longer, blade)
+	SWORD_BLADE.forEach((fill, i) => {
+		ctx.fillStyle = fill
+		ctx.fillRect(x + (4 + i) * CELL, y + blade - longer, CELL, longer)
+	})
 }
 
 /** How far the glow round a hat sat waiting reaches out past it, all round. */

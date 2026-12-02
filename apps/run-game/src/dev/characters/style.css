@@ -98,13 +98,22 @@ button {
 	letter-spacing: 0.05em;
 }
 #index a {
-	display: block;
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	gap: 6px;
 	padding: 2px 6px;
 	border-radius: 4px;
 	text-decoration: none;
 }
 #index a:hover {
 	background: var(--line);
+}
+/* Every picture of theirs marked done. */
+#index a.all-done::after {
+	content: "✓";
+	color: #2e9d5b;
+	font-weight: 700;
 }
 main {
 	flex: 1;
@@ -208,37 +217,96 @@ h2 {
 	letter-spacing: 0.05em;
 	color: var(--muted);
 }
-.items {
+/* Each pose a card: its picture over its name, what it is, and its Edit links. */
+.cards {
 	display: flex;
 	flex-wrap: wrap;
-	align-items: flex-end;
-	gap: 14px;
+	align-items: flex-start;
+	gap: 10px;
 }
-.items figure {
+.cards.grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+	align-items: stretch;
+}
+.card {
 	margin: 0;
 	display: flex;
 	flex-direction: column;
-	align-items: center;
-	gap: 4px;
+	gap: 6px;
+	padding: 8px;
+	border: 1px solid var(--line);
+	border-radius: 8px;
+	background: var(--bg);
 }
-.items figcaption {
+.card > figcaption {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
 	font-size: 12px;
 	color: var(--muted);
-	text-align: center;
 }
-.items figcaption b {
+.card-title b {
 	color: var(--fg);
 	font-weight: 600;
+	margin-right: 4px;
+}
+.actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 2px 8px;
+}
+.actions button.done {
+	margin-left: -4px;
+}
+/* A still pose's picture: as tall as the tallest of them, stood on its bottom. */
+.art {
+	display: flex;
+	align-items: flex-end;
+	justify-content: center;
+}
+.grid .art {
+	min-height: var(--art-height, 0);
+}
+/* An animation: its name and links over it playing, beside its frames. */
+.card.anim > figcaption {
+	flex-direction: row;
+	flex-wrap: wrap;
+	justify-content: space-between;
+	align-items: center;
+	gap: 4px 16px;
+}
+.card-body {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	gap: 12px;
+}
+.playing {
+	padding-right: 12px;
+	border-right: 1px solid var(--line);
+}
+.frames {
+	display: flex;
+	flex-direction: column;
+	gap: 3px;
+}
+.file {
+	font-size: 11px;
+	color: var(--muted);
 }
 .sheet {
 	display: flex;
 	align-items: flex-end;
-	gap: 0;
 	border: 1px solid var(--line);
+	width: max-content;
 }
 .sheet figure {
 	margin: 0;
-	gap: 0;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
 	border-right: 1px dashed var(--line);
 }
 .sheet figure:last-child {
@@ -247,6 +315,8 @@ h2 {
 .sheet figcaption {
 	width: 100%;
 	font-size: 10px;
+	text-align: center;
+	color: var(--muted);
 	border-top: 1px solid var(--line);
 }
 /* Pixel art, kept crisp; on whatever's chosen to go behind it. */
@@ -279,4 +349,58 @@ a.edit {
 }
 a.edit:hover {
 	text-decoration: underline;
+}
+
+/* A picture marked done, or not: a tick beside its Edit link. */
+button.done {
+	display: inline-grid;
+	place-items: center;
+	width: 18px;
+	height: 18px;
+	margin-left: 4px;
+	padding: 0;
+	vertical-align: -3px;
+	border: 1px solid #b7c0c8;
+	border-radius: 50%;
+	background: none;
+	color: #b7c0c8;
+	font-size: 11px;
+	font-weight: 700;
+	line-height: 1;
+	cursor: pointer;
+}
+button.done:hover {
+	border-color: #2e9d5b;
+	color: #2e9d5b;
+}
+button.done[aria-pressed="true"] {
+	border-color: #2e9d5b;
+	background: #2e9d5b;
+	color: #fff;
+}
+/* Couldn't be marked (its title says why): a shake. */
+button.done.failed {
+	border-color: #d33;
+	color: #d33;
+	animation: done-shake 0.3s 2;
+}
+@keyframes done-shake {
+	25% {
+		translate: -2px 0;
+	}
+	75% {
+		translate: 2px 0;
+	}
+}
+/* Marked done, and changed since: to look at again. */
+button.done.stale {
+	border-color: #e0a020;
+	background: #fff4d6;
+	color: #b07400;
+}
+.done-count {
+	margin-left: auto;
+	color: #2e9d5b;
+	font-weight: 600;
+	white-space: nowrap;
 }

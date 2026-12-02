@@ -8,11 +8,13 @@ import { PixelArt } from '../PixelArt'
  * collectable not yet had is (see `CollectablesScreen`).
  */
 
-const COLUMNS = 10
-const ROWS = 15
+export const MEDAL_COLUMNS = 10
+export const MEDAL_ROWS = 15
+const COLUMNS = MEDAL_COLUMNS
+const ROWS = MEDAL_ROWS
 
 /** Its metal: its face, its rim, and the light on it. */
-const METALS: Record<Medal, [string, string, string]> = {
+export const METALS: Record<Medal, [string, string, string]> = {
 	gold: ['#f4c430', '#b8861a', '#fff1a8'],
 	silver: ['#d3dae2', '#8a95a3', '#ffffff'],
 	bronze: ['#d08a4e', '#8e5527', '#f2c09a'],
@@ -46,7 +48,8 @@ const medal = (kind: Medal) => {
 	return pixelArt(COLUMNS, ROWS, rects)
 }
 
-const ART: Record<Medal, string> = {
+/** Each medal's picture, `MEDAL_COLUMNS` by `MEDAL_ROWS`. */
+export const MEDAL_ART: Record<Medal, string> = {
 	gold: medal('gold'),
 	silver: medal('silver'),
 	bronze: medal('bronze'),
@@ -64,7 +67,7 @@ export function MedalArt(props: { medal?: Medal; scale?: number }) {
 			}}
 		>
 			<PixelArt
-				src={ART[props.medal ?? 'gold']}
+				src={MEDAL_ART[props.medal ?? 'gold']}
 				width={COLUMNS * scale()}
 				height={ROWS * scale()}
 			/>

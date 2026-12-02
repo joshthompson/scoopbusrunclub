@@ -1,6 +1,9 @@
 import { createSignal } from 'solid-js'
 import { COURSES } from './courses'
+import { ENDLESS, ENDLESS_MEDAL_COURSES } from './courses/endless'
+import type { Course } from './courses/types'
 import { cheats } from './game/cheats'
+import { MEDALS, type Medal } from './game/medals'
 import {
 	type OnlineEntry,
 	type OnlineTable,
@@ -31,6 +34,10 @@ import { unlockRunner } from './saved/unlocked'
  * - `testUnlock()`: straight to a new runner unlocked, as at the end of a
  *   course: someone random; `testUnlock(3)` for that many in a row,
  *   `testUnlock('Deri')` for them (a name or id). Nobody's really unlocked
+ * - `testMedal()`: Haga, straight to its finish, and a gold got there for
+ *   the first time, flying out of its summary; `testMedal('silver',
+ *   'karolinska')` for another (a course's id or name, or `'endless'` for
+ *   the end of an Endless run). Nothing's really got, saved or sent
  */
 declare global {
 	interface Window {
@@ -42,6 +49,7 @@ declare global {
 		testPodium: (players?: number) => string
 		testHighScores: () => string
 		testUnlock: (who?: number | string) => string
+		testMedal: (medal?: Medal, course?: string) => string
 	}
 }
 
@@ -192,4 +200,38 @@ window.testUnlock = (who?: number | string) => {
 	}
 	setUnlockTest({ runners })
 	return `Unlocked (not really): ${runners.map((r) => r.name).join(', ')}. Enter for the next, then the title`
+}
+
+/**
+ * Where `testMedal()` was last asked to go, each call a new one so the App
+ * starts it afresh: a course, practised, or Endless.
+ */
+export const [medalTest, setMedalTest] = createSignal<{
+	course: Course
+	endless?: { cleared: number }
+}>()
+
+window.testMedal = (medal: Medal = 'gold', course = 'haga') => {
+	if (!MEDALS.includes(medal))
+		return `No “${medal}” medal: ${MEDALS.join(', ')}`
+	const wanted = course.trim().toLowerCase()
+	const name = medal[0].toUpperCase() + medal.slice(1)
+	if (wanted === ENDLESS) {
+		cheats.testMedal = medal
+		// Its last course for that medal: the courses before it got through.
+		const cleared = ENDLESS_MEDAL_COURSES[medal] - 1
+		setMedalTest({
+			course: COURSES[cleared % COURSES.length],
+			endless: { cleared },
+		})
+		return `${name} on Endless (not really): off to the finish`
+	}
+	const found = COURSES.find(
+		(c) => c.id.toLowerCase() === wanted || c.name.toLowerCase() === wanted,
+	)
+	if (!found)
+		return `No course called “${course}”: ${COURSES.map((c) => c.id).join(', ')}, or endless`
+	cheats.testMedal = medal
+	setMedalTest({ course: found })
+	return `${name} on ${found.name} (not really): off to the finish`
 }

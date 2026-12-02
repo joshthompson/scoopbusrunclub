@@ -24,6 +24,7 @@ import { collect } from '../saved/collected'
 import { play } from '../sfx'
 import { ARENA_LEFT, ARENA_WALLS, arenaCourse, inRandomOrder } from './arena'
 import { TEAM_NAMES } from './beachVolleyball'
+import { reachAsTallest, tallAs } from './reach'
 import {
 	IDLE,
 	type Minigame,
@@ -169,13 +170,34 @@ export const findHeadsBy = (find: HeadFinder | undefined) => {
 	drawnHead = find
 }
 
-/** The foot of `racer`'s jug, its middle: on their head as it's drawn, or (till it is) where it'd be. */
-export function jugFootOf(racer: Racer) {
+/**
+ * Where `racer`'s headband goes, its middle: on their head as it's drawn,
+ * or (till it is) where it'd be; on the 2 px grid, as it's drawn.
+ */
+export function headbandOf(racer: Racer) {
 	const b = racer.body
 	const head = drawnHead?.(racer)
-	// On the 2 px grid, as it's drawn, so water stops right at its lip.
 	const y = (head ? b.feetY + head.y : headTop(racer)) + JUG_SINK
 	return { x: head ? b.x + head.x : b.x, y: Math.round(y / 2) * 2 }
+}
+
+/** Under this much short of the top, a jug's just on their head: no lift. */
+const LIFT_FROM = 4
+
+/**
+ * The foot of `racer`'s jug, its middle: everyone's as high as the
+ * tallest playing's would be on their head (lower ducking, as they are),
+ * on a lift down to the headband of anyone shorter; on the 2 px grid, as
+ * it's drawn, so water stops right at its lip. Never lower than their head.
+ */
+export function jugFootOf(racer: Racer) {
+	const b = racer.body
+	const band = headbandOf(racer)
+	const own = racer.runner.sprite.height * RUNNER_SCALE
+	const high =
+		b.feetY - tallAs(b, own) * (bodyHeight(b) / STAND_HEIGHT) + JUG_SINK
+	const y = band.y - high < LIFT_FROM ? band.y : Math.round(high / 2) * 2
+	return { x: band.x, y }
 }
 
 /** Where `racer`'s jug's mouth is, its middle: up on top of it, on their head. */
@@ -577,6 +599,8 @@ function startJughead(world: World): MinigameRun {
 		}
 		racers.push(extra)
 	}
+	// Everyone's jug as high as the tallest's, on a lift for anyone shorter.
+	reachAsTallest(racers)
 	const solo = players.length === 1
 	const jugs = new Map<string, Jug>()
 	const show: JugShow = {
@@ -910,7 +934,7 @@ function startJughead(world: World): MinigameRun {
 			play('stumble')
 			if (jug.fill > 0) {
 				jug.saidAt = t()
-				world.popup('Sploosh!', b.x, headTop(racer) - JUG_TALL - 20)
+				world.popup('Sploosh!', b.x, mouthOf(racer).y - JUG_SINK - 20)
 			}
 		}
 		jug.tilt += jug.spin
@@ -929,7 +953,7 @@ function startJughead(world: World): MinigameRun {
 			world.popup(
 				SPLOSHES[Math.floor(Math.random() * SPLOSHES.length)],
 				b.x,
-				headTop(racer) - JUG_TALL - 20,
+				mouthOf(racer).y - JUG_SINK - 20,
 			)
 		}
 		jug.lately = (jug.lately ?? 0) * SPLOSH_KEEP
@@ -1237,8 +1261,12 @@ function startJughead(world: World): MinigameRun {
 
 	const run: MinigameRun = {
 		id: 'jughead',
-		// Their name over their jug.
-		tagRise: () => JUG_TALL - JUG_SINK + 2,
+		// Their name over their jug, however high it's lifted.
+		tagRise: (racer) =>
+			racer.body.feetY -
+			racer.runner.sprite.height * RUNNER_SCALE -
+			mouthOf(racer).y +
+			2,
 		ticksLeft,
 		// On the leaderboard: what each's poured in, most first, their name
 		// in their team's colour.
@@ -1365,7 +1393,7 @@ function startJughead(world: World): MinigameRun {
 				// Full: said, once, till it's been emptied.
 				if (jug.fill >= 1 && !jug.fullSaid) {
 					jug.fullSaid = true
-					world.popup('Full!', racer.body.x, headTop(racer) - JUG_TALL - 20)
+					world.popup('Full!', racer.body.x, mouthOf(racer).y - JUG_SINK - 20)
 					play('cheer')
 				}
 			}

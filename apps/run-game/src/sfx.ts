@@ -98,6 +98,17 @@ export type Sound =
 	| 'ropeSlap'
 	/** And swishing through the air over the top of it. */
 	| 'ropeSwish'
+	/**
+	 * A medal got for the first time (see `MedalReveal`): rushing up out of
+	 * nowhere, glinting each time it spins edge on, clinking as it lands face
+	 * on, and its fanfare, grander the better it is.
+	 */
+	| 'medalRise'
+	| 'medalTick'
+	| 'medalLand'
+	| 'fanfareBronze'
+	| 'fanfareSilver'
+	| 'fanfareGold'
 
 /**
  * [frequency in Hz, length in seconds, wave, how loud, out of the sound's
@@ -650,6 +661,86 @@ const SOUNDS: Record<Sound, SoundNotes> = {
 			[4180, 0.3, 'sine', 0.35, 0.44],
 		],
 		volume: 0.09,
+		chord: true,
+	},
+	medalRise: {
+		notes: [
+			[500, 1.1, 'noise', 0.6, 9, 0, 0.9],
+			[160, 1.1, 'sine', 0.5, 6, 0, 0.7],
+			[320, 1.1, 'triangle', 0.25, 6, 0, 0.8],
+		],
+		volume: 0.08,
+		chord: true,
+	},
+	medalTick: { notes: [[2900, 0.05, 'triangle']], volume: 0.05, slide: 1.3 },
+	/** Metal: a ring, and its clangs, out of tune with it, over a thump. */
+	medalLand: {
+		notes: [
+			[1760, 0.9, 'triangle', 1, 1, 0],
+			[4520, 0.5, 'sine', 0.45, 1, 0],
+			[6340, 0.3, 'sine', 0.3, 1, 0],
+			[2350, 0.7, 'sine', 0.3, 1, 0.01],
+			[500, 0.16, 'noise', 0.9, 0.4, 0],
+			[90, 0.25, 'sine', 0.8, 0.5, 0],
+		],
+		volume: 0.09,
+		chord: true,
+	},
+	/** Up to a held C, a little shine on it. */
+	fanfareBronze: {
+		notes: [
+			[659, 0.1, 'square', 1, 1, 0.08],
+			[784, 0.1, 'square', 1, 1, 0.2],
+			[1047, 0.6, 'square', 1, 1, 0.32],
+			[659, 0.6, 'triangle', 1.2, 1, 0.32],
+			[131, 0.6, 'triangle', 1.6, 1, 0.32],
+			[2093, 0.12, 'sine', 0.5, 1, 0.5],
+		],
+		volume: 0.06,
+		chord: true,
+	},
+	/** Up the chord to a held top C, its third under it, and a twinkle. */
+	fanfareSilver: {
+		notes: [
+			[523, 0.1, 'square', 1, 1, 0.08],
+			[659, 0.1, 'square', 1, 1, 0.2],
+			[784, 0.1, 'square', 1, 1, 0.32],
+			[1047, 0.8, 'square', 1, 1, 0.44],
+			[784, 0.8, 'triangle', 1.2, 1, 0.44],
+			[131, 0.8, 'triangle', 1.6, 1, 0.44],
+			[2093, 0.12, 'sine', 0.5, 1, 0.6],
+			[2637, 0.12, 'sine', 0.5, 1, 0.7],
+			[3136, 0.2, 'sine', 0.5, 1, 0.8],
+		],
+		volume: 0.06,
+		chord: true,
+	},
+	/**
+	 * A proper fanfare: da-da-da-daa, da-DAAA, the chord held under it, the
+	 * bass walking up to it, and a run of twinkles over the top.
+	 */
+	fanfareGold: {
+		notes: [
+			[784, 0.09, 'square', 1, 1, 0.08],
+			[784, 0.09, 'square', 1, 1, 0.19],
+			[784, 0.09, 'square', 1, 1, 0.3],
+			[1047, 0.28, 'square', 1, 1, 0.41],
+			[880, 0.12, 'square', 1, 1, 0.72],
+			[1047, 1.2, 'square', 1, 1, 0.86],
+			[1319, 1.2, 'square', 0.6, 1, 0.86],
+			[659, 1.2, 'triangle', 1.2, 1, 0.86],
+			[784, 1.2, 'triangle', 1, 1, 0.86],
+			[196, 0.3, 'triangle', 1.6, 1, 0.41],
+			[220, 0.14, 'triangle', 1.6, 1, 0.72],
+			[131, 1.2, 'triangle', 1.8, 1, 0.86],
+			[2093, 0.1, 'sine', 0.5, 1, 1.0],
+			[2637, 0.1, 'sine', 0.5, 1, 1.08],
+			[3136, 0.1, 'sine', 0.5, 1, 1.16],
+			[4186, 0.3, 'sine', 0.5, 1, 1.24],
+			[3136, 0.1, 'sine', 0.35, 1, 1.42],
+			[4186, 0.4, 'sine', 0.35, 1, 1.5],
+		],
+		volume: 0.06,
 		chord: true,
 	},
 }

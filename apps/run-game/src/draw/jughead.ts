@@ -35,6 +35,7 @@ import {
 	depthIn,
 	findHeadsBy,
 	floodTopOf,
+	headbandOf,
 	hoodX,
 	jetAt,
 	jetEnds,
@@ -781,6 +782,7 @@ export function createJughead(world: World) {
 		paintJugAt(ctx, {
 			middle: snap(across(foot.x)),
 			bottom: snap(foot.y),
+			head: snap(headbandOf(racer).y),
 			fill: jug.fill,
 			tilt: jug.tilt,
 			facing: racer.body.facing,
@@ -1169,6 +1171,8 @@ export function createJughead(world: World) {
  * (0 to 1), its water tipped `tilt` (-1 to 1), and its straps down from it
  * to a headband, in `colour`, tied at the back of whoever's `facing` that
  * way: on a head in the game, or on its own, on its collectable's card.
+ * The headband at `head`, if it's further down than the jug's foot: the
+ * jug lifted up to the tallest's height, on a lift (see `paintLift`).
  */
 export function paintJugAt(
 	ctx: CanvasRenderingContext2D,
@@ -1179,9 +1183,11 @@ export function paintJugAt(
 		tilt,
 		facing,
 		colour,
+		head = bottom,
 	}: {
 		middle: number
 		bottom: number
+		head?: number
 		fill: number
 		tilt: number
 		facing: 1 | -1
@@ -1231,7 +1237,7 @@ export function paintJugAt(
 			ctx.fillRect(left + JUG_CELL * 2, y, JUG_CELL, JUG_CELL)
 		}
 	})
-	paintStraps(ctx, middle, top, bottom, facing, colour)
+	paintStraps(ctx, middle, top, bottom, Math.max(head, bottom), facing, colour)
 }
 
 /**
@@ -1244,6 +1250,7 @@ function paintStraps(
 	middle: number,
 	top: number,
 	bottom: number,
+	head: number,
 	facing: 1 | -1,
 	colour: string,
 ) {
@@ -1275,18 +1282,91 @@ function paintStraps(
 			)
 		}
 	}
+	// Lifted: the straps down to a plate under its foot, and a lift from
+	// it down to the headband.
+	if (head > bottom) {
+		ctx.fillStyle = BAND
+		ctx.fillRect(middle - BAND_HALF, bottom, BAND_HALF * 2, CELL * 2)
+		ctx.fillStyle = BAND_LIT
+		ctx.fillRect(middle - BAND_HALF, bottom, BAND_HALF * 2 - CELL, CELL)
+		ctx.fillStyle = BAND_SHADE
+		ctx.fillRect(middle - BAND_HALF, bottom + CELL, BAND_HALF * 2, CELL)
+		ctx.fillRect(middle + BAND_HALF - CELL, bottom, CELL, CELL)
+		paintLift(ctx, middle, bottom + CELL * 2, head, colour)
+	}
 	// The headband, lit along its top, round their forehead.
 	ctx.fillStyle = BAND
-	ctx.fillRect(middle - BAND_HALF, bottom, BAND_HALF * 2, CELL * 2)
+	ctx.fillRect(middle - BAND_HALF, head, BAND_HALF * 2, CELL * 2)
 	ctx.fillStyle = BAND_LIT
-	ctx.fillRect(middle - BAND_HALF, bottom, BAND_HALF * 2, CELL)
+	ctx.fillRect(middle - BAND_HALF, head, BAND_HALF * 2, CELL)
 	ctx.fillStyle = BAND_SHADE
-	ctx.fillRect(middle - BAND_HALF, bottom + CELL, CELL, CELL)
+	ctx.fillRect(middle - BAND_HALF, head + CELL, CELL, CELL)
 	// Tied at the back, its ends hanging down behind.
 	const back = facing > 0 ? middle - BAND_HALF - CELL : middle + BAND_HALF
 	ctx.fillStyle = BAND
-	ctx.fillRect(back, bottom, CELL, CELL * 2)
-	ctx.fillRect(back - facing * CELL, bottom + CELL * 2, CELL, CELL * 2)
+	ctx.fillRect(back, head, CELL, CELL * 2)
+	ctx.fillRect(back - facing * CELL, head + CELL * 2, CELL, CELL * 2)
 	ctx.fillStyle = BAND_SHADE
-	ctx.fillRect(back - facing * CELL * 2, bottom + CELL * 3, CELL, CELL * 2)
+	ctx.fillRect(back - facing * CELL * 2, head + CELL * 3, CELL, CELL * 2)
+}
+
+/** How far either side of the middle the lift's arms reach; and its pins, white plastic, shaded. */
+const LIFT_HALF = 6
+const PIN = '#f4f4f0'
+const PIN_SHADE = '#b8b8b0'
+
+/**
+ * The lift a jug's up on, for anyone shorter than the tallest: a scissor
+ * lift, in their team's plastic, from `from` (under the plate) down to
+ * `to` (the headband), its arms crossed in an X for every as much as it's
+ * wide, pinned where they cross and at their ends; folding flatter as
+ * their head comes up (running, it bobs), opening out as it goes down
+ * (ducking, the jug's down too). The arm behind shaded.
+ */
+function paintLift(
+	ctx: CanvasRenderingContext2D,
+	middle: number,
+	from: number,
+	to: number,
+	colour: string,
+) {
+	const tall = to - from
+	if (tall <= 0) return
+	const { band, shade } = bandsOf(colour)
+	const left = middle - LIFT_HALF
+	const right = middle + LIFT_HALF - CELL
+	const crosses = Math.max(1, Math.round(tall / (LIFT_HALF * 2)))
+	const arm = (
+		y0: number,
+		y1: number,
+		x0: number,
+		x1: number,
+		fill: string,
+	) => {
+		const steps = Math.max(1, Math.round((y1 - y0) / CELL))
+		ctx.fillStyle = fill
+		for (let k = 0; k <= steps; k++) {
+			const t = k / steps
+			ctx.fillRect(
+				snap(x0 + (x1 - x0) * t),
+				Math.min(to - CELL, snap(y0 + (y1 - y0) * t)),
+				CELL,
+				CELL,
+			)
+		}
+	}
+	for (let n = 0; n < crosses; n++) {
+		const y0 = from + (tall * n) / crosses
+		const y1 = from + (tall * (n + 1)) / crosses
+		// The arm behind, then the one in front, crossing it.
+		arm(y0, y1, right, left, shade)
+		arm(y0, y1, left, right, band)
+		// Pinned where they cross, and at each end.
+		const mid = snap((y0 + y1) / 2 - CELL / 2)
+		ctx.fillStyle = PIN
+		ctx.fillRect(snap(middle - CELL / 2), mid, CELL, CELL)
+		ctx.fillStyle = PIN_SHADE
+		ctx.fillRect(left, Math.min(to - CELL, snap(y1 - CELL)), CELL, CELL)
+		ctx.fillRect(right, Math.min(to - CELL, snap(y1 - CELL)), CELL, CELL)
+	}
 }
