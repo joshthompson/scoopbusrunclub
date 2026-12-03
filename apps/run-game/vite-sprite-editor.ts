@@ -22,7 +22,8 @@ import type { Plugin } from 'vite'
  *   the same size; or, with `resize`, as wide as it now is (a strip, with
  *   frames added or taken out: see `src/runners/strips.ts`), as tall as it
  *   was; or, with `canvas`, any size (its canvas, or its frames', made
- *   bigger or smaller in the editor's Image panel).
+ *   bigger or smaller in the editor's Image panel). One marked done stays
+ *   done: its mark's made again, of what's saved.
  * - `GET palette` `{ colours: [{ hex, files }] }`: every colour, `#rrggbbaa`,
  *   in any PNG in the sprite folders, and how many of them it's in.
  * - `GET done` `{ marks: { [place]: { stale } } }`: the pictures marked done
@@ -222,7 +223,16 @@ export const spriteEditor: Plugin = {
 					)
 				const png = new PNG({ width, height })
 				pixels.copy(png.data)
+				// Saving doesn't change whether it's done: one marked done (and not
+				// changed since) is still done, as it's saved now.
+				const all = readDone()
+				const at = path.relative(repo, file).split(path.sep).join('/')
+				const wasDone = all[at] === hashOf(file)
 				fs.writeFileSync(file, PNG.sync.write(png))
+				if (wasDone) {
+					all[at] = hashOf(file)
+					writeDone(all)
+				}
 				palette = undefined
 				// A custom runner template: read by the website and the game from
 				// a file made from them, made again.

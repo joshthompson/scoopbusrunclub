@@ -685,7 +685,8 @@ export function collectableBehaviour(id: Collectable): string[] {
 	if (id === 'hat:paintbrush') return ['Paints the wall behind you.']
 	if (isBombHat(id))
 		return ['Heavy, so a bit slower.', 'Tag someone to pass it on!']
-	if (id === 'hat:crabHat') return ['Up to Pinch, down to Guard.']
+	if (id === 'hat:crabHat')
+		return ['Just for show: Mr Claws does the pinching.']
 	if (id === 'hat:jug')
 		return ['Catch water in it.', 'Jump into someone else’s to steal theirs!']
 	if (isMinigameHat(id) || id.startsWith('item:'))

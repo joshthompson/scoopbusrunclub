@@ -51,8 +51,8 @@ import type { FikaItem } from './fika'
  *   Anthem in Lollapascoopza, the minigame (see
  *   `minigames/lollapascoopza`), not a pickup
  * - `crabHat`: a crab, a claw out to each side: put on everyone playing Mr
- *   Claws, the minigame, its claws posed as they're used, Pinching,
- *   Guarding, carrying (see `minigames/mrClaws`), not a pickup
+ *   Claws, the minigame, just for show, to match the giant crab whose
+ *   island it is (see `minigames/mrClaws`), not a pickup
  * - `redTeamHat`, `blueTeamHat`: a top hat in the red team's red, and a tall
  *   bowler in the blue team's blue, put on everyone playing a team
  *   minigame, so it's plain who's on which team (see `game/teams`), not a

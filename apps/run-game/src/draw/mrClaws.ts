@@ -1,6 +1,11 @@
 import { createController, createObjectSignal } from 'scoopjs'
 import type { JSX } from 'solid-js'
 import {
+	CRAB_FRAMES,
+	CRAB_HEIGHT,
+	CRAB_WIDTH,
+} from '../courses/kit/beachScenery'
+import {
 	PUFFIN_LEDGES,
 	SEA_STACK_FOAM,
 	SEA_STACK_NEAR_WIDTH,
@@ -15,21 +20,62 @@ import { RUNNER_SCALE, VIEW_HEIGHT, VIEW_WIDTH } from '../game/constants'
 import type { World } from '../game/world'
 import { ARENA_LEFT } from '../minigames/arena'
 import {
-	CLASH_TICKS,
+	BOSS_RISES,
 	CORE_HALF,
+	type ClawAt,
+	type ClawsShow,
+	GRAB_HALF,
+	HIGH_Y,
+	REST_RISES,
+	REST_Y,
+	SLAM_HALF,
 	SLICE,
 	SLICES,
 	SPLASH_TICKS,
 	STACK_HALF,
 	STACK_MIDDLE,
+	STACK_TOP,
 	WATERLINE,
-	WOBBLE_TICKS,
+	clawsAt,
 	clawsOf,
-	fallsAt,
+	restX,
 	sliceSpan,
-	wobblesAt,
+	stageAt,
 } from '../minigames/mrClaws'
 import { HORIZON } from './Backdrop'
+import {
+	BOSS_CALM,
+	BOSS_CELL,
+	BOSS_EYES,
+	BOSS_HEIGHT,
+	BOSS_ROAR,
+	BOSS_SHOULDERS,
+	BOSS_WIDTH,
+	EYE,
+	EYE_ANGRY,
+	EYE_BLINK,
+	EYE_HEIGHT,
+	EYE_WIDTH,
+	PUPIL,
+	PUPIL_MIDDLE,
+	PUPIL_REACH,
+	PUPIL_SIZE,
+} from './art/mrClawsBody'
+import {
+	ARM_KNUCKLE,
+	ARM_KNUCKLE_SHADE,
+	ARM_KNUCKLE_SIZE,
+	CLAW_DOWN_HEIGHT,
+	CLAW_DOWN_OPEN,
+	CLAW_DOWN_SHUT,
+	CLAW_DOWN_WIDTH,
+	CLAW_DOWN_WRIST,
+	CLAW_SIDE_HEIGHT,
+	CLAW_SIDE_OPEN,
+	CLAW_SIDE_SHUT,
+	CLAW_SIDE_WIDTH,
+	CLAW_SIDE_WRIST,
+} from './art/mrClawsClaws'
 import {
 	GULL_FRAMES,
 	GULL_HEIGHT,
@@ -62,15 +108,26 @@ const SLICE_TURN = 0.012
 const SLICE_SPLASHES = Math.ceil(
 	Math.sqrt((2 * (WATERLINE - STACK_ART_TOP)) / SLICE_GRAVITY),
 )
-/** A Clash's sparks: how many, and their colours, hot to cooler. */
-const SPARKS = 8
-const SPARK_COLOURS = ['#fff6d0', '#ffd24a', '#ff9a2e']
-/** The Struggle meter over anyone Grabbed: its size, its back, and its fill as it fills. */
-const METER_WIDTH = 40
-const METER_HIGH = 6
-const METER_BACK = '#2b2722'
-const METER_LOW = '#ffd24a'
-const METER_FULL = '#7fe05a'
+/** How far down he starts, under the Sea, before rising up out of it after "Go!". */
+const BOSS_SUNK = 280
+/** How far apart his arm's knuckles go along it: they overlap. */
+const KNUCKLE_STEP = 22
+/** A shadow on the rock, under a claw that's coming down: its colour, darker as it comes. */
+const SHADOW = '20, 12, 40'
+/** The arrows along the rock showing which way a sweep's coming, and at what height; and the marker over whoever a grab's after. */
+const ARROW = '#ffe08a'
+const ARROW_SHADE = '#d9a64a'
+const MARK = '#ff4a3a'
+const MARK_SHADE = '#b8262a'
+/** Dust off a slam: its colour, and how long it's up. */
+const DUST = '#d8cfe6'
+const DUST_TICKS = 24
+/**
+ * Mr Claws and his arms, behind everything, backlit by the sun going down
+ * behind him: darker than his claws, so they stand out in front of him
+ * whenever they're over him. His eyes aren't: they're what you watch.
+ */
+const BACKLIT = 'brightness(0.76) saturate(0.9)'
 
 /**
  * The near horizon band's puffins, stood on its stacks and skerry: where
@@ -115,15 +172,19 @@ function hash(n: number) {
 }
 
 /**
- * Mr Claws, drawn: the sea stack, its edge slices wobbling and breaking
- * off into the Sea from eight seconds in (everyone's Crab Hat is a hat,
- * drawn on their head, posed: see `hatArt`); the Sea in front, over the stack's foot and anyone in it;
- * splashes, Clashes' sparks, and the Struggle meter over anyone Grabbed.
- * Nothing, if the world's not a game of it.
+ * Mr Claws, drawn: Mr Claws himself, risen up behind the sea stack, eyes
+ * on what he's up to, his arms reaching out from him to his claws; the
+ * sea stack, its edge slices wobbling and breaking off into the Sea as he
+ * slams; shadows on its top under a claw coming down, arrows along it
+ * for a sweep, and a marker over whoever a grab's after; his crab army;
+ * his claws, in front of everyone; the Sea in front, over the stack's
+ * foot and anyone in it; and splashes. Nothing, if the world's not a game
+ * of it.
  */
 export function createMrClaws(world: World) {
-	const show = clawsOf(world)
-	if (!show) return []
+	const found = clawsOf(world)
+	if (!found) return []
+	const show: ClawsShow = found
 	/** One picture over the whole arena: `type` says what it's in front of. */
 	const layer = (
 		id: string,
@@ -175,15 +236,14 @@ export function createMrClaws(world: World) {
 			for (let i = 0; i < SLICES; i++) {
 				const { from } = sliceSpan(side, i)
 				const x = from - ARENA_LEFT
-				const since = race - fallsAt(i)
+				const fell = show.fell[i]
+				const since = fell < 0 ? -1 : race - fell
 				if (since < 0) {
-					// Wobbling, about to go: shaking, quicker the nearer it is.
-					const wobble = race - wobblesAt(i)
+					// Wobbling, about to go: shaking, quicker as it goes on.
+					const wobble = show.wobble[i] < 0 ? -1 : race - show.wobble[i]
 					const shake =
-						wobble >= 0 && wobble < WOBBLE_TICKS
-							? (Math.floor(race / (wobble > WOBBLE_TICKS / 2 ? 2 : 4)) % 2
-									? 1
-									: -1) * CELL
+						wobble >= 0
+							? (Math.floor(race / (wobble > 30 ? 2 : 4)) % 2 ? 1 : -1) * CELL
 							: 0
 					paintPicture(
 						ctx,
@@ -288,70 +348,22 @@ export function createMrClaws(world: World) {
 	}
 
 	const effects = layer('claws-effects', 'foreground', (ctx, _image, now) => {
-		// Splashes: anyone going in, and slices of the stack.
+		// Splashes: anyone going in, crabs, a slam's spray; and slices of the stack.
 		for (const splash of show.splashes) {
 			const t = now - splash.at
-			if (t >= 0 && t < SPLASH_TICKS)
-				paintSplash(ctx, splash.x - ARENA_LEFT, t, 1)
+			if (t < 0 || t >= SPLASH_TICKS) continue
+			if (splash.big === 0) continue
+			paintSplash(ctx, splash.x - ARENA_LEFT, t, splash.big ?? 1)
 		}
 		const race = world.raceTicks()
 		for (let i = 0; i < SLICES; i++) {
-			const t = race - fallsAt(i) - SLICE_SPLASHES
+			if (show.fell[i] < 0) continue
+			const t = race - show.fell[i] - SLICE_SPLASHES
 			if (t < 0 || t >= SPLASH_TICKS) continue
 			for (const side of [-1, 1]) {
 				const { from } = sliceSpan(side, i)
 				paintSplash(ctx, from + SLICE / 2 - ARENA_LEFT + side * 12, t, 1.8)
 			}
-		}
-		// Clashes: sparks flying out from where the claws met.
-		for (const clash of show.clashes) {
-			const t = now - clash.at
-			if (t < 0 || t >= CLASH_TICKS) continue
-			const x = clash.x - ARENA_LEFT
-			for (let k = 0; k < SPARKS; k++) {
-				const angle = (k / SPARKS) * Math.PI * 2 + hash(clash.at + k) * 0.6
-				const out = 4 + t * (2.2 + hash(clash.at * 3 + k))
-				const size = t < 8 ? CELL * 2 : CELL
-				ctx.fillStyle = SPARK_COLOURS[Math.min(2, Math.floor(t / 8))]
-				ctx.fillRect(
-					Math.round((x + Math.cos(angle) * out) / CELL) * CELL,
-					Math.round((clash.y + Math.sin(angle) * out * 0.7) / CELL) * CELL,
-					size,
-					size,
-				)
-			}
-			// A flash, at first, where they met.
-			if (t < 4) {
-				ctx.fillStyle = SPARK_COLOURS[0]
-				ctx.fillRect(Math.round(x / CELL) * CELL - 6, clash.y - 6, 12, 12)
-			}
-		}
-		// Struggle meters, over anyone up in someone's claws.
-		for (const racer of world.racers) {
-			const c = show.claws.get(racer.id)
-			if (!c?.carriedBy) continue
-			const b = racer.body
-			const x = Math.round((b.x - ARENA_LEFT - METER_WIDTH / 2) / CELL) * CELL
-			const y =
-				Math.round(
-					(b.feetY - (racer.runner.sprite.height * RUNNER_SCALE) / 2 - 70) /
-						CELL,
-				) * CELL
-			ctx.fillStyle = METER_BACK
-			ctx.fillRect(
-				x - CELL,
-				y - CELL,
-				METER_WIDTH + CELL * 2,
-				METER_HIGH + CELL * 2,
-			)
-			const full = Math.min(1, c.struggle)
-			ctx.fillStyle = full > 0.7 ? METER_FULL : METER_LOW
-			ctx.fillRect(
-				x,
-				y,
-				Math.round((METER_WIDTH * full) / CELL) * CELL,
-				METER_HIGH,
-			)
 		}
 	})
 
@@ -479,9 +491,11 @@ export function createMrClaws(world: World) {
 			for (const side of [-1, 1])
 				for (let j = 0; j < SLICES; j++) {
 					const { from, to } = sliceSpan(side, j)
-					if (middle >= from && middle < to) flees = { side, at: wobblesAt(j) }
+					if (middle >= from && middle < to)
+						flees = { side, at: show.wobble[j] }
 				}
-			const gone = flees && race >= flees.at ? race - flees.at : -1
+			const gone =
+				flees && flees.at >= 0 && race >= flees.at ? race - flees.at : -1
 			if (gone < 0) {
 				const { picture, flip } = idlePuffin(i + 1, now)
 				paintBird(
@@ -569,5 +583,407 @@ export function createMrClaws(world: World) {
 		},
 	)
 
-	return [distant, stack, puffins, sea, effects, birdSplashes]
+	// --- Mr Claws himself ------------------------------------------------------
+
+	/** `px` snapped to his grid. */
+	const snap = (px: number) => Math.round(px / BOSS_CELL) * BOSS_CELL
+	/** Where his top left is, on the screen: rising up out of the Sea after "Go!", then bobbing a little. */
+	function bossAt(now: number) {
+		const race = world.raceTicks()
+		const rising = Math.min(1, race / BOSS_RISES)
+		const sunk = (1 - rising * rising * (3 - 2 * rising)) * BOSS_SUNK
+		const bob = Math.floor(now / 40) % 2 ? BOSS_CELL : 0
+		return {
+			x: snap(STACK_MIDDLE - ARENA_LEFT - BOSS_WIDTH / 2),
+			y: snap(WATERLINE + 8 - BOSS_HEIGHT + sunk) + bob,
+		}
+	}
+	/** Every claw, as it's drawn just now: those in his Moves, and either not in one, at rest, half sunk at the screen's edge. */
+	function allClaws(now: number): ClawAt[] {
+		const race = world.raceTicks()
+		const out: ClawAt[] = []
+		const busy = new Set<number>()
+		for (const m of show.moves)
+			for (const claw of clawsAt(m, race)) {
+				out.push(claw)
+				busy.add(claw.side)
+			}
+		for (const side of [-1, 1]) {
+			if (busy.has(side)) continue
+			const back = race - show.restFrom[side < 0 ? 0 : 1]
+			const rising = Math.max(0, 1 - back / REST_RISES)
+			out.push({
+				side,
+				x: restX(side),
+				y:
+					REST_Y +
+					rising * 140 +
+					(Math.floor((now + (side > 0 ? 30 : 0)) / 36) % 2 ? BOSS_CELL : 0) +
+					// Under the Sea till he's up out of it.
+					(1 - Math.min(1, race / BOSS_RISES)) * 140,
+				look: 'side',
+				open: false,
+				facing: -side,
+			})
+		}
+		return out
+	}
+	/** A claw's picture, size and top left on the screen, and its wrist, where its arm joins it. */
+	function clawPicture(claw: ClawAt) {
+		const side = claw.look === 'side'
+		const width = side ? CLAW_SIDE_WIDTH : CLAW_DOWN_WIDTH
+		const height = side ? CLAW_SIDE_HEIGHT : CLAW_DOWN_HEIGHT
+		const left = snap(claw.x - ARENA_LEFT - width / 2)
+		const top = snap(claw.y - height)
+		const flip = side && claw.facing < 0
+		const wrist = side
+			? {
+					x: left + (flip ? width - CLAW_SIDE_WRIST.x : CLAW_SIDE_WRIST.x),
+					y: top + CLAW_SIDE_WRIST.y,
+				}
+			: { x: left + CLAW_DOWN_WRIST.x, y: top + CLAW_DOWN_WRIST.y }
+		const src = side
+			? claw.open
+				? CLAW_SIDE_OPEN
+				: CLAW_SIDE_SHUT
+			: claw.open
+				? CLAW_DOWN_OPEN
+				: CLAW_DOWN_SHUT
+		return { src, width, height, left, top, flip, wrist }
+	}
+	/** What he's looking at, across and down the screen: whatever's coming, newest first; or the nearest player. */
+	function lookingAt(): { x: number; y: number } | undefined {
+		const race = world.raceTicks()
+		for (let i = show.moves.length - 1; i >= 0; i--) {
+			const m = show.moves[i]
+			if (m.kind === 'army') {
+				const crab = show.crabs[0]
+				if (crab) return { x: crab.x - ARENA_LEFT, y: crab.y }
+				continue
+			}
+			const [claw] = clawsAt(m, race)
+			if (claw) return { x: claw.x - ARENA_LEFT, y: claw.y - 30 }
+		}
+		return undefined
+	}
+	/** Roaring: calling his army, or slamming. */
+	function roaring() {
+		const race = world.raceTicks()
+		return show.moves.some((m) => {
+			const stage = stageAt(m, race)?.stage
+			return (
+				(m.kind === 'army' && stage === 'call') ||
+				(m.kind === 'slam' && (stage === 'fall' || stage === 'hold'))
+			)
+		})
+	}
+
+	const boss = layer('mr-claws', 'platform', (ctx, image, now) => {
+		const at = bossAt(now)
+		ctx.save()
+		ctx.filter = BACKLIT
+		// His arms first, behind him and everything: knuckle on knuckle, from
+		// his shoulder out to each claw's wrist.
+		for (const claw of allClaws(now)) {
+			const { wrist } = clawPicture(claw)
+			const shoulder = BOSS_SHOULDERS[claw.side < 0 ? 0 : 1]
+			const sx = at.x + shoulder.x
+			const sy = at.y + shoulder.y
+			const steps = Math.max(
+				1,
+				Math.ceil(Math.hypot(wrist.x - sx, wrist.y - sy) / KNUCKLE_STEP),
+			)
+			for (let k = 0; k <= steps; k++) {
+				const p = k / steps
+				paintPicture(
+					ctx,
+					image,
+					k % 2 ? ARM_KNUCKLE_SHADE : ARM_KNUCKLE,
+					snap(sx + (wrist.x - sx) * p - ARM_KNUCKLE_SIZE / 2),
+					snap(sy + (wrist.y - sy) * p - ARM_KNUCKLE_SIZE / 2),
+					ARM_KNUCKLE_SIZE,
+					ARM_KNUCKLE_SIZE,
+				)
+			}
+		}
+		paintPicture(
+			ctx,
+			image,
+			roaring() ? BOSS_ROAR : BOSS_CALM,
+			at.x,
+			at.y,
+			BOSS_WIDTH,
+			BOSS_HEIGHT,
+		)
+		ctx.restore()
+		// His eyes: glaring while he's up to something, blinking now and then
+		// while he's not, and looking at whatever he's up to.
+		const target = lookingAt()
+		const angry = show.moves.length > 0 || roaring()
+		const blinking = !angry && now % 220 < 7
+		BOSS_EYES.forEach((eye, i) => {
+			const x = at.x + eye.x
+			const y = at.y + eye.y
+			if (blinking) {
+				paintPicture(ctx, image, EYE_BLINK, x, y, EYE_WIDTH, EYE_HEIGHT)
+				return
+			}
+			if (angry && i === 1) {
+				ctx.save()
+				ctx.translate(x + EYE_WIDTH, y)
+				ctx.scale(-1, 1)
+				paintPicture(ctx, image, EYE_ANGRY, 0, 0, EYE_WIDTH, EYE_HEIGHT)
+				ctx.restore()
+			} else
+				paintPicture(
+					ctx,
+					image,
+					angry ? EYE_ANGRY : EYE,
+					x,
+					y,
+					EYE_WIDTH,
+					EYE_HEIGHT,
+				)
+			const middle = { x: x + PUPIL_MIDDLE.x, y: y + PUPIL_MIDDLE.y }
+			let dx = 0
+			let dy = 0
+			if (target) {
+				const along = target.x - middle.x
+				const down = target.y - middle.y
+				const far = Math.hypot(along, down) || 1
+				dx = (along / far) * PUPIL_REACH
+				// Not up under a glaring lid: level, or down.
+				dy = Math.max(angry ? 0 : -PUPIL_REACH, (down / far) * PUPIL_REACH)
+			}
+			ctx.fillStyle = PUPIL
+			ctx.fillRect(
+				snap(middle.x + dx - PUPIL_SIZE / 2),
+				snap(middle.y + dy - PUPIL_SIZE / 2),
+				PUPIL_SIZE,
+				PUPIL_SIZE,
+			)
+		})
+	})
+
+	/** His claws, in front of everyone: those in his Moves, and those at rest. */
+	const claws = layer('mr-claws-claws', 'flyer', (ctx, image, now) => {
+		for (const claw of allClaws(now)) {
+			const { src, width, height, left, top, flip } = clawPicture(claw)
+			if (top > VIEW_HEIGHT) continue
+			if (!flip) {
+				paintPicture(ctx, image, src, left, top, width, height)
+				continue
+			}
+			ctx.save()
+			ctx.translate(left + width, top)
+			ctx.scale(-1, 1)
+			paintPicture(ctx, image, src, 0, 0, width, height)
+			ctx.restore()
+		}
+	})
+
+	/**
+	 * A shadow on the rock's top, `half` either side of `x` (on the screen),
+	 * `dark` 0 to 1; and, `marked`, a red post at either end of it, how far
+	 * it'll reach.
+	 */
+	function paintShadow(
+		ctx: CanvasRenderingContext2D,
+		x: number,
+		half: number,
+		dark: number,
+		marked = false,
+	) {
+		// Stepped, an oval seen edge on: narrower top and bottom.
+		const rows = [0.55, 0.85, 1, 0.85, 0.55]
+		ctx.fillStyle = `rgba(${SHADOW}, ${(0.4 + 0.45 * dark).toFixed(2)})`
+		rows.forEach((wide, j) => {
+			const w = Math.round((half * 2 * wide) / CELL) * CELL
+			ctx.fillRect(
+				Math.round((x - w / 2) / CELL) * CELL,
+				// On the grass along the top, under everyone's feet.
+				STACK_TOP - CELL + j * CELL,
+				w,
+				CELL,
+			)
+		})
+		if (!marked) return
+		for (const side of [-1, 1]) {
+			const post = Math.round((x + side * half) / CELL) * CELL
+			ctx.fillStyle = MARK
+			ctx.fillRect(post - CELL, STACK_TOP - CELL * 6, CELL * 2, CELL * 6)
+			ctx.fillStyle = MARK_SHADE
+			ctx.fillRect(post - CELL, STACK_TOP - CELL, CELL * 2, CELL)
+		}
+	}
+	/** An arrow head, `size` cells, pointing `way` (1 right, -1 left, 2 down), its point at `x`, `y`. */
+	function paintArrow(
+		ctx: CanvasRenderingContext2D,
+		x: number,
+		y: number,
+		way: number,
+		size: number,
+		fill: string,
+		shade: string,
+	) {
+		for (let k = 0; k < size; k++) {
+			const reach = size - k
+			ctx.fillStyle = k === size - 1 ? shade : fill
+			if (way === 2)
+				ctx.fillRect(
+					Math.round(x / CELL) * CELL - reach * CELL + CELL,
+					Math.round(y / CELL) * CELL - (k + 1) * CELL,
+					(reach * 2 - 1) * CELL,
+					CELL,
+				)
+			else
+				ctx.fillRect(
+					Math.round(x / CELL) * CELL - way * (k + 1) * CELL,
+					Math.round(y / CELL) * CELL - reach * CELL + CELL,
+					CELL,
+					(reach * 2 - 1) * CELL,
+				)
+		}
+	}
+
+	/**
+	 * What's coming, on the rock, behind everyone: a claw's shadow growing
+	 * under it as it's about to come down, a marker over whoever a grab's
+	 * after, arrows along the rock, at the height it's coming, for a sweep.
+	 */
+	const warnings = layer('mr-claws-warnings', 'boost', (ctx, _image, now) => {
+		const race = world.raceTicks()
+		for (const m of show.moves) {
+			const at = stageAt(m, race)
+			if (!at) continue
+			const { stage, since, ticks } = at
+			const p = ticks > 0 ? since / ticks : 1
+			const x = m.x - ARENA_LEFT
+			if (m.kind === 'slam') {
+				if (stage === 'rise') paintShadow(ctx, x, SLAM_HALF * 0.5 * p, 0.2)
+				if (stage === 'aim')
+					paintShadow(
+						ctx,
+						x,
+						SLAM_HALF * (0.5 + 0.5 * p),
+						0.2 + 0.8 * p,
+						Math.floor(since / 6) % 2 === 0 || ticks - since < 24,
+					)
+				if (stage === 'fall') paintShadow(ctx, x, SLAM_HALF, 1, true)
+				// Dust thrown up and out either side as it lands.
+				if (stage === 'hold' && since < DUST_TICKS) {
+					ctx.fillStyle = DUST
+					ctx.globalAlpha = 1 - since / DUST_TICKS
+					for (let k = 0; k < 6; k++)
+						for (const side of [-1, 1]) {
+							const out = SLAM_HALF + since * (2 + k * 0.7)
+							const up = (4 + k * 3) * since - 0.4 * since * since
+							if (up < 0) continue
+							ctx.fillRect(
+								Math.round((x + side * out) / CELL) * CELL,
+								Math.round((STACK_TOP - up - k * 2) / CELL) * CELL,
+								k % 2 ? CELL : CELL * 2,
+								k % 2 ? CELL : CELL * 2,
+							)
+						}
+					ctx.globalAlpha = 1
+				}
+			}
+			if (m.kind === 'grab') {
+				const coming =
+					stage === 'rise' ||
+					stage === 'follow' ||
+					stage === 'lock' ||
+					stage === 'plunge'
+				if (coming)
+					paintShadow(
+						ctx,
+						x,
+						GRAB_HALF,
+						stage === 'lock' || stage === 'plunge' ? 1 : 0.5,
+						stage === 'lock' || stage === 'plunge',
+					)
+				// Over whoever it's after: a red arrow, bobbing, flashing as it stops.
+				const prey = world.racers[m.prey]
+				if (
+					prey &&
+					(stage === 'rise' || stage === 'follow' || stage === 'lock') &&
+					(stage !== 'lock' || Math.floor(since / 4) % 2 === 0)
+				) {
+					const head =
+						prey.body.feetY - prey.runner.sprite.height * RUNNER_SCALE
+					paintArrow(
+						ctx,
+						prey.body.x - ARENA_LEFT,
+						head - 60 + (Math.floor(now / 10) % 2 ? CELL : 0),
+						2,
+						5,
+						MARK,
+						MARK_SHADE,
+					)
+				}
+			}
+			if (
+				(m.kind === 'sweep' || m.kind === 'duck' || m.kind === 'clap') &&
+				(stage === 'rise' || stage === 'aim') &&
+				Math.floor(since / 8) % 2 === 0
+			) {
+				// Arrows along the rock, from the claw in, the way it'll come,
+				// at its height: low for a jump, high for a duck.
+				const y = m.kind === 'duck' ? HIGH_Y - 20 : STACK_TOP - 14
+				const sides = m.kind === 'clap' ? [-1, 1] : [m.side]
+				for (const side of sides) {
+					const edge =
+						STACK_MIDDLE -
+						ARENA_LEFT +
+						side * Math.min(STACK_HALF, Math.abs(m.x - STACK_MIDDLE) - 70)
+					for (let k = 0; k < 3; k++)
+						paintArrow(
+							ctx,
+							edge - side * (26 + k * 22),
+							y,
+							-side,
+							4,
+							ARROW,
+							ARROW_SHADE,
+						)
+				}
+			}
+		}
+	})
+
+	/** His crab army: climbing the cliffs, scuttling about the top, falling off, flung. */
+	const crabs = layer('mr-claws-crabs', 'boost', (ctx, image, now) => {
+		for (const crab of show.crabs) {
+			const moving = crab.stage !== 'fall' && crab.stage !== 'flung'
+			const frame =
+				CRAB_FRAMES[moving ? Math.floor((now + crab.id * 3) / 5) % 2 : 0]
+			const left =
+				Math.round((crab.x - ARENA_LEFT - CRAB_WIDTH / 2) / CELL) * CELL
+			const top = Math.round((crab.y - CRAB_HEIGHT) / CELL) * CELL
+			if (crab.stage === 'flung') {
+				// Flipped over, legs up.
+				ctx.save()
+				ctx.translate(left, top + CRAB_HEIGHT)
+				ctx.scale(1, -1)
+				paintPicture(ctx, image, frame, 0, 0, CRAB_WIDTH, CRAB_HEIGHT)
+				ctx.restore()
+				continue
+			}
+			paintPicture(ctx, image, frame, left, top, CRAB_WIDTH, CRAB_HEIGHT)
+		}
+	})
+
+	return [
+		distant,
+		boss,
+		stack,
+		puffins,
+		warnings,
+		crabs,
+		claws,
+		sea,
+		effects,
+		birdSplashes,
+	]
 }

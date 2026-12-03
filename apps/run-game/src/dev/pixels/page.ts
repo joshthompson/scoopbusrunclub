@@ -1351,6 +1351,7 @@ function changed() {
 	$<HTMLButtonElement>('save').disabled = !dirty
 	$<HTMLButtonElement>('undo').disabled = !undos.length
 	$<HTMLButtonElement>('redo').disabled = !redos.length
+	showApproval()
 }
 
 const isDirty = () =>
@@ -2499,6 +2500,7 @@ async function open() {
 	setRaceShirt(data.file)
 	setUpDress(data.file)
 	void showOthers(data.file)
+	void loadApproval()
 	// The whole of it, as big as fits, now the frame controls are in (or
 	// not) over it.
 	setZoom('fit')
@@ -2549,6 +2551,71 @@ async function save() {
 		data.warning ?? `✓ Saved ${new Date().toLocaleTimeString()}`
 	void paletteAll()
 }
+
+// --- Approved ----------------------------------------------------------------------
+
+/**
+ * Whether it's approved: the same mark as the ✓ beside its Edit link in the
+ * character explorer, kept by the dev server in `docs/sprites-done.json`
+ * with what the picture was when it was marked. Saving here keeps it as it
+ * was (the dev server marks it again, of what's saved); changed some other
+ * way (`stale`), it shows it, to look at and tick again. It's what's saved
+ * that's marked, so not while there's anything unsaved.
+ */
+const DONE_API = `${API}/done`
+let approval: 'no' | 'yes' | 'stale' = 'no'
+
+/** The tick by the file's name, the character explorer's (`../done.css`). */
+function showApproval() {
+	const tick = $<HTMLButtonElement>('approved')
+	tick.hidden = !sprite.file
+	tick.setAttribute('aria-pressed', String(approval !== 'no'))
+	tick.classList.toggle('stale', approval === 'stale')
+	const dirty = !!sprite.width && isDirty()
+	tick.disabled = dirty
+	tick.title = dirty
+		? "Save first to approve it: it's what's saved that's approved"
+		: approval === 'yes'
+			? 'Approved: click to take it back'
+			: approval === 'stale'
+				? "Approved, and it's changed since: click to approve it as it is now"
+				: 'Approve it, when it’s as wanted'
+}
+
+function approvalFrom(marks: Record<string, { stale: boolean }> | undefined) {
+	const mark = marks?.[placeOf(sprite.file)]
+	approval = !mark ? 'no' : mark.stale ? 'stale' : 'yes'
+	showApproval()
+}
+
+async function loadApproval() {
+	if (!sprite.file) return
+	try {
+		approvalFrom((await (await fetch(DONE_API)).json()).marks)
+	} catch {}
+}
+
+/** Approved (again, if it's changed since), or not. */
+$('approved').addEventListener('click', async () => {
+	const tick = $<HTMLButtonElement>('approved')
+	tick.disabled = true
+	try {
+		const res = await fetch(DONE_API, {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ src, done: approval !== 'yes' }),
+		})
+		const reply = await res.json()
+		if (!res.ok) throw new Error(reply.error ?? res.statusText)
+		approvalFrom(reply.marks)
+	} catch (error) {
+		// Not marked: why not, on it, rather than nothing happening.
+		showApproval()
+		tick.classList.add('failed')
+		tick.title = `Couldn't mark it: ${(error as Error).message}`
+		setTimeout(() => tick.classList.remove('failed'), 600)
+	}
+})
 
 // --- Controls ----------------------------------------------------------------------
 

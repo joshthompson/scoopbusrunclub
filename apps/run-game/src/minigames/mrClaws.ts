@@ -7,17 +7,17 @@ import {
 	seaStackNear,
 } from '../courses/kit/seaStackScenery'
 import {
-	RUNNER_SCALE,
-	RUN_TOP_SPEED,
+	HITBOX_HALF_WIDTH,
 	START_X,
+	STOMP_BOUNCE,
+	STOMP_BOUNCE_HELD,
 	TICK_MS,
 	VIEW_HEIGHT,
 	VIEW_WIDTH,
 } from '../game/constants'
-import type { CrabPose } from '../game/hats'
 import { POPUP_RISE, POPUP_TICKS } from '../game/step'
 import type { Terrain } from '../game/terrain'
-import type { Racer, World } from '../game/world'
+import { type Racer, type World, bodyHeight } from '../game/world'
 import type { Controls } from '../input'
 import { collect } from '../saved/collected'
 import { play } from '../sfx'
@@ -32,17 +32,34 @@ import {
 } from './types'
 
 /**
- * Mr Claws: everyone on top of a sea stack, sheer cliffs down to the Sea
- * on both sides, in a Crab Hat. There's no jumping: up's a Pinch, both
- * claws snapping out sideways, and an unGuarded runner in reach is
- * Grabbed, held up in the claws, to be carried to the edge and Dropped in.
- * Down's Guard: claws crossed, no Pinch gets you, but each one shoves you
- * back a step; and it wears out, the crab fading to grey, coming back
- * slowly once you let go. Two Pinches at once Clash, and shove both apart. Grabbed,
- * mash to Struggle free: easier the longer you're held. From eight
- * seconds in the edges crumble away, a slice at a time. The last one on top
- * wins; or after a minute, whoever's still on top, by how many they've
- * sent into the Sea.
+ * Mr Claws: everyone on top of a sea stack, sheer cliffs down to the Sea on
+ * both sides, a Crab Hat on (just for show), and behind it, risen up out of
+ * the Sea, Mr Claws himself, a gigantic crab, whose island it is. He wants
+ * everyone off it. Each of his Moves is shown coming, plainly, before it
+ * comes, and said across the screen:
+ *
+ * - **Sweep** ("Jump!"): a claw comes up out of the Sea at one edge, held
+ *   flat along the ground, clacking; then sweeps right across. Jump it, or
+ *   be knocked flying the way it's going.
+ * - **High sweep** ("Duck!"): the same, at head height. Duck under it.
+ * - **Slam** ("Get clear!"): a claw raised high over somewhere, its shadow
+ *   on the rock growing under it, shaking; then slammed down. Right under
+ *   it, you're sent flying; near it, the shake bounces you a little (not if
+ *   you're in the air). And the outermost slice of rock either side, shaking
+ *   since the claw went up, falls off into the Sea.
+ * - **Crab army** ("Crab army!"): he roars, and little crabs climb up both
+ *   cliffs and swarm over the top for a few seconds. Jump on one to knock
+ *   it off into the Sea; walk into one and it snips you, and shoves you.
+ * - **Grab** ("Run!"): a claw, open, follows someone about overhead, its
+ *   shadow under them; stops, and plunges, snapping shut. Caught, you're
+ *   carried off over the Sea and dropped in.
+ * - **Clap** ("Jump!"): later on, both claws at once, low, from both sides,
+ *   meeting in the middle.
+ *
+ * He starts slow, one Move at a time with time to spare between; they come
+ * quicker, with less warning, and later on more than one at once. Head
+ * bouncing's as on any course. The last one on top wins; or after a
+ * minute, everyone still on top, by how many crabs they've knocked off.
  */
 
 /** How long it goes on, at most: a minute. */
@@ -59,101 +76,434 @@ export const SLICES = 5
 export const STACK_HALF = CORE_HALF + SLICE * SLICES
 /**
  * How far in from its drawn edge the top gives way: stood any further out,
- * hanging over it more than about half, they're off. Not, as on a Course,
- * hanging on by their middle.
+ * hanging over it more than about half, they're off.
  */
 const EDGE_GIVE = 12
+/** How long a slice falling is shown wobbling before, at least (a Slam's raised as long as it wobbles). */
+export const WOBBLE_TICKS = 60
+
+/** How long Mr Claws takes rising up out of the Sea, after "Go!"; and his first Move, after that. */
+export const BOSS_RISES = 90
+const FIRST_MOVE = 130
+
+// --- His Moves ---------------------------------------------------------------
+
+export type MoveKind = 'sweep' | 'duck' | 'slam' | 'grab' | 'clap' | 'army'
+export const MOVE_KINDS: MoveKind[] = [
+	'sweep',
+	'duck',
+	'slam',
+	'grab',
+	'clap',
+	'army',
+]
 
 /**
- * The crumbling: from this long before the end, one slice off each side
- * every `SLICE_EVERY`, the outermost first, each wobbling for
- * `WOBBLE_TICKS` before it goes.
+ * A Move: what, with which claw (`side`, -1 his left, the screen's, or 1;
+ * for a sweep, the side it comes from), begun when, by the race's ticks,
+ * and how: how long it's shown coming (`aim`), how fast it goes. `x` is
+ * where: a sweep's start, a clap's distance out, a slam's spot, a grab's
+ * claw just now. A grab's `follow` and `lock` are how long it follows its
+ * prey and then waits; its prey (`prey`, by their place in the racers),
+ * who it `got` (-1 nobody, yet), and where it drops them (`dropX`). A
+ * slam's `slice` is the one it knocks off (-1 none left), an army's
+ * `follow` how long it swarms.
  */
-export const CRUMBLE_LEFT = Math.round(52_000 / TICK_MS)
-const SLICE_EVERY = Math.round(6_000 / TICK_MS)
-export const WOBBLE_TICKS = 90
-/** How long "Crumbling!" is up on the screen, as it starts. */
-const ANNOUNCED_FOR = 150
+export interface Move {
+	id: number
+	kind: MoveKind
+	side: -1 | 1
+	at: number
+	aim: number
+	speed: number
+	x: number
+	follow: number
+	lock: number
+	prey: number
+	got: number
+	dropX: number
+	slice: number
+}
 
+/** Where his claws are: at rest, half sunk at the screen's edges, either side. */
+export const REST_OUT = 410
+export const REST_Y = WATERLINE + 30
+/** Under the Sea, out of sight: where a claw goes down to, and comes up from. */
+const UNDER_Y = WATERLINE + 150
+/** How far out past the edge a sweep starts and ends. */
+const SWEEP_OUT = 90
+/** A sweep's claw's bottom: low, along the ground; high, at head height, clear of anyone ducked. */
+export const LOW_Y = STACK_TOP + 4
+export const HIGH_Y = STACK_TOP - 34
 /**
- * A Pinch: the claws open for `WINDUP` ticks, then snap shut and shoot
- * out, over `SHOOT` ticks, a step at a time, landing once they're right
- * out (`LANDS`), out to `REACH` either side of the middle of you, at about
- * your height; held out `HELD_OUT`, then back in over `RETRACT`. The next
- * can't be till `PINCH_EVERY` after the last began.
+ * What of a sweeping claw hits: this far either side of its middle (a
+ * little ahead of it, the way it's going), this tall up from its bottom.
+ * Its drawn tips reach further, out ahead, but thin.
  */
-const WINDUP = 4
-const SHOOT = 4
-const LANDS = WINDUP + SHOOT
-const HELD_OUT = 6
-const RETRACT = 6
-const REACH = 64
-const REACH_HIGH = 40
-const PINCH_EVERY = 26
-/**
- * Guard wears out: a full one lasts `GUARD_LASTS` ticks held, and each
- * Pinch it blocks takes `GUARD_BLOCK` of it. Not Guarding, it comes back,
- * empty to full in `GUARD_REFILL`. Run right out, it's broken: no
- * Guarding till it's back to `GUARD_BACK`.
- */
-const GUARD_LASTS = 120
-const GUARD_BLOCK = 0.2
-const GUARD_REFILL = 360
-const GUARD_BACK = 0.4
-/** A shove, off a Guard or a Clash: how fast, how quickly it dies away, and for how long it's theirs to have. */
-const SHOVE_SPEED = 5.5
-const SHOVE_KEEP = 0.84
-const SHOVE_TICKS = 14
-/** Sent into the Sea within this long of a Drop or shove: theirs who did it. */
-const CREDIT_TICKS = 180
-/** Guarding: how fast they can shuffle along. */
-const GUARD_SHUFFLE = 1.2
-/** Carrying someone: how much of top speed, and how quickly they stop, heavy. */
-const CARRY_SPEED = 0.5
-const CARRY_STOPS = 0.85
-/** Where the one carried is held: this far out in front, and their middle this far over the carrier's head. */
-export const CARRY_OUT = 34
-export const CARRY_OVER = 22
-/** Let go of, Struggled free, or let go of by a carrier Grabbed: this long before they can be Grabbed again. */
-const SAFE_TICKS = 60
-/**
- * Struggling: each press of any direction adds `PRESS` to it, more the
- * longer they've been held (up to `PRESS_LATER` more by `HELD_MOST`); and
- * it fills by itself too, faster the longer it's been, full by
- * `HELD_MOST` without a press.
- */
-const PRESS = 0.17
-const PRESS_LATER = 0.2
-const HELD_MOST = Math.round(4_000 / TICK_MS)
-/** In the Sea, how near the screen's edges they can swim. */
-const SWIM_IN = 24
-/** How long a splash or a Clash is drawn for. */
-export const SPLASH_TICKS = 40
-export const CLASH_TICKS = 24
-/** How far apart, up and down, words popping up in one spot are stacked: a word's height and a bit. */
-const POPUP_GAP = 34
+const SWEEP_HALF = 44
+const SWEEP_AHEAD = 10
+const SWEEP_TALL = 40
+/** Where a clap's claws meet: this far either side of the middle. */
+const CLAP_MEET = 56
+/** A slam: how high its claw's held, its bottom; and how far either side it hits, and its shake reaches. */
+export const SLAM_HIGH = STACK_TOP - 170
+export const SLAM_HALF = 54
+export const SHOCK_REACH = 230
+/** A grab: how high its claw follows, its bottom; how far either side it catches; where it carries them up to. */
+export const GRAB_HIGH = STACK_TOP - 140
+export const GRAB_HALF = 36
+const CARRY_Y = STACK_TOP - 120
+/** How far out over the Sea a grab drops them, past the edge. */
+const DROP_OUT = 110
 
-/** Where each slice is, `side` -1 left or 1 right, `i` 0 against the core to 4 at the edge: its inner and outer x. */
+/** How long each part of a Move takes, that isn't set by the Move. */
+const RISE = 36
+const SINK = 40
+const CLANG = 24
+const SLAM_FALL = 8
+const SLAM_HOLD = 30
+const GRAB_PLUNGE = 9
+const GRAB_SNAP = 20
+const GRAB_CARRY = 50
+const GRAB_DROP = 16
+const LIFT = 44
+/** An army's roar, before they're up the cliffs; and how fast they climb. */
+export const ARMY_CALL = 60
+const CLIMB_SPEED = 2.4
+/** How long a claw takes coming back up out of the Sea, to rest, after a Move. */
+export const REST_RISES = 30
+
+/** A part of a Move: what it is, and how long it is. */
+export type Stage =
+	| 'rise'
+	| 'aim'
+	| 'go'
+	| 'sink'
+	| 'clang'
+	| 'lift'
+	| 'fall'
+	| 'hold'
+	| 'follow'
+	| 'lock'
+	| 'plunge'
+	| 'snap'
+	| 'carry'
+	| 'drop'
+	| 'call'
+	| 'swarm'
+
+/** Where a sweep ends: out past the far edge, as wide as the stack ever was. */
+const sweepEnd = (m: Move) => STACK_MIDDLE - m.side * (STACK_HALF + SWEEP_OUT)
+
+/** `m`'s parts, in order, each with how long it lasts. */
+export function stagesOf(m: Move): [Stage, number][] {
+	switch (m.kind) {
+		case 'sweep':
+		case 'duck':
+			return [
+				['rise', RISE],
+				['aim', m.aim],
+				['go', Math.ceil(Math.abs(sweepEnd(m) - m.x) / m.speed)],
+				['sink', SINK],
+			]
+		case 'clap':
+			return [
+				['rise', RISE],
+				['aim', m.aim],
+				['go', Math.ceil((m.x - CLAP_MEET) / m.speed)],
+				['clang', CLANG],
+				['lift', LIFT + 16],
+			]
+		case 'slam':
+			return [
+				['rise', RISE + 10],
+				['aim', m.aim],
+				['fall', SLAM_FALL],
+				['hold', SLAM_HOLD],
+				['lift', LIFT],
+			]
+		case 'grab':
+			return [
+				['rise', RISE + 10],
+				['follow', m.follow],
+				['lock', m.lock],
+				['plunge', GRAB_PLUNGE],
+				['snap', GRAB_SNAP],
+				...(m.got >= 0
+					? ([
+							['carry', GRAB_CARRY],
+							['drop', GRAB_DROP],
+						] as [Stage, number][])
+					: []),
+				['lift', LIFT],
+			]
+		case 'army':
+			return [
+				['call', ARMY_CALL],
+				['swarm', m.follow],
+			]
+	}
+}
+
+/** How long `m` takes, all told. */
+export const lengthOf = (m: Move) =>
+	stagesOf(m).reduce((all, [, ticks]) => all + ticks, 0)
+
+/** Which part of `m` it's at, at race tick `t`, and how far into it: none, once it's over. */
+export function stageAt(m: Move, t: number) {
+	let from = m.at
+	if (t < from) return undefined
+	for (const [stage, ticks] of stagesOf(m)) {
+		if (t < from + ticks) return { stage, since: t - from, ticks }
+		from += ticks
+	}
+	return undefined
+}
+
+/** The claws a Move uses: -1 his left, 1 his right. */
+export const clawsUsed = (m: Move): number[] =>
+	m.kind === 'army' ? [] : m.kind === 'clap' ? [-1, 1] : [m.side]
+
+/** A claw, as it's drawn: where (its middle across, its bottom), which picture, which way it points. */
+export interface ClawAt {
+	side: number
+	x: number
+	y: number
+	look: 'side' | 'down'
+	open: boolean
+	/** A side claw's: which way its tips point. */
+	facing: number
+}
+
+/** Where claw `side` is, at rest. */
+export const restX = (side: number) => STACK_MIDDLE + side * REST_OUT
+
+const lerp = (a: number, b: number, p: number) => a + (b - a) * p
+/** Eased in and out. */
+const ease = (p: number) => p * p * (3 - 2 * p)
+/** A shake: a cell either way, every couple of ticks. */
+const shake = (t: number, cell = 4) => (Math.floor(t / 2) % 2 ? cell : -cell)
+
+/** Where `m`'s claws are at race tick `t`: none, once it's over (or for an army). */
+export function clawsAt(m: Move, t: number): ClawAt[] {
+	const at = stageAt(m, t)
+	if (!at) return []
+	const { stage, since, ticks } = at
+	const p = ticks > 0 ? since / ticks : 1
+	const s = m.side
+	switch (m.kind) {
+		case 'sweep':
+		case 'duck': {
+			const y = m.kind === 'duck' ? HIGH_Y : LOW_Y
+			const facing = -s
+			if (stage === 'rise')
+				return [
+					{
+						side: s,
+						x: lerp(restX(s), m.x, ease(p)),
+						y: lerp(REST_Y, y, ease(p)),
+						look: 'side',
+						open: false,
+						facing,
+					},
+				]
+			if (stage === 'aim')
+				// Clacking, open and shut, rocking back and forth on the spot.
+				return [
+					{
+						side: s,
+						x: m.x + s * (Math.floor(since / 9) % 2 ? 8 : 0),
+						y,
+						look: 'side',
+						open: Math.floor(since / 9) % 2 === 0,
+						facing,
+					},
+				]
+			if (stage === 'go')
+				return [
+					{
+						side: s,
+						x: m.x - s * m.speed * since,
+						y,
+						look: 'side',
+						open: true,
+						facing,
+					},
+				]
+			// Down into the Sea, off the far side.
+			return [
+				{
+					side: s,
+					x: sweepEnd(m),
+					y: y + since * 5,
+					look: 'side',
+					open: false,
+					facing,
+				},
+			]
+		}
+		case 'clap':
+			return [-1, 1].map((side) => {
+				const start = STACK_MIDDLE + side * m.x
+				const meet = STACK_MIDDLE + side * CLAP_MEET
+				const facing = -side
+				if (stage === 'rise')
+					return {
+						side,
+						x: lerp(restX(side), start, ease(p)),
+						y: lerp(REST_Y, LOW_Y, ease(p)),
+						look: 'side' as const,
+						open: false,
+						facing,
+					}
+				if (stage === 'aim')
+					return {
+						side,
+						x: start + side * (Math.floor(since / 9) % 2 ? 8 : 0),
+						y: LOW_Y,
+						look: 'side' as const,
+						open: Math.floor(since / 9) % 2 === 0,
+						facing,
+					}
+				if (stage === 'go')
+					return {
+						side,
+						x: start - side * Math.min(m.speed * since, m.x - CLAP_MEET),
+						y: LOW_Y,
+						look: 'side' as const,
+						open: true,
+						facing,
+					}
+				if (stage === 'clang')
+					return {
+						side,
+						x: meet + (since < 10 ? shake(since) : 0),
+						y: LOW_Y,
+						look: 'side' as const,
+						open: false,
+						facing,
+					}
+				// Up off the rock and back out, over, down into the Sea.
+				return {
+					side,
+					x: lerp(meet, restX(side), ease(p)),
+					y: lerp(LOW_Y, UNDER_Y, p) - Math.sin(Math.PI * p) * 220,
+					look: 'side' as const,
+					open: false,
+					facing,
+				}
+			})
+		case 'slam': {
+			const look = 'down' as const
+			if (stage === 'rise')
+				return [
+					{
+						side: s,
+						x: lerp(restX(s), m.x, ease(p)),
+						y: lerp(UNDER_Y, SLAM_HIGH, ease(p)),
+						look,
+						open: false,
+						facing: 1,
+					},
+				]
+			if (stage === 'aim') {
+				// Held over it, and in its last moments drawn up a little
+				// more, shaking: it's coming.
+				const left = ticks - since
+				const windup = left < 24 ? (24 - left) / 24 : 0
+				return [
+					{
+						side: s,
+						x: m.x + (windup > 0 ? shake(since) : 0),
+						y: SLAM_HIGH - windup * 16 + Math.sin(since / 10) * 3,
+						look,
+						open: false,
+						facing: 1,
+					},
+				]
+			}
+			if (stage === 'fall')
+				return [
+					{
+						side: s,
+						x: m.x,
+						y: lerp(SLAM_HIGH - 16, STACK_TOP, p * p),
+						look,
+						open: false,
+						facing: 1,
+					},
+				]
+			if (stage === 'hold')
+				return [
+					{
+						side: s,
+						x: m.x + (since < 8 ? shake(since) : 0),
+						y: STACK_TOP,
+						look,
+						open: false,
+						facing: 1,
+					},
+				]
+			return [
+				{
+					side: s,
+					x: lerp(m.x, restX(s), ease(p)),
+					y: lerp(STACK_TOP, UNDER_Y, p) - Math.sin(Math.PI * p) * 160,
+					look,
+					open: false,
+					facing: 1,
+				},
+			]
+		}
+		case 'grab': {
+			const look = 'down' as const
+			const claw = (x: number, y: number, open: boolean): ClawAt[] => [
+				{ side: s, x, y, look, open, facing: 1 },
+			]
+			if (stage === 'rise')
+				return claw(
+					lerp(restX(s), m.x, ease(p)),
+					lerp(UNDER_Y, GRAB_HIGH, ease(p)),
+					true,
+				)
+			if (stage === 'follow')
+				return claw(m.x, GRAB_HIGH + Math.sin(since / 8) * 4, true)
+			if (stage === 'lock')
+				// Stopped, drawn up a little, shaking: it's coming down.
+				return claw(m.x + shake(since), GRAB_HIGH - p * 14, true)
+			if (stage === 'plunge')
+				return claw(m.x, lerp(GRAB_HIGH - 14, LOW_Y, p * p), true)
+			if (stage === 'snap') return claw(m.x, LOW_Y, false)
+			if (stage === 'carry')
+				return claw(
+					lerp(m.x, m.dropX, ease(p)),
+					lerp(LOW_Y, CARRY_Y, ease(Math.min(1, p * 1.6))),
+					false,
+				)
+			if (stage === 'drop') return claw(m.dropX, CARRY_Y, true)
+			// Gone, back down into the Sea: from over it, having dropped
+			// someone, or up off the rock and over, having missed.
+			if (m.got >= 0) return claw(m.dropX, lerp(CARRY_Y, UNDER_Y, p * p), false)
+			return claw(
+				lerp(m.x, restX(s), ease(p)),
+				lerp(LOW_Y, UNDER_Y, p) - Math.sin(Math.PI * p) * 160,
+				false,
+			)
+		}
+		case 'army':
+			return []
+	}
+}
+
+/** How far the stack's top goes out either side, with `fell` slices gone (each side). */
+export const halfWith = (fell: number) =>
+	CORE_HALF + SLICE * (SLICES - Math.min(SLICES, fell))
+
+/** Where slice `i` is, `side` -1 left or 1 right, `i` 0 against the core to 4 at the edge: its inner and outer x. */
 export function sliceSpan(side: number, i: number) {
 	const inner = STACK_MIDDLE + side * (CORE_HALF + SLICE * i)
 	const outer = inner + side * SLICE
 	return { from: Math.min(inner, outer), to: Math.max(inner, outer) }
-}
-
-/** When slice `i` (on either side, both at once) starts to wobble, by the race's ticks: the outermost first. */
-export const wobblesAt = (i: number) =>
-	CLAWS_TICKS - CRUMBLE_LEFT + (SLICES - 1 - i) * SLICE_EVERY
-/** And when it goes, falling into the Sea. */
-export const fallsAt = (i: number) => wobblesAt(i) + WOBBLE_TICKS
-
-/** How far out the top goes either side at race tick `now`: the slices still there, from the core out. */
-export function halfAt(now: number) {
-	let half = CORE_HALF
-	for (let i = 0; i < SLICES; i++) {
-		if (now >= fallsAt(i)) break
-		half += SLICE
-	}
-	return half
 }
 
 /**
@@ -175,44 +525,105 @@ const terrain: Terrain = {
 	walls: [],
 }
 
+// --- His crab army -------------------------------------------------------------
+
+export type CrabStage = 'climb' | 'walk' | 'leave' | 'fall' | 'flung'
+export const CRAB_STAGES: CrabStage[] = [
+	'climb',
+	'walk',
+	'leave',
+	'fall',
+	'flung',
+]
+/** A crab of his army: where it is, how fast it's going, what it's doing and since when (the world's ticks), which way it's facing, and when it leaves. */
+export interface Crab {
+	id: number
+	x: number
+	y: number
+	vx: number
+	vy: number
+	stage: CrabStage
+	since: number
+	facing: number
+	until: number
+}
+/** A crab, as the game sees it: this far either side of its middle, this tall. */
+export const CRAB_HALF = 16
+export const CRAB_TALL = 20
+/** How hard a crab snips and shoves someone walking into it, and how long before it can again. */
+const SNIP_SHOVE = 3
+const SNIP_EVERY = 60
+/** Falling: as everything does. */
+const GRAVITY = 0.45
+
+// --- Being knocked about ---------------------------------------------------------
+
+/** Knocked by a sweep: how fast along and up, at first and by the end. */
+const SWEEP_KNOCK = [3.5, 5.5]
+const SWEEP_UP = 6
+/** Under a slam: sent flying; near it, bounced a little. */
+const SQUASH_KNOCK = 3.5
+const SQUASH_UP = 9
+const SHOCK_KNOCK = 2.5
+const SHOCK_UP = 4.5
+/** How long anyone's knocked about for, the way they're going, before they can run again. */
+const KNOCKED_TICKS = 40
+/** On the ground again, how much of their knock they keep, a tick. */
+const KNOCK_SLIDE = 0.8
+/** Knocked, they can't be again for this long. */
+const SAFE_TICKS = 20
+/** In the Sea, how near the screen's edges they can swim. */
+const SWIM_IN = 24
+/** How long a splash is drawn for. */
+export const SPLASH_TICKS = 40
+/** How far apart, up and down, words popping up in one spot are stacked: a word's height and a bit. */
+const POPUP_GAP = 34
+
+/** How hard he gets as the minute goes on, 0 to 1. */
+const rampAt = (t: number) => Math.max(0, Math.min(1, t / CLAWS_TICKS))
+/** From when his Moves can come more than one at a time. */
+const OVERLAP_FROM = Math.round(34_000 / TICK_MS)
+/** What he does first, in order, so each's seen on its own once, the first time. */
+const FIRST_MOVES: MoveKind[] = [
+	'sweep',
+	'sweep',
+	'slam',
+	'army',
+	'duck',
+	'grab',
+	'slam',
+	'clap',
+]
+/** He slams at least this often, while there's rock to knock off: at first, and by the end. */
+const SLAM_EVERY = [Math.round(11_000 / TICK_MS), Math.round(8_000 / TICK_MS)]
+
 /** Where someone is in a game of Mr Claws, besides where they are. */
 export interface Claw {
-	/** When their last Pinch began, by the race's ticks (-1 never); and whether it's snapped yet. */
-	pinchAt: number
-	snapped: boolean
-	/** Who they're carrying, Grabbed, and since when. */
-	carrying?: Racer
-	carryingSince: number
-	/** Who's carrying them. */
-	carriedBy?: Racer
-	/** How near Struggling free they are, 0 to 1. */
-	struggle: number
 	/** When they went into the Sea (-1 not). */
 	inSeaAt: number
-	/** How many they've sent into it. */
-	drops: number
-	/** Not to be Grabbed till then. */
+	/** How many crabs they've knocked off. */
+	bonks: number
+	/** Up in a claw: the grab's Move. */
+	grabbedBy?: Move
+	/** Knocked about: how fast, now, and till when. */
+	knock: number
+	knockedTill: number
+	/** Not to be knocked again till then; nor snipped. */
 	safeTill: number
-	/** How much Guard they've left, 0 to 1; and whether it's broken, run right out, till it's back to `GUARD_BACK`. */
-	guard: number
-	broken: boolean
-	/** Being shoved: how fast, now, and till when. */
-	shove: number
-	shovedTill: number
-	/** Who'd have it, if they went in now, and till when. */
-	creditTo?: Racer
-	creditTill: number
-	/** Who they went off the edge with, carried or carrying: in the Sea at the same moment, sharing a place. */
-	with?: Racer
-	/** What they held last tick, for a press to be a new one. */
-	was: Controls
+	snipTill: number
 }
 
 /** What's to be drawn of a game of Mr Claws. */
 export interface ClawsShow {
 	claws: Map<string, Claw>
-	clashes: { x: number; y: number; at: number }[]
-	splashes: { x: number; at: number }[]
+	moves: Move[]
+	crabs: Crab[]
+	/** When each slice (0 against the core, 4 the edge; both sides alike) started wobbling, and fell, by the race's ticks (-1 not). */
+	wobble: number[]
+	fell: number[]
+	/** When each claw, his left and his right, came back to rest, by the race's ticks. */
+	restFrom: [number, number]
+	splashes: { x: number; at: number; big?: number }[]
 }
 const shows = new WeakMap<World, ClawsShow>()
 
@@ -222,13 +633,13 @@ export const clawsOf = (world: World) => shows.get(world)
 export const mrClaws: Minigame = {
 	id: 'mr-claws',
 	name: 'Mr Claws',
-	tagline: 'Pinch them into the sea',
+	tagline: 'Stay on the giant crab’s island',
 	blurb:
-		'The crab on your head does the grabbing. Caught by someone else’s? Mash the buttons to wriggle free.',
+		'Watch his claws: each one shows you what’s coming. Jump on his little crabs to knock them off.',
 	goals: [
-		'Up to pinch someone, down to guard',
-		'Drop them in the sea',
-		'Last one on top wins',
+		'Jump his sweeps, duck the high ones',
+		'Get clear of slams and grabs',
+		'Last one on the island wins',
 	],
 	tune: 'dino-island:sea',
 	collectables: ['hat:crabHat'],
@@ -236,7 +647,7 @@ export const mrClaws: Minigame = {
 		...arenaCourse(
 			'mr-claws',
 			'Mr Claws',
-			'Grab someone and Drop them in the Sea. Last one on top wins!',
+			'Mr Claws wants you off his island. Dodge his claws. Last one on top wins!',
 			// Out at sea at sundown, other stacks off on the horizon, and sea
 			// all the way down: no ground but the stack's top.
 			{
@@ -269,7 +680,15 @@ function startMrClaws(world: World): MinigameRun {
 	const { racers } = world
 	stack.half = STACK_HALF
 	const claws = new Map<string, Claw>()
-	const show: ClawsShow = { claws, clashes: [], splashes: [] }
+	const show: ClawsShow = {
+		claws,
+		moves: [],
+		crabs: [],
+		wobble: Array(SLICES).fill(-1),
+		fell: Array(SLICES).fill(-1),
+		restFrom: [-999, -999],
+		splashes: [],
+	}
 	shows.set(world, show)
 	const clawOf = (racer: Racer) => claws.get(racer.id) as Claw
 	const now = () => world.raceTicks()
@@ -296,19 +715,12 @@ function startMrClaws(world: World): MinigameRun {
 		b.facing = x < STACK_MIDDLE ? 1 : -1
 		b.hat = { kind: 'crabHat' }
 		claws.set(racer.id, {
-			pinchAt: -1,
-			snapped: true,
-			carryingSince: -1,
-			struggle: 0,
 			inSeaAt: -1,
-			drops: 0,
+			bonks: 0,
+			knock: 0,
+			knockedTill: -1,
 			safeTill: -1,
-			guard: 1,
-			broken: false,
-			shove: 0,
-			shovedTill: -1,
-			creditTill: -1,
-			was: { ...IDLE },
+			snipTill: -1,
 		})
 	})
 	// Found, by playing it: not by watching its preview.
@@ -316,16 +728,10 @@ function startMrClaws(world: World): MinigameRun {
 
 	const ticksLeft = () => Math.max(0, CLAWS_TICKS - now())
 	const inSea = (racer: Racer) => clawOf(racer).inSeaAt >= 0
-	const onTop = () => racers.filter((r) => !inSea(r))
-	const guarding = (racer: Racer) => {
-		const b = racer.body
-		const c = clawOf(racer)
-		return (
-			b.ducking && b.grounded && !c.carrying && !c.carriedBy && !inSea(racer)
-		)
-	}
-	/** How tall `racer` is, drawn: their sprite, stood up. */
-	const tall = (racer: Racer) => racer.runner.sprite.height * RUNNER_SCALE
+	const onTop = () => racers.filter((r) => !inSea(r) && !clawOf(r).grabbedBy)
+	const fallen = () => show.fell.filter((f) => f >= 0).length
+	/** Where each racer's feet were, last tick: for coming down on a crab. */
+	const lastFeet = racers.map((r) => r.body.feetY)
 	/**
 	 * A word popped up over `x`, `y`: stepped up over any still showing
 	 * there, where they've floated up to by now, so none overlap.
@@ -342,158 +748,32 @@ function startMrClaws(world: World): MinigameRun {
 			if (Math.abs(shown - at) < POPUP_GAP) at = shown - POPUP_GAP
 		world.popup(text, x, at)
 	}
+	const splash = (x: number, big?: number) =>
+		show.splashes.push({ x, at: world.ticks(), big })
 
-	/** `racer` shoved `dir`, by `by`, theirs if it puts them in. */
-	function shove(racer: Racer, dir: number, by: Racer) {
+	/** `racer` knocked flying: along at `vx`, up at `vy`, for a while not theirs to run. */
+	function knock(racer: Racer, vx: number, vy: number, word: string) {
+		const b = racer.body
 		const c = clawOf(racer)
-		c.shove = dir * SHOVE_SPEED
-		c.shovedTill = now() + SHOVE_TICKS
-		c.creditTo = by
-		c.creditTill = now() + CREDIT_TICKS
-		racer.body.facing = dir > 0 ? -1 : 1
-	}
-
-	/** `racer`, carried, let go of: off they go, at `vx`, safe for a moment, and theirs who let go, if it's into the Sea. */
-	function letGo(racer: Racer, vx: number, by?: Racer) {
-		const c = clawOf(racer)
-		const carrier = c.carriedBy
-		if (carrier) {
-			const k = clawOf(carrier)
-			k.carrying = undefined
-			k.carryingSince = -1
-		}
-		c.carriedBy = undefined
-		c.struggle = 0
+		c.knock = vx
+		c.knockedTill = now() + KNOCKED_TICKS
 		c.safeTill = now() + SAFE_TICKS
-		if (by) {
-			c.creditTo = by
-			c.creditTill = now() + CREDIT_TICKS
-		}
-		const b = racer.body
-		b.held = 0
 		b.vx = vx
-		b.vy = 0
+		b.vy = -vy
 		b.grounded = false
-		b.tilt = undefined
-		b.standStill = undefined
+		b.jumping = false
+		b.ducking = false
+		b.stumble = Math.max(b.stumble, KNOCKED_TICKS)
+		b.facing = vx > 0 ? -1 : 1
+		if (word) say(word, b.x, b.feetY - 90)
 	}
 
-	/** `by` Grabbing `racer`: up into their claws; and anyone `racer` was carrying, let go. */
-	function grab(by: Racer, racer: Racer) {
-		const c = clawOf(racer)
-		if (c.carrying) {
-			const dropped = c.carrying
-			dropped.body.x = racer.body.x
-			letGo(dropped, 0)
-		}
-		c.carriedBy = by
-		c.struggle = 0
-		c.snapped = true
-		c.shovedTill = -1
-		const k = clawOf(by)
-		k.carrying = racer
-		k.carryingSince = now()
-		say('Grabbed!', racer.body.x, racer.body.feetY - 110)
-		play('scooped')
-	}
-
-	/** `racer`'s Pinch, its claws right out: a Clash, a Guard shoved, a Grab, or nothing. */
-	function snap(racer: Racer) {
-		const c = clawOf(racer)
-		c.snapped = true
-		const b = racer.body
-		play('pinch')
-		let target: Racer | undefined
-		let nearest = Number.POSITIVE_INFINITY
-		for (const other of onTop()) {
-			if (other === racer) continue
-			const o = other.body
-			const k = clawOf(other)
-			if (k.carriedBy || !o.grounded) continue
-			const dx = Math.abs(o.x - b.x)
-			if (dx > REACH || Math.abs(o.feetY - b.feetY) > REACH_HIGH) continue
-			if (dx < nearest) {
-				nearest = dx
-				target = other
-			}
-		}
-		if (!target) return
-		const o = target.body
-		const k = clawOf(target)
-		const away = Math.sign(o.x - b.x) || -b.facing
-		if (!k.snapped && k.pinchAt >= 0) {
-			// Claw on claw: a Clash. Both shoved apart, both free to go again.
-			k.snapped = true
-			shove(target, away, racer)
-			shove(racer, -away, target)
-			c.pinchAt = -1
-			k.pinchAt = -1
-			const y = Math.min(b.feetY - tall(racer), o.feetY - tall(target))
-			show.clashes.push({ x: (b.x + o.x) / 2, y, at: world.ticks() })
-			say('Clash!', (b.x + o.x) / 2, y - 40)
-			play('clash')
-			return
-		}
-		if (guarding(target)) {
-			// Guarded: no Grab, but shoved back a step, and Guard worn down.
-			shove(target, away, racer)
-			k.guard -= GUARD_BLOCK
-			if (k.guard <= 0) breakGuard(target)
-			else say('Blocked!', o.x, o.feetY - 70)
-			play('stomp')
-			return
-		}
-		if (now() < k.safeTill) return
-		grab(racer, target)
-	}
-
-	/** `racer`'s Guard run right out: broken, till it's come back some. */
-	function breakGuard(racer: Racer) {
-		const c = clawOf(racer)
-		c.guard = 0
-		c.broken = true
-		say('Guard broken!', racer.body.x, racer.body.feetY - 70)
-		play('smash')
-	}
-
-	/** Whether `racer` can Guard: not carrying anyone, and some Guard left, not broken. */
-	const canGuard = (racer: Racer) => {
-		const c = clawOf(racer)
-		return !c.carrying && !c.broken && c.guard > 0
-	}
-
-	/** How worn out `racer`'s Guard is, for their Crab Hat's colour: 0 fresh to 3 spent. */
-	function tiredOf(racer: Racer) {
-		const c = clawOf(racer)
-		if (c.broken) return 3
-		return c.guard >= 0.75 ? 0 : c.guard >= 0.5 ? 1 : c.guard >= 0.25 ? 2 : 3
-	}
-
-	/** How `racer`'s Crab Hat's claws are, just now. */
-	function poseOf(racer: Racer): CrabPose {
-		const c = clawOf(racer)
-		const b = racer.body
-		if (c.carrying) return 'carry'
-		if (b.ducking && b.grounded && !c.carriedBy && !inSea(racer)) return 'guard'
-		const since = c.pinchAt < 0 ? Number.POSITIVE_INFINITY : now() - c.pinchAt
-		if (since < WINDUP) return 'open'
-		// Shooting out, a step at a time; held right out; and back in.
-		if (since < LANDS) return since < WINDUP + SHOOT / 2 ? 'snap1' : 'snap2'
-		if (since < LANDS + HELD_OUT) return 'snap'
-		const back = since - LANDS - HELD_OUT
-		if (back < RETRACT) return back < RETRACT / 2 ? 'snap2' : 'snap1'
-		return 'rest'
-	}
-
-	/** Splash! `racer` into the Sea: out, and theirs who put them there. */
+	/** Splash! `racer` into the Sea: out. */
 	function intoSea(racer: Racer) {
 		const c = clawOf(racer)
 		const b = racer.body
-		const partner = c.with && clawOf(c.with)
-		c.inSeaAt = partner && partner.inSeaAt >= 0 ? partner.inSeaAt : now()
-		if (c.creditTo && now() <= c.creditTill && c.creditTo !== racer)
-			clawOf(c.creditTo).drops++
-		show.splashes.push({ x: b.x, at: world.ticks() })
+		c.inSeaAt = now()
+		splash(b.x)
 		say(
 			solo ? `Lasted ${clock(now(), 'down')}` : 'Splash!',
 			b.x,
@@ -506,24 +786,24 @@ function startMrClaws(world: World): MinigameRun {
 	function swim(racer: Racer) {
 		const b = racer.body
 		// The stack's foot, as far out as it still goes: rock, not to swim through.
-		const foot = halfAt(now()) + 16
+		const foot = stack.half + 16
 		const left = b.x < STACK_MIDDLE
 		treadWater(world, racer, {
 			waterline: WATERLINE,
 			left: left ? ARENA_LEFT + SWIM_IN : STACK_MIDDLE + foot,
 			right: left ? STACK_MIDDLE - foot : ARENA_LEFT + VIEW_WIDTH - SWIM_IN,
-			splash: (x) => show.splashes.push({ x, at: world.ticks() }),
+			splash: (x) => splash(x),
 			// Diving: no deeper than still shows, at the bottom of the screen.
 			bottom: VIEW_HEIGHT,
 		})
 	}
 
-	/** Where places are shared: on top, by how many sent in; in the Sea, by how long they lasted. */
+	/** Where places are shared: on top, by how many crabs they've knocked off; in the Sea, by how long they lasted. */
 	function placeOf(racer: Racer) {
-		const top = onTop()
+		const top = racers.filter((r) => !inSea(r))
 		const c = clawOf(racer)
 		if (!inSea(racer))
-			return 1 + top.filter((r) => clawOf(r).drops > c.drops).length
+			return 1 + top.filter((r) => clawOf(r).bonks > c.bonks).length
 		return (
 			1 +
 			top.length +
@@ -531,22 +811,19 @@ function startMrClaws(world: World): MinigameRun {
 		)
 	}
 
-	/** On their way down off the edge, not in the Sea yet. */
-	const falling = (racer: Racer) =>
+	/** On their way down off the edge, or up in a claw: not in the Sea yet, not safe either. */
+	const pending = (racer: Racer) =>
 		!inSea(racer) &&
-		!clawOf(racer).carriedBy &&
-		!racer.body.grounded &&
-		terrain.inGap(racer.body.x)
+		(!!clawOf(racer).grabbedBy ||
+			(!racer.body.grounded && terrain.inGap(racer.body.x)))
 
 	/** Over: one left on top (or none, on your own), or time's up; not with anyone still on their way down. */
 	function decide() {
 		if (world.order()) return
-		if (racers.some(falling)) return
+		if (racers.some(pending)) return
 		const on = onTop().length
 		const over = ticksLeft() <= 0 || on === 0 || (!solo && on <= 1)
 		if (!over) return
-		// Anyone still up in someone's claws: put down, where they are.
-		for (const racer of racers) if (clawOf(racer).carriedBy) letGo(racer, 0)
 		const order = [...racers].sort((a, b) => placeOf(a) - placeOf(b))
 		world.setOrder(order)
 		world.decidedAt = world.ticks()
@@ -567,61 +844,462 @@ function startMrClaws(world: World): MinigameRun {
 		play('finished')
 	}
 
-	/** Whether `held` has a direction pressed that wasn't last tick: a mash. */
-	const mashed = (held: Controls, was: Controls) =>
-		(held.left && !was.left) ||
-		(held.right && !was.right) ||
-		(held.up && !was.up) ||
-		(held.down && !was.down)
+	// --- What he does next ---------------------------------------------------------
 
-	/** One tick of `racer`, on top or carried or falling. */
-	function stepRacer(racer: Racer, decided: boolean) {
+	let nextId = 1
+	let nextAt = FIRST_MOVE
+	let taught = 0
+	let lastSlamAt = -1
+	let lastArmyAt = -9999
+	let lastPrey = -1
+	let lastSweepSide: -1 | 1 = Math.random() < 0.5 ? -1 : 1
+	const pickOf = <T>(list: T[]) => list[Math.floor(Math.random() * list.length)]
+
+	/** Which claws are busy just now. */
+	const busy = () => new Set(show.moves.flatMap(clawsUsed))
+	/** Someone on top, picked at random, not `not` if there's anyone else. */
+	function somebody(not = -1) {
+		const all = onTop().map((r) => racers.indexOf(r))
+		const others = all.filter((i) => i !== not)
+		return (others.length ? others : all).length
+			? pickOf(others.length ? others : all)
+			: -1
+	}
+	/** The next slice, from the outside in, that no slam's knocking off yet. */
+	const nextSlice = () => {
+		for (let i = SLICES - 1; i >= 0; i--) if (show.wobble[i] < 0) return i
+		return -1
+	}
+
+	/** A `kind` of Move begun at `t`, if there's a claw free for it; undefined if not. */
+	function begin(kind: MoveKind, t: number): Move | undefined {
+		const d = rampAt(t)
+		const free = [-1, 1].filter((s) => !busy().has(s)) as (-1 | 1)[]
+		const m: Move = {
+			id: nextId++,
+			kind,
+			side: 1,
+			at: t,
+			aim: 0,
+			speed: 0,
+			x: 0,
+			follow: 0,
+			lock: 0,
+			prey: -1,
+			got: -1,
+			dropX: 0,
+			slice: -1,
+		}
+		const nearer = (x: number): -1 | 1 => (x < STACK_MIDDLE ? -1 : 1)
+		/** The claw on `side`, or the other if that's busy. */
+		const claw = (side: -1 | 1) =>
+			free.includes(side) ? side : free.length ? free[0] : undefined
+		switch (kind) {
+			case 'sweep':
+			case 'duck': {
+				const side = claw(lastSweepSide === -1 ? 1 : -1)
+				if (side === undefined) return undefined
+				lastSweepSide = side
+				m.side = side
+				m.x = STACK_MIDDLE + side * (stack.half + SWEEP_OUT)
+				m.aim = Math.round(kind === 'duck' ? lerp(100, 50, d) : lerp(90, 42, d))
+				m.speed = kind === 'duck' ? lerp(4.6, 7.5, d) : lerp(5, 9, d)
+				break
+			}
+			case 'clap':
+				if (free.length < 2) return undefined
+				m.x = stack.half + SWEEP_OUT
+				m.aim = Math.round(lerp(80, 48, d))
+				m.speed = lerp(4.5, 7, d)
+				break
+			case 'slam': {
+				const prey = somebody()
+				if (prey < 0 || !free.length) return undefined
+				const reach = stack.half - 40
+				const x =
+					racers[prey].body.x + (Math.random() - 0.5) * 60 - STACK_MIDDLE
+				m.x = STACK_MIDDLE + Math.max(-reach, Math.min(reach, x))
+				const side = claw(nearer(m.x))
+				if (side === undefined) return undefined
+				m.side = side
+				m.aim = Math.max(WOBBLE_TICKS, Math.round(lerp(80, 50, d)))
+				m.slice = nextSlice()
+				// The slice it'll knock off, shaking from when it's raised.
+				if (m.slice >= 0) show.wobble[m.slice] = t + RISE + 10
+				lastSlamAt = t
+				break
+			}
+			case 'grab': {
+				const prey = somebody(lastPrey)
+				if (prey < 0) return undefined
+				const side = claw(nearer(racers[prey].body.x))
+				if (side === undefined) return undefined
+				m.side = side
+				m.prey = prey
+				lastPrey = prey
+				m.x = racers[prey].body.x
+				m.follow = Math.round(lerp(110, 70, d))
+				m.lock = Math.round(lerp(34, 22, d))
+				m.speed = lerp(2.2, 3.6, d)
+				break
+			}
+			case 'army': {
+				if (show.moves.some((o) => o.kind === 'army')) return undefined
+				m.follow = Math.round(lerp(330, 420, d))
+				lastArmyAt = t
+				const count = Math.min(10, 2 + racers.length + Math.round(2 * d))
+				const tick = world.ticks()
+				for (let k = 0; k < count; k++) {
+					const side = k % 2 ? 1 : -1
+					show.crabs.push({
+						id: nextId++,
+						x: STACK_MIDDLE + side * (stack.half + 6),
+						// Deeper ones get to the top later.
+						y: WATERLINE + 30 + Math.floor(k / 2) * 22 + Math.random() * 10,
+						vx: 0,
+						vy: 0,
+						stage: 'climb',
+						since: tick,
+						facing: -side,
+						until: t + ARMY_CALL + m.follow,
+					})
+				}
+				play('beastRoar')
+				break
+			}
+		}
+		show.moves.push(m)
+		return m
+	}
+
+	/** What he does next, if it's time, and there's a claw free for it. */
+	function schedule() {
+		const t = now()
+		if (t < nextAt) return
+		const d = rampAt(t)
+		const overlap = t >= OVERLAP_FROM
+		// At first, one at a time.
+		if (!overlap && show.moves.length) return
+		let kind: MoveKind
+		if (taught < FIRST_MOVES.length) kind = FIRST_MOVES[taught]
+		else if (
+			nextSlice() >= 0 &&
+			t - lastSlamAt >= lerp(SLAM_EVERY[0], SLAM_EVERY[1], d)
+		)
+			kind = 'slam'
+		else {
+			const weights: [MoveKind, number][] = [
+				['sweep', 3],
+				['duck', 2],
+				['grab', 2],
+				['clap', d > 0.6 ? 1.5 : 0.5],
+				['slam', 1],
+				['army', t - lastArmyAt > Math.round(14_000 / TICK_MS) ? 1.2 : 0],
+			]
+			let roll = Math.random() * weights.reduce((a, [, w]) => a + w, 0)
+			kind = weights[0][0]
+			for (const [k, w] of weights) {
+				roll -= w
+				if (roll < 0) {
+					kind = k
+					break
+				}
+			}
+		}
+		const m = begin(kind, t)
+		if (!m) return
+		if (taught < FIRST_MOVES.length) taught++
+		const length = m.kind === 'army' ? ARMY_CALL + m.follow : lengthOf(m)
+		nextAt = overlap
+			? t + Math.round(length * lerp(0.55, 0.4, d)) + 20
+			: t + length + Math.round(lerp(80, 40, d))
+	}
+
+	// --- His Moves, a tick -------------------------------------------------------
+
+	/** Whether `racer`'s body overlaps a box, `x` either side `half`, from `bottom` up `tall`. */
+	function inBox(
+		racer: Racer,
+		x: number,
+		half: number,
+		bottom: number,
+		tall: number,
+	) {
+		const b = racer.body
+		if (Math.abs(b.x - x) >= half + HITBOX_HALF_WIDTH) return false
+		const top = b.feetY - bodyHeight(b)
+		return b.feetY > bottom - tall && top < bottom
+	}
+	/** Who each Move's already hit: once each. */
+	const hit = new Map<number, Set<string>>()
+	const hitBy = (m: Move) => {
+		let set = hit.get(m.id)
+		if (!set) {
+			set = new Set()
+			hit.set(m.id, set)
+		}
+		return set
+	}
+	/** Whether `racer` can be hit just now. */
+	const fair = (racer: Racer) =>
+		!inSea(racer) && !clawOf(racer).grabbedBy && now() >= clawOf(racer).safeTill
+
+	function stepMove(m: Move, decided: boolean) {
+		const t = now()
+		const at = stageAt(m, t)
+		if (!at) return
+		const d = rampAt(m.at)
+		const { stage, since } = at
+		// A sweep: anyone it runs into, knocked flying the way it's going.
+		if (
+			(m.kind === 'sweep' || m.kind === 'duck' || m.kind === 'clap') &&
+			stage === 'go'
+		) {
+			if (since === 0) play('whoosh')
+			const got = hitBy(m)
+			for (const claw of clawsAt(m, t)) {
+				const way = claw.facing
+				for (const racer of onTop()) {
+					if (decided || got.has(racer.id) || !fair(racer)) continue
+					if (
+						!inBox(
+							racer,
+							claw.x + way * SWEEP_AHEAD,
+							SWEEP_HALF,
+							claw.y,
+							SWEEP_TALL,
+						)
+					)
+						continue
+					got.add(racer.id)
+					knock(
+						racer,
+						way * lerp(SWEEP_KNOCK[0], SWEEP_KNOCK[1], d),
+						SWEEP_UP,
+						'Whack!',
+					)
+					play('smash')
+				}
+			}
+		}
+		if (m.kind === 'clap' && stage === 'clang' && since === 0) play('clash')
+		if (m.kind === 'slam' && stage === 'aim' && since === 0 && m.slice >= 0)
+			play('groan')
+		// A slam, coming down: under it, flying; near it, bounced; and a
+		// slice off either edge.
+		if (m.kind === 'slam' && stage === 'hold' && since === 0) {
+			play('pound')
+			splash(m.x, 0)
+			for (const racer of onTop()) {
+				if (decided || !fair(racer)) continue
+				const b = racer.body
+				const dx = b.x - m.x
+				const away = Math.sign(dx) || (Math.random() < 0.5 ? -1 : 1)
+				if (Math.abs(dx) < SLAM_HALF + HITBOX_HALF_WIDTH) {
+					knock(racer, away * SQUASH_KNOCK, SQUASH_UP, 'Squashed!')
+					continue
+				}
+				if (Math.abs(dx) < SHOCK_REACH && b.grounded) {
+					const share = 1 - Math.abs(dx) / SHOCK_REACH
+					knock(
+						racer,
+						away * SHOCK_KNOCK * (0.5 + share),
+						SHOCK_UP * (0.6 + 0.4 * share),
+						'',
+					)
+				}
+			}
+			if (m.slice >= 0) {
+				show.fell[m.slice] = t
+				stack.half = halfWith(fallen())
+				play('rubble')
+			}
+		}
+		// A grab: following its prey; then snapping shut on whoever's under it.
+		if (m.kind === 'grab') {
+			if (stage === 'follow' || stage === 'rise') {
+				const prey = racers[m.prey]
+				if (prey && !inSea(prey) && !clawOf(prey).grabbedBy) {
+					const dx = prey.body.x - m.x
+					const most = stage === 'rise' ? m.speed * 2 : m.speed
+					m.x += Math.max(-most, Math.min(most, dx))
+				}
+				m.x = Math.max(
+					STACK_MIDDLE - stack.half,
+					Math.min(STACK_MIDDLE + stack.half, m.x),
+				)
+			}
+			if (stage === 'lock' && since === 0) play('pinch')
+			if (stage === 'snap' && since === 0) {
+				play('pinch')
+				let caught: Racer | undefined
+				let nearest = Number.POSITIVE_INFINITY
+				for (const racer of onTop()) {
+					if (decided || !fair(racer)) continue
+					const b = racer.body
+					const dx = Math.abs(b.x - m.x)
+					if (dx >= GRAB_HALF + HITBOX_HALF_WIDTH) continue
+					if (b.feetY < STACK_TOP - 130) continue
+					if (dx < nearest) {
+						nearest = dx
+						caught = racer
+					}
+				}
+				if (caught) {
+					m.got = racers.indexOf(caught)
+					const out = Math.sign(m.x - STACK_MIDDLE) || m.side
+					m.dropX = Math.max(
+						ARENA_LEFT + 40,
+						Math.min(
+							ARENA_LEFT + VIEW_WIDTH - 40,
+							STACK_MIDDLE + out * (stack.half + DROP_OUT),
+						),
+					)
+					clawOf(caught).grabbedBy = m
+					say('Got you!', caught.body.x, caught.body.feetY - 90)
+					play('scooped')
+				} else {
+					say('Missed!', m.x, STACK_TOP - 80)
+					play('stomp')
+				}
+			}
+			if (m.got >= 0) {
+				const racer = racers[m.got]
+				const c = clawOf(racer)
+				if (c.grabbedBy === m) {
+					const b = racer.body
+					const [claw] = clawsAt(m, t)
+					if (stage === 'drop' && since === 0) {
+						// Let go of, over the Sea: down they go.
+						c.grabbedBy = undefined
+						b.held = 0
+						b.vx = Math.sign(m.dropX - STACK_MIDDLE) * 1.5
+						b.vy = 1
+						b.grounded = false
+						b.standStill = undefined
+						play('whoosh')
+					} else if (claw) {
+						// Held in it, dangling.
+						b.held = 2
+						b.x = claw.x
+						b.feetY = claw.y + 18
+						b.vx = 0
+						b.vy = 0
+						b.grounded = false
+						b.ducking = false
+						b.standStill = true
+					}
+				}
+			}
+		}
+	}
+
+	/** His army's crabs, a tick: climbing, scuttling about, leaving, falling, flung. */
+	function stepCrabs(decided: boolean) {
+		const t = now()
+		const tick = world.ticks()
+		const half = stack.half
+		for (const crab of [...show.crabs]) {
+			const side = Math.sign(crab.x - STACK_MIDDLE) || 1
+			switch (crab.stage) {
+				case 'climb':
+					// Up the cliff, from under the Sea, as soon as he's roared.
+					crab.x = STACK_MIDDLE + side * (half + 6)
+					crab.y -= CLIMB_SPEED
+					if (crab.y <= STACK_TOP) {
+						crab.y = STACK_TOP
+						crab.x = STACK_MIDDLE + side * (half - 18)
+						crab.stage = 'walk'
+						crab.since = tick
+						crab.vx = -side * (1.2 + Math.random() * 1.2)
+						crab.facing = Math.sign(crab.vx)
+					}
+					break
+				case 'walk':
+					if (t >= crab.until || decided) {
+						crab.stage = 'leave'
+						crab.since = tick
+						crab.vx = side * 2.6
+						crab.facing = side
+						break
+					}
+					crab.x += crab.vx
+					// Turned back at the edge; now and then, of its own accord.
+					if (Math.abs(crab.x - STACK_MIDDLE) > half - 16) {
+						crab.vx = -side * Math.abs(crab.vx)
+						crab.x = STACK_MIDDLE + side * (half - 16)
+					} else if (Math.random() < 1 / 80) crab.vx = -crab.vx
+					crab.facing = Math.sign(crab.vx) || crab.facing
+					break
+				case 'leave':
+					crab.x += crab.vx
+					if (Math.abs(crab.x - STACK_MIDDLE) > half + 4) {
+						crab.stage = 'fall'
+						crab.since = tick
+						crab.vy = 0
+					}
+					break
+				case 'fall':
+				case 'flung':
+					crab.vy += GRAVITY
+					crab.x += crab.vx
+					crab.y += crab.vy
+					if (crab.y > WATERLINE + 10) {
+						splash(crab.x, 0.5)
+						show.crabs.splice(show.crabs.indexOf(crab), 1)
+					}
+					break
+			}
+		}
+		if (decided) return
+		// Everyone and the crabs: bounced on, knocked off; walked into, snipped.
+		racers.forEach((racer, i) => {
+			if (!onTop().includes(racer)) return
+			const b = racer.body
+			const c = clawOf(racer)
+			for (const crab of show.crabs) {
+				if (crab.stage !== 'walk' && crab.stage !== 'leave') continue
+				const dx = b.x - crab.x
+				if (Math.abs(dx) >= HITBOX_HALF_WIDTH + CRAB_HALF) continue
+				const top = crab.y - CRAB_TALL
+				if (b.vy > 0 && lastFeet[i] <= top + 4 && b.feetY >= top - 2) {
+					// Bonk: off it goes, flipped, flung out into the Sea.
+					b.feetY = top
+					b.vy = -(racer.controls().up ? STOMP_BOUNCE_HELD : STOMP_BOUNCE)
+					b.jumping = false
+					b.grounded = false
+					crab.stage = 'flung'
+					crab.since = tick
+					crab.vx = (Math.sign(crab.x - STACK_MIDDLE) || 1) * 6
+					crab.vy = -8
+					c.bonks++
+					say('Bonk!', crab.x, crab.y - 50)
+					play('stomp')
+					continue
+				}
+				if (b.grounded && b.feetY > top && t >= c.snipTill && t >= c.safeTill) {
+					// Snip! Shoved away from it.
+					c.snipTill = t + SNIP_EVERY
+					const away = Math.sign(dx) || -crab.facing
+					c.knock = away * SNIP_SHOVE
+					c.knockedTill = t + 10
+					b.vx = c.knock
+					b.vy = -2.5
+					b.grounded = false
+					b.stumble = Math.max(b.stumble, 12)
+					say('Snip!', b.x, b.feetY - 80)
+					play('pinch')
+				}
+			}
+		})
+	}
+
+	/** One tick of `racer`, on top or knocked flying or falling. */
+	function stepRacer(racer: Racer) {
 		const b = racer.body
 		const c = clawOf(racer)
-		const held = decided ? IDLE : racer.controls()
 		const t = now()
-
-		// Guarding wears it out; not Guarding, it comes back, slowly.
-		if (guarding(racer)) {
-			c.guard -= 1 / GUARD_LASTS
-			if (c.guard <= 0) breakGuard(racer)
-		} else {
-			c.guard = Math.min(1, c.guard + 1 / GUARD_REFILL)
-			if (c.broken && c.guard >= GUARD_BACK) c.broken = false
-		}
-
-		if (c.carriedBy) {
-			// Carried: up in the claws, out in front, lying across them,
-			// Struggling.
-			const carrier = c.carriedBy
-			const a = carrier.body
-			const k = clawOf(carrier)
-			const since = t - k.carryingSince
-			const later = Math.min(1, since / HELD_MOST)
-			if (mashed(held, c.was)) c.struggle += PRESS + PRESS_LATER * later
-			c.struggle += (2 * since) / (HELD_MOST * HELD_MOST)
-			if (c.struggle >= 1 && !decided) {
-				// Free: down behind them, towards the middle, safe a moment.
-				const inwards = Math.sign(STACK_MIDDLE - a.x) || -a.facing
-				b.x = a.x
-				letGo(racer, inwards * 2.5)
-				b.vy = -3
-				say('Free!', b.x, b.feetY - 60)
-				play('pop')
-				return
-			}
-			b.held = 2
-			b.x = a.x + a.facing * CARRY_OUT
-			b.feetY = a.feetY - tall(carrier) - CARRY_OVER + tall(racer) / 2
-			b.vx = a.vx
-			b.vy = 0
-			b.facing = a.facing
-			b.ducking = false
-			b.standStill = true
-			b.tilt = 90 * a.facing
-			return
-		}
-
+		if (c.grabbedBy) return
 		// Off the edge, going down: no getting back on. Kept out past it, as
 		// the engine would land them again on the top if they turned back.
 		if (!b.grounded && terrain.inGap(b.x) && b.feetY > STACK_TOP + 0.5) {
@@ -630,192 +1308,140 @@ function startMrClaws(world: World): MinigameRun {
 			if (Math.abs(b.x - STACK_MIDDLE) < out) b.x = STACK_MIDDLE + side * out
 			if (b.vx * side < 0) b.vx = 0
 		}
-
-		// Shoved: going the way they were shoved, whatever's held.
-		if (t < c.shovedTill) {
-			b.vx = c.shove
-			c.shove *= SHOVE_KEEP
-		}
-
-		if (c.carrying) {
-			// Heavy: slower, and quick to stop.
-			const most = RUN_TOP_SPEED * CARRY_SPEED
-			b.vx = Math.max(-most, Math.min(most, b.vx))
-			if (!held.left && !held.right) b.vx *= CARRY_STOPS
-			// Off the edge with them: both into the Sea, together.
-			if (!b.grounded && terrain.inGap(b.x)) {
-				const dropped = c.carrying
-				letGo(dropped, b.vx, racer)
-				c.with = dropped
-				clawOf(dropped).with = racer
-				return
-			}
-			// Up: Dropped, out in front, wherever that is.
-			if (held.up && !c.was.up && !decided) {
-				const dropped = c.carrying
-				letGo(dropped, b.vx * 0.8 + b.facing, racer)
-				say('Drop!', dropped.body.x, dropped.body.feetY - 50)
-				play('whoosh')
-				return
-			}
-			return
-		}
-
-		if (guarding(racer) && t >= c.shovedTill)
-			b.vx = Math.max(-GUARD_SHUFFLE, Math.min(GUARD_SHUFFLE, b.vx))
-
-		// Up: a Pinch, if one's due.
-		const ready = c.pinchAt < 0 || t - c.pinchAt >= PINCH_EVERY
-		if (
-			held.up &&
-			!c.was.up &&
-			ready &&
-			!decided &&
-			b.grounded &&
-			!guarding(racer) &&
-			b.stumble === 0
-		) {
-			c.pinchAt = t
-			c.snapped = false
-		}
-		if (!c.snapped && t - c.pinchAt >= LANDS) snap(racer)
-	}
-
-	/** Slices off the edges, once it's their time: anyone stood on one, theirs alone if they go in. */
-	function crumble() {
-		const t = now()
-		stack.half = halfAt(t)
-		for (let i = 0; i < SLICES; i++) {
-			if (t === wobblesAt(i)) play('groan')
-			if (t !== fallsAt(i)) continue
-			for (const side of [-1, 1]) {
-				const { from, to } = sliceSpan(side, i)
-				for (const racer of onTop()) {
-					const x = racer.body.x
-					if (x < from || x > to) continue
-					clawOf(racer).creditTo = undefined
-				}
-			}
-			play('rubble')
+		// Knocked: going the way they were knocked, whatever's held; sliding
+		// to a stop, once they're down.
+		if (t < c.knockedTill) {
+			if (b.grounded) c.knock *= KNOCK_SLIDE
+			b.vx = c.knock
 		}
 	}
 
-	/** A bot's choice, held a while: it only looks occasionally. */
-	const choices = new Map<
-		string,
-		{ held: Controls; from: number; until: number }
-	>()
-	/** Whether each bot's noticed each Pinch coming, decided once. */
+	// --- Bots ----------------------------------------------------------------------
+
+	/** Whether each bot's noticed each Move coming, decided once: they miss some, more of the quick ones. */
 	const notices = new Map<string, boolean>()
+	const noticed = (racer: Racer, m: Move) => {
+		const key = `${racer.id}:${m.id}`
+		if (!notices.has(key))
+			notices.set(key, Math.random() < lerp(0.85, 0.65, rampAt(m.at)))
+		return notices.get(key)
+	}
+	/** Where each bot's wandering to, and till when. */
+	const wander = new Map<string, { x: number; until: number }>()
 
 	function bot(racer: Racer): Controls {
-		const c = clawOf(racer)
 		if (inSea(racer)) return waterBot(world, racer)
-		if (world.order()) return IDLE
+		if (world.order() || clawOf(racer).grabbedBy) return IDLE
 		const b = racer.body
-		const t = world.ticks()
-		// Keeping off a slice that's wobbling: as good as gone.
-		const half = halfAt(now() + WOBBLE_TICKS) - EDGE_GIVE
-		const side = Math.sign(b.x - STACK_MIDDLE) || 1
-		const toEdge = half - Math.abs(b.x - STACK_MIDDLE)
-
-		if (c.carriedBy) {
-			// Grabbed: mashing, about as fast as a person, a little unevenly.
-			const every = 7 + ((racer.number ?? 1) % 3)
-			const phase = Math.floor(t / every) % 2 === 0
-			return { ...IDLE, left: phase, right: !phase }
+		const t = now()
+		// Where it's safe to stand: in from the edge, and off any slice that's wobbling.
+		const wobbling = show.wobble.filter(
+			(w, i) => w >= 0 && show.fell[i] < 0,
+		).length
+		const army = show.crabs.some((crab) => crab.stage === 'walk')
+		const safe = halfWith(fallen() + wobbling) - (army ? 70 : 34)
+		const run = (to: number): Controls => {
+			const target = Math.max(
+				STACK_MIDDLE - safe,
+				Math.min(STACK_MIDDLE + safe, to),
+			)
+			if (Math.abs(target - b.x) < 8) return { ...IDLE }
+			return { ...IDLE, left: target < b.x, right: target > b.x }
 		}
-		if (c.carrying) {
-			// To the nearer edge, slowing as it gets there, and Drop them
-			// once they're held out over it.
-			if (toEdge < CARRY_OUT - 4 && b.facing === side)
-				return { ...IDLE, up: t % 4 < 2 }
-			if (toEdge < 40 && b.vx * side > 0.8) return IDLE
-			return { ...IDLE, left: side < 0, right: side > 0 }
+		/** Away from `x`, but not off the edge: past it the other way, if that's nearer the middle. */
+		const away = (x: number, by: number) => {
+			const way = Math.sign(b.x - x) || (x > STACK_MIDDLE ? -1 : 1)
+			const there = x + way * by
+			if (Math.abs(there - STACK_MIDDLE) > safe) return run(x - way * by)
+			return run(there)
 		}
 
-		// A Pinch coming at it: Guarded, if it's noticed, as it does a little under half the time.
-		for (const other of onTop()) {
-			if (other === racer) continue
-			const k = clawOf(other)
-			if (k.snapped || k.pinchAt < 0) continue
-			if (Math.abs(other.body.x - b.x) > REACH + 12) continue
-			const key = `${racer.id}:${other.id}:${k.pinchAt}`
-			if (!notices.has(key)) notices.set(key, Math.random() < 0.45)
-			if (notices.get(key) && canGuard(racer) && clawOf(racer).guard > 0.25)
-				choices.set(racer.id, {
-					held: { ...IDLE, down: true },
-					from: t,
-					until: t + 18,
-				})
-		}
-		const choice = choices.get(racer.id)
-		if (choice && t < choice.until)
-			// A Pinch is a press, not a hold: up for a moment, then let go.
-			return choice.held.up && t - choice.from >= 3
-				? { ...choice.held, up: false }
-				: choice.held
-
-		let held: Controls = { ...IDLE }
-		if (toEdge < 40) {
-			// Too near the edge: back in.
-			held = { ...IDLE, left: side > 0, right: side < 0 }
-		} else {
-			// After the nearest it can get, Pinching once it's close enough.
-			let prey: Racer | undefined
-			let nearest = Number.POSITIVE_INFINITY
-			for (const other of onTop()) {
-				if (other === racer || clawOf(other).carriedBy) continue
-				const d = Math.abs(other.body.x - b.x)
-				if (d < nearest) {
-					nearest = d
-					prey = other
+		let held: Controls | undefined
+		for (const m of show.moves) {
+			const at = stageAt(m, t)
+			if (!at || !noticed(racer, m)) continue
+			const { stage, since, ticks } = at
+			if (m.kind === 'grab' && m.prey === racers.indexOf(racer)) {
+				if (
+					stage === 'rise' ||
+					stage === 'follow' ||
+					stage === 'lock' ||
+					stage === 'plunge'
+				)
+					held = away(m.x, 140)
+			} else if (
+				m.kind === 'grab' &&
+				(stage === 'lock' || stage === 'plunge')
+			) {
+				if (Math.abs(b.x - m.x) < GRAB_HALF + 40) held = away(m.x, 100)
+			}
+			if (m.kind === 'slam' && (stage === 'aim' || stage === 'fall')) {
+				const dx = Math.abs(b.x - m.x)
+				if (dx < SLAM_HALF + 50) held = away(m.x, SLAM_HALF + 90)
+				// Just as it lands, near it: up off the ground, out of the shake.
+				else if (dx < SHOCK_REACH && (stage === 'fall' || ticks - since < 6))
+					held = { ...IDLE, up: true }
+			}
+			if (
+				(m.kind === 'sweep' || m.kind === 'duck' || m.kind === 'clap') &&
+				stage === 'go'
+			) {
+				for (const claw of clawsAt(m, t)) {
+					const ahead = (b.x - claw.x) * claw.facing
+					const reach = SWEEP_HALF + HITBOX_HALF_WIDTH + 4
+					const soon = m.kind === 'duck' ? 26 : 9
+					if (ahead > -reach && ahead < reach + m.speed * soon)
+						held =
+							m.kind === 'duck'
+								? { ...IDLE, down: true }
+								: { ...IDLE, up: true }
 				}
 			}
-			if (prey) {
-				const dx = prey.body.x - b.x
-				const ready = c.pinchAt < 0 || now() - c.pinchAt >= PINCH_EVERY
-				if (Math.abs(dx) < REACH - 6 && ready && Math.random() < 0.35)
-					held = { ...IDLE, up: true }
-				else if (Math.abs(dx) > REACH - 16)
-					held = { ...IDLE, left: dx < 0, right: dx > 0 }
-			}
+			if ((m.kind === 'sweep' || m.kind === 'duck') && stage === 'aim' && !held)
+				// Waiting for it, not walking off.
+				held = { ...IDLE }
 		}
-		choices.set(racer.id, {
-			held,
-			from: t,
-			until: t + 10 + Math.floor(Math.random() * 10),
-		})
-		return held
+		if (held) return held
+
+		// Crabs: hopping one coming at it, over it or onto it; keeping
+		// clear of the rest.
+		for (const crab of show.crabs) {
+			if (crab.stage !== 'walk') continue
+			const dx = crab.x - b.x
+			const coming = Math.sign(crab.vx) === -Math.sign(dx) || Math.abs(dx) < 20
+			if (Math.abs(dx) < 54 && coming && b.grounded)
+				return { ...IDLE, up: true, left: dx < 0, right: dx > 0 }
+			if (Math.abs(dx) < 70) return away(crab.x, 90)
+		}
+
+		// Otherwise wandering a little, and back in from the edge.
+		let w = wander.get(racer.id)
+		if (!w || t >= w.until || Math.abs(w.x - STACK_MIDDLE) > safe) {
+			w = {
+				x: STACK_MIDDLE + (Math.random() * 2 - 1) * Math.max(20, safe - 20),
+				until: t + 60 + Math.floor(Math.random() * 90),
+			}
+			wander.set(racer.id, w)
+		}
+		return run(w.x)
 	}
 
 	return {
 		id: 'mr-claws',
 		ticksLeft,
-		// Up's a Pinch or a Drop, never a jump; carrying, or with no Guard
-		// left, there's no Guarding.
-		controls: (racer, held) => ({
-			...held,
-			up: false,
-			down: held.down && canGuard(racer),
-		}),
 		// In the Sea, lying along it, swimming, a lot lower than stood up (or
 		// treading water, or hopping): the name comes down to just over them.
 		tagRise: (racer) =>
-			inSea(racer)
-				? 16 - Math.round((racer.body.lie ?? 0) * 120)
-				: clawOf(racer).carrying
-					? 74
-					: 16,
-		// While it's played, Drops, or Out; once it's over, how long each lasted on top.
+			inSea(racer) ? 16 - Math.round((racer.body.lie ?? 0) * 120) : 16,
+		// While it's played, crabs knocked off, or Out; once it's over, how long each lasted on top.
 		chip: (racer) => {
 			const c = clawOf(racer)
 			const ended = endedAt()
 			if (ended >= 0) return clock(inSea(racer) ? c.inSeaAt : ended, 'down')
-			return inSea(racer) ? 'Out' : String(c.drops)
+			return inSea(racer) ? 'Out' : String(c.bonks)
 		},
 		score: (racer) =>
-			inSea(racer) ? clawOf(racer).inSeaAt : 1_000_000 + clawOf(racer).drops,
+			inSea(racer) ? clawOf(racer).inSeaAt : 1_000_000 + clawOf(racer).bonks,
 		placeOf,
 		// How long they lasted is in the leaderboard, once it's over.
 		timeNote: () => '',
@@ -826,120 +1452,190 @@ function startMrClaws(world: World): MinigameRun {
 				return inSea(racer)
 					? `Lasted ${clock(c.inSeaAt, 'down')}`
 					: `Survived ${clock(CLAWS_TICKS, 'down')}!`
-			return `Dropped ${c.drops}`
+			const crabs = `${c.bonks} crab${c.bonks === 1 ? '' : 's'} bonked`
+			return inSea(racer)
+				? `Lasted ${clock(c.inSeaAt, 'down')}, ${crabs}`
+				: `Survived, ${crabs}`
 		},
 		done: (racer) => !!world.order() && !inSea(racer),
 		out: inSea,
 		announce: () => {
 			if (world.order()) return undefined
-			const since = now() - (CLAWS_TICKS - CRUMBLE_LEFT)
-			return since >= 0 && since < ANNOUNCED_FOR ? 'Crumbling!' : undefined
+			const t = now()
+			if (t < BOSS_RISES + 20) return 'Mr Claws!'
+			// What's coming, the newest first.
+			for (let i = show.moves.length - 1; i >= 0; i--) {
+				const m = show.moves[i]
+				const stage = stageAt(m, t)?.stage
+				if (m.kind === 'army' && stage === 'call') return 'Crab army!'
+				if (
+					stage !== 'rise' &&
+					stage !== 'aim' &&
+					stage !== 'follow' &&
+					stage !== 'lock'
+				)
+					continue
+				if (m.kind === 'sweep' || m.kind === 'clap') return 'Jump!'
+				if (m.kind === 'duck') return 'Duck!'
+				if (m.kind === 'slam') return 'Get clear!'
+				if (m.kind === 'grab') return 'Run!'
+			}
+			return undefined
 		},
 		step() {
 			if (world.phase() !== 'running') return
 			const decided = !!world.order()
-			crumble()
+			const t = now()
+			if (!decided) schedule()
+			for (const m of show.moves) stepMove(m, decided)
+			// Over: gone, back down into the Sea, and its claws back to rest.
+			for (const m of [...show.moves]) {
+				if (stageAt(m, t + 1)) continue
+				if (
+					m.kind === 'army' &&
+					show.crabs.some((c) => c.stage !== 'fall' && c.stage !== 'flung')
+				)
+					continue
+				for (const side of clawsUsed(m)) show.restFrom[side < 0 ? 0 : 1] = t
+				show.moves.splice(show.moves.indexOf(m), 1)
+				hit.delete(m.id)
+			}
+			stepCrabs(decided)
 			for (const racer of racers) {
 				const b = racer.body
-				const c = clawOf(racer)
 				const under = b.feetY > WATERLINE + 8 && !b.grounded
 				if (inSea(racer) || racer.out || under) {
 					// Not down out of sight, as down a Gap: in the Sea, floating.
 					if (!inSea(racer)) intoSea(racer)
 					racer.out ??= 'fallen'
 					swim(racer)
-					c.was = racer.controls()
 					continue
 				}
-				stepRacer(racer, decided)
+				stepRacer(racer)
 				b.celebrating = decided && !inSea(racer)
-				c.was = decided ? { ...IDLE } : racer.controls()
 			}
-			for (const racer of racers)
-				racer.body.hat = {
-					kind: 'crabHat',
-					pose: poseOf(racer),
-					tired: tiredOf(racer),
-				}
+			racers.forEach((racer, i) => {
+				lastFeet[i] = racer.body.feetY
+			})
 			const tick = world.ticks()
 			show.splashes = show.splashes.filter((s) => tick - s.at < SPLASH_TICKS)
-			show.clashes = show.clashes.filter((s) => tick - s.at < CLASH_TICKS)
 			decide()
 		},
 		frame(): MinigameFrame {
-			const index = (racer: Racer | undefined) =>
-				racer ? racers.indexOf(racer) : -1
 			return {
 				claws: racers.map((racer) => {
 					const c = clawOf(racer)
-					return [
-						c.pinchAt,
-						index(c.carrying),
-						c.carryingSince,
-						Math.round(c.struggle * 100),
-						c.inSeaAt,
-						c.drops,
-						c.safeTill,
-						Math.round(c.guard * 100),
-						c.broken ? 1 : 0,
-					]
+					return [c.inSeaAt, c.bonks, c.grabbedBy?.id ?? -1]
 				}),
-				clashes: show.clashes.map((s) => [
-					Math.round(s.x),
-					Math.round(s.y),
-					s.at,
+				clawMoves: show.moves.map((m) => [
+					m.id,
+					MOVE_KINDS.indexOf(m.kind),
+					m.side,
+					m.at,
+					m.aim,
+					Math.round(m.speed * 100),
+					Math.round(m.x),
+					m.follow,
+					m.lock,
+					m.prey,
+					m.got,
+					Math.round(m.dropX),
+					m.slice,
 				]),
-				clawSplashes: show.splashes.map((s) => [Math.round(s.x), s.at]),
+				clawCrabs: show.crabs.map((c) => [
+					c.id,
+					Math.round(c.x),
+					Math.round(c.y),
+					CRAB_STAGES.indexOf(c.stage),
+					c.since,
+					c.facing,
+				]),
+				clawSlices: [...show.wobble, ...show.fell, ...show.restFrom],
+				clawSplashes: show.splashes.map((s) => [
+					Math.round(s.x),
+					s.at,
+					Math.round((s.big ?? 1) * 10),
+				]),
 			}
 		},
-		apply(a) {
-			stack.half = halfAt(now())
-			for (const racer of racers) clawOf(racer).carriedBy = undefined
+		apply(a, b, share) {
+			const slices = a.clawSlices ?? []
+			for (let i = 0; i < SLICES; i++) {
+				show.wobble[i] = slices[i] ?? -1
+				show.fell[i] = slices[SLICES + i] ?? -1
+			}
+			show.restFrom = [
+				slices[SLICES * 2] ?? -999,
+				slices[SLICES * 2 + 1] ?? -999,
+			]
+			stack.half = halfWith(fallen())
+			show.moves = (a.clawMoves ?? []).map(
+				([
+					id,
+					kind,
+					side,
+					at,
+					aim,
+					speed,
+					x,
+					follow,
+					lock,
+					prey,
+					got,
+					dropX,
+					slice,
+				]) => {
+					// A grab's claw, moving: mixed towards where it'll be.
+					const next = b?.clawMoves?.find((n) => n[0] === id)
+					return {
+						id,
+						kind: MOVE_KINDS[kind],
+						side: side < 0 ? -1 : 1,
+						at,
+						aim,
+						speed: speed / 100,
+						x: next ? lerp(x, next[6], share) : x,
+						follow,
+						lock,
+						prey,
+						got,
+						dropX,
+						slice,
+					}
+				},
+			)
+			show.crabs = (a.clawCrabs ?? []).map(
+				([id, x, y, stage, since, facing]) => {
+					const next = b?.clawCrabs?.find((n) => n[0] === id)
+					return {
+						id,
+						x: next ? lerp(x, next[1], share) : x,
+						y: next ? lerp(y, next[2], share) : y,
+						vx: 0,
+						vy: 0,
+						stage: CRAB_STAGES[stage],
+						since,
+						facing,
+						until: 0,
+					}
+				},
+			)
+			show.splashes = (a.clawSplashes ?? []).map(([x, at, big]) => ({
+				x,
+				at,
+				big: big / 10,
+			}))
 			racers.forEach((racer, i) => {
 				const c = clawOf(racer)
-				const [
-					pinchAt,
-					carrying,
-					since,
-					struggle,
-					inSeaAt,
-					drops,
-					safeTill,
-					guard,
-					broken,
-				] = a.claws?.[i] ?? []
-				c.pinchAt = pinchAt ?? -1
-				c.snapped = c.pinchAt < 0 || now() - c.pinchAt >= LANDS
-				c.carrying = carrying !== undefined ? racers[carrying] : undefined
-				c.carryingSince = since ?? -1
-				c.struggle = (struggle ?? 0) / 100
+				const [inSeaAt, bonks, grabbedBy] = a.claws?.[i] ?? []
 				c.inSeaAt = inSeaAt ?? -1
-				c.drops = drops ?? 0
-				c.safeTill = safeTill ?? -1
-				c.guard = (guard ?? 100) / 100
-				c.broken = broken === 1
-			})
-			for (const racer of racers) {
-				const c = clawOf(racer)
-				if (c.carrying) {
-					clawOf(c.carrying).carriedBy = racer
-					c.carrying.body.standStill = true
-					c.carrying.body.tilt = 90 * racer.body.facing
-				}
+				c.bonks = bonks ?? 0
+				c.grabbedBy = show.moves.find((m) => m.id === grabbedBy)
 				racer.body.celebrating = !!world.order() && !inSea(racer)
-				racer.body.hat = {
-					kind: 'crabHat',
-					pose: poseOf(racer),
-					tired: tiredOf(racer),
-				}
+				racer.body.hat = { kind: 'crabHat' }
 				if (inSea(racer)) poseInWater(world, racer, WATERLINE)
-				else if (!c.carriedBy) {
-					racer.body.standStill = undefined
-					racer.body.tilt = undefined
-				}
-			}
-			show.clashes = (a.clashes ?? []).map(([x, y, at]) => ({ x, y, at }))
-			show.splashes = (a.clawSplashes ?? []).map(([x, at]) => ({ x, at }))
+				else racer.body.standStill = c.grabbedBy ? true : undefined
+			})
 		},
 	}
 }

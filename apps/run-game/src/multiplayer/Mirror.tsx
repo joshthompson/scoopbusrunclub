@@ -172,14 +172,20 @@ export default function Mirror(props: {
 		const latest = frames[frames.length - 1]
 		if (!latest) return
 		const target = latest.ticks - BEHIND_TICKS
-		if (playhead === undefined || Math.abs(target - playhead) > JUMP_TICKS)
-			playhead = target
-		else playhead += 1 + (target - playhead) * CATCH_UP
-		playhead = Math.min(playhead, latest.ticks)
+		const jumped =
+			playhead === undefined || Math.abs(target - playhead) > JUMP_TICKS
+		playhead = Math.min(
+			jumped || playhead === undefined
+				? target
+				: playhead + 1 + (target - playhead) * CATCH_UP,
+			latest.ticks,
+		)
 
 		// The newest frame it's passed, and the next.
 		let at = 0
 		while (at + 1 < frames.length && frames[at + 1].ticks <= playhead) at++
+		// Jumped on past frames it never showed: not their sounds, all at once.
+		if (jumped && at > 0) heardUpTo = Math.max(heardUpTo, frames[at - 1].ticks)
 		for (const frame of frames.slice(0, at + 1)) {
 			for (const p of frame.joined) intros.set(p.id, p)
 			if (frame.ticks > heardUpTo) {

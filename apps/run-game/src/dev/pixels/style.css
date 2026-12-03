@@ -1058,6 +1058,16 @@ canvas.bg {
 	min-height: 0;
 	margin: 2px 0 10px;
 }
+/* Approved, or not (see ../done.css): at the end of the file's row. */
+.side #approved {
+	flex: none;
+	align-self: center;
+}
+/* Not while there's anything unsaved: it's what's saved that's approved. */
+.side #approved:disabled {
+	opacity: 0.4;
+	cursor: default;
+}
 .file-actions {
 	display: flex;
 	align-items: center;

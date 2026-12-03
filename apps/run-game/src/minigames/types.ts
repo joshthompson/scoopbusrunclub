@@ -109,9 +109,8 @@ export interface MinigameRun {
 	 */
 	shift?(racer: Racer): { x: number; y: number }
 	/**
-	 * What `racer` holding `held` comes to, for running about: Mr Claws'
-	 * up is a Pinch, not a jump, so the engine's told it's not held. As
-	 * held, if not said. On the Host only.
+	 * What `racer` holding `held` comes to, for running about. As held, if
+	 * not said. On the Host only.
 	 */
 	controls?(racer: Racer, held: Controls): Controls
 	/**
@@ -307,16 +306,20 @@ export interface MinigameFrame {
 	rockEnd?: number
 	// Mr Claws' fields, below this line.
 	/**
-	 * Mr Claws: each racer's [Pinch begun at (-1 not), who they're carrying
-	 * (their place in the racers, -1 nobody), carrying since, Struggle
-	 * (out of 100), in the Sea at (-1 not), how many they've sent in,
-	 * safe till, Guard left (out of 100), Guard broken (1)], by the race's
-	 * ticks; and Clashes, [x, y, at]; and
-	 * splashes, [x, at].
+	 * Mr Claws: each racer's [in the Sea at (-1 not), crabs knocked off, up
+	 * in the claw of (a Move's id, -1 not)], by the race's ticks; his Moves,
+	 * [id, kind (its place in `MOVE_KINDS`), side, begun at, aim, speed (out
+	 * of 100), x, follow, lock, prey, got, drop x, slice] (see `Move`); his
+	 * army's crabs, [id, x, y, stage (its place in `CRAB_STAGES`), since (the
+	 * world's ticks), facing]; when each slice began wobbling, then when each
+	 * fell, then when each claw came back to rest; and splashes, [x, at, how
+	 * big (out of 10)].
 	 */
 	claws?: number[][]
-	clashes?: [number, number, number][]
-	clawSplashes?: [number, number][]
+	clawMoves?: number[][]
+	clawCrabs?: [number, number, number, number, number, number][]
+	clawSlices?: number[]
+	clawSplashes?: [number, number, number][]
 	// Fika Defence's fields, below this line.
 	/** Fika Defence: each table's places, what's on each (its place in `SPREAD`, -1 nothing). */
 	fikaTables?: [number[], number[]]

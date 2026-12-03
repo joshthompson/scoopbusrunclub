@@ -882,6 +882,20 @@ export function hush<T>(fn: () => T): T {
 	}
 }
 
+/**
+ * When each sound last started, by the context's clock. The same one again
+ * this soon would only play it louder: two listeners hearing one key, four
+ * jumping at once, a backlog caught up on.
+ */
+const startedAt = new Map<Sound, number>()
+const AGAIN_AFTER = 0.03
+/**
+ * A sound's waiting for the context to get going (it's starting, or
+ * resuming): just the one. Its clock's stopped meanwhile, so every sound
+ * after it would be lined up at the same moment, and all go off together.
+ */
+let waiting = false
+
 export function play(sound: Sound) {
 	if (hushed) return
 	overheard?.(sound)
@@ -890,6 +904,14 @@ export function play(sound: Sound) {
 	try {
 		const context = audioContext()
 		wake(context)
+		const now = context.currentTime
+		// Never negative, but for a new context's clock (a dev server's reload).
+		const since = now - (startedAt.get(sound) ?? Number.NEGATIVE_INFINITY)
+		if (since >= 0 && since < AGAIN_AFTER) return
+		if (context.state === 'running') waiting = false
+		else if (waiting) return
+		else waiting = true
+		startedAt.set(sound, now)
 		voice(context, context.destination, sound)
 	} catch {
 		// No Web Audio: the game's just quiet.

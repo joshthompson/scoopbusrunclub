@@ -481,8 +481,6 @@ export interface SlamShow {
 	smack?: SlamSmack
 	/** The chair, used and fallen apart, in pieces on the floor. */
 	wrecks: SlamWreck[]
-	/** For testing (see `DebugMenu`): the chair, straight into `racer`'s hands, if they're still in it. */
-	giveChair?: (racer: Racer) => void
 	/** The top of the mat. */
 	mat: number
 }
@@ -713,14 +711,6 @@ function startScoopSlam(world: World): MinigameRun {
 		const hat = putBy.get(racer.id)
 		if (hat) racer.body.hat = hat
 		putBy.delete(racer.id)
-	}
-
-	show.giveChair = (racer) => {
-		if (world.phase() !== 'running' || world.order() || out(racer)) return
-		wear(racer, 'chair')
-		world.popup(POWER_SAYS.chair, racer.body.x, racer.body.feetY - 90)
-		play('pop')
-		say('pickChair', racer)
 	}
 
 	/** How many lines they've said: one each, turn and turn about. */

@@ -44,6 +44,9 @@ const heard = new WeakSet<World>()
 export function soundEruption(world: World) {
 	const ticks = world.ticks()
 	if (ticks <= 0 || world.phase() !== 'running') return
+	// A minigame that's over: quiet. Jump Rope's lava, blorping on in time
+	// under a rope that's stopped, sounds like the rope still going.
+	if (world.minigame && world.order()) return
 	const look = world.course.look
 	const middle = world.camera() + world.viewWidth() / 2
 	for (const pit of look?.lava ?? [])
