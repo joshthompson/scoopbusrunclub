@@ -67,6 +67,7 @@ import { syncFurbies } from './FurbyController'
 import { createGhostController } from './GhostController'
 import { HeaderOverlay } from './HeaderOverlay'
 import { addBehindBus, addToPath } from './PathOrder'
+import { createPramRiderController } from './PramRiderController'
 import { pumpkinAt, syncPumpkins } from './PumpkinController'
 import {
 	RUNNER_LABEL_RENDER_DISTANCE,
@@ -318,6 +319,62 @@ function updateRunnerSpeedsAndConnections(
 			setter({ ...getter(), connectedTo: nextFastest.key })
 		}
 	}
+}
+
+/**
+ * Members who ride in August's pram the weeks they're away and August runs, in
+ * order of who gets the seat if more than one is missing. Add a member here to
+ * bring them along too — the only requirement is a run sprite to crop from.
+ */
+const PRAM_RIDERS: RunnerName[] = ['keith']
+
+/**
+ * Which member, if any, rides in August's pram this week: August out running
+ * with the buggy on the latest Saturday, and a pram rider not running himself —
+ * so rather than draw him running on his own (which the header does for anyone
+ * with a result, whether or not they ran this week), he's brought along for the
+ * ride.
+ *
+ * Keyed off how the header renders each of them, not off who merely volunteered:
+ * someone stood at a post (a scanner, a marshal, …) is already drawn there, so
+ * the gag steps aside — it's only for a rider who would otherwise be running. A
+ * volunteer role the header doesn't recognise leaves them running, so it counts
+ * as not running here too. Halloween is handled separately, by the roster and
+ * the rider's own visibility: a special event this everyday gag steps aside for.
+ */
+function pramRider(
+	results: RunResultItem[],
+	volunteers: VolunteerItem[],
+): RunnerName | undefined {
+	let latestSaturday: string | undefined
+	for (const result of results) {
+		if (!latestSaturday || result.date > latestSaturday)
+			latestSaturday = result.date
+	}
+	for (const vol of volunteers) {
+		if (!latestSaturday || vol.date > latestSaturday) latestSaturday = vol.date
+	}
+	if (!latestSaturday) return undefined
+
+	const latestVol = (id: string) => {
+		let best: VolunteerItem | undefined
+		for (const vol of volunteers) {
+			if (vol.parkrunId === id && (!best || vol.date > best.date)) best = vol
+		}
+		return best
+	}
+	const ran = (id: string) =>
+		results.some((r) => r.parkrunId === id && r.date === latestSaturday)
+	const atAPost = (id: string) =>
+		isStandingState(determineRunnerState(latestVol(id), latestSaturday))
+
+	const augustId = runners.august[0]().id
+	if (!ran(augustId) || atAPost(augustId)) return undefined
+
+	return PRAM_RIDERS.find((key) => {
+		const id = runners[key][0]().id
+		return !ran(id) && !atAPost(id)
+	})
 }
 
 /** Names of club members whose birthday is today (DD/MM), for the birthday flyby. */
@@ -618,6 +675,13 @@ export function ScoopBusHeader(props: ScoopBusHeaderProps) {
 	// set above, since their pace is derived from the club's spread
 	registerCustomRacers(props.customRacers)
 
+	// A member comes along in August's pram the weeks August runs and they don't
+	// — but not at Halloween, when the whole club is out running the zombie game.
+	// Decided once, as the scene is built: they run on their own otherwise.
+	const riderId = isHalloween()
+		? undefined
+		: pramRider(props.results, props.volunteers)
+
 	/**
 	 * Rain clouds go down by half — twice what the sky behind them takes, so
 	 * they read as the heavy things the rain is falling out of rather than the
@@ -650,7 +714,12 @@ export function ScoopBusHeader(props: ScoopBusHeaderProps) {
 			// Create Runners
 			const runnerIds = (
 				Object.keys(runners) as (keyof typeof runners)[]
-			).filter((key) => hasHeaderArtwork(runners[key][0]()))
+			).filter(
+				(key) =>
+					hasHeaderArtwork(runners[key][0]()) &&
+					// This week's pram rider rides along rather than running himself.
+					key !== riderId,
+			)
 			const guestRunnerIds = Object.keys(guestRunners).filter((key) =>
 				hasHeaderArtwork(guestRunners[key][0]()),
 			)
@@ -669,6 +738,16 @@ export function ScoopBusHeader(props: ScoopBusHeaderProps) {
 				)
 				// Nearer the front of the path draws on top.
 				.sort((a, b) => a.data.ground() - b.data.ground())
+
+			// Sit this week's rider in August's pram, attached like a hat so they
+			// ride along with it. August is in the scene whenever this is on (he
+			// ran), so he's there to carry them.
+			if (riderId) {
+				const august = runnerControllers.find(
+					(controller) => controller.data.runnerId === 'august',
+				)
+				august?.attach(createPramRiderController(august.data.id, riderId))
+			}
 
 			// Add clouds
 			const CLOUD_DIST = 360
