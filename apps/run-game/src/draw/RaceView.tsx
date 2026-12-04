@@ -242,6 +242,10 @@ export function createRaceScene(world: World, step?: (world: World) => void) {
 		// In a race's own T-shirt, everyone: the club's own, drawn by hand,
 		// recoloured into it (see `runners/raceShirts.ts`).
 		resolveAsset: shirt ? (url) => inRaceShirt(shirt, url) : undefined,
+		// While developing, a Controller that changes without a signal saying
+		// so is a Canvas Issue on the console: the Canvas Renderer only reads
+		// one again when a signal does. Such a Controller takes `volatile`.
+		checkSignals: import.meta.env.DEV,
 		setup(scene) {
 			scene.addController(
 				createGameController(world, step),

@@ -528,6 +528,8 @@ export function createSmokeWall(world: World) {
 	const ground = () => world.terrain.groundY(front())
 	return [
 		createController({
+			// Where the bus is, which isn't a signal: read afresh every paint.
+			volatile: true,
 			init: () => ({
 				id: 'smoke-wall',
 				// Over the bus's own parts: its back half in it.
