@@ -60,6 +60,18 @@ Anything else is a Canvas Issue: a `clip-path`, a custom property, a `background
 
 On WebKit the `filter` only recolours what `drawDefault()` paints, not what the hook paints itself (see "Filters" below).
 
+### Where it is, and its `style`: from signals
+
+Since ScoopJS 0.4 the Canvas Renderer reads a Controller's `x`, `y`, `width`, `height`, `rotation`, scale and `style` again only when a signal they read changes. A value that changes without a signal is not seen, and the Sprite stays where it was.
+
+- Read a signal in the accessor. `world.ticks()` is one, set every Tick, so an accessor that reads it is always up to date.
+- Read it **before** any early return. `if (!state.scooped) return undefined` ahead of `world.ticks()` reads no signal, so nothing says when `scooped` is set.
+- Where the value comes from the world's plain fields and nothing else, give the Controller `volatile: true`. It's then read afresh every paint, with everything attached to it. `createScoopable` and the eruption's smoke wall do this.
+
+The Draw Hook itself runs every paint, and can read anything.
+
+While developing, both Scenes have `checkSignals` on: a Controller that changes without a signal is logged as `[scoopjs:canvas] unsupported position changed without a signal` (or `style changed`), once per type, and listed by `canvasIssues()`. ScoopJS's [upgrade guide](https://joshthompson.github.io/scoopjs/upgrading-to-0.4) has the rest.
+
 ## The helpers
 
 Put shared painting code under `draw/paint/`, or next to the art it paints in `draw/art/`, and reuse what's there before writing more.

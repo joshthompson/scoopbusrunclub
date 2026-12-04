@@ -58,6 +58,9 @@ export function createScoopable(options: {
 		return `translate(${x + dx}px, ${y + dy}px) rotate(${turn}deg) translate(${-dx}px, ${-dy}px)`
 	}
 	return createController({
+		// Scooped, and flying, by its obstacle's state, which isn't a signal:
+		// read afresh every paint.
+		volatile: true,
 		draw: options.draw,
 		drawReach: options.drawReach,
 		init: () => ({

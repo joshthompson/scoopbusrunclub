@@ -701,6 +701,10 @@ export function ScoopBusHeader(props: ScoopBusHeaderProps) {
 		// Every sprite in the header in its `-halloween`, `-christmas` or `-snow`
 		// look while that's on.
 		resolveAsset: seasonalAsset,
+		// While developing, a Controller that changes without a signal saying
+		// so is a Canvas Issue on the console: the Canvas Renderer only reads
+		// one again when a signal does. Such a Controller takes `volatile`.
+		checkSignals: import.meta.env.DEV,
 		afterEnterFrames({ $scene }) {
 			// Worked out once a tick, for the labels in `HeaderOverlay` and the
 			// pumpkins lighting up.
