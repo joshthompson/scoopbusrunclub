@@ -144,10 +144,11 @@ export function GraphSVG(props: GraphProps) {
 	// Another member, or walks in or out, and the old stretch means nothing.
 	createEffect(on(runnerResults, () => setPickedRange(null), { defer: true }))
 
-	/** Only once there are too many runs to show at once. */
-	const hasRangeSlider = createMemo(
-		() => runnerResults().length > DEFAULT_SHOWN_RUNS,
-	)
+	/**
+	 * For any member with a stretch of runs to pick from: it keeps at least two
+	 * shown, so with fewer than three there'd be nothing to pick.
+	 */
+	const hasRangeSlider = createMemo(() => runnerResults().length > 2)
 
 	/** First and last index of the runs on the graph. */
 	const shownRange = createMemo<[number, number]>(() => {
