@@ -307,43 +307,11 @@ export function LargestClubsPage() {
 				<Show when={message()}>
 					<p class={styles.message}>{message()}</p>
 				</Show>
-				{/* Below two weeks of history there's only one window to pick. */}
-				<Show when={maxWindowWeeks() > 1}>
-					<label class={styles.window}>
-						<span>
-							Projected from the last{' '}
-							<strong class={styles.windowWeeks}>
-								{windowWeeks() === 1 ? 'week' : `${windowWeeks()} weeks`}
-							</strong>
-						</span>
-						<input
-							type="range"
-							min="1"
-							max={maxWindowWeeks()}
-							step="1"
-							value={windowWeeks()}
-							class={styles.windowSlider}
-							style={{
-								'--fill': `${(windowWeeks() - 1) / (maxWindowWeeks() - 1)}`,
-								'--ticks': `${maxWindowWeeks() - 1}`,
-							}}
-							onInput={(event) =>
-								setChosenWindowWeeks(Number(event.currentTarget.value))
-							}
-							// On release, not on every step of the drag.
-							onChange={(event) =>
-								track('projection_window_changed', {
-									projection_weeks: Number(event.currentTarget.value),
-								})
-							}
-						/>
-					</label>
-				</Show>
 				<Show
 					when={!snapshots.loading}
 					fallback={<div class={styles.loading}>Loading...</div>}
 				>
-					<LargestClubsGraph snapshots={snapshots() ?? []} />
+					<LargestClubsGraph snapshots={snapshots() ?? []} pixel />
 				</Show>
 			</FieldBlock>
 			<DirtBlock title="Latest Standings">
@@ -353,6 +321,38 @@ export function LargestClubsPage() {
 				>
 					<Show when={latest().week}>
 						{(week) => <p class={styles.week}>Snapshot taken {week()}</p>}
+					</Show>
+					{/* Below two weeks of history there's only one window to pick. */}
+					<Show when={maxWindowWeeks() > 1}>
+						<label class={styles.window}>
+							<span>
+								Averages based on{' '}
+								<strong class={styles.windowWeeks}>
+									{windowWeeks() === 1 ? '1 week' : `${windowWeeks()} weeks`}
+								</strong>
+							</span>
+							<input
+								type="range"
+								min="1"
+								max={maxWindowWeeks()}
+								step="1"
+								value={windowWeeks()}
+								class={styles.windowSlider}
+								style={{
+									'--fill': `${(windowWeeks() - 1) / (maxWindowWeeks() - 1)}`,
+									'--ticks': `${maxWindowWeeks() - 1}`,
+								}}
+								onInput={(event) =>
+									setChosenWindowWeeks(Number(event.currentTarget.value))
+								}
+								// On release, not on every step of the drag.
+								onChange={(event) =>
+									track('projection_window_changed', {
+										projection_weeks: Number(event.currentTarget.value),
+									})
+								}
+							/>
+						</label>
 					</Show>
 					<Table
 						columns={buildColumns(

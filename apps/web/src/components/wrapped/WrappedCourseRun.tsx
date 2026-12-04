@@ -1,3 +1,9 @@
+import {
+	CourseTrees,
+	courseDepth,
+	paintRoute,
+} from '@/components/PixelReplayCourse'
+import { DEFAULT_PIXEL_SIZE, PixelPainter } from '@/components/pixelGraph'
 import { Emoji } from '@/components/ui/Emoji'
 import { RUNNER_SIZE, type RunnerData, runners } from '@/data/runners'
 import {
@@ -8,16 +14,14 @@ import {
 } from '@/utils/api'
 import {
 	type CourseRoute,
-	HEAD_SIZE,
+	type Point2D,
 	courseEndPoint,
 	courseRoute,
 	courseTreeImages,
 	cumulativeDistances,
 	finishScatter,
-	placeTrees,
+	placeReplayTrees,
 	pointAtFraction,
-	routePathD,
-	treeImage,
 } from '@/utils/courseReplay'
 import { getEventName } from '@/utils/events'
 import { ZOMBIE_TINT, isHalloween } from '@/utils/halloween'
@@ -39,8 +43,10 @@ import { pausableClock, useStoryPaused } from './storyPause'
  * A little replay for Wrapped: the club's members running round a parkrun's
  * course on one Saturday, sped right up and played over and over, the way the
  * replay page plays it at the press of a button. Built on the replay page's
- * own course (`utils/courseReplay.ts`), with the runners in their running
- * sprites rather than as heads, and sat down once they're over the line.
+ * own course (`utils/courseReplay.ts`), drawn as its pixel map is (the route
+ * in pixel lines, the trees stood in depth among the runners), with the
+ * runners in their running sprites rather than as heads, and sat down once
+ * they're over the line.
  */
 
 // ---------------------------------------------------------------------------
@@ -140,8 +146,13 @@ const RUN_FRAME_MS = 90
 /** CSS pixels to one of the sprites' own: the 1.5x the site draws its pixel art at. */
 const SPRITE_SCALE = 1.5
 
-/** Trees round the course: fewer than the replay page's, on a smaller map. */
-const TREE_COUNT = 14
+/** CSS pixels to a cell of the route, as on the replay page. */
+const PIXEL = DEFAULT_PIXEL_SIZE
+
+/** Down onto the cell grid. */
+const snapDown = (value: number) => Math.floor(value / PIXEL) * PIXEL
+/** To the nearest cell. */
+const snap = (value: number) => Math.round(value / PIXEL) * PIXEL
 
 // ---------------------------------------------------------------------------
 // Runners
@@ -342,9 +353,12 @@ export function WrappedCourseRun(props: {
 		const { width, height } = boxSize()
 		if (!f || !width || !height) return undefined
 		const aspect = f.view.width / f.view.height
-		return width / height > aspect
-			? { width: height * aspect, height }
-			: { width, height: width / aspect }
+		const fitted =
+			width / height > aspect
+				? { width: height * aspect, height }
+				: { width, height: width / aspect }
+		// On the cell grid, so the route's pixels land on the screen's.
+		return { width: snapDown(fitted.width), height: snapDown(fitted.height) }
 	})
 
 	/** How many SVG units to a CSS pixel. */
@@ -354,26 +368,49 @@ export function WrappedCourseRun(props: {
 		return f && s ? f.view.width / s.width : 1
 	}
 
+	/** A point in the course's units, in CSS pixels in the stage. */
+	const toPixels = (point: Point2D): Point2D => {
+		const f = field()
+		const st = stage()
+		if (!f || !st) return { x: 0, y: 0 }
+		return {
+			x: ((point.x - f.view.x) / f.view.width) * st.width,
+			y: ((point.y - f.view.y) / f.view.height) * st.height,
+		}
+	}
+
+	const pixelPath = createMemo(() => field()?.route.path.map(toPixels) ?? [])
+
 	/** Trees, placed once the course is known and its size on screen is. */
 	const trees = createMemo(() => {
 		const f = field()
-		if (!f || !stage()) return []
-		const head = HEAD_SIZE * unitsPerPixel() * 0.7
-		return placeTrees(
-			f.route.path,
-			f.route.width,
-			f.route.height,
-			head * 1.5,
-			head * 2.2,
-			head * (8 / HEAD_SIZE),
-			head * (16 / HEAD_SIZE),
-			head * 1.5,
+		const st = stage()
+		if (!f || !st) return []
+		return placeReplayTrees(
+			pixelPath(),
+			st.width,
+			st.height,
 			f.route.path.length * 7919 + Math.round(f.route.width * 31),
-			TREE_COUNT,
-		).map((tree, i) => treeImage(tree, i, head))
+		)
 	})
 
-	/** Where everyone is, as a share of the course's box, and what they're doing. */
+	let canvas: HTMLCanvasElement | undefined
+	createEffect(() => {
+		const st = stage()
+		if (!canvas || !st) return
+		const columns = st.width / PIXEL
+		const rows = st.height / PIXEL
+		if (canvas.width !== columns) canvas.width = columns
+		if (canvas.height !== rows) canvas.height = rows
+		canvas.style.width = `${st.width}px`
+		canvas.style.height = `${st.height}px`
+		const context = canvas.getContext('2d')
+		if (!context) return
+		context.clearRect(0, 0, columns, rows)
+		paintRoute(new PixelPainter(context, PIXEL, (c) => c), pixelPath())
+	})
+
+	/** Where everyone is, in CSS pixels on the cell grid, and what they're doing. */
 	const positions = createMemo(() => {
 		const f = field()
 		if (!f) return []
@@ -395,10 +432,11 @@ export function WrappedCourseRun(props: {
 				f.cumDist,
 				Math.min(1, fraction + 0.004),
 			)
+			const at = toPixels(point)
 			return {
 				over,
-				left: ((point.x - f.view.x) / f.view.width) * 100,
-				top: ((point.y - f.view.y) / f.view.height) * 100,
+				left: snap(at.x),
+				top: snap(at.y),
 				facingRight: !over && ahead.x > point.x + 0.01,
 			}
 		})
@@ -420,55 +458,17 @@ export function WrappedCourseRun(props: {
 							height: `${stage()?.height}px`,
 						}}
 					>
-						<svg
-							viewBox={`${f().view.x} ${f().view.y} ${f().view.width} ${f().view.height}`}
-							class={styles.svg}
-							preserveAspectRatio="xMidYMid meet"
-							aria-hidden="true"
-						>
-							<For each={trees()}>
-								{(tree) => (
-									<image
-										href={tree.href}
-										x={tree.x}
-										y={tree.y}
-										height={tree.height}
-										preserveAspectRatio="xMidYMax meet"
-										style={{
-											opacity: '0.9',
-											filter: tree.filter,
-											'image-rendering': 'pixelated',
-										}}
-									/>
-								)}
-							</For>
-							{/* A wide pale trail, with the route drawn dark along it. */}
-							<path
-								d={f().pathD}
-								fill="none"
-								stroke="rgba(255,255,255,0.45)"
-								stroke-width={14 * unitsPerPixel()}
-								stroke-linecap="round"
-								stroke-linejoin="round"
-							/>
-							<path
-								d={f().pathD}
-								fill="none"
-								stroke="rgba(26,16,20,0.85)"
-								stroke-width={4 * unitsPerPixel()}
-								stroke-linecap="round"
-								stroke-linejoin="round"
-								stroke-dasharray={`${10 * unitsPerPixel()} ${6 * unitsPerPixel()}`}
-							/>
-						</svg>
+						<canvas ref={canvas} class={styles.canvas} />
+						<CourseTrees trees={trees()} />
 
 						<Show when={f().end}>
 							{(end) => (
 								<div
 									class={styles.finish}
 									style={{
-										left: `${((end().x - f().view.x) / f().view.width) * 100}%`,
-										top: `${((end().y - f().view.y) / f().view.height) * 100}%`,
+										left: `${snap(toPixels(end()).x)}px`,
+										top: `${snap(toPixels(end()).y)}px`,
+										'z-index': courseDepth(toPixels(end()).y),
 									}}
 								>
 									<Emoji emoji="🏁" animation="none" />
@@ -477,7 +477,7 @@ export function WrappedCourseRun(props: {
 						</Show>
 
 						{/* Over the runners as they are, not as they're placed, so each keeps
-						    its element; `z-index` stands nearer ones in front. */}
+						    its element; `z-index` stands nearer ones in front, trees too. */}
 						<For each={courseRunners()}>
 							{(runner, i) => {
 								const spot = () => positions()[i()]
@@ -487,9 +487,9 @@ export function WrappedCourseRun(props: {
 											<div
 												class={styles.runner}
 												style={{
-													left: `${at().left}%`,
-													top: `${at().top}%`,
-													'z-index': Math.round(at().top * 10),
+													left: `${at().left}px`,
+													top: `${at().top}px`,
+													'z-index': courseDepth(at().top),
 													filter: isHalloween() ? ZOMBIE_TINT : undefined,
 												}}
 											>
@@ -575,7 +575,6 @@ function buildField(eventId: string, data: CourseData) {
 		route,
 		cumDist,
 		end,
-		pathD: routePathD(route),
 		view: {
 			x: -margin,
 			y: -margin * 1.6,
@@ -599,19 +598,22 @@ const styles = {
 	stage: css({
 		position: 'relative',
 		flexShrink: 0,
+		// The depths in it are its own, not the slide's.
+		isolation: 'isolate',
 	}),
-	svg: css({
+	canvas: css({
 		position: 'absolute',
-		inset: 0,
-		width: '100%',
-		height: '100%',
-		overflow: 'visible',
+		top: 0,
+		left: 0,
+		display: 'block',
+		imageRendering: 'pixelated',
 	}),
+	/** The flag at its art's own size, a CSS pixel to each of its pixels. */
 	finish: css({
 		position: 'absolute',
 		translate: '-50% -100%',
-		fontSize: '1.4rem',
-		zIndex: 1,
+		fontSize: '16px',
+		lineHeight: 1,
 	}),
 	runner: css({
 		position: 'absolute',

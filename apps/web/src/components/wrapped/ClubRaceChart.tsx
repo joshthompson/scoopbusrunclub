@@ -1,8 +1,19 @@
+import { createGraphGeometry, createGraphWidth } from '@/components/graph'
+import {
+	DEFAULT_PIXEL_SIZE,
+	PIXEL_LAYER,
+	PixelGraphFrame,
+	PixelGraphLine,
+	PixelGraphOverlay,
+	PixelGraphPointMarker,
+	PixelGraphText,
+	pixelTextWidth,
+} from '@/components/pixelGraph'
 import { PixelStar } from '@/components/ui/PixelStar'
 import type { WrappedStats } from '@/utils/wrapped'
 import { css } from '@style/css'
 import {
-	For,
+	Index,
 	Show,
 	createMemo,
 	createSignal,
@@ -19,30 +30,23 @@ export type ClubRace = NonNullable<
 const DRAW_MS = 3200
 const DELAY_MS = 250
 
-// The chart's own units: an SVG box the lines are drawn into.
-const WIDTH = 320
-const HEIGHT = 200
+/** The chart's shape, kept as its width changes: wider than tall. */
+const ASPECT = 200 / 320
 /** Room round the lines: the labels go above and below their ends. */
 const PAD = { top: 30, right: 14, bottom: 30, left: 14 }
 
 /** Ours in the site's Scoop Bus pink, as on the largest clubs graph. */
 const OUR_COLOR = 'var(--pink-rose)'
 const THEIR_COLOR = '#c7d2fe'
+/** The slide's dark, round the lines and the letters. */
+const OUTLINE = '#1a1014'
+/** The labels are white, to read over either line. */
+const LABEL_COLOR = '#fff'
 
 const OUR_LABEL = 'Scoop Bus'
 
-/** About how wide a label's letters are, in the chart's units, at its size. */
-const LABEL_CHAR_WIDTH = 6.8
-
-/**
- * Where a label ending at its line's tip goes: at the tip, unless that would
- * run its start off the left edge, early on, when the tip's still near it.
- */
-const labelX = (tipX: number, text: string) =>
-	Math.min(
-		WIDTH - PAD.right,
-		Math.max(tipX, PAD.left + text.length * LABEL_CHAR_WIDTH),
-	)
+/** The star's size: 13 of its pixels at 2px each. */
+const STAR_SIZE = 26
 
 /** Gentle in, gentle out, so the lines ease across. */
 const ease = (t: number) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2)
@@ -75,53 +79,49 @@ export function ClubRaceChart(props: { race: ClubRace; still?: boolean }) {
 		onCleanup(() => cancelAnimationFrame(frame))
 	})
 
-	/** Where every week lands, for both clubs, in the chart's units. */
+	const { width, ref: containerRef } = createGraphWidth(320)
+
+	const geometry = createMemo(() => {
+		const all = props.race.clubs.flatMap((c) => c.runs)
+		const w = width()
+		return createGraphGeometry({
+			width: w,
+			height: Math.round(w * ASPECT),
+			margin: PAD,
+			count: props.race.weeks.length,
+			yMin: Math.min(...all),
+			yMax: Math.max(Math.min(...all) + 1, ...all),
+		})
+	})
+
+	/** Where every week lands, for both clubs, in CSS pixels. */
 	const plotted = createMemo(() => {
-		const { clubs, weeks } = props.race
-		const all = clubs.flatMap((c) => c.runs)
-		const low = Math.min(...all)
-		const high = Math.max(...all)
-		const span = Math.max(1, high - low)
-		const x = (i: number) =>
-			PAD.left +
-			(weeks.length > 1 ? i / (weeks.length - 1) : 1) *
-				(WIDTH - PAD.left - PAD.right)
-		const y = (runs: number) =>
-			HEIGHT -
-			PAD.bottom -
-			((runs - low) / span) * (HEIGHT - PAD.top - PAD.bottom)
-		return clubs.map((club) => ({
+		const { toX, toY } = geometry()
+		return props.race.clubs.map((club) => ({
 			...club,
-			points: club.runs.map((runs, i) => ({ x: x(i), y: y(runs), runs })),
+			label: club.isUs ? OUR_LABEL : club.name,
+			points: club.runs.map((runs, i) => ({ x: toX(i), y: toY(runs) })),
 		}))
 	})
 
-	/** A club's line as far as it's drawn, and where its tip is. */
-	const drawn = (points: { x: number; y: number; runs: number }[]) => {
-		const along = progress() * (points.length - 1)
+	/** A club's line's tip, as far as it's drawn, and its running total there. */
+	const tipOf = (club: ReturnType<typeof plotted>[number]) => {
+		const along = progress() * (club.points.length - 1)
 		const whole = Math.floor(along)
-		const shown = points.slice(0, whole + 1)
-		const next = points[whole + 1]
-		const tip = next
-			? {
-					x: shown[whole].x + (next.x - shown[whole].x) * (along - whole),
-					y: shown[whole].y + (next.y - shown[whole].y) * (along - whole),
-					runs: Math.round(
-						shown[whole].runs +
-							(next.runs - shown[whole].runs) * (along - whole),
-					),
-				}
-			: shown[shown.length - 1]
+		const part = along - whole
+		const from = club.points[whole]
+		const to = club.points[whole + 1] ?? from
+		const runsFrom = club.runs[whole]
+		const runsTo = club.runs[whole + 1] ?? runsFrom
 		return {
-			d: [...shown, tip]
-				.map((p, i) => `${i ? 'L' : 'M'}${p.x.toFixed(1)},${p.y.toFixed(1)}`)
-				.join(' '),
-			tip,
+			x: from.x + (to.x - from.x) * part,
+			y: from.y + (to.y - from.y) * part,
+			runs: Math.round(runsFrom + (runsTo - runsFrom) * part),
 		}
 	}
 
 	const lines = createMemo(() =>
-		plotted().map((club) => ({ ...club, ...drawn(club.points) })),
+		plotted().map((club) => ({ ...club, tip: tipOf(club) })),
 	)
 
 	/** Which line's tip is higher, so its label goes above and the other's below. */
@@ -130,6 +130,20 @@ export function ClubRaceChart(props: { race: ClubRace; still?: boolean }) {
 		const upper = a.tip.y <= b.tip.y ? a : b
 		return upper.isUs === isUs
 	}
+
+	/**
+	 * Where a label ending at its line's tip goes: at the tip, unless that
+	 * would run its start off the left edge, early on, when the tip's still
+	 * near it.
+	 */
+	const labelX = (tipX: number, text: string) =>
+		Math.min(
+			geometry().plotRight,
+			Math.max(
+				tipX,
+				PAD.left + pixelTextWidth(text.toUpperCase()) * DEFAULT_PIXEL_SIZE,
+			),
+		)
 
 	/** Where we went ahead, once the lines have reached it. */
 	const overtake = createMemo(() => {
@@ -142,90 +156,70 @@ export function ClubRaceChart(props: { race: ClubRace; still?: boolean }) {
 	})
 
 	return (
-		<svg
-			viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
-			class={styles.chart}
-			role="img"
-			aria-label={`Total runs through the year: ${props.race.clubs
-				.map(
-					(c) => `${c.isUs ? OUR_LABEL : c.name} ${c.runs[c.runs.length - 1]}`,
-				)
-				.join(', ')}`}
-		>
-			{/* A few faint rules, for a sense of a graph. */}
-			<For each={[0, 1, 2, 3]}>
-				{(n) => (
-					<line
-						x1={PAD.left}
-						x2={WIDTH - PAD.right}
-						y1={PAD.top + (n * (HEIGHT - PAD.top - PAD.bottom)) / 3}
-						y2={PAD.top + (n * (HEIGHT - PAD.top - PAD.bottom)) / 3}
-						stroke="rgba(255,255,255,0.14)"
-						stroke-width="1"
-						stroke-dasharray="3 4"
-					/>
-				)}
-			</For>
-
-			{/* Theirs first, so ours is drawn over it where they cross. */}
-			<For each={lines()}>
-				{(club) => (
-					<path
-						d={club.d}
-						fill="none"
-						stroke={club.isUs ? OUR_COLOR : THEIR_COLOR}
-						stroke-width={club.isUs ? 5 : 4}
-						stroke-linejoin="round"
-						stroke-linecap="round"
-						opacity={club.isUs ? 1 : 0.85}
-					/>
-				)}
-			</For>
-
-			<Show when={overtake()}>
-				{(at) => (
-					// Placed by the outer group, twinkling in the inner one: the
-					// animation's transform would replace the placing one.
-					<g transform={`translate(${at().x - 13} ${at().y - 13})`}>
-						<g class={styles.burst}>
-							<PixelStar scale={2} />
-						</g>
-					</g>
-				)}
-			</Show>
-
-			{/* Each line's tip, with whose it is and its running total. */}
-			<For each={lines()}>
-				{(club) => {
-					const above = () => isUpper(club.isUs)
-					return (
-						<g>
-							<circle
-								cx={club.tip.x}
-								cy={club.tip.y}
-								r={club.isUs ? 6 : 5}
-								fill={club.isUs ? OUR_COLOR : THEIR_COLOR}
-								stroke="#1a1014"
-								stroke-width="2"
-							/>
-							<text
-								x={labelX(
-									club.tip.x,
-									`${club.isUs ? OUR_LABEL : club.name} · ${club.tip.runs.toLocaleString()}`,
-								)}
-								y={club.tip.y + (above() ? -12 : 22)}
-								text-anchor="end"
-								class={styles.label}
-								fill={club.isUs ? OUR_COLOR : THEIR_COLOR}
-							>
-								{club.isUs ? OUR_LABEL : club.name} ·{' '}
-								{club.tip.runs.toLocaleString()}
-							</text>
-						</g>
+		<div ref={containerRef} class={styles.chart}>
+			<PixelGraphFrame
+				geometry={geometry()}
+				ariaLabel={`Total runs through the year: ${props.race.clubs
+					.map(
+						(c) =>
+							`${c.isUs ? OUR_LABEL : c.name} ${c.runs[c.runs.length - 1]}`,
 					)
-				}}
-			</For>
-		</svg>
+					.join(', ')}`}
+				yLabels={[]}
+				xLabels={[]}
+				axes={false}
+				background="transparent"
+			>
+				{/*
+				 * Theirs first, so ours is drawn over it where they cross. By
+				 * position, not by club: they're remade every frame as they draw.
+				 */}
+				<Index each={lines()}>
+					{(club) => (
+						<>
+							<PixelGraphLine
+								points={club().points}
+								color={club().isUs ? OUR_COLOR : THEIR_COLOR}
+								outlineColor={OUTLINE}
+								width={club().isUs ? 2 : 1}
+								progress={progress()}
+							/>
+							{/* Each line's tip, with whose it is and its running total. */}
+							<PixelGraphPointMarker
+								x={club().tip.x}
+								y={club().tip.y}
+								size={club().isUs ? 4 : 3}
+								fill={club().isUs ? OUR_COLOR : THEIR_COLOR}
+								stroke={OUTLINE}
+								layer={PIXEL_LAYER.annotation}
+							/>
+							<PixelGraphText
+								x={labelX(
+									club().tip.x,
+									`${club().label} · ${club().tip.runs.toLocaleString()}`,
+								)}
+								y={club().tip.y + (isUpper(club().isUs) ? -8 : 20)}
+								text={`${club().label} · ${club().tip.runs.toLocaleString()}`}
+								color={LABEL_COLOR}
+								outline={OUTLINE}
+								align="right"
+								valign="bottom"
+							/>
+						</>
+					)}
+				</Index>
+
+				<Show when={overtake()}>
+					{(at) => (
+						<PixelGraphOverlay x={at().x} y={at().y + STAR_SIZE / 2}>
+							<span class={styles.burst}>
+								<PixelStar scale={2} />
+							</span>
+						</PixelGraphOverlay>
+					)}
+				</Show>
+			</PixelGraphFrame>
+		</div>
 	)
 }
 
@@ -235,22 +229,13 @@ const styles = {
 		width: '100%',
 		maxWidth: '420px',
 		margin: '0 auto 1.25rem',
-		overflow: 'visible',
-		// The slide's text shadow is for words, not lines.
-		textShadow: 'none',
-	}),
-	label: css({
-		fontFamily: '"Jersey 10", sans-serif',
-		fontSize: '15px',
-		paintOrder: 'stroke',
-		stroke: '#1a1014',
-		strokeWidth: '3px',
-		strokeLinejoin: 'round',
+		position: 'relative',
 	}),
 	burst: css({
+		display: 'block',
 		animation: 'giftTwinkle 900ms ease-in-out infinite',
-		transformBox: 'fill-box',
 		transformOrigin: 'center',
 		_motionReduce: { animation: 'none' },
+		'& svg': { display: 'block' },
 	}),
 }

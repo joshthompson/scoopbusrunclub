@@ -1,4 +1,5 @@
 import { BackSignButton } from '@/components/BackSignButton'
+import { PixelReplayCourse } from '@/components/PixelReplayCourse'
 import { DirtBlock } from '@/components/ui/DirtBlock'
 import { FieldBlock } from '@/components/ui/FieldBlock'
 import { Table } from '@/components/ui/Table'
@@ -19,17 +20,10 @@ import {
 	courseRoute,
 	cumulativeDistances,
 	finishScatter,
-	placeTrees,
 	pointAtFraction,
-	routePathD,
-	treeImage,
 } from '@/utils/courseReplay'
 import { getEventName } from '@/utils/events'
-import {
-	ZOMBIE_TINT,
-	halloweenPointEmoji,
-	isHalloween,
-} from '@/utils/halloween'
+import { halloweenPointEmoji, isHalloween } from '@/utils/halloween'
 import { getMemberRoute } from '@/utils/memberRoute'
 import { formatDate, formatName, parseTimeToSeconds } from '@/utils/misc'
 import { VOLUNTEER_EVENT_IDS } from '@shared/parkrun-events'
@@ -77,6 +71,7 @@ const POINT_EMOJI: Record<string, string> = {
 	finish: '🏁',
 	mål: '🏁',
 	'start / finish': '🟢 🏁',
+	'start / mål': '🟢 🏁',
 	'turnaround point': '🔄',
 	'turning point': '🔄',
 	'u-turn': '🔄',
@@ -85,6 +80,13 @@ const POINT_EMOJI: Record<string, string> = {
 	'3km': '3',
 	'4km': '4',
 }
+
+/** A point's name as `POINT_EMOJI` has it: "Start/Finish" is "start / finish". */
+const pointKey = (label: string) =>
+	label
+		.toLowerCase()
+		.trim()
+		.replace(/\s*\/\s*/g, ' / ')
 
 /** Build a lookup: parkrunId → short name (all club members, regardless of artwork). */
 const parkrunIdToShortName = new Map<string, string>()
@@ -227,7 +229,19 @@ export function ReplayPage(props: ReplayPageProps) {
 
 	// ---- 3D preview mode (for courses with game levels) ----
 	const has3DLevel = createMemo(() => GAME_LEVEL_IDS.has(eventId()))
-	const [show3D, setShow3D] = createSignal(true)
+	// 2D unless the hash says 3D. There's no hash until the view's switched,
+	// which then sets one, so a link carries the view it was on.
+	const isHashFor3D = () => window.location.hash.toLowerCase() === '#3d'
+	const [show3D, setShow3D] = createSignal(isHashFor3D())
+	const chooseView = (is3D: boolean) => {
+		setShow3D(is3D)
+		history.replaceState(history.state, '', is3D ? '#3D' : '#2D')
+	}
+	onMount(() => {
+		const onHashChange = () => setShow3D(isHashFor3D())
+		window.addEventListener('hashchange', onHashChange)
+		onCleanup(() => window.removeEventListener('hashchange', onHashChange))
+	})
 	let iframeRef: HTMLIFrameElement | undefined
 
 	/** Build the iframe src URL for the 3D game preview */
@@ -344,17 +358,6 @@ export function ReplayPage(props: ReplayPageProps) {
 		if (!p) return [] as number[]
 		return cumulativeDistances(p.path)
 	})
-	const viewBox = createMemo(() => {
-		const p = projected()
-		if (!p) return '0 0 100 100'
-		// Expand by headSvgSize so heads + scatter area aren't clipped
-		const margin = headSvgSize() * 2
-		return `${-margin} ${-margin} ${p.width + margin * 2} ${p.height + margin * 2}`
-	})
-	const pathD = createMemo(() => {
-		const p = projected()
-		return p ? routePathD(p) : ''
-	})
 	const labelledPoints = createMemo(() => {
 		const cd = courseData()
 		const p = projected()
@@ -372,39 +375,12 @@ export function ReplayPage(props: ReplayPageProps) {
 		return cd && p ? courseEndPoint(cd, p) : null
 	})
 
-	// ---- SVG ref + scale factor so heads render at fixed pixel size ----
-	let svgEl: SVGSVGElement | undefined
-	const [svgScale, setSvgScale] = createSignal(1) // pixels per SVG unit
+	/** CSS pixels to one of the course's units, as the course is drawn. */
+	const [courseScale, setCourseScale] = createSignal(0)
 
-	function updateScale() {
-		if (!svgEl) return
-		const p = projected()
-		if (!p) return
-		const rect = svgEl.getBoundingClientRect()
-		if (rect.width === 0 || rect.height === 0) return
-		// With preserveAspectRatio="xMidYMid meet", the effective scale is
-		// the minimum of width-fit and height-fit.
-		const scaleX = rect.width / p.width
-		const scaleY = rect.height / p.height
-		setSvgScale(Math.min(scaleX, scaleY))
-	}
-
-	// Re-run scale calc whenever the projected viewBox changes (course loaded)
-	createEffect(() => {
-		projected() // track dependency
-		requestAnimationFrame(() => updateScale())
-	})
-
-	onMount(() => {
-		updateScale()
-		const ro = new ResizeObserver(() => updateScale())
-		if (svgEl) ro.observe(svgEl)
-		onCleanup(() => ro.disconnect())
-	})
-
-	/** SVG-unit size that equals HEAD_SIZE screen pixels */
+	/** How many of the course's units make HEAD_SIZE screen pixels. */
 	const headSvgSize = createMemo(() => {
-		const s = svgScale()
+		const s = courseScale()
 		if (s === 0) return HEAD_SIZE
 		return HEAD_SIZE / s
 	})
@@ -522,31 +498,6 @@ export function ReplayPage(props: ReplayPageProps) {
 		() => runnerPositions().filter((r) => r.finished).length,
 	)
 
-	// ---- Tree placements (computed once when course loads) ----
-	const trees = createMemo(() => {
-		const p = projected()
-		if (!p || p.path.length === 0) return []
-		const hs = headSvgSize()
-		const minH = hs * 1.5 // ~40-45px trees
-		const maxH = hs * 2.2 // ~55-66px trees
-		const minShrubH = hs * (8 / HEAD_SIZE) // ~8px shrubs
-		const maxShrubH = hs * (16 / HEAD_SIZE) // ~16px shrubs
-		const clearance = hs * 1.5 // keep trees away from path
-		// Use a seed derived from coordinate count for determinism
-		const seed = p.path.length * 7919 + Math.round(p.width * 31)
-		return placeTrees(
-			p.path,
-			p.width,
-			p.height,
-			minH,
-			maxH,
-			minShrubH,
-			maxShrubH,
-			clearance,
-			seed,
-		)
-	})
-
 	// ---- Title ----
 	const title = createMemo(() => `${eventName()} #${eventNumber()} Replay`)
 
@@ -577,7 +528,7 @@ export function ReplayPage(props: ReplayPageProps) {
 										(!show3D() ? ` ${styles.toggleBtnActive}` : '')
 									}
 									onClick={() => {
-										setShow3D(false)
+										chooseView(false)
 										track('replay_view_changed', {
 											...replayProperties(),
 											replay_view: '2d',
@@ -593,7 +544,7 @@ export function ReplayPage(props: ReplayPageProps) {
 										(show3D() ? ` ${styles.toggleBtnActive}` : '')
 									}
 									onClick={() => {
-										setShow3D(true)
+										chooseView(true)
 										track('replay_view_changed', {
 											...replayProperties(),
 											replay_view: '3d',
@@ -650,132 +601,22 @@ export function ReplayPage(props: ReplayPageProps) {
 
 							{/* ---- SVG Course + Runners (shown when NOT in 3D mode, or no 3D level) ---- */}
 							<Show when={!show3D() || !has3DLevel()}>
-								<svg
-									ref={svgEl}
-									viewBox={viewBox()}
-									class={styles.svg}
-									// Dusk falling over the course in Halloween mode.
-									style={{
-										background: isHalloween()
-											? 'rgba(44, 22, 64, 0.45)'
-											: undefined,
-									}}
-									preserveAspectRatio="xMidYMid meet"
-									role="img"
-									aria-label="Course map"
-								>
-									{/* Decorative trees (behind the path) */}
-									<For each={trees()}>
-										{(tree, i) => {
-											const image = () => treeImage(tree, i(), headSvgSize())
-											return (
-												<image
-													href={image().href}
-													x={image().x}
-													y={image().y}
-													height={image().height}
-													preserveAspectRatio="xMidYMax meet"
-													style={{
-														opacity: '0.85',
-														'pointer-events': 'none',
-														filter: image().filter,
-													}}
-												/>
-											)
-										}}
-									</For>
-
-									{/* Route path background, glowing orange in Halloween mode */}
-									<path
-										d={pathD()}
-										fill="none"
-										stroke={
-											isHalloween()
-												? 'rgba(255,122,26,0.55)'
-												: 'rgba(255,255,255,0.25)'
-										}
-										stroke-width="6"
-										stroke-linecap="round"
-										stroke-linejoin="round"
-									/>
-									<path
-										d={pathD()}
-										fill="none"
-										stroke="#000000"
-										stroke-width="3"
-										stroke-linecap="round"
-										stroke-linejoin="round"
-									/>
-
-									{/* Labelled points */}
-									<For each={labelledPoints()}>
-										{(pt) => (
-											<g>
-												<circle
-													cx={pt.x}
-													cy={pt.y}
-													r="5"
-													fill="#fff"
-													stroke="#333"
-													stroke-width="1.5"
-												/>
-												<text
-													x={pt.x}
-													y={pt.y - 10}
-													text-anchor="middle"
-													class={styles.label}
-												>
-													{(isHalloween() && halloweenPointEmoji(pt.label)) ||
-														(POINT_EMOJI[pt.label.toLowerCase()] ?? pt.label)}
-												</text>
-											</g>
-										)}
-									</For>
-
-									{/* Runner faces / dots */}
-									<For each={runnerPositions()}>
-										{(runner) => (
-											<g
-												style={{
-													opacity: runner.finished ? '1' : '1',
-													transition: 'opacity 0.3s',
-												}}
-											>
-												<Show
-													when={runner.face}
-													fallback={
-														<circle
-															cx={runner.x}
-															cy={runner.y}
-															r="4"
-															fill={runner.finished ? '#888' : '#fff'}
-															stroke="#333"
-															stroke-width="1"
-														/>
-													}
-												>
-													<image
-														// biome-ignore lint/style/noNonNullAssertion: value guaranteed by surrounding logic
-														href={runner.face!}
-														x={runner.x - headSvgSize() / 2}
-														y={runner.y - headSvgSize() * 0.6}
-														height={headSvgSize()}
-														preserveAspectRatio="xMidYMid meet"
-														// Everyone's a zombie at Halloween.
-														style={{
-															filter: isHalloween() ? ZOMBIE_TINT : undefined,
-														}}
-														transform={
-															runner.facingRight
-																? `translate(${runner.x * 2}, 0) scale(-1, 1)`
-																: undefined
-														}
-													/>
-												</Show>
-											</g>
-										)}
-									</For>
-								</svg>
+								<Show when={projected()}>
+									{(route) => (
+										<PixelReplayCourse
+											route={route()}
+											points={labelledPoints().map((pt) => ({
+												x: pt.x,
+												y: pt.y,
+												text:
+													(isHalloween() && halloweenPointEmoji(pt.label)) ||
+													(POINT_EMOJI[pointKey(pt.label)] ?? pt.label),
+											}))}
+											runners={runnerPositions()}
+											onScale={setCourseScale}
+										/>
+									)}
+								</Show>
 
 								{/* ---- Controls ---- */}
 								<div class={styles.controls}>

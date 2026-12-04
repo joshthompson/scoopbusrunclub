@@ -2,6 +2,12 @@ export interface CourseOverride {
 	sections?: number[][]
 	laps?: number
 	reverse?: boolean
+	/**
+	 * Only for the course's map data (the API's, which the web replays draw),
+	 * not the 3D game's level, whose course has its own points: from a GPX of
+	 * the whole run, say, which has every lap in it already.
+	 */
+	mapOnly?: boolean
 }
 
 export const COURSE_OVERRIDES: Record<string, CourseOverride> = {
@@ -28,7 +34,17 @@ export const COURSE_OVERRIDES: Record<string, CourseOverride> = {
 			[1, 0], // Final stretch to the finish
 		],
 	},
-	lillsjon: {}, // Course data from GPX — no overrides needed
+	// The map has one lap; the game's level is a GPX of the whole run, laps
+	// and all, so it leaves this be.
+	lillsjon: {
+		mapOnly: true,
+		sections: [
+			[0, 18], // Start
+			[18, 768], // Lap 1
+			[18, 768], // Lap 2
+			[769, 797], // Final stretch to the finish
+		],
+	},
 	uppsala: {
 		sections: [
 			[7, 41],

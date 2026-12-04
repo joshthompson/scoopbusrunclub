@@ -19,6 +19,17 @@ import {
 	pickLabelIndexes,
 	spreadVertically,
 } from './graph'
+import {
+	DEFAULT_PIXEL_SIZE,
+	PIXEL_LAYER,
+	PixelGraphFrame,
+	PixelGraphLine,
+	PixelGraphPointMarker,
+	PixelGraphRule,
+	PixelGraphText,
+	createDrawIn,
+	reachedIndex,
+} from './pixelGraph'
 
 /**
  * How many clubs the graph opens on, before the reader picks their own.
@@ -64,7 +75,14 @@ interface ClubSeries {
 	/** The last point with data, where the name label is anchored. */
 	lastPoint: GraphPoint | null
 	/** Points where the club gained members since its previous snapshot. */
-	memberGains: { point: GraphPoint; gain: number }[]
+	memberGains: { point: GraphPoint; gain: number; index: number }[]
+}
+
+interface NameLabel {
+	series: ClubSeries
+	y: number
+	/** Where the line ends, so the label can be tied back to it. */
+	from: GraphPoint
 }
 
 function truncate(name: string): string {
@@ -81,9 +99,15 @@ function formatWeek(week: string): string {
 /**
  * Total runs per week for the biggest clubs in Sweden, in the same wooden-sign
  * style as the member graph. Club names sit to the right of each line.
+ *
+ * `pixel` draws it as pixel art instead (see `PixelGraphFrame`), its lines
+ * drawing in as it comes on screen.
  */
-export function LargestClubsGraph(props: { snapshots: LargestClubSnapshot[] }) {
-	let svgRef: SVGSVGElement | undefined
+export function LargestClubsGraph(props: {
+	snapshots: LargestClubSnapshot[]
+	pixel?: boolean
+}) {
+	let svgRef: Element | undefined
 	const { width, ref: containerRef } = createGraphWidth()
 	const [mouseX, setMouseX] = createSignal<number | null>(null)
 
@@ -272,7 +296,11 @@ export function LargestClubsGraph(props: { snapshots: LargestClubSnapshot[] }) {
 				const point = points[i]
 				if (!week || !point) return
 				if (previousMembers !== null && week.members > previousMembers) {
-					memberGains.push({ point, gain: week.members - previousMembers })
+					memberGains.push({
+						point,
+						gain: week.members - previousMembers,
+						index: i,
+					})
 				}
 				previousMembers = week.members
 			})
@@ -298,10 +326,9 @@ export function LargestClubsGraph(props: { snapshots: LargestClubSnapshot[] }) {
 			geometry.margin.top,
 			geometry.plotBottom,
 		)
-		const nameLabels = labelled.map((s, i) => ({
+		const nameLabels: NameLabel[] = labelled.map((s, i) => ({
 			series: s,
 			y: labelYs[i],
-			/** Where the line ends, so the label can be tied back to it. */
 			from: s.lastPoint as GraphPoint,
 		}))
 
@@ -390,114 +417,156 @@ export function LargestClubsGraph(props: { snapshots: LargestClubSnapshot[] }) {
 				}
 			>
 				{(data) => (
-					<GraphFrame
-						ref={(element) => {
-							svgRef = element
-						}}
-						geometry={data().geometry}
-						ariaLabel="Total runs per week for the largest parkrun clubs in Sweden"
-						yLabels={data().yLabels}
-						xLabels={data().xLabels}
-						yLabelWidth={48}
-						xLabelWidth={X_BADGE_W}
-						verticalLines={data().verticalLines}
-						cursorX={cursorX()}
-						onPointerXChange={setMouseX}
+					<Show
+						when={!props.pixel}
+						fallback={
+							<PixelGraphFrame
+								ref={(element) => {
+									svgRef = element
+								}}
+								geometry={data().geometry}
+								ariaLabel="Total runs per week for the largest parkrun clubs in Sweden"
+								yLabels={data().yLabels}
+								xLabels={data().xLabels}
+								yLabelWidth={48}
+								xLabelWidth={X_BADGE_W}
+								verticalLines={data().verticalLines}
+								cursorX={cursorX()}
+								onPointerXChange={setMouseX}
+							>
+								{/*
+								 * Keyed on the club rather than its series, which is remade on
+								 * every resize: each club's line draws in once, when it first
+								 * goes on the graph.
+								 */}
+								<For each={chosenClubs()}>
+									{(name) => (
+										<PixelClub
+											series={data().series.find((s) => s.name === name)}
+											label={data().nameLabels.find(
+												(l) => l.series.name === name,
+											)}
+											plotRight={data().geometry.plotRight}
+											weekSpacing={
+												data().geometry.plotW /
+												Math.max(1, data().weeks.length - 1)
+											}
+											showMemberGains={data().showMemberGains}
+										/>
+									)}
+								</For>
+							</PixelGraphFrame>
+						}
 					>
-						<For each={data().series}>
-							{(series) => (
-								<GraphLine
-									path={series.path}
-									color={series.color}
-									width={data().lineWidth + (series.isScoopBus ? 1 : 0)}
-								/>
-							)}
-						</For>
-
-						<Show when={data().pointSize > 0}>
+						<GraphFrame
+							ref={(element) => {
+								svgRef = element
+							}}
+							geometry={data().geometry}
+							ariaLabel="Total runs per week for the largest parkrun clubs in Sweden"
+							yLabels={data().yLabels}
+							xLabels={data().xLabels}
+							yLabelWidth={48}
+							xLabelWidth={X_BADGE_W}
+							verticalLines={data().verticalLines}
+							cursorX={cursorX()}
+							onPointerXChange={setMouseX}
+						>
 							<For each={data().series}>
 								{(series) => (
-									<For each={series.points}>
-										{(point) => (
-											<Show when={point}>
-												{(p) => (
-													<GraphPointMarker
-														x={p().x}
-														y={p().y}
-														size={data().pointSize}
-														fill={series.color}
-														stroke="var(--dirt-darker-brown)"
-													/>
-												)}
-											</Show>
-										)}
-									</For>
-								)}
-							</For>
-						</Show>
-
-						{/* "+N" new members above the points where a club grew */}
-						<Show when={data().showMemberGains}>
-							<For each={data().series}>
-								{(series) => (
-									<For each={series.memberGains}>
-										{(gain) => (
-											<text
-												x={gain.point.x}
-												y={gain.point.y - data().pointSize / 2 - 4}
-												fill={series.color}
-												stroke="var(--color-black)"
-												stroke-width={LABEL_OUTLINE_WIDTH}
-												stroke-linejoin="round"
-												paint-order="stroke"
-												font-size={GAIN_FONT_SIZE}
-												font-weight="bold"
-												text-anchor="middle"
-												pointer-events="none"
-											>
-												+{gain.gain}
-											</text>
-										)}
-									</For>
-								)}
-							</For>
-						</Show>
-
-						{/* Club names to the right of each line */}
-						<For each={data().nameLabels}>
-							{(label) => (
-								<>
-									<line
-										x1={label.from.x}
-										y1={label.from.y}
-										x2={data().geometry.plotRight + 4}
-										y2={label.y}
-										stroke={label.series.color}
-										stroke-width="1"
-										stroke-dasharray="2 2"
+									<GraphLine
+										path={series.path}
+										color={series.color}
+										width={data().lineWidth + (series.isScoopBus ? 1 : 0)}
 									/>
-									<text
-										x={data().geometry.plotRight + 7}
-										y={label.y}
-										fill={label.series.color}
-										stroke="var(--color-black)"
-										stroke-width={LABEL_OUTLINE_WIDTH}
-										stroke-linejoin="round"
-										paint-order="stroke"
-										font-size={LABEL_FONT_SIZE}
-										dominant-baseline="central"
-										style={{
-											'font-weight': label.series.isScoopBus
-												? 'bold'
-												: 'normal',
-										}}
-									>
-										{label.series.label}
-									</text>
-								</>
-							)}
-						</For>
-					</GraphFrame>
+								)}
+							</For>
+
+							<Show when={data().pointSize > 0}>
+								<For each={data().series}>
+									{(series) => (
+										<For each={series.points}>
+											{(point) => (
+												<Show when={point}>
+													{(p) => (
+														<GraphPointMarker
+															x={p().x}
+															y={p().y}
+															size={data().pointSize}
+															fill={series.color}
+															stroke="var(--dirt-darker-brown)"
+														/>
+													)}
+												</Show>
+											)}
+										</For>
+									)}
+								</For>
+							</Show>
+
+							{/* "+N" new members above the points where a club grew */}
+							<Show when={data().showMemberGains}>
+								<For each={data().series}>
+									{(series) => (
+										<For each={series.memberGains}>
+											{(gain) => (
+												<text
+													x={gain.point.x}
+													y={gain.point.y - data().pointSize / 2 - 4}
+													fill={series.color}
+													stroke="var(--color-black)"
+													stroke-width={LABEL_OUTLINE_WIDTH}
+													stroke-linejoin="round"
+													paint-order="stroke"
+													font-size={GAIN_FONT_SIZE}
+													font-weight="bold"
+													text-anchor="middle"
+													pointer-events="none"
+												>
+													+{gain.gain}
+												</text>
+											)}
+										</For>
+									)}
+								</For>
+							</Show>
+
+							{/* Club names to the right of each line */}
+							<For each={data().nameLabels}>
+								{(label) => (
+									<>
+										<line
+											x1={label.from.x}
+											y1={label.from.y}
+											x2={data().geometry.plotRight + 4}
+											y2={label.y}
+											stroke={label.series.color}
+											stroke-width="1"
+											stroke-dasharray="2 2"
+										/>
+										<text
+											x={data().geometry.plotRight + 7}
+											y={label.y}
+											fill={label.series.color}
+											stroke="var(--color-black)"
+											stroke-width={LABEL_OUTLINE_WIDTH}
+											stroke-linejoin="round"
+											paint-order="stroke"
+											font-size={LABEL_FONT_SIZE}
+											dominant-baseline="central"
+											style={{
+												'font-weight': label.series.isScoopBus
+													? 'bold'
+													: 'normal',
+											}}
+										>
+											{label.series.label}
+										</text>
+									</>
+								)}
+							</For>
+						</GraphFrame>
+					</Show>
 				)}
 			</Show>
 
@@ -606,6 +675,116 @@ export function LargestClubsGraph(props: { snapshots: LargestClubSnapshot[] }) {
 				)}
 			</Show>
 		</div>
+	)
+}
+
+/**
+ * One club on the pixel graph: its line drawing in, then its points and new
+ * members as the line reaches them, and its name once it's all drawn.
+ */
+function PixelClub(props: {
+	series: ClubSeries | undefined
+	label: NameLabel | undefined
+	plotRight: number
+	/** CSS pixels from one week to the next. */
+	weekSpacing: number
+	showMemberGains: boolean
+}) {
+	const progress = createDrawIn()
+
+	return (
+		<Show when={props.series}>
+			{(series) => {
+				// Ours a cell thicker, as on the SVG graph.
+				const width = () => (series().isScoopBus ? 2 : 1)
+				/**
+				 * Points as big as the weeks have room for, in cells: a cell either
+				 * side of the line, then just the one, then none once they'd merge
+				 * into a lumpy line.
+				 */
+				const markerSize = () => {
+					const spacing = props.weekSpacing / DEFAULT_PIXEL_SIZE
+					if (spacing >= 12) return width() + 2
+					if (spacing >= 6) return width() + 1
+					return 0
+				}
+				const reached = () => reachedIndex(series().points.length, progress())
+
+				return (
+					<>
+						<PixelGraphLine
+							points={series().points}
+							color={series().color}
+							width={width()}
+							progress={progress()}
+						/>
+
+						<Show when={markerSize() > 0}>
+							<For each={series().points}>
+								{(point, i) => (
+									<Show when={point && i() <= reached() ? point : undefined}>
+										{(p) => (
+											<PixelGraphPointMarker
+												x={p().x}
+												y={p().y}
+												size={markerSize()}
+												fill={series().color}
+												stroke="var(--dirt-darker-brown)"
+											/>
+										)}
+									</Show>
+								)}
+							</For>
+						</Show>
+
+						{/* "+N" new members above the points where a club grew */}
+						<Show when={props.showMemberGains && markerSize() > 0}>
+							<For each={series().memberGains}>
+								{(gain) => (
+									<Show when={gain.index <= reached()}>
+										<PixelGraphText
+											x={gain.point.x}
+											// Clear of the marker's outline, a cell over it.
+											y={
+												gain.point.y -
+												((markerSize() + 2) / 2 + 1) * DEFAULT_PIXEL_SIZE
+											}
+											text={`+${gain.gain}`}
+											color={series().color}
+											outline="var(--color-black)"
+											align="center"
+											valign="bottom"
+											layer={PIXEL_LAYER.annotation}
+										/>
+									</Show>
+								)}
+							</For>
+						</Show>
+
+						{/* The club's name to the right of its line */}
+						<Show when={progress() >= 1 && props.label}>
+							{(label) => (
+								<>
+									<PixelGraphRule
+										from={label().from}
+										to={{ x: props.plotRight + 4, y: label().y }}
+										color={series().color}
+										dash={[1, 1]}
+									/>
+									<PixelGraphText
+										x={props.plotRight + 8}
+										y={label().y}
+										text={series().label}
+										color={series().color}
+										outline="var(--color-black)"
+									/>
+								</>
+							)}
+						</Show>
+					</>
+				)
+			}}
+		</Show>
 	)
 }
 

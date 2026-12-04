@@ -10,12 +10,21 @@ import { getRunnerKeyFromRouteName } from '@/utils/memberRoute'
 import { parseTimeToSeconds } from '@/utils/misc'
 import { useParams } from '@solidjs/router'
 import { css } from '@style/css'
-import { For, Show, createMemo, createSignal } from 'solid-js'
+import {
+	For,
+	Index,
+	Show,
+	createEffect,
+	createMemo,
+	createSignal,
+	on,
+} from 'solid-js'
 import {
 	GRAPH_HEIGHT,
 	GRAPH_MARGIN,
 	GraphFrame,
 	GraphLine,
+	type GraphPoint,
 	GraphPointMarker,
 	GraphTooltip,
 	buildLinePath,
@@ -24,6 +33,18 @@ import {
 	graphContainer,
 	pickLabelIndexes,
 } from './graph'
+import {
+	DEFAULT_PIXEL_SIZE,
+	PIXEL_LAYER,
+	PixelGraphFrame,
+	PixelGraphLine,
+	PixelGraphOverlay,
+	PixelGraphPointMarker,
+	createDrawIn,
+	reachedIndex,
+} from './pixelGraph'
+import { Emoji } from './ui/Emoji'
+import { RangeSlider } from './ui/RangeSlider'
 
 /** Category of celebration for filtering */
 export type GraphMarkerCategory = 'pb' | 'coursePb' | 'other'
@@ -54,6 +75,11 @@ interface GraphProps {
 	results: RunResultItem[]
 	runners: Runner[]
 	celebrationData?: CelebrationData
+	/**
+	 * Draws it as pixel art (see `PixelGraphFrame`), the line drawing in as it
+	 * comes on screen.
+	 */
+	pixel?: boolean
 }
 
 const HEIGHT = GRAPH_HEIGHT
@@ -63,9 +89,17 @@ const MAX_Y_LABELS = 6
 const SNAP_DISTANCE = 1000
 /** Width of the x-axis date badges */
 const X_BADGE_W = 65
+/**
+ * The most runs the graph opens on: past this it's a smear, so it starts on
+ * the latest this many and a slider picks any other stretch.
+ */
+const DEFAULT_SHOWN_RUNS = 250
+
+/** "2026-08-01" → "01/08/2026" */
+const formatDate = (date: string) => date.split('-').reverse().join('/')
 
 export function GraphSVG(props: GraphProps) {
-	let svgRef: SVGSVGElement | undefined
+	let svgRef: Element | undefined
 	const { width, ref: containerRef } = createGraphWidth()
 	const [mouseX, setMouseX] = createSignal<number | null>(null)
 	const [showPbs, setShowPbs] = createSignal(true)
@@ -103,6 +137,41 @@ export function GraphSVG(props: GraphProps) {
 		return sorted.filter((r) => parseTimeToSeconds(r.time) <= cutoff)
 	})
 
+	/** The stretch of runs the reader has picked, or null for the latest few. */
+	const [pickedRange, setPickedRange] = createSignal<[number, number] | null>(
+		null,
+	)
+	// Another member, or walks in or out, and the old stretch means nothing.
+	createEffect(on(runnerResults, () => setPickedRange(null), { defer: true }))
+
+	/** Only once there are too many runs to show at once. */
+	const hasRangeSlider = createMemo(
+		() => runnerResults().length > DEFAULT_SHOWN_RUNS,
+	)
+
+	/** First and last index of the runs on the graph. */
+	const shownRange = createMemo<[number, number]>(() => {
+		const last = Math.max(0, runnerResults().length - 1)
+		if (!hasRangeSlider()) return [0, last]
+		const picked = pickedRange()
+		if (picked) return [Math.min(picked[0], last), Math.min(picked[1], last)]
+		return [Math.max(0, last + 1 - DEFAULT_SHOWN_RUNS), last]
+	})
+
+	const shownResults = createMemo(() => {
+		const [from, to] = shownRange()
+		return runnerResults().slice(from, to + 1)
+	})
+
+	const trackRange = () => {
+		const [from, to] = shownRange()
+		track('graph_range_changed', {
+			shown_run_count: to - from + 1,
+			total_run_count: runnerResults().length,
+			is_showing_latest: to === runnerResults().length - 1,
+		})
+	}
+
 	const celebrationData = createMemo(
 		() =>
 			props.celebrationData ??
@@ -110,7 +179,7 @@ export function GraphSVG(props: GraphProps) {
 	)
 
 	const chartData = createMemo(() => {
-		const data = runnerResults()
+		const data = shownResults()
 		const w = width()
 		if (data.length === 0 || w <= 0) return null
 
@@ -219,14 +288,20 @@ export function GraphSVG(props: GraphProps) {
 		}
 
 		// Find the current PB (fastest time = lowest seconds, last occurrence)
-		let currentPbIndex = -1
+		// across every run, not just those shown: it's only marked if it's one
+		// of them.
+		let pbIndex = -1
 		let currentPbTime = Number.POSITIVE_INFINITY
-		for (let i = 0; i < times.length; i++) {
-			if (times[i] <= currentPbTime) {
-				currentPbTime = times[i]
-				currentPbIndex = i
+		runnerResults().forEach((r, i) => {
+			const time = parseTimeToSeconds(r.time)
+			if (time <= currentPbTime) {
+				currentPbTime = time
+				pbIndex = i
 			}
-		}
+		})
+		const shownPbIndex = pbIndex - shownRange()[0]
+		const currentPbIndex =
+			shownPbIndex >= 0 && shownPbIndex < data.length ? shownPbIndex : -1
 
 		return {
 			geometry,
@@ -322,7 +397,7 @@ export function GraphSVG(props: GraphProps) {
 	const snappedResult = createMemo(() => {
 		const idx = snappedIndex()
 		if (idx == null) return null
-		return runnerResults()[idx]
+		return shownResults()[idx]
 	})
 
 	/** Visible celebrations at the snapped data point */
@@ -336,7 +411,7 @@ export function GraphSVG(props: GraphProps) {
 		const d = chartData()
 		if (!d) return 0
 		return (
-			(runnerResults().length / (d.width - MARGIN.left - MARGIN.right)) * 100
+			(shownResults().length / (d.width - MARGIN.left - MARGIN.right)) * 100
 		)
 	})
 
@@ -385,70 +460,101 @@ export function GraphSVG(props: GraphProps) {
 		<div ref={containerRef} class={graphContainer}>
 			<Show when={chartData()}>
 				{(data) => (
-					<GraphFrame
-						ref={(element) => {
-							svgRef = element
-						}}
-						geometry={data().geometry}
-						ariaLabel="Run time graph"
-						yLabels={data().yLabels}
-						xLabels={data().xLabels}
-						xLabelWidth={X_BADGE_W}
-						verticalLines={data().verticalLines}
-						cursorX={cursorLineX()}
-						onPointerXChange={setMouseX}
+					<Show
+						when={!props.pixel}
+						fallback={
+							<PixelGraphFrame
+								ref={(element) => {
+									svgRef = element
+								}}
+								geometry={data().geometry}
+								ariaLabel="Run time graph"
+								yLabels={data().yLabels}
+								xLabels={data().xLabels}
+								xLabelWidth={X_BADGE_W}
+								verticalLines={data().verticalLines}
+								cursorX={cursorLineX()}
+								onPointerXChange={setMouseX}
+							>
+								<PixelRunTimes
+									points={data().points}
+									weekSpacing={
+										data().geometry.plotW /
+										Math.max(1, data().points.length - 1)
+									}
+									currentPbIndex={data().currentPbIndex}
+									color={lineSizeProps().innerLineColor}
+									outlineColor={lineSizeProps().outerLineColor}
+									celebrations={positionedCelebrations()}
+								/>
+							</PixelGraphFrame>
+						}
 					>
-						<GraphLine
-							path={data().linePath}
-							color={lineSizeProps().innerLineColor}
-							outlineColor={lineSizeProps().outerLineColor}
-							width={lineWidth()}
-						/>
-
-						{/* Data point squares */}
-						<For each={data().points}>
-							{(p, i) => {
-								const isPb = () => i() === data().currentPbIndex
-								return (
-									<GraphPointMarker
-										x={p.x}
-										y={p.y}
-										size={pointSize()}
-										fill={
-											isPb()
-												? 'var(--gold-pure)'
-												: lineSizeProps().innerPointColor
-										}
-										stroke={
-											isPb()
-												? 'var(--dirt-darker-brown)'
-												: lineSizeProps().outerPointColor
-										}
-										strokeWidth={isPb() ? 2 : 1}
-									/>
-								)
+						<GraphFrame
+							ref={(element) => {
+								svgRef = element
 							}}
-						</For>
+							geometry={data().geometry}
+							ariaLabel="Run time graph"
+							yLabels={data().yLabels}
+							xLabels={data().xLabels}
+							xLabelWidth={X_BADGE_W}
+							verticalLines={data().verticalLines}
+							cursorX={cursorLineX()}
+							onPointerXChange={setMouseX}
+						>
+							<GraphLine
+								path={data().linePath}
+								color={lineSizeProps().innerLineColor}
+								outlineColor={lineSizeProps().outerLineColor}
+								width={lineWidth()}
+							/>
 
-						{/* Celebration markers */}
-						<For each={positionedCelebrations()}>
-							{(positioned) => {
-								const p = () => data().points[positioned.marker.index]
-								return (
-									<text
-										x={p().x}
-										y={positioned.y}
-										font-size="20"
-										text-anchor="middle"
-										dominant-baseline="auto"
-										style={{ cursor: 'default' }}
-									>
-										{positioned.marker.emoji}
-									</text>
-								)
-							}}
-						</For>
-					</GraphFrame>
+							{/* Data point squares */}
+							<For each={data().points}>
+								{(p, i) => {
+									const isPb = () => i() === data().currentPbIndex
+									return (
+										<GraphPointMarker
+											x={p.x}
+											y={p.y}
+											size={pointSize()}
+											fill={
+												isPb()
+													? 'var(--gold-pure)'
+													: lineSizeProps().innerPointColor
+											}
+											stroke={
+												isPb()
+													? 'var(--dirt-darker-brown)'
+													: lineSizeProps().outerPointColor
+											}
+											strokeWidth={isPb() ? 2 : 1}
+										/>
+									)
+								}}
+							</For>
+
+							{/* Celebration markers */}
+							<For each={positionedCelebrations()}>
+								{(positioned) => {
+									const p = () => data().points[positioned.marker.index]
+									return (
+										<text
+											x={p().x}
+											y={positioned.y}
+											font-size="20"
+											text-anchor="middle"
+											dominant-baseline="auto"
+											style={{ cursor: 'default' }}
+										>
+											{positioned.marker.emoji}
+										</text>
+									)
+								}}
+							</For>
+						</GraphFrame>
+					</Show>
 				)}
 			</Show>
 			<Show when={snappedResult()}>
@@ -487,6 +593,45 @@ export function GraphSVG(props: GraphProps) {
 						</GraphTooltip>
 					)
 				}}
+			</Show>
+			<Show when={hasRangeSlider()}>
+				<div class={styles.range}>
+					<div class={styles.rangeSummary}>
+						<span>
+							Runs {shownRange()[0] + 1}–{shownRange()[1] + 1} of{' '}
+							{runnerResults().length}
+						</span>
+						<Show
+							when={
+								shownRange()[0] > 0 ||
+								shownRange()[1] < runnerResults().length - 1
+							}
+						>
+							<button
+								type="button"
+								class={styles.rangeAll}
+								onClick={() => {
+									setPickedRange([0, runnerResults().length - 1])
+									trackRange()
+								}}
+							>
+								Show all
+							</button>
+						</Show>
+						<span class={styles.rangeDates}>
+							{formatDate(runnerResults()[shownRange()[0]].date)} –{' '}
+							{formatDate(runnerResults()[shownRange()[1]].date)}
+						</span>
+					</div>
+					<RangeSlider
+						min={0}
+						max={runnerResults().length - 1}
+						value={shownRange()}
+						onInput={setPickedRange}
+						onChange={trackRange}
+						labels={['First run shown', 'Last run shown']}
+					/>
+				</div>
 			</Show>
 			<div class={styles.toggles}>
 				<label class={styles.toggleLabel}>
@@ -556,7 +701,133 @@ export function GraphSVG(props: GraphProps) {
 	)
 }
 
+/**
+ * The run times on the pixel graph: the line drawing in, each run's point
+ * and celebrations appearing as it's reached, the current PB in gold.
+ */
+function PixelRunTimes(props: {
+	points: GraphPoint[]
+	/** CSS pixels from one run to the next. */
+	weekSpacing: number
+	currentPbIndex: number
+	color: string
+	outlineColor: string
+	celebrations: { marker: GraphMarker; y: number }[]
+}) {
+	const progress = createDrawIn()
+	const reached = () => reachedIndex(props.points.length, progress())
+
+	/** Points only while there's room for them, else just the line. */
+	const showPoints = () => props.weekSpacing / DEFAULT_PIXEL_SIZE >= 8
+
+	return (
+		<>
+			<PixelGraphLine
+				points={props.points}
+				color={props.color}
+				outlineColor={props.outlineColor}
+				progress={progress()}
+			/>
+
+			<Show when={showPoints()}>
+				<Index each={props.points}>
+					{(point, i) => (
+						<Show when={i !== props.currentPbIndex && i <= reached()}>
+							<PixelGraphPointMarker
+								x={point().x}
+								y={point().y}
+								size={3}
+								fill={props.color}
+								stroke="var(--dirt-darker-brown)"
+							/>
+						</Show>
+					)}
+				</Index>
+			</Show>
+
+			{/* The current PB, always shown, over the other points */}
+			<Show
+				when={
+					props.currentPbIndex >= 0 && props.currentPbIndex <= reached()
+						? props.points[props.currentPbIndex]
+						: undefined
+				}
+			>
+				{(pb) => (
+					<PixelGraphPointMarker
+						x={pb().x}
+						y={pb().y}
+						size={3}
+						fill="var(--gold-pure)"
+						stroke="var(--dirt-darker-brown)"
+						layer={PIXEL_LAYER.annotation}
+					/>
+				)}
+			</Show>
+
+			{/* Celebrations, in the site's own emoji */}
+			<For each={props.celebrations}>
+				{(positioned) => (
+					<Show
+						when={
+							positioned.marker.index <= reached()
+								? props.points[positioned.marker.index]
+								: undefined
+						}
+					>
+						{(point) => (
+							<PixelGraphOverlay x={point().x} y={positioned.y}>
+								<span class={styles.celebration}>
+									<Emoji emoji={positioned.marker.emoji} animation="none" />
+								</span>
+							</PixelGraphOverlay>
+						)}
+					</Show>
+				)}
+			</For>
+		</>
+	)
+}
+
 const styles = {
+	range: css({
+		display: 'flex',
+		flexDirection: 'column',
+		gap: '0.5rem',
+		pt: '1rem',
+		px: '0.5rem',
+	}),
+	rangeSummary: css({
+		display: 'flex',
+		justifyContent: 'center',
+		textAlign: 'center',
+		alignItems: 'baseline',
+		flexWrap: 'wrap',
+		gap: '0.25rem 0.75rem',
+		fontFamily: '"Jersey 10", sans-serif',
+		fontSize: '1.25rem',
+		textTransform: 'uppercase',
+		color: 'var(--dirt-darker-brown)',
+	}),
+	/** The dates on a line of their own, under the count. */
+	rangeDates: css({
+		flexBasis: '100%',
+		opacity: 0.75,
+	}),
+	rangeAll: css({
+		padding: 0,
+		border: 'none',
+		background: 'transparent',
+		color: 'inherit',
+		font: 'inherit',
+		textDecoration: 'underline',
+		cursor: 'pointer',
+	}),
+	/** As big as the SVG graph's emoji. */
+	celebration: css({
+		display: 'block',
+		fontSize: '20px',
+	}),
 	tooltipTitle: css({
 		fontWeight: 'bold',
 		fontSize: '0.8rem',

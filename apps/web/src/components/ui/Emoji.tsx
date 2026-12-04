@@ -93,6 +93,8 @@ const DRAWN: Record<string, string> = {
 	'⏱️': 'stopwatch',
 	'🦺': 'volunteer',
 	'🏳️': 'flag-white',
+	'🟢': 'green-circle',
+	'🔄': 'turnaround',
 }
 for (const [emoji, name] of [
 	...Object.entries(DRAWN),

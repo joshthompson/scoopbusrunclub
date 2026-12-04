@@ -30,7 +30,7 @@ export function MemberGraphPage(props: MemberGraphProps) {
 		<Show when={runnerData()} fallback={<NotFoundPage />}>
 			<div class={styles.container}>
 				<DirtBlock title={`${runnerData()?.name}'s Graph`}>
-					<GraphSVG {...props} />
+					<GraphSVG {...props} pixel />
 				</DirtBlock>
 				<BackSignButton to={`/member/${params.name}`}>
 					{`Back to ${runnerData()?.name}'s Page`}

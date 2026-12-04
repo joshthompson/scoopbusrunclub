@@ -1,8 +1,9 @@
 import { css } from '@style/css'
-import { For, type JSX, Show, onCleanup, onMount } from 'solid-js'
+import { For, type JSX, Show } from 'solid-js'
 import { SignBadge } from './SignBadge'
 import { graphPlot } from './container'
 import type { GraphGeometry } from './geometry'
+import { createGraphPointer } from './pointer'
 
 /**
  * The chrome shared by every graph: grid lines, signpost axis labels, axes, the
@@ -25,49 +26,12 @@ export function GraphFrame(props: {
 	ref?: (element: SVGSVGElement) => void
 	children?: JSX.Element
 }) {
-	let svgRef!: SVGSVGElement
+	let svgRef: SVGSVGElement | undefined
 
-	/** Whether a touch interaction started on the graph. */
-	let isTouching = false
-
-	const report = (x: number | null) => props.onPointerXChange?.(x)
-
-	/** Convert a clientX to SVG-local X */
-	const clientXToLocal = (clientX: number) =>
-		clientX - svgRef.getBoundingClientRect().left
-
-	const handleTouchStart = (e: TouchEvent) => {
-		e.preventDefault()
-		isTouching = true
-		const touch = e.touches[0]
-		if (touch) report(clientXToLocal(touch.clientX))
-	}
-
-	const handleTouchMove = (e: TouchEvent) => {
-		if (!isTouching) return
-		e.preventDefault()
-		const touch = e.touches[0]
-		if (touch) report(clientXToLocal(touch.clientX))
-	}
-
-	const handleTouchEnd = () => {
-		if (!isTouching) return
-		isTouching = false
-		report(null)
-	}
-
-	onMount(() => {
-		// Attach touchmove/touchend on document so dragging outside the graph still works
-		document.addEventListener('touchmove', handleTouchMove, { passive: false })
-		document.addEventListener('touchend', handleTouchEnd)
-		document.addEventListener('touchcancel', handleTouchEnd)
-
-		onCleanup(() => {
-			document.removeEventListener('touchmove', handleTouchMove)
-			document.removeEventListener('touchend', handleTouchEnd)
-			document.removeEventListener('touchcancel', handleTouchEnd)
-		})
-	})
+	const pointer = createGraphPointer(
+		() => svgRef,
+		(x) => props.onPointerXChange?.(x),
+	)
 
 	const g = () => props.geometry
 
@@ -83,9 +47,9 @@ export function GraphFrame(props: {
 				class={styles.graph}
 				role="img"
 				aria-label={props.ariaLabel}
-				onMouseMove={(e) => report(clientXToLocal(e.clientX))}
-				onMouseLeave={() => report(null)}
-				onTouchStart={handleTouchStart}
+				onMouseMove={pointer.onMouseMove}
+				onMouseLeave={pointer.onMouseLeave}
+				onTouchStart={pointer.onTouchStart}
 			>
 				{/* Horizontal grid lines */}
 				<For each={props.yLabels}>

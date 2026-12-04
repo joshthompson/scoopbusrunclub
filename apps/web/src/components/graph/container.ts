@@ -12,7 +12,7 @@ export const graphContainer = css({
 
 /**
  * The box GraphFrame draws into. It reserves the graph's height and holds the
- * SVG absolutely, which matters more than it looks: the SVG is sized in real
+ * SVG (or a pixel graph's canvas) absolutely, which matters more than it looks: the SVG is sized in real
  * pixels from the measured container width, so if it stayed in flow it would
  * give an ancestor grid or flex item (FieldBlock is a grid) an intrinsic width
  * of its own and settle there — leaving the graph stuck too wide to fit on a
@@ -23,7 +23,7 @@ export const graphPlot = css({
 	width: '100%',
 	minWidth: 0,
 	touchAction: 'none',
-	'& > svg': {
+	'& > svg, & > canvas': {
 		position: 'absolute',
 		top: 0,
 		left: 0,

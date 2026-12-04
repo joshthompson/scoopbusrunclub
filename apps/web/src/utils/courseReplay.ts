@@ -138,15 +138,6 @@ export function courseRoute(
 	return proj
 }
 
-/** A route as an SVG path's `d`. */
-export function routePathD(route: CourseRoute): string {
-	if (route.path.length === 0) return ''
-	return `M ${route.path[0].x} ${route.path[0].y} ${route.path
-		.slice(1)
-		.map((pt) => `L ${pt.x} ${pt.y}`)
-		.join(' ')}`
-}
-
 /**
  * Compute cumulative distances along a polyline so we can
  * interpolate a position at any fraction of the total path.
@@ -240,57 +231,161 @@ const TREE_ASSETS = [
 	{ src: shrub2Asset, isShrub: true },
 ]
 
-const TREE_COUNT = 25
-
 /** Every tree and shrub picture a course can be drawn with now, to load ahead. */
 export const courseTreeImages = () =>
 	TREE_ASSETS.map((tree) => seasonalAsset(tree.src))
 
-export interface TreePlacement {
-	x: number
+/**
+ * How big trees and shrubs are drawn on the pixel replay, against their art:
+ * half, which is one of the art's pixels to a screen pixel on a retina screen.
+ */
+export const REPLAY_TREE_SCALE = 0.5
+
+/** A tree or shrub on the pixel replay, in CSS pixels. */
+export interface ReplayTree {
+	left: number
+	top: number
+	/** Where it stands: the foot of its picture, which sets its depth. */
 	y: number
-	asset: string
-	isShrub: boolean
-	height: number // SVG units
+	href: string
+	width: number
+	height: number
+	filter: string | undefined
 }
 
 /**
- * What goes where a tree was placed: the tree in season, and in Halloween mode
- * a pumpkin in place of a shrub, picked by where it is so it holds still. A
- * pumpkin's drawn at its own pixel size, whatever size the shrub would have
- * been, as the smallest shrubs make a pumpkin too small to see. `headSize` is
- * how many SVG units make `HEAD_SIZE` screen pixels.
+ * How much of a tree, from the ground up, is its trunk: the part a path
+ * can't run through. Above it is canopy, which a path behind the tree can
+ * pass under, hidden, as it would be.
  */
-export function treeImage(
-	tree: TreePlacement,
-	index: number,
-	headSize: number,
-) {
-	if (isHalloween() && tree.isShrub) {
+const TRUNK_SHARE = 0.4
+/** How far a path keeps from a trunk or a shrub, past its own edge. */
+const PATH_CLEARANCE = 6
+/** About how much ground a tree or shrub takes, in CSS pixels squared. */
+const GROUND_PER_TREE = 11_000
+
+/**
+ * Trees and shrubs dotted round the pixel replay's course, in CSS pixels:
+ * `path` is the route as drawn, `width` and `height` the box it's in. Each
+ * is drawn at `REPLAY_TREE_SCALE` of its art (a Halloween pumpkin at its own
+ * size), whole inside the box, with its trunk clear of the path. They're
+ * returned furthest back (highest up) first: draw them, and the runners
+ * among them, by `y`, nearest last.
+ *
+ * Until its pictures have loaded a tree's size isn't known, so it's skipped:
+ * read inside a memo, the trees come in as they load.
+ */
+export function placeReplayTrees(
+	path: Point2D[],
+	width: number,
+	height: number,
+	seed: number,
+): ReplayTree[] {
+	const rng = mulberry32(seed)
+	const count = Math.max(
+		6,
+		Math.min(30, Math.round((width * height) / GROUND_PER_TREE)),
+	)
+	const samples = samplePath(path, 2)
+	const trees: ReplayTree[] = []
+
+	for (
+		let attempt = 0;
+		trees.length < count && attempt < count * 30;
+		attempt++
+	) {
+		const x = rng() * width
+		const y = rng() * height
+		const pickIndex = Math.floor(rng() * TREE_ASSETS.length)
+		const pick = TREE_ASSETS[pickIndex]
+
+		const sprite = replaySprite(pick, trees.length)
+		if (!sprite) continue
+		const { href, filter } = sprite
+		// At its exact size, but at a whole pixel, so the art's pixels land on
+		// the screen's.
+		const w = sprite.width
+		const h = sprite.height
+		const left = Math.round(x - w / 2)
+		const foot = Math.round(y)
+		const top = foot - h
+		if (left < 0 || top < 0 || left + w > width || foot > height) continue
+
+		// The part a path can't cross: a shrub's all of it, a tree's trunk.
+		const solid = pick.isShrub ? h : Math.max(4, h * TRUNK_SHARE)
+		const halfWidth = pick.isShrub ? w / 2 : w * 0.3
+		const reach = PATH_CLEARANCE + 3
+		const crossed = samples.some(
+			(p) =>
+				p.x > x - halfWidth - reach &&
+				p.x < x + halfWidth + reach &&
+				p.y > y - solid - reach &&
+				p.y < y + reach,
+		)
+		if (crossed) continue
+
+		// Trunks apart: canopies may overlap, as they're drawn in depth.
+		const tooNear = trees.some(
+			(t) =>
+				Math.abs(t.left + t.width / 2 - x) < (t.width + w) * 0.3 &&
+				Math.abs(t.y - y) < Math.max(t.height, h) * 0.25,
+		)
+		if (tooNear) continue
+
+		trees.push({
+			left,
+			top,
+			y: foot,
+			href,
+			width: w,
+			height: h,
+			filter,
+		})
+	}
+
+	return trees.sort((a, b) => a.y - b.y)
+}
+
+/** A tree's picture as the pixel replay draws it, once its size is known. */
+function replaySprite(pick: (typeof TREE_ASSETS)[number], index: number) {
+	if (isHalloween() && pick.isShrub) {
 		const pumpkin = pumpkinAssets[index % pumpkinAssets.length]
-		const unit = headSize / HEAD_SIZE
 		return {
 			href: pumpkin,
 			filter: pumpkinTint(pumpkin),
-			x: tree.x - (PUMPKIN_WIDTH * unit) / 2,
-			y: tree.y - PUMPKIN_HEIGHT * unit,
-			height: PUMPKIN_HEIGHT * unit,
+			width: PUMPKIN_WIDTH,
+			height: PUMPKIN_HEIGHT,
 		}
 	}
-	// A seasonal version taller than the plain art (the Christmas one, with its
-	// topper) grows upwards by its extra rows, rather than coming out smaller
-	// to fit the plain one's height.
-	const href = seasonalAsset(tree.asset)
-	const plain = imageSize(tree.asset)?.height
-	const drawn = imageSize(href)?.height
-	const height = plain && drawn ? (tree.height * drawn) / plain : tree.height
+	const href = seasonalAsset(pick.src)
+	const size = imageSize(href)
+	if (!size) return undefined
 	return {
 		href,
 		filter: undefined,
-		x: tree.x - tree.height * 0.35,
-		y: tree.y - height,
-		height,
+		width: size.width * REPLAY_TREE_SCALE,
+		height: size.height * REPLAY_TREE_SCALE,
 	}
+}
+
+/** Points along `path` no more than `step` apart, for testing what it passes. */
+function samplePath(path: Point2D[], step: number): Point2D[] {
+	const samples: Point2D[] = []
+	for (let i = 1; i < path.length; i++) {
+		const a = path[i - 1]
+		const b = path[i]
+		const steps = Math.max(
+			1,
+			Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / step),
+		)
+		for (let s = 0; s < steps; s++) {
+			const t = s / steps
+			samples.push({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t })
+		}
+	}
+	const last = path[path.length - 1]
+	if (last) samples.push(last)
+	return samples
 }
 
 /** Simple seeded PRNG so trees are deterministic per course. */
@@ -303,82 +398,4 @@ function mulberry32(seed: number) {
 		t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
 		return ((t ^ (t >>> 14)) >>> 0) / 4294967296
 	}
-}
-
-/**
- * Place trees randomly within the viewBox, rejecting any that are
- * too close to the path polyline.
- */
-export function placeTrees(
-	pathPts: Point2D[],
-	width: number,
-	height: number,
-	minTreeH: number,
-	maxTreeH: number,
-	minShrubH: number,
-	maxShrubH: number,
-	clearance: number,
-	seed: number,
-	count = TREE_COUNT,
-): TreePlacement[] {
-	const rng = mulberry32(seed)
-	const trees: TreePlacement[] = []
-	let attempts = 0
-	const maxAttempts = count * 20
-
-	while (trees.length < count && attempts < maxAttempts) {
-		attempts++
-		const x = rng() * width
-		const y = rng() * height
-		const pick = TREE_ASSETS[Math.floor(rng() * TREE_ASSETS.length)]
-		const h = pick.isShrub
-			? minShrubH + rng() * (maxShrubH - minShrubH)
-			: minTreeH + rng() * (maxTreeH - minTreeH)
-
-		// Check distance to every segment of the path
-		let tooClose = false
-		for (let i = 1; i < pathPts.length; i++) {
-			if (distToSegment(x, y, pathPts[i - 1], pathPts[i]) < clearance) {
-				tooClose = true
-				break
-			}
-		}
-		if (tooClose) continue
-
-		// Also don't overlap other trees
-		let overlaps = false
-		for (const t of trees) {
-			const dx = t.x - x
-			const dy = t.y - y
-			if (Math.sqrt(dx * dx + dy * dy) < clearance * 0.6) {
-				overlaps = true
-				break
-			}
-		}
-		if (overlaps) continue
-
-		trees.push({
-			x,
-			y,
-			asset: pick.src,
-			isShrub: pick.isShrub,
-			height: h,
-		})
-	}
-
-	// Sort by y so trees further "back" render first (painter's order)
-	return trees.sort((a, b) => a.y - b.y)
-}
-
-/** Distance from point (px,py) to line segment (a,b). */
-function distToSegment(px: number, py: number, a: Point2D, b: Point2D): number {
-	const dx = b.x - a.x
-	const dy = b.y - a.y
-	const lenSq = dx * dx + dy * dy
-	if (lenSq === 0) return Math.sqrt((px - a.x) ** 2 + (py - a.y) ** 2)
-	let t = ((px - a.x) * dx + (py - a.y) * dy) / lenSq
-	t = Math.max(0, Math.min(1, t))
-	const closestX = a.x + t * dx
-	const closestY = a.y + t * dy
-	return Math.sqrt((px - closestX) ** 2 + (py - closestY) ** 2)
 }

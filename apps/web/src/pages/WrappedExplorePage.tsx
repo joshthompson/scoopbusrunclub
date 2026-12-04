@@ -351,8 +351,16 @@ export function WrappedExplorePage(props: WrappedPageProps) {
 	createEffect(() => {
 		if (started() || preview()) return
 		const id = decodeURIComponent(location.hash.slice(1))
-		const at = id ? slides().findIndex((slide) => slide.id === id) : -1
-		if (at >= 0) setIndex(at)
+		const list = slides()
+		const at = id ? list.findIndex((slide) => slide.id === id) : -1
+		if (at >= 0) {
+			setIndex(at)
+			// Counted in this list, which may have only just arrived. Without this,
+			// the effect holding the slide by its id could read `at` against the
+			// list before, where it's a different slide: the league table's, which
+			// arrives last, would be swapped for the slide after it.
+			previousSlides = list
+		}
 		// Not a slide (yet): wait for the last of the data, the league table,
 		// before giving up on it and starting from the top.
 		else if (id && (slides().length === 0 || clubSnapshots.loading)) return
@@ -438,6 +446,23 @@ export function WrappedExplorePage(props: WrappedPageProps) {
 		setTapPaused(false)
 		setIndex(at)
 	}
+
+	// A slide's `#id` put on the URL while the story's open (edited in the
+	// address bar, or a link followed) goes to that slide. Only the hash changes,
+	// so the page isn't reloaded and the `#id` above has already been read. Not
+	// the router's hash: it misses the slide-by-slide `replaceState`, so typing
+	// the hash the story opened on wouldn't register as a change.
+	onMount(() => {
+		const onHashChange = () => {
+			if (!started() || preview()) return
+			const id = decodeURIComponent(window.location.hash.slice(1))
+			const at = slides().findIndex((slide) => slide.id === id)
+			if (at >= 0) jumpTo(at)
+		}
+		window.addEventListener('hashchange', onHashChange)
+		onCleanup(() => window.removeEventListener('hashchange', onHashChange))
+	})
+
 	const togglePause = () => {
 		if (sharing()) return
 		setTapPaused((was) => !was)

@@ -1,7 +1,8 @@
-export { graphContainer } from './container'
+export { graphContainer, graphPlot } from './container'
 export { GraphFrame } from './GraphFrame'
 export { GraphLine, GraphPointMarker } from './GraphLine'
 export { GraphTooltip } from './GraphTooltip'
+export { createGraphPointer } from './pointer'
 export {
 	GRAPH_HEIGHT,
 	GRAPH_MARGIN,

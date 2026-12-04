@@ -7,8 +7,11 @@ import type { JSX } from 'solid-js'
  * can overflow the graph bounds.
  */
 export function GraphTooltip(props: {
-	/** The graph's SVG element, used to convert local x to page coordinates. */
-	svg: SVGSVGElement | undefined
+	/**
+	 * The graph's drawing (its SVG, or a pixel graph's canvas), used to convert
+	 * local x to page coordinates.
+	 */
+	svg: Element | undefined
 	/** SVG-local x of the cursor. */
 	x: number
 	/** SVG-local y the tooltip sits above. */

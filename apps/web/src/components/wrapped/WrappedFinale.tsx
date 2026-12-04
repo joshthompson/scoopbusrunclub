@@ -77,8 +77,9 @@ const STAGE_HEIGHT = 213
 /**
  * The parts of the bus round its body, as the header assembles it (see
  * `BusController`): where each sits from the body's top-left, in its pixels.
- * The back shows through the windows, which are glazed over it. The wheels and
- * shadow stay on the ground; everything else rides on the suspension.
+ * The back shows through the windows, which are glazed over it, and goes
+ * behind the wheels. The wheels and shadow stay on the ground; everything else
+ * rides on the suspension.
  */
 const WHEELS = [
 	{ src: wheel2Asset, x: 5, y: 103, width: 34, height: 38 },
@@ -161,9 +162,16 @@ function BusScene(props: { riders: FinaleRider[] }) {
 					height={50}
 					class={styles.shadow}
 				/>
-				<For each={WHEELS}>{(wheel) => <Part {...wheel} />}</For>
+				{/*
+				 * The back, under the wheels, as the header has it: riding on the
+				 * suspension with the rest, in a layer of its own so the wheels,
+				 * which stay on the ground, can go between it and the body.
+				 */}
 				<div class={styles.ride}>
 					<Part src={busBackAsset} x={0} y={0} width={247} height={127} />
+				</div>
+				<For each={WHEELS}>{(wheel) => <Part {...wheel} />}</For>
+				<div class={styles.ride}>
 					<Part
 						src={windowsAsset}
 						x={26}
