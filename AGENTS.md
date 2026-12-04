@@ -2,6 +2,8 @@
 
 Launch every browser you test with muted: pass `--mute-audio` to Chrome (or Chrome for Testing), headless or not. The games play music and sound effects, and a multiplayer test opens a tab per player, all playing at once out of the owner's speakers.
 
+`--mute-audio` doesn't mute speech. On a Mac the system says it, out loud. The game and the site stay quiet in headless Chrome (they check for `HeadlessChrome` in the user agent, in `apps/run-game/src/speech.ts` and `apps/web/src/utils/speech.ts`). A headed Chrome isn't caught by that check, so in any driver you write, also stub speech before the page loads: `Page.addScriptToEvaluateOnNewDocument` with `SpeechSynthesis.prototype.speak = function () {}`. The polish, minigame and course-art-pass drivers already do. Keep any new speech code behind the same check.
+
 Give each headless Chrome a throwaway profile: `--user-data-dir=<your scratchpad>/chrome-<random>`. When the driver is done, kill that Chrome and delete its profile in a `finally`, so a failed run cleans up too: `chrome.kill()`, then `rmSync(dir, { recursive: true, force: true })`. Leftover profiles from earlier sessions filled the disk on 2026-11-17 (118 of them, 10 GB), and a full disk fails every shell command with ENOSPC.
 
 When you finish browser testing, sweep the profiles that no running Chrome still uses, your own and earlier sessions':

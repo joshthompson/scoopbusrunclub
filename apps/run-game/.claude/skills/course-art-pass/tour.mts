@@ -161,6 +161,11 @@ try {
 			sock.send(JSON.stringify({ id: i, method, params }))
 		})
 	await send('Page.enable')
+	// --mute-audio doesn't reach speech: a Mac's own speech service says it,
+	// out loud (Feed Me's mountain, Scoop Slam's commentators). Silenced.
+	await send('Page.addScriptToEvaluateOnNewDocument', {
+		source: 'try { SpeechSynthesis.prototype.speak = function () {} } catch {}',
+	})
 	await send('Network.setCacheDisabled', { cacheDisabled: true })
 	await send('Emulation.setDeviceMetricsOverride', {
 		...VIEW,

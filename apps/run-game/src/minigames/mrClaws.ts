@@ -1429,10 +1429,12 @@ function startMrClaws(world: World): MinigameRun {
 	return {
 		id: 'mr-claws',
 		ticksLeft,
-		// In the Sea, lying along it, swimming, a lot lower than stood up (or
-		// treading water, or hopping): the name comes down to just over them.
+		// On top: down over the Crab Hat's crab, not over the room its picture
+		// keeps for poses this game doesn't use. In the Sea, lying along it,
+		// swimming, a lot lower than stood up (or treading water, or
+		// hopping): the name comes down to just over them.
 		tagRise: (racer) =>
-			inSea(racer) ? 16 - Math.round((racer.body.lie ?? 0) * 120) : 16,
+			inSea(racer) ? 16 - Math.round((racer.body.lie ?? 0) * 120) : -32,
 		// While it's played, crabs knocked off, or Out; once it's over, how long each lasted on top.
 		chip: (racer) => {
 			const c = clawOf(racer)

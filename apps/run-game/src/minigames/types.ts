@@ -29,6 +29,7 @@ export type MinigameId =
 	| 'skate-jam'
 	| 'jughead'
 	| 'scoop-slam'
+	| 'feed-me'
 
 export interface Minigame {
 	id: MinigameId
@@ -406,6 +407,27 @@ export interface MinigameFrame {
 	slamSmack?: [number, number, number, number, number, number, number]
 	/** The chair's pieces, once it's been used: [x, floor, at, seed] (see `SlamWreck`). */
 	slamWrecks?: [number, number, number, number][]
+	// Feed Me's fields, below this line.
+	/** Feed Me's food: [id, kind (its place in `FOOD_KINDS`), x, y, spin, carried by (their place in the racers, -1 not), how long it's lain still]. */
+	feedFoods?: [number, number, number, number, number, number, number][]
+	/** What's in each oven cooking, [kind, since, whose (their place in the racers)] after another; and when each basket was last jumped into. */
+	feedOvens?: number[][]
+	feedBaskets?: number[]
+	/** What this game's stands are stocked with (places in `FOOD_KINDS`). */
+	feedStock?: number[]
+	/** What it wants: [kind (or -2 chefs, -1 nothing), since, until (-1 till the end), what it wanted before]. */
+	feedCraving?: [number, number, number, number]
+	/** What it's eating, [kind, by, at, from x, from y, wanted (1)] after another; and the last thing it ate, those and when. */
+	feedEating?: number[]
+	feedLast?: number[]
+	/** What it's been fed that it wanted; each racer's points, and when each was eaten (-1 not); what it last said, when, what of it's shown, and whether it's said out loud (1); and when the camera started down to the party (-1 not). Over, or not, in `winner` (1, or -2). */
+	feedFed?: number[]
+	feedScores?: number[]
+	feedEatenAt?: number[]
+	feedSays?: [string, number, string, number]
+	feedPartyAt?: number
+	/** When its cap was last blown off. */
+	feedErupted?: number
 }
 
 /** Nothing held: what a bot holds with nothing to do. */

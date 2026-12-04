@@ -352,9 +352,16 @@ export function createBalloonControllers(
 	 * re-joins the runner once the last balloon is over the edge — by which time
 	 * the runner is still out beyond the right, and the bunch comes back in
 	 * behind them the way it left.
+	 *
+	 * Only a runner who was off the left edge can have wrapped. Any other jump
+	 * right is someone moving, and the bunch goes with them. A follower snaps
+	 * to whoever they ran with on the first frame, from wherever they were put
+	 * at random, and taking that for a wrap left the balloons sailing off at a
+	 * pixel a frame with nobody holding them.
 	 */
 	let step = -1
 	let sailing = false
+	let lastX = runner.data.x()
 	const bunch = createController({
 		init: () => ({
 			id: `${runner.data.id}-bunch`,
@@ -366,6 +373,8 @@ export function createBalloonControllers(
 		}),
 		onEnterFrame() {
 			const runnerAt = held()
+			const wasOffLeft = lastX < 0
+			lastX = runner.data.x()
 
 			if (sailing) {
 				setAnchorX(anchorX() + step)
@@ -377,7 +386,7 @@ export function createBalloonControllers(
 				return
 			}
 
-			if (runnerAt.x - anchorX() > SNAP_DISTANCE) {
+			if (wasOffLeft && runnerAt.x - anchorX() > SNAP_DISTANCE) {
 				sailing = true
 				return
 			}

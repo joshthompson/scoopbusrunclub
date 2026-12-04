@@ -127,7 +127,7 @@ const DUST_TICKS = 24
  * behind him: darker than his claws, so they stand out in front of him
  * whenever they're over him. His eyes aren't: they're what you watch.
  */
-const BACKLIT = 'brightness(0.76) saturate(0.9)'
+const BACKLIT = 'brightness(0.62) saturate(0.8)'
 
 /**
  * The near horizon band's puffins, stood on its stacks and skerry: where

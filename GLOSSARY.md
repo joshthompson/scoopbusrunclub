@@ -268,35 +268,11 @@ A Round that isn't a race: everyone on one still screen at once, at something el
 _Avoid_: Party game, mini-game
 
 **Mr Claws**:
-A Minigame on top of a sea stack, sheer cliffs down to the Sea on both sides, its edges crumbling away from eight seconds in, everyone in a Crab Hat. Grab someone and Drop them in; the last one still on top wins, or when time's up, whoever's still on top, by how many they've Dropped.
+A Minigame on top of a sea stack, sheer cliffs down to the Sea on both sides, everyone in a Crab Hat, and behind it Mr Claws himself, a giant crab who wants everyone off his island. Each of his Moves is shown coming: he sweeps a claw across the top (jump it, or duck the high ones), slams one down (and knocks a slice off each edge), grabs someone and drops them in the Sea, claps both claws together, and sends his crab army up the cliffs, to be Bonked off. The last one on the island wins; or after a minute, whoever's still on it, by how many crabs they've Bonked.
 
 **Crab Hat**:
-A crab worn on the head in Mr Claws, a claw out to each side. In place of jumping, it Pinches.
+A crab worn on the head in Mr Claws, a claw out to each side: just for show, as Mr Claws does the pinching.
 _Avoid_: Claw hat, crab helmet
-
-**Pinch**:
-The Crab Hat's claws snapping shut, both at once, a short way out to either side: what pressing up does in Mr Claws, in place of a jump.
-_Avoid_: Attack, snip, snap, jump
-
-**Grabbed**:
-Caught in someone's Pinch, unGuarded, and held up in their claws, carried wherever they go till they Drop you or you struggle free.
-_Avoid_: Caught, captured
-
-**Guard**:
-Crouched with your claws crossed, holding down, in Mr Claws: no Pinch gets you, but each one that hits shoves you back a step, off the edge if you're on it.
-_Avoid_: Block, duck
-
-**Drop**:
-Letting go of whoever you've Grabbed. Over the edge, it puts them in the Sea.
-_Avoid_: Throw, dunk
-
-**Clash**:
-Two Pinches at each other at the same moment: the claws meet, nobody's Grabbed, and both are shoved apart a step.
-_Avoid_: Parry, trade
-
-**Struggle**:
-Wriggling to get free while Grabbed, by mashing: it gets easier the longer you're held, and you're always free in the end if you haven't been Dropped first.
-_Avoid_: Escape, break out
 
 ### Multiplayer
 

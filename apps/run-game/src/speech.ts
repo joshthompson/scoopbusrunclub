@@ -130,8 +130,18 @@ const LIFTS = [1, 1.08, 1.16]
 /** How loud: speech can't go past full, so the calmer lines are turned down instead. */
 const VOLUMES = [0.7, 0.85, 1]
 
+/**
+ * Whether it's a browser driven by a test, not a person: headless Chrome
+ * (which says so in its user agent) or one under automation. Never said out
+ * loud there: Chrome's `--mute-audio` doesn't reach speech, which a Mac says
+ * itself, out of the speakers of whoever's running the tests.
+ */
+const automated =
+	typeof navigator !== 'undefined' &&
+	(navigator.webdriver || /HeadlessChrome/.test(navigator.userAgent))
+
 const synth = () =>
-	typeof window !== 'undefined' && 'speechSynthesis' in window
+	typeof window !== 'undefined' && 'speechSynthesis' in window && !automated
 		? window.speechSynthesis
 		: undefined
 
@@ -255,6 +265,48 @@ export function say(text: string, who: number) {
 	line.rate = RATES[level]
 	line.volume = VOLUMES[level]
 	if (speech.pending) speech.cancel()
+	speech.speak(line)
+}
+
+/**
+ * A computer's voices, a Mac's old robotic ones, best first: for Feed Me's
+ * mountain. The classic one, then deeper and stranger ones.
+ */
+const COMPUTER = ['Fred', 'Ralph', 'Zarvox', 'Trinoids', 'Albert']
+/** The computer voice there is, once found: an English one, plain, if none. */
+let computer: SpeechSynthesisVoice | undefined
+function computerVoice() {
+	if (computer) return computer
+	const voices = synth()?.getVoices() ?? []
+	for (const name of COMPUTER) {
+		const found = voices.find((v) => v.name.split(' ')[0] === name)
+		if (found) {
+			computer = found
+			return found
+		}
+	}
+	// Not kept: its voices can still be on their way.
+	return voices.find((v) => /^en\b/i.test(v.lang))
+}
+
+/**
+ * Says `text` out loud in a computer's voice, as low as it goes and slow:
+ * Feed Me's mountain, asking to be fed. Always said, whatever was being
+ * said before cut off for it. Quiet when Voice is off.
+ */
+export function sayLow(text: string) {
+	const speech = synth()
+	if (!speech || !voiceOn() || document.hidden) return
+	const line = new SpeechSynthesisUtterance(text)
+	const voice = computerVoice()
+	if (voice) {
+		line.voice = voice
+		line.lang = voice.lang
+	} else line.lang = 'en-GB'
+	line.pitch = 0
+	line.rate = 0.7
+	line.volume = 1
+	speech.cancel()
 	speech.speak(line)
 }
 

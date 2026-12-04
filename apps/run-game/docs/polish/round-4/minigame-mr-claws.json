@@ -2,32 +2,178 @@
 	"kind": "minigame",
 	"id": "mr-claws",
 	"name": "Mr Claws",
-	"reviewed": "2026-12-02",
-	"commit": "35d5f5b",
-	"summary": "Mr Claws is in very good shape and all of round 2's changes landed as meant: the result card now says '4th of 4' with the right place instead of 'You Lost', swimmers' name arrows sit down by the water, and the splashes and the slices tipping into the Sea read well. Nothing threw an error and bots play it sensibly at 1, 2, 4 and 8 players. What's left is small. Two words that pop up together ('Grabbed!' and 'Guard broken!') still touch, a game against bots is still over in 10 to 28 seconds so the crumbling edges are almost never seen (it only showed in 3 of 12 two-to-eight-player test games), and the start card says 'Last one left wins' where everything else says 'on top'.",
+	"reviewed": "2026-12-03",
+	"commit": "4c00d9c",
+	"summary": "Mr Claws has been rebuilt as a boss fight, and it works. A giant crab rises behind the sea stack and every Move is shown well ahead: arrows along the rock for a sweep, a growing shadow and red posts for a slam, a red arrow over whoever a grab is after, a roar for his crab army. Each has its own sound. Games with the game's own bots now last 34 to 62 seconds and always end properly, where the old game was over in 10 to 28. What most needs doing is small. Everyone's arrow floats up level with Mr Claws' eyes, well above their hat. The corner leaderboard hands out gold, silver and bronze to players who are all tied on 0. The glossary still describes the old game, with Pinch, Guard and Struggle. Beyond that: swimmers' hats sticking up out of the water like spikes, the red hats and crabs blending into the red boss, and a shut slam claw that looks like a peanut.",
 	"overview": [
 		{
-			"file": "start-card.png",
-			"caption": "The start card over the sea stack, on your own"
+			"file": "start-card-island.png",
+			"caption": "The start card over the sea stack, with Mr Claws' name painted behind it"
 		},
 		{
-			"file": "eight-players.png",
-			"caption": "Eight players: a Grab with its Struggle bar, claws everywhere, swimmers at the right"
+			"file": "eight-players-sweep.png",
+			"caption": "Eight players, a sweep coming in from the right, everyone in a Crab Hat in front of Mr Claws"
 		},
 		{
-			"file": "slices-falling.png",
-			"caption": "The first two outer slices tipping into the Sea"
+			"file": "slam-raised-swimmer-hat.png",
+			"caption": "A slam raised high over the middle, its shadow on the grass; swimmers in the Sea either side"
 		},
 		{
-			"file": "crumbled-core.png",
-			"caption": "Late on: only the core is left on top, two crabs facing off"
+			"file": "crab-army-climbing.png",
+			"caption": "His crab army climbing both cliffs as he roars"
 		},
 		{
-			"file": "result-card.png",
-			"caption": "The result card after a game on your own: '4th of 4' and everyone's time"
+			"file": "late-core-only.png",
+			"caption": "Late on: the slices are gone, his legs show either side of the cliffs, and most players are in the Sea"
+		},
+		{
+			"file": "result-card-times.png",
+			"caption": "The result card: '4th of 4', and how long each lasted"
 		}
 	],
 	"changes": [
+		{
+			"id": "minigame-mr-claws-4",
+			"title": "Name arrows down to just over the Crab Hats",
+			"priority": "high",
+			"area": "layout",
+			"effort": "small",
+			"status": "done",
+			"simple": "Everyone's arrow floats about 55 pixels above their Crab Hat, which puts the arrows level with Mr Claws' own eyes. They sit beside his eyeballs and sometimes right on top of one, so the thing that tells you which runner is you gets lost in his face, and it's a long way from the runner it points at. The arrow leaves room for the hat as it was in the old game, when it could be raised overhead. The new game never does that. After the change each arrow sits just over the crab's eyes on its runner's hat, well below Mr Claws' eyes, the way arrows sit over heads in the other minigames.",
+			"shots": [
+				{
+					"file": "arrows-by-his-eyes.png",
+					"caption": "Six seconds in: the yellow, blue and green arrows sit level with Mr Claws' eyes, about 55 px over the hats they belong to",
+					"box": [
+						360,
+						170,
+						350,
+						135
+					]
+				},
+				{
+					"file": "crab-army-on-top.png",
+					"caption": "Twenty seconds in: the green and yellow arrows are on Mr Claws' right eye, and the blue one is beside his left",
+					"box": [
+						340,
+						175,
+						280,
+						50
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/mrClaws.ts",
+					"line": 1435,
+					"match": "inSea(racer) ? 16 - Math.round((racer.body.lie ?? 0) * 120) : 16,",
+					"note": "`tagRise` in the run `startMrClaws` returns: the `: 16` at the end is for everyone on top"
+				}
+			],
+			"steps": [
+				"In `tagRise`, change the on-top value (the `: 16` at the end of line 1435) from `16` to `-32`. Leave the in-the-Sea part (`16 - Math.round(...)`) as it is. Change 7 is the only one that touches it.",
+				"Why `-32`: the name already rises over the Crab Hat's whole picture (`hatRise` in `src/multiplayer/NameTag.tsx` uses its `crown`, `CRAB_HAT_HEAD_Y` = 34 cells, about 64 px). That picture keeps room over the head for the raised `open` and `carry` poses, which nothing sets any more. In the `rest` pose the crab's eye stalks are only about 33 px over the head, and the arrow tip sits about 55 px over them. `-32` brings it down 48 px, to about 6 px over the stalks.",
+				"Update the comment above `tagRise` (lines 1432–1433) to: `// On top: down over the Crab Hat's crab, not over the room its picture keeps for poses this game doesn't use. In the Sea, lying along it, swimming, a lot lower than stood up (or treading water, or hopping): the name comes down to just over them.`",
+				"Only Mr Claws changes: `tagRise` is its own, and the Crab Hat is only worn here. While someone's held up in a grab, their arrow follows them as now, just lower."
+			],
+			"check": "Run `npx tsx .claude/skills/polish/app.mts minigame:mr-claws <s>/polish/minigame-mr-claws/app` and open `early.png` and `middle.png`. Each arrow's point should be a few pixels over the white eyes of its runner's Crab Hat, clearly below Mr Claws' big eyes and not touching them. Also check `go.png`, where the arrows at Go! should no longer be hidden behind the 'MR CLAWS!' word."
+		},
+		{
+			"id": "minigame-mr-claws-5",
+			"title": "Tied players share a medal on the leaderboard",
+			"priority": "medium",
+			"area": "consistency",
+			"effort": "small",
+			"status": "done",
+			"simple": "The leaderboard in the corner gives gold, silver, bronze and '4th' in the order people joined whenever they're tied. In Mr Claws everyone starts on 0 crabs bonked, and the bots hardly ever bonk one, so for most of the game it shows a gold, a silver and a bronze for nothing. Someone in 4th might think they're losing when they're level with everyone. The game already knows who's tied, and the result card at the end uses that. After the change the corner board uses it too: everyone still on the island and level on crabs shares the gold, and only the people in the Sea drop down.",
+			"shots": [
+				{
+					"file": "board-medals-tied.png",
+					"caption": "Go!: all four on 0, but shown gold, silver, bronze and 4th",
+					"box": [
+						815,
+						14,
+						130,
+						72
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/multiplayer/MinigameBoard.tsx",
+					"line": 103,
+					"match": ".map((racer, i) => row(racer, minigame.chip(racer), i + 1)),",
+					"note": "`boardOf`: each row's place is its position in the sorted list, not the minigame's own `placeOf`"
+				}
+			],
+			"steps": [
+				"In `boardOf`, change line 103 from `.map((racer, i) => row(racer, minigame.chip(racer), i + 1)),` to `.map((racer, i) => row(racer, minigame.chip(racer), minigame.placeOf?.(racer) ?? i + 1)),`. The rows stay sorted by `score`, as now.",
+				"Shared code: this changes the corner board of every minigame that gives `placeOf` and lists players rather than teams. Today that's Mr Claws and Scoop Slam, plus Jughead, Fika Defence, Hungry Goose and Beach Volleyball when they aren't showing teams (the `teams` branch above doesn't pass a place, so team boards are unchanged). In those games, players level on score now share a medal (two golds, then 3rd), the way the result card already places them (`src/game/decided.ts` line 17 uses `placeOf` the same way). A minigame without `placeOf` is unchanged.",
+				"Nothing else needs to change: `Medal` already takes 1, 2 or 3, and `ordinal` handles 4th and on."
+			],
+			"check": "Run `npx tsx .claude/skills/polish/app.mts minigame:mr-claws <s>/polish/minigame-mr-claws/app`. In `go.png` all four rows should show a gold medal. In `early.png` (one in the Sea) the three on top should show gold and the one in the Sea '4th'. Then run `npx tsx .claude/skills/polish/app.mts minigame:scoop-slam <s>/x` and check its board still reads sensibly."
+		},
+		{
+			"id": "minigame-mr-claws-6",
+			"title": "Rewrite Mr Claws in the glossary for the new game",
+			"priority": "medium",
+			"area": "text",
+			"effort": "small",
+			"status": "done",
+			"simple": "The glossary, the list of the game's own words that everything else follows, still describes the old Mr Claws. In that version you grabbed other players with your Crab Hat and dropped them in, with a Pinch, a Guard, a Struggle and a Clash. None of that is in the game any more. Now Mr Claws himself sweeps, slams, grabs and claps, and sends a crab army, and the hat is just for show. Anyone writing new text, a polish plan or a collectable from the glossary would use words that no longer mean anything. After the change it describes what's actually there.",
+			"shots": [
+				{
+					"file": "start-card-island.png",
+					"caption": "The start card's goals are about Mr Claws' sweeps, slams and grabs; the glossary still says Pinch, Guard and Drop",
+					"box": [
+						282,
+						255,
+						400,
+						85
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "../../GLOSSARY.md",
+					"line": 271,
+					"match": "A Minigame on top of a sea stack, sheer cliffs down to the Sea on both sides, its edges crumbling",
+					"note": "the **Mr Claws** entry"
+				},
+				{
+					"file": "../../GLOSSARY.md",
+					"line": 274,
+					"match": "A crab worn on the head in Mr Claws, a claw out to each side. In place of jumping, it Pinches.",
+					"note": "the **Crab Hat** entry"
+				},
+				{
+					"file": "../../GLOSSARY.md",
+					"line": 277,
+					"match": "**Pinch**:",
+					"note": "the first of six old-game entries: Pinch, Grabbed, Guard, Drop, Clash, Struggle (lines 277–299)"
+				},
+				{
+					"file": "src/sfx.ts",
+					"line": 95,
+					"match": "/** A Crab Hat's claws snapping shut: a Pinch, in Mr Claws. */",
+					"note": "the `pinch` and `clash` sound comments"
+				},
+				{
+					"file": "src/game/step.ts",
+					"line": 701,
+					"match": "up's a Pinch in Mr Claws, not a jump.",
+					"note": "comment on the minigame `controls` hook"
+				}
+			],
+			"steps": [
+				"In `GLOSSARY.md`, replace line 271 (the Mr Claws entry's text) with: `A Minigame on top of a sea stack, sheer cliffs down to the Sea on both sides, everyone in a Crab Hat, and behind it Mr Claws himself, a giant crab who wants everyone off his island. Each of his Moves is shown coming: he sweeps a claw across the top (jump it, or duck the high ones), slams one down (and knocks a slice off each edge), grabs someone and drops them in the Sea, claps both claws together, and sends his crab army up the cliffs, to be Bonked off. The last one on the island wins; or after a minute, whoever's still on it, by how many crabs they've Bonked.`",
+				"Replace line 274 (the Crab Hat entry's text) with: `A crab worn on the head in Mr Claws, a claw out to each side: just for show, as Mr Claws does the pinching.` Keep its `_Avoid_` line.",
+				"Delete the six entries **Pinch**, **Grabbed**, **Guard**, **Drop**, **Clash** and **Struggle** (lines 277–299): each heading, its text and its `_Avoid_` line, and the blank line after each. Leave **Sea** (line 202) as it is, since it's still right.",
+				"In `src/sfx.ts`, change line 95 to `/** A claw snapping shut: Mr Claws' grab, or one of his crabs' snips. */` and line 97 to `/** Mr Claws' clap: his two claws meeting, a hard clack. */`. The sound names `pinch` and `clash` stay, since the code uses them.",
+				"In `src/game/step.ts` line 701, change the comment to `// A minigame's own say on what holding them does.` (Mr Claws no longer uses the hook)."
+			],
+			"check": "Search `GLOSSARY.md` for 'Pinch', 'Guard', 'Struggle' and 'Dropped': none should be left. Read the Mr Claws entry beside the start card in `start-card-island.png`: the same Moves, and 'on the island'."
+		},
 		{
 			"id": "minigame-mr-claws-1",
 			"title": "Bring the crumbling in early enough to be seen",
@@ -69,6 +215,145 @@
 				"This is a game-design change. If 8 s is too early, 52_000 can be anywhere from 45_000 (today) to 55_000; each extra 3 s moves the first wobble 3 s earlier. The owner may prefer to leave it, in which case close it."
 			],
 			"check": "Run `npx tsx .claude/skills/minigame/play.mts sim mr-claws <s> --players 2 4 8 --games 4 --bot <s>/bot.js` (bot file: `return world.minigame.bot(racer)`): the 'Crumbling!' announce and a first slice should now come in most games, and games should still end by about 25 s. `play.mts shot mr-claws <s> --players 4 --at 500 600 700` shows the first wobble and fall."
+		},
+		{
+			"id": "minigame-mr-claws-7",
+			"title": "Crab Hat off in the Sea",
+			"priority": "low",
+			"area": "art",
+			"effort": "small",
+			"status": "skipped",
+			"simple": "Once someone's in the Sea and lying along the water to swim, their Crab Hat turns with them, and one of its claws sticks straight up out of the water. With the runner under the surface, it reads as a red spike or flame floating on the sea, not a person in a hat. Every player who's out spends the rest of the game down there, so it's on screen most of the time. After the change the hat comes off when they hit the water, so a swimmer looks like a swimmer, and their arrow stays where it is now, by the water beside them.",
+			"shots": [
+				{
+					"file": "slam-raised-swimmer-hat.png",
+					"caption": "Bottom right: a swimmer lying along the water, their Crab Hat sticking straight up out of it",
+					"box": [
+						805,
+						428,
+						95,
+						72
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/mrClaws.ts",
+					"line": 772,
+					"match": "function intoSea(racer: Racer) {",
+					"note": "`intoSea`: someone going into the Sea, on the Host"
+				},
+				{
+					"file": "src/minigames/mrClaws.ts",
+					"line": 1635,
+					"match": "racer.body.hat = { kind: 'crabHat' }",
+					"note": "`apply`: the hat put back on everyone every frame, on phones"
+				},
+				{
+					"file": "src/minigames/mrClaws.ts",
+					"line": 1435,
+					"match": "inSea(racer) ? 16 - Math.round((racer.body.lie ?? 0) * 120) : 16,",
+					"note": "`tagRise`, its in-the-Sea part"
+				}
+			],
+			"steps": [
+				"In `intoSea`, after `c.inSeaAt = now()`, add `b.hat = undefined` with the comment `// Its Crab Hat knocked off by the splash: lying along the water, it'd stick straight up out of it.` (`b` is already declared there as `racer.body`).",
+				"In `apply`, change line 1635 from `racer.body.hat = { kind: 'crabHat' }` to `racer.body.hat = inSea(racer) ? undefined : { kind: 'crabHat' }`. `c.inSeaAt` is set three lines above, so `inSea` reads the frame's value.",
+				"In `tagRise`, change the in-the-Sea part from `16 - Math.round((racer.body.lie ?? 0) * 120)` to `80 - Math.round((racer.body.lie ?? 0) * 120)`. With no hat, the name no longer rises over the hat's picture (about 64 px), so adding 64 keeps the arrow where round 2 put it, by the water beside them. Check by eye and nudge if a runner's arrow sits a little off.",
+				"Nothing outside Mr Claws changes. The Room puts back whatever hat each player had on after the minigame, as it does now.",
+				"If the owner would rather keep the hat on while treading water upright (where it looks fine), only take it off while lying along (`(racer.body.lie ?? 0) > 0.5`), at the cost of the hat popping on and off as they turn over. Otherwise close this change."
+			],
+			"check": "Run `npx tsx .claude/skills/minigame/play.mts shot mr-claws <s> --players 8 --bot <s>/own-bot.js --at 960 2700`. Swimmers in the Sea should have no hat, nothing red should stick up out of the water, and in `app.mts`'s `early.png` the out player's arrow should still sit by the water beside them.",
+			"thread": [
+				{
+					"by": "owner",
+					"kind": "fine",
+					"text": "It’s fine as it is.",
+					"at": "2026-12-03T09:29",
+					"status": "skipped"
+				}
+			]
+		},
+		{
+			"id": "minigame-mr-claws-8",
+			"title": "Mr Claws a shade darker behind everyone",
+			"priority": "low",
+			"area": "art",
+			"effort": "small",
+			"status": "done",
+			"simple": "Everyone wears a bright red Crab Hat, his crab army is red, and they all stand in front of Mr Claws, who's red too and only a little darker. With eight players the hats join into one red band across his face, and the little crabs on the grass are hard to pick out against his mouth. Darkening him a bit more, as if the sunset behind him is stronger, lets the hats, the crabs and the runners stand out in front of him. His claws and eyes aren't darkened, so they still stand out most.",
+			"shots": [
+				{
+					"file": "eight-players-sweep.png",
+					"caption": "Eight players: their Crab Hats run together into one band across his face",
+					"box": [
+						200,
+						255,
+						520,
+						95
+					]
+				},
+				{
+					"file": "crab-army-on-top.png",
+					"caption": "His crab army on the grass, red on his red mouth",
+					"box": [
+						230,
+						318,
+						480,
+						38
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/draw/mrClaws.ts",
+					"line": 130,
+					"match": "const BACKLIT = 'brightness(0.76) saturate(0.9)'",
+					"note": "`BACKLIT`: the filter on Mr Claws' body and arms, not his claws or eyes"
+				}
+			],
+			"steps": [
+				"Change `BACKLIT` from `'brightness(0.76) saturate(0.9)'` to `'brightness(0.62) saturate(0.8)'`.",
+				"It's used only by the `boss` layer in `src/draw/mrClaws.ts` (his arms and body). His claws (`mr-claws-claws`), his eyes and everything else are drawn without it, so they keep their colour.",
+				"This is a matter of taste. If he goes too brown, try `brightness(0.68)`. If the owner likes him as he is, close this."
+			],
+			"check": "Run `npx tsx .claude/skills/minigame/play.mts shot mr-claws <s> --players 8 --bot <s>/own-bot.js --at 280 1200`. Each Crab Hat and each little crab on the grass should read as its own shape against a clearly darker Mr Claws, who should still look red-orange and not brown."
+		},
+		{
+			"id": "minigame-mr-claws-9",
+			"title": "A shut downward claw that reads as a pincer",
+			"priority": "low",
+			"area": "art",
+			"effort": "medium",
+			"status": "done",
+			"simple": "When Mr Claws raises a claw to slam, the claw points down and is shut, and it's drawn as two round lumps with a line down the middle. From any distance it looks like a peanut or a gourd, not a pincer, unlike his side claws, which clearly show their two jaws. Shaping its bottom into two blunt points pressed together, with a small notch between them, makes it read as the same claw shut and pointing down. That matters, because it's the thing you watch to know where to get clear of.",
+			"shots": [
+				{
+					"file": "slam-claw-down.png",
+					"caption": "A slam landing: the shut claw reads as a two-lobed blob",
+					"box": [
+						435,
+						218,
+						90,
+						140
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/draw/art/mrClawsClaws.ts",
+					"line": 216,
+					"match": "if (shut) {",
+					"note": "`downClaw`'s shut branch: the palm ellipse, then a second ellipse as the fist"
+				}
+			],
+			"steps": [
+				"Use the `pixel-art` skill, and draw beside `CLAW_SIDE_SHUT` and `CLAW_DOWN_OPEN` (same file) so it matches their prongs, teeth and shading.",
+				"In `downClaw`'s shut branch, keep the collar polygon and the palm (`d.ellipse(13, 7, 9, 6.2)`). Replace the fist (`d.ellipse(13, 20.5, 10.5, 11.5)`) with two prongs pressed together: a left prong polygon from the palm down to a blunt tip at row 31, about 6 cells wide at its widest and narrowing to 2–3 cells at the tip, its inner edge straight down column 12, mirrored for the right with `across(points, DOWN_COLUMNS)` as the open branch does. Leave two cells clear between the tips at the bottom (columns 12–13, rows 30–31), so the bottom shows two points.",
+				"Keep the seam (`'M'` down column 13 from row 13), the teeth either side of it, and the three barnacles, moving any barnacle that now falls outside the prongs.",
+				"The size (26 × 32 cells at 4 px, `CLAW_DOWN_WIDTH` × `CLAW_DOWN_HEIGHT`) and the wrist (`CLAW_DOWN_WRIST`) stay the same, so where it's drawn and where the arm meets it don't move. What a slam hits (`SLAM_HALF`) is set apart from the art, so the game plays the same."
+			],
+			"check": "Run `npx tsx .claude/skills/minigame/play.mts shot mr-claws <s> --players 8 --bot <s>/own-bot.js --at 960 2200` (or until a frame catches a slam raised or landing). The shut claw should read at a glance as a pincer pointing down, its two prongs shut, the same red and shading as his side claws."
 		},
 		{
 			"id": "minigame-mr-claws-2",
@@ -153,12 +438,12 @@
 		}
 	],
 	"fine": [
-		"Round 2's fixes all landed: the result card names your place ('4th of 4') with the medal row, a swimmer's name arrow sits at the water beside them, the splash is broken spray you can see the swimmer through, and the porpoise swim (hold up with left or right) is in the shared water code.",
-		"The start card, countdown, pause menu and the phone start card sit with the rest of the game. The start card's long blurb and the pad buttons are raised in menu-course-select and menu-race-screens.",
-		"Struggle bar: clear above the claws and readable on desktop and phone. Grab, Drop and the wobble have their sounds (`scooped`, `whoosh`, `groan` in the code).",
-		"The sea stack, sky, sun and puffins; the falling slices tipping outward; the crab hat's five poses and the grey fade as Guard wears out.",
-		"Bots play it: 1, 2, 4 and 8 player sims end sensibly with every player given a place and a note ('Dropped 1', 'Survived 1:00!'). On your own it lasts the full minute, which is right for an arena with nobody to fight.",
-		"Phone: all four arrows have a job (up Pinch or Drop, down Guard); the buttons cover the Sea where swimmers are, which menu-race-screens already has.",
+		"Round 4's three earlier changes (crumbling from eight seconds in, the popup gap, 'Last one on top wins' on the card) were for the old game, rebuilt since. The popup gap is still 34. The start card now says 'Last one on the island wins', matching the tagline 'Stay on the giant crab's island'. The course blurb still says 'on top', but the minigame pick shows goals, not the blurb, so no player sees it.",
+		"Every Move is shown coming and has its sound: a sweep's yellow arrows along the rock at the height it'll come ('Jump!' or 'Duck!', `whoosh`, `smash` on a hit with 'Whack!'); a slam's shadow growing with red posts, the slice wobbling and the ledge puffin flying off it (`groan`, then `pound` and `rubble`, dust and the slice tipping into the Sea); a grab's red arrow over its prey and its shadow, shaking as it locks (`pinch`, then 'Got you!' and `scooped`, or 'Missed!'); a clap's arrows from both sides (`clash`); the army's roar, 'Crab army!' (`beastRoar`). Bonking a crab: 'Bonk!', `stomp`, the crab flipped and flung into the Sea. Snipped: 'Snip!' and a shove.",
+		"Mr Claws himself: rising out of the Sea after Go!, bobbing, his eyes following whatever he's doing, angry lids while he's busy, blinking when he isn't, roaring as he slams or calls his army. As the stack shrinks his legs show either side of the cliffs. That reads as his legs, not a seam.",
+		"Runners knocked by a sweep or snipped flicker see-through for a moment. That's the game's usual stumble flicker, not a bug.",
+		"Sims with the game's own bots: on your own 0:18, then 0:53 in three of four games; 2 players 34–54 s; 4 players 54–58 s; 8 players 54–62 s (one went the full minute with three still on top, placed by crabs bonked). Every game ends with everyone placed and a note ('Survived, 2 crabs bonked', 'Lasted 0:52, 1 crab bonked'). In every 8-player game one bot goes out at about 0:13 to the second sweep. That's a bot crowded at the edge, not something unfair.",
+		"Start card, countdown, pause menu, result card ('4th of 4' with each player's time) and the phone start card sit with the rest of the game. The phone's buttons covering the Sea at the bottom corners is already raised in menu-race-screens.",
 		"No errors in the page."
 	]
 }

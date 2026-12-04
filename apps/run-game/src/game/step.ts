@@ -84,6 +84,8 @@ import {
 	RING_POINTS,
 	ROUND_BUS_LEASH_MAX,
 	RUN_GRIP,
+	RUN_LEAST,
+	RUN_STILL,
 	RUN_TOP_SPEED,
 	SLIDE_KEEP,
 	SPEED_POINTS,
@@ -698,7 +700,7 @@ function stepRunner(world: World, racer: Racer) {
 	// Held by a Swamp Man: nothing they press does anything till he lets go.
 	const grabbed = racing && b.held > 0
 	if (grabbed) b.held--
-	// A minigame's own say on what holding them does: up's a Pinch in Mr Claws, not a jump.
+	// A minigame's own say on what holding them does.
 	const pressed = racing && !grabbed ? racer.controls() : undefined
 	const held =
 		pressed && world.minigame?.controls
@@ -996,6 +998,8 @@ function stepRunner(world: World, racer: Racer) {
 			// On ice: slow to get going, sliding on, and down any slope.
 			const ice = iceAt(world.course, b.x)
 			const icy = ice > 0
+			/** Turned round to a standstill this tick: held there, this tick. */
+			let stoppedShort = false
 			if (finished) b.vx += (RUN_OFF_SPEED - b.vx) * RUN_GRIP * 2
 			else if (drive) {
 				const target = drive * top
@@ -1012,7 +1016,12 @@ function stepRunner(world: World, racer: Racer) {
 				// tick, and off the other way from it at a run's pace. A tap the
 				// other way, to stop short, stops them; it doesn't fling them
 				// backwards (Red Light, Green Light's bots drifted back so).
-				if (turning && b.vx * drive > 0) b.vx = 0
+				// Not pushed back off it by a hill, the same tick: turning to go
+				// up one, they'd be stopped again every tick, and never get going.
+				if (turning && b.vx * drive > 0) {
+					b.vx = 0
+					stoppedShort = true
+				}
 			}
 			// Let go of: stopping, quickly, unless it's ice.
 			else
@@ -1027,7 +1036,25 @@ function stepRunner(world: World, racer: Racer) {
 				b.icePose = drive ? 'run' : 'stand'
 				if (drive) b.facing = drive > 0 ? 1 : -1
 			}
-			b.vx += hillPull(slope) * HILL_PULL * (1 + (ICE_SLIDE - 1) * ice)
+			if (!stoppedShort)
+				b.vx += hillPull(slope) * HILL_PULL * (1 + (ICE_SLIDE - 1) * ice)
+			// Holding a way from a standstill, on their feet: off that way at
+			// once, whatever the hill (see `RUN_LEAST`).
+			if (
+				drive &&
+				!finished &&
+				b.grounded &&
+				!icy &&
+				slowTo === undefined &&
+				b.squashed <= 0 &&
+				!b.celebrating &&
+				// Stopped, or going that way: not mid-turn, so a tap the
+				// other way still only stops them (Red Light, Green Light).
+				!stoppedShort &&
+				b.vx * drive >= 0 &&
+				b.vx * drive < RUN_STILL
+			)
+				b.vx = drive * Math.min(RUN_LEAST, top)
 			if (slowTo !== undefined && Math.abs(b.vx) > slowTo) b.vx *= 0.93
 			if (b.squashed > 0 && Math.abs(b.vx) > SQUASHED_TOP_SPEED) b.vx *= 0.95
 			b.vx = slowToDance(racer, b.vx)

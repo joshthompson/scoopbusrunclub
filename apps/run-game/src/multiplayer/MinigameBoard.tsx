@@ -100,7 +100,10 @@ export function boardOf(
 		kicker,
 		rows: [...world.racers]
 			.sort((a, b) => score(b) - score(a))
-			.map((racer, i) => row(racer, minigame.chip(racer), i + 1)),
+			// Placed as the minigame places them, if it says: level, a medal shared.
+			.map((racer, i) =>
+				row(racer, minigame.chip(racer), minigame.placeOf?.(racer) ?? i + 1),
+			),
 	}
 }
 

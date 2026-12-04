@@ -249,6 +249,12 @@ try {
 		)
 		const { send } = page
 		await send('Page.enable')
+		// --mute-audio doesn't reach speech: a Mac's own speech service says it,
+		// out loud (Feed Me's mountain, Scoop Slam's commentators). Silenced.
+		await send('Page.addScriptToEvaluateOnNewDocument', {
+			source:
+				'try { SpeechSynthesis.prototype.speak = function () {} } catch {}',
+		})
 		await send('Runtime.enable')
 		await send('Network.setCacheDisabled', { cacheDisabled: true })
 		let size = view

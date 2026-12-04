@@ -203,7 +203,8 @@ const DOWN_ROWS = CLAW_DOWN_HEIGHT / CELL
 /**
  * A claw pointing down: a collar at the top, a palm, then either two prongs
  * spread wide (12 cells, 48 px, between their tips) to plunge over someone,
- * or both together as one club of a fist, a seam down it, to slam.
+ * or both pressed together, a seam down between them and a notch between
+ * their blunt tips, to slam.
  */
 function downClaw(shut: boolean) {
 	const d = drawing(DOWN_COLUMNS, DOWN_ROWS)
@@ -215,10 +216,23 @@ function downClaw(shut: boolean) {
 	])
 	if (shut) {
 		d.ellipse(13, 7, 9, 6.2)
-		d.ellipse(13, 20.5, 10.5, 11.5)
-		for (let y = 13; y < DOWN_ROWS; y++) d.put(13, y, 'M')
-		d.put(13, 12, undefined)
-		for (const y of [15, 20, 25, 29]) {
+		// Both prongs, pressed together down the middle, each narrowing to a
+		// blunt tip, a notch between the tips: the open claw's, shut.
+		const left: [number, number][] = [
+			[3, 13],
+			[5, 9],
+			[13, 11],
+			[13, 23],
+			[12, 32],
+			[9, 32],
+			[6, 27.5],
+			[3.5, 20],
+		]
+		d.polygon(left)
+		d.polygon(across(left, DOWN_COLUMNS))
+		// The seam where they meet, down to the notch; teeth either side of it.
+		for (let y = 13; y < 23; y++) d.put(13, y, 'M')
+		for (const y of [15, 19]) {
 			d.put(12, y, 'T')
 			d.put(14, y + 2, 'T')
 		}

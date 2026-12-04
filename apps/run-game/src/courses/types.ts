@@ -1326,6 +1326,7 @@ export type CourseId =
 	| 'skate-jam'
 	| 'jughead'
 	| 'scoop-slam'
+	| 'feed-me'
 
 /**
  * A Portal: a machine that shrinks everyone down, or a sneeze that blows

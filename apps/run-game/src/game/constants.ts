@@ -69,6 +69,16 @@ export const RUN_TOP_SPEED = 6.5
 /** How quickly running closes the gap to top speed, as a share of it each tick. */
 export const RUN_GRIP = 0.03
 /**
+ * Holding a way from a standstill (slower than `RUN_STILL` that way), on
+ * their feet: off at once at this, not crawling up from nothing, which up a
+ * hill (its pull against them) felt like being stuck. A kick, not a floor:
+ * from there they speed up as ever, and anything that slows them, or a
+ * minigame's cap (Red Light, Green Light's jog), still does. Not on ice,
+ * in mud or water; and anything in their way still stops them.
+ */
+export const RUN_LEAST = 3
+export const RUN_STILL = 0.5
+/**
  * How quickly running the other way takes hold, holding against the way
  * they're going: a share of the gap each tick, four times `RUN_GRIP`, so
  * they turn round in a few ticks rather than skidding a third of a second.

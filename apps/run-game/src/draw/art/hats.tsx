@@ -1163,8 +1163,55 @@ const PUNK_CAP = cells(
 	8.5,
 )
 
+/**
+ * A chef's hat, Feed Me's (see `minigames/feedMe`): a tall white toque,
+ * puffed out over the top, lit along its front and shaded down its back,
+ * pleated down its sides, and a band round its bottom in the wearer's
+ * colour.
+ */
+const CHEF_HAT_ROWS = [
+	'..LL..LLL..',
+	'.LWWLLWWWS.',
+	'LWWWWWWWWWS',
+	'LWWWWWWWWWS',
+	'LWWWWWWWWSS',
+	'.SWWWWWWSS.',
+	'..LWpWpWS..',
+	'..LWpWpWS..',
+	'..LWpWpWS..',
+	'..LWpWpWS..',
+	'..BBBBBBB..',
+	'..DDDDDDD..',
+]
+/** Its band where it's shown on its own, on no team: a plain steel grey. */
+const CHEF_BAND_PLAIN = '#8d99a6'
+const chefHats = new Map<string, HatArt>()
+/** The chef's hat, its band in `colour`. */
+function chefHat(colour = CHEF_BAND_PLAIN): HatArt {
+	let art = chefHats.get(colour)
+	if (!art) {
+		art = {
+			src: letterArt(CHEF_HAT_ROWS, {
+				L: '#ffffff',
+				W: '#f1efe8',
+				p: '#d9d7cf',
+				S: '#c4c6c8',
+				B: colour,
+				D: mixHex(colour, '#000000', 0.35),
+			}),
+			width: CHEF_HAT_ROWS[0].length * CELL,
+			height: CHEF_HAT_ROWS.length * CELL,
+			// Its band down on the brow, as the team hats' brims are.
+			crown: 10.5 * CELL,
+			middle: 5.5 * CELL,
+		}
+		chefHats.set(colour, art)
+	}
+	return art
+}
+
 const ART: Record<
-	Exclude<HatKind, 'pumpkin' | 'paintbrush' | 'crabHat'>,
+	Exclude<HatKind, 'pumpkin' | 'paintbrush' | 'crabHat' | 'chefHat'>,
 	HatArt
 > = {
 	miner: MINER,
@@ -1230,9 +1277,11 @@ export const hatArt = (hat: Hat): HatArt =>
 		? pumpkin(hat.carving)
 		: hat.kind === 'paintbrush'
 			? paintbrush(hat.colour)
-			: hat.kind === 'crabHat'
-				? CRAB_HATS[hat.pose ?? 'rest'][hat.tired ?? 0]
-				: ART[hat.kind]
+			: hat.kind === 'chefHat'
+				? chefHat(hat.colour)
+				: hat.kind === 'crabHat'
+					? CRAB_HATS[hat.pose ?? 'rest'][hat.tired ?? 0]
+					: ART[hat.kind]
 
 /** How far ahead the miner's lamp shines, and how wide its beam gets, in cells. */
 const BEAM_CELLS = 75
@@ -1289,6 +1338,7 @@ export const WORN_HAT_REACH = {
 			...Object.values(CRAB_HATS).flat(),
 			pumpkin(),
 			paintbrush(),
+			chefHat(),
 		].map((art) => art.crown + (art === PROPELLER ? 3 * CELL : 0)),
 	),
 }

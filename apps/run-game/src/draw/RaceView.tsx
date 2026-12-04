@@ -42,6 +42,7 @@ import {
 	eruptionShake,
 	silhouetteFilter,
 } from './eruption'
+import { createFeedMe } from './feedMe'
 import { createFikaDefence } from './fikaDefence'
 import { createFollowers } from './followers'
 import { createFootballSprite } from './football'
@@ -425,6 +426,8 @@ function createMinigameItself(world: World) {
 			return createJughead(world)
 		case 'scoop-slam':
 			return createScoopSlam(world)
+		case 'feed-me':
+			return createFeedMe(world)
 		default:
 			return []
 	}

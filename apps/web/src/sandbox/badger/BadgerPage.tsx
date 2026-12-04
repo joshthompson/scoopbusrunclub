@@ -3,6 +3,7 @@
  * fika interrupts, and the snake is a race that parkrun insists it isn't.
  */
 import { track } from '@/utils/analytics'
+import { canSpeak } from '@/utils/speech'
 import { For, Show, createSignal, onCleanup } from 'solid-js'
 import { BarePage } from '../shared/BarePage'
 import { RunnerAnim } from '../shared/RunnerAnim'
@@ -102,7 +103,7 @@ export default function BadgerPage() {
 	}
 
 	const say = (text: string) => {
-		if (!voice() || !('speechSynthesis' in window)) return
+		if (!voice() || !canSpeak()) return
 		speechSynthesis.cancel()
 		const u = new SpeechSynthesisUtterance(text)
 		u.rate = 1.35

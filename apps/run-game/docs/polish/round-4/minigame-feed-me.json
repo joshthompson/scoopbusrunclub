@@ -1,0 +1,707 @@
+{
+	"kind": "minigame",
+	"id": "feed-me",
+	"name": "Feed Me",
+	"reviewed": "2026-12-03",
+	"commit": "47fdbfe",
+	"summary": "Feed Me looks and plays well: the snowy volcano with its face, the valley, the two stands and the party cave all read clearly, games end properly with 1, 4 and 8 players, and the bots are now beatable. What most needs doing is helping a first-timer through the core loop. Light up the baskets holding what the mountain wants, so nobody hunts along twelve tiny baskets. Fix the start card, which wrongly says everything cooks. Stop FEED ME! hiding the first craving. Lift carried food clear of the chef's hat, with the arrow over it, so you can see who's carrying what. After that, the eruption needs a crisper cap and a real crater, three pale foods need telling apart, and the mountain's spoken words need an outline.",
+	"overview": [
+		{
+			"file": "cooking-icicle-wanted.png",
+			"caption": "Half a minute in: the bubble, the two stands, the mountain"
+		},
+		{
+			"file": "eruption.png",
+			"caption": "Wrong food: the cap blown off, angry eyes"
+		},
+		{
+			"file": "party.png",
+			"caption": "The party under the mountain"
+		},
+		{
+			"file": "phone-playing.png",
+			"caption": "On a phone: the touch buttons in the soil, clear of the action"
+		}
+	],
+	"changes": [
+		{
+			"id": "minigame-feed-me-1",
+			"title": "Light up the baskets with what it wants",
+			"priority": "high",
+			"area": "feedback",
+			"effort": "small",
+			"status": "done",
+			"simple": "The thought bubble shows what the mountain wants, but then you have to hunt along twelve small baskets for it, and when it wants something cooked, you have to work out which raw food that comes from. That hunt is what makes the game feel rushed for a first-timer. After the change, the baskets holding what it wants (or what cooks into it) glow gold and pulse, at both stands, as soon as it asks. You look at the bubble, then at the glow, and jump.",
+			"shots": [
+				{
+					"file": "cooking-icicle-wanted.png",
+					"caption": "It wants an icicle: which of the six baskets is it?",
+					"box": [
+						80,
+						355,
+						160,
+						30
+					]
+				},
+				{
+					"file": "cooking-icicle-wanted.png",
+					"caption": "The same six at the other stand",
+					"box": [
+						720,
+						355,
+						160,
+						30
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/draw/feedMe.ts",
+					"line": 1198,
+					"match": "for (const { kind, x, k } of hung) {",
+					"note": "createFeedMe → kitchens layer: the loop drawing each basket, its rope, its food and its wicker"
+				},
+				{
+					"file": "src/draw/feedMe.ts",
+					"line": 1166,
+					"match": "const hung = basketsOf(show.stock)",
+					"note": "kitchens: the baskets of this pantry, worked out once per paint"
+				}
+			],
+			"steps": [
+				"In `src/draw/feedMe.ts`, in the `kitchens` layer's paint, just after `const hung = basketsOf(show.stock)…` (line 1166), work out what it wants raw: `const want = wanted(show, now)` and `const raw = COOKED_FROM.get(want) ?? want` (both already imported). `NOTHING` and `CHEF` are negative, so no basket ever matches them.",
+				"Add a constant by the other kitchen colours (after `const BOB_FOR = 18`, line 406): `const GLOW = '#ffd23f'`.",
+				"In the basket loop (line 1198), straight after the rope's `rect(…, ROPE)` and its `cells.flush()`, and before the food's drawn, if `kind === raw`: draw a glow behind the basket and its food, `rect(x - BASKET_HALF - 6, rimY - art.height - 4, BASKET_HALF * 2 + 12, art.height + 30, seeThrough(GLOW, (now >> 4) % 2 ? 0.6 : 0.35))`, then `cells.flush()`. (`art` is `FOOD_ART[kind]`: move its `const art = …` line up above this so it's in scope.) `seeThrough` is already imported from `./paint/cellBatch`.",
+				"Also for the matching basket, two twinkles either side of it, on the 2 px grid: when `(now >> 3) % 3 === 0`, `rect(x - BASKET_HALF - 10, rimY - 6, 4, 4, '#ffffff')`; when `(now >> 3) % 3 === 1`, `rect(x + BASKET_HALF + 6, rimY + 4, 4, 4, '#ffffff')`.",
+				"Only the kitchens layer changes: nothing in the rules, and phones draw it from the craving they're already sent (`feedCraving`)."
+			],
+			"check": "Run `npx tsx .claude/skills/minigame/play.mts shot feed-me <s> --players 4 --at 600 1800 --bot <file with: return world.minigame.bot(racer)>`: the basket holding the bubble's food (for a dish with a flame, its raw food) glows gold at both stands, and no other basket does."
+		},
+		{
+			"id": "minigame-feed-me-2",
+			"title": "Fix the start card: not everything cooks",
+			"priority": "high",
+			"area": "text",
+			"effort": "small",
+			"status": "done",
+			"simple": "The start card's second line says \"Everything cooks in an oven\", but it doesn't: the crystal, the cloud and the gold nugget can't go in, and the snowball and the icicle just melt away. A player who believes the card puts a snowball in the oven and loses it. The card also never says how you get food at all. After the change it says how (jump into a basket) and when to cook (when the bubble shows a flame), which is all a first-timer needs.",
+			"shots": [
+				{
+					"file": "start-card.png",
+					"caption": "Everything cooks in an oven: it doesn’t",
+					"box": [
+						240,
+						275,
+						450,
+						40
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/feedMe.ts",
+					"line": 425,
+					"match": "'Everything cooks in an oven: cooked is worth double',",
+					"note": "feedMe → goals: the start card’s three lines"
+				}
+			],
+			"steps": [
+				"In `src/minigames/feedMe.ts`, in `feedMe.goals` (line 425), change `'Everything cooks in an oven: cooked is worth double'` to `'Jump into a basket for food. A flame in the bubble? Cook it first, for double'`.",
+				"The card is shared code (`src/ui/Goals.tsx`); only this text changes, so only Feed Me's card, on the TV and on phones, is affected. It wraps to two lines, as the first line already does."
+			],
+			"check": "Run `npx tsx .claude/skills/polish/app.mts minigame:feed-me <s>/app` and read `start.png` and `phone-start.png`: the second line reads the new words and wraps cleanly on both."
+		},
+		{
+			"id": "minigame-feed-me-3",
+			"title": "Hold its first craving till FEED ME! has gone",
+			"priority": "high",
+			"area": "layout",
+			"effort": "small",
+			"status": "done",
+			"simple": "At \"Go!\" the big FEED ME! words cover the thought bubble for its first two seconds, exactly while it's showing the first thing it wants (toast, here). Everyone's first look at the bubble is a look at the back of a banner. After the change, the mountain shouts FEED ME!, the bubble shows it thinking (three dots), and the moment the words go, it thinks of the first food, puff by puff, and says it. The first craving's still its full length, so nobody loses time.",
+			"shots": [
+				{
+					"file": "go-banner-over-bubble.png",
+					"caption": "The first craving, toast, hidden behind FEED ME!",
+					"box": [
+						585,
+						75,
+						125,
+						85
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/feedMe.ts",
+					"line": 1103,
+					"match": "} else if (now() >= show.craving.until) crave()",
+					"note": "run.step: a new craving whenever the last has run out; the first is on the first running tick"
+				},
+				{
+					"file": "src/minigames/feedMe.ts",
+					"line": 61,
+					"match": "const ANNOUNCED_FOR = 110",
+					"note": "how long the big words are up"
+				}
+			],
+			"steps": [
+				"In `src/minigames/feedMe.ts`, in `run.step()` (line 1103), change `} else if (now() >= show.craving.until) crave()` to `} else if (now() >= show.craving.until && world.raceTicks() >= ANNOUNCED_FOR) crave()`.",
+				"Nothing else is needed: till then `show.craving.kind` is `NOTHING`, which the bubble already draws as three thinking dots, and the bots already idle on `NOTHING`. `crave()` counts its length from `now()`, so the first craving's 18 to 22 s are untouched; the later cravings end up 110 ticks later, and the last is still cut off at `CHEFS_FROM` as now.",
+				"Leave the Chefs on the menu! banner as it is: it covers the chef's hat in the bubble for its two seconds, but says the same thing itself."
+			],
+			"check": "Run `npx tsx .claude/skills/polish/app.mts minigame:feed-me <s>/app` and read `go.png`: under FEED ME! the bubble shows three dots; `early.png` shows the first food in the bubble."
+		},
+		{
+			"id": "minigame-feed-me-4",
+			"title": "Carry food over the chef’s hat, the arrow over the food",
+			"priority": "high",
+			"area": "layout",
+			"effort": "small",
+			"status": "done",
+			"simple": "What you're carrying is the most important thing about you in this game, and it's hidden. Food's held so low it sits in the top of your chef's hat, and your arrow comes down on top of it, so you see an arrow, a smudge of food and a bit of hat. After the change, the food floats clear above the hat and the arrow sits above the food, so everyone can see at a glance who's carrying what. (Fika Defence already lifts the arrow over a carried bun the same way.)",
+			"shots": [
+				{
+					"file": "carried-food-zoom.png",
+					"caption": "Pizza squashed between the chef’s hat and the green arrow",
+					"box": [
+						210,
+						40,
+						140,
+						130
+					]
+				},
+				{
+					"file": "cooking-late-mouth.png",
+					"caption": "The same, three bots at the mouth",
+					"box": [
+						355,
+						335,
+						80,
+						55
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/feedMe.ts",
+					"line": 257,
+					"match": "export const HELD_OVER = 14",
+					"note": "how far over a carrier’s sprite top food is held (heldAt)"
+				},
+				{
+					"file": "src/minigames/feedMe.ts",
+					"line": 1043,
+					"match": "bounces: (_racer, other) => !eaten(racers.indexOf(other)),",
+					"note": "run: add tagRise beside it"
+				}
+			],
+			"steps": [
+				"In `src/minigames/feedMe.ts`, change `HELD_OVER` (line 257) from `14` to `32`. Everyone always wears the chef's hat here (`start` puts it on), whose crown stands about 18 px over the sprite's top, so 32 holds the tallest food (pine cone, crystal: 28 px) clear of it.",
+				"In the `run` object, after `bounces` (line 1043), add `tagRise: (racer) => (holding(racers.indexOf(racer)) ? 36 : 0),` as `fikaDefence.ts` line 1552 does. The arrow already rises over the hat (`hatRise` in `Round.tsx`); this lifts it over the food too, only while carrying.",
+				"`heldAt` also sets where a dropped (bounced) food starts and where food flies into the mouth from, so both start a little higher; that's fine. Bots and baskets don't use it.",
+				"If the arrow's point still touches the food in the check shot, raise 36 in steps of 4."
+			],
+			"check": "Run `npx tsx .claude/skills/polish/app.mts minigame:feed-me <s>/app` and zoom into `cooking.png` and `cooking-late.png` round anyone carrying: hat, then a gap, then the food, then a gap, then the arrow."
+		},
+		{
+			"id": "minigame-feed-me-5",
+			"title": "Make the eruption read: outline the cap, no tilt, a crater",
+			"priority": "medium",
+			"area": "art",
+			"effort": "medium",
+			"status": "done",
+			"simple": "When you bring the wrong thing, its frozen cap blows off. But the cap is pale ice against the pale sky with no edge, so in the air it nearly vanishes, and it's tilted as it flies, which turns its neat pixels into jagged stair-steps. Underneath, the mountain's top is cut off dead flat, with one thin line of lava, like a table top. After the change the cap has a dark outline so it pops against the sky, flies up and down level (wobbling side to side instead of tilting), and leaves a crater: a dip of glowing lava with dark rock round it, and bigger lava blobs spurting out.",
+			"shots": [
+				{
+					"file": "eruption.png",
+					"caption": "The cap in the air, hard to see; the top sliced flat",
+					"box": [
+						395,
+						20,
+						185,
+						150
+					]
+				},
+				{
+					"file": "eruption-zoom.png",
+					"caption": "Close up: no outline, jagged tilt, the flat strip of lava",
+					"box": [
+						50,
+						0,
+						560,
+						430
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/draw/feedMe.ts",
+					"line": 194,
+					"match": "if (part === 'cap') {",
+					"note": "paintMountain: the cap’s cells, cached once as feed-mountain-cap"
+				},
+				{
+					"file": "src/draw/feedMe.ts",
+					"line": 614,
+					"match": "turn = 0.08 * Math.sin(u * Math.PI * 2)",
+					"note": "erupt(): the cap’s tilt as it flies"
+				},
+				{
+					"file": "src/draw/feedMe.ts",
+					"line": 628,
+					"match": "rect(x, CAP_LINE, BIG, BIG * 2, hot ? LAVA_HOT : LAVA)",
+					"note": "erupt(): the crater, a flat band at CAP_LINE"
+				},
+				{
+					"file": "src/draw/feedMe.ts",
+					"line": 640,
+					"match": "rect(x - 4, y - 4, 8, 8, LAVA)",
+					"note": "erupt(): each lava blob"
+				}
+			],
+			"steps": [
+				"In `src/draw/feedMe.ts`, add `const ICE_EDGE = '#5e7f96'` by the other ice colours (line 96).",
+				"In `paintMountain`'s cap branch (from line 194), outline the cap: for each column, the cell at `from` (its top) and the last cell before `CAP_LINE` are `ICE_EDGE`; and the first and last columns that have any cap (where `from < CAP_LINE` but the column beside it hasn't) are `ICE_EDGE` all the way down. Keep the icicles as they are, but give each a single `ICE_EDGE` cell at its tip. The cap's cached (`cachedArt('feed-mountain-cap', …)`), so this costs nothing per frame.",
+				"In `erupt()`, drop the tilt: delete `turn = 0.08 * Math.sin(u * Math.PI * 2)` (line 614) and the `if (turn) ctx.rotate(turn)` (line 661), and instead shift it sideways a little as it flies: `const sway = snap(Math.sin(u * Math.PI * 3) * 8, BIG)` and `ctx.translate(MIDDLE + sway, pivotY - lift)`. Rotating pixel art off the quarter turns breaks the 2 px grid, and the owner wants nothing skewed.",
+				"Replace the crater band (line 628 and the line under it) with a dip: for each `x` with `mountainTop(x) < CAP_LINE`, let `d = Math.abs(x - MIDDLE) / (RIM * 2)` and `dip = snap(BIG * 4 * (1 - d * d), BIG)`; draw `ROCK_DARK` from `CAP_LINE - BIG` to `CAP_LINE + dip + BIG * 2` (its rim and walls), then lava inside it, `LAVA_HOT`/`LAVA` flickering as now, from `CAP_LINE + BIG` down to `CAP_LINE + dip`, and `LAVA_CRUST` for one cell under that.",
+				"Make the lava blobs (line 640) 12 px with an 8 px hot middle: `rect(x - 6, y - 6, 12, 12, LAVA)` and `rect(x - 4, y - 4, 8, 8, LAVA_HOT)`, so they read at the zoomed-out size."
+			],
+			"check": "Run `npx tsx .claude/skills/minigame/play.mts shot feed-me <s> --players 4 --at 3000 --bot <the yuck bot that forces show.eruptedAt>` (or play until someone brings the wrong food) and zoom into the peak: the cap's outlined and level, the crater a glowing dip with a dark rim, the blobs chunky."
+		},
+		{
+			"id": "minigame-feed-me-6",
+			"title": "Tell the snowball, the dough and the cloud apart",
+			"priority": "medium",
+			"area": "art",
+			"effort": "medium",
+			"status": "done",
+			"simple": "Three of the foods are the same pale oval: the snowball (white), the dough (cream) and the cloud (white, a bit flatter). Zoomed out, in a basket or rolling on the ground, they look alike, and a game often stocks two of them. Grab the dough when it wants the cloud and the mountain erupts at you for something you couldn't see. After the change each has its own shape and colour: a round, blue-shaded snowball with a sparkle, a lumpy, warm yellow ball of dough with a floury crease, and a three-bump cloud with a flat grey base.",
+			"shots": [
+				{
+					"file": "raw-foods-sheet.png",
+					"caption": "The snowball",
+					"box": [
+						420,
+						0,
+						70,
+						60
+					]
+				},
+				{
+					"file": "raw-foods-sheet.png",
+					"caption": "The dough",
+					"box": [
+						848,
+						0,
+						70,
+						45
+					]
+				},
+				{
+					"file": "raw-foods-sheet.png",
+					"caption": "The cloud",
+					"box": [
+						1256,
+						0,
+						80,
+						45
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/draw/art/feedMe.ts",
+					"line": 130,
+					"match": "export const SNOWBALL = art(",
+					"note": "the snowball’s letter grid"
+				},
+				{
+					"file": "src/draw/art/feedMe.ts",
+					"line": 423,
+					"match": "export const DOUGH = art(",
+					"note": "the dough’s grid, 14 × 9, cream #f2e2c0"
+				},
+				{
+					"file": "src/draw/art/feedMe.ts",
+					"line": 615,
+					"match": "export const CLOUD = art(",
+					"note": "the cloud’s grid, 16 × 9, white #fbfdff"
+				}
+			],
+			"steps": [
+				"Redraw these three in `src/draw/art/feedMe.ts` with the `pixel-art` skill, keeping each about the size it is (14 to 16 cells across, 9 to 12 down, 2 px cells) and the dark outline every food has:",
+				"**Snowball:** a true circle (12 × 12), shaded pale blue (`#cfe3f2`) round its lower right, a white sparkle cell at its upper left, and a few blue-grey clumps on it, so it's ice, not paper.",
+				"**Dough:** warmer and lumpier: `D` from `#f2e2c0` to a yellow dough `#efd08a`, its outline `#9a7432`, a lumpy (not oval) silhouette, a curved crease across it in a shade `#c9a45a`, and three white flour specks.",
+				"**Cloud:** a cumulus: three round bumps along the top, the middle one tallest, and a flat bottom in `#c8d6e4`, its outline the slate `#6a7f96`, so it reads as a cloud and not a plate.",
+				"Make the sheet again (`npx tsx .claude/skills/pixel-art/sheet.mts <s>/foods.png 5 src/draw/art/feedMe.ts#SNOWBALL src/draw/art/feedMe.ts#DOUGH src/draw/art/feedMe.ts#CLOUD src/draw/art/feedMe.ts#ROCK src/draw/art/feedMe.ts#POTATO`) and check they don't now look like the rock or the potato either. Only these exports change; the pizza is drawn separately and the party reuses these pictures."
+			],
+			"check": "The sheet above shows three clearly different things; then a `play.mts shot` of a game whose stock has two of them (re-run till one does) shows them apart in the baskets."
+		},
+		{
+			"id": "minigame-feed-me-7",
+			"title": "Outline the mountain’s words, on the grid",
+			"priority": "medium",
+			"area": "text",
+			"effort": "small",
+			"status": "done",
+			"simple": "What the mountain says (Yum yum!, Ewww!, Burp!) is shown big by its head, but in thin yellow letters with only a faint shadow under them, against a pale sky and snowy peaks, and their cells are 5 px, which doesn't fit the game's 2 px grid, so the strokes come out uneven. After the change the letters have a solid dark outline all the way round, like the game's other big words, and sit on the grid, so they're crisp and readable wherever they land.",
+			"shots": [
+				{
+					"file": "said-words-zoom.png",
+					"caption": "Close up: thin uneven letters, a faint shadow",
+					"box": [
+						60,
+						30,
+						370,
+						80
+					]
+				},
+				{
+					"file": "chefs-mouth-shut.png",
+					"caption": "BURP! against the peaks",
+					"box": [
+						270,
+						88,
+						90,
+						30
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/draw/feedMe.ts",
+					"line": 142,
+					"match": "const SAID_CELL = 5",
+					"note": "how big the said words’ cells are"
+				},
+				{
+					"file": "src/draw/feedMe.ts",
+					"line": 1013,
+					"match": "letters(out, line, SAID_X + jitter, y, SAID_CELL, '#ffd23f')",
+					"note": "the mountain layer: the yellow letters, after the dark copy one cell lower (line 1007)"
+				}
+			],
+			"steps": [
+				"In `src/draw/feedMe.ts`, change `SAID_CELL` (line 142) from `5` to `6`, so every cell is a whole number of 2 px cells.",
+				"Where the dark copy's drawn (the `lines.forEach` round line 1001), draw the dark `'#2b1f1a'` letters at all eight neighbouring offsets of one cell (`dx, dy` in `-1, 0, 1`, not both 0, times `SAID_CELL`) plus the existing one-cell drop below, then the yellow on top as now (line 1013). Keep `jitter`.",
+				"Check the longest line, `'WHAT THE HECK?!'` (15 characters), still fits: at 6 px a cell it's about 560 px across, centred on `SAID_X` (MIDDLE − 330), so it reaches the mountain's peak but stays on screen."
+			],
+			"check": "Render a frame where it's just said something (`play.mts shot feed-me <s> --players 4 --at 1800 3000 4700 --bot <own bot>`): its words are crisp, evenly stroked and outlined dark all round, readable over the sky and over the snowy peaks."
+		},
+		{
+			"id": "minigame-feed-me-8",
+			"title": "Say so when something won’t cook",
+			"priority": "medium",
+			"area": "feedback",
+			"effort": "small",
+			"status": "done",
+			"simple": "Take a crystal, a cloud or a gold nugget to an oven and nothing happens at all: no sound, no word. A first-timer stands there wondering if they're doing it wrong, or if the oven's broken. The same silence when an oven's full (three things in it). After the change a word pops up over the oven the moment they arrive: \"Can't cook that!\" or \"Oven's full!\", so they know straight away to take it to the mountain or try the other oven.",
+			"shots": [
+				{
+					"file": "uncookable-at-oven.png",
+					"caption": "A chef in front of the oven with a gold nugget: nothing happens",
+					"box": [
+						40,
+						370,
+						60,
+						55
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/feedMe.ts",
+					"line": 829,
+					"match": "if (!food || !cookable(food.kind)) continue",
+					"note": "ovens(): what’s carried into an oven goes in, if it cooks; anything else is skipped silently"
+				},
+				{
+					"file": "src/minigames/feedMe.ts",
+					"line": 827,
+					"match": "if (show.ovens[p].length >= OVEN_HOLDS) break",
+					"note": "ovens(): a full oven stops looking, silently"
+				},
+				{
+					"file": "src/minigames/feedMe.ts",
+					"line": 543,
+					"match": "const guarded = racers.map(() => 0)",
+					"note": "startFeedMe: per-racer state; add the new array beside it"
+				}
+			],
+			"steps": [
+				"In `src/minigames/feedMe.ts`, beside `guarded` (line 543), add `/** When each racer was last told an oven won't take what they've got. */ const refusedAt = racers.map(() => -999)`.",
+				"In `ovens()`, restructure the loop from line 826 so the reason's known: for each racer holding food within `OVEN_HALF + HITBOX_HALF_WIDTH` of the oven, if `!cookable(food.kind)` say `'Can\\u2019t cook that!'`; else if the oven is full (`show.ovens[p].length >= OVEN_HOLDS`) say `'Oven\\u2019s full!'`; else put it in as now. To say it: only if `now() - refusedAt[i] > 120`, `world.popup(text, x, groundY(x) - 130)` (where Ding! goes) and set `refusedAt[i] = now()`. The `break` on a full oven goes, as each racer is now checked.",
+				"No new sound: the popup alone is enough, and the oven already has Ding!. Popups reach phones as every other popup does."
+			],
+			"check": "Re-run the staged shot (`play.mts shot feed-me <s> --players 4 --at 220 --bot <bot that puts an uncookable food in racer 0's hands at the left oven>`): \"Can't cook that!\" is over the oven."
+		},
+		{
+			"id": "minigame-feed-me-9",
+			"title": "Make the anger vein look like one",
+			"priority": "low",
+			"area": "art",
+			"effort": "small",
+			"status": "done",
+			"simple": "When it's cross, a red mark pops on its forehead, meant as the cartoon anger vein. But its four pieces have their corners on the outside, like the corner marks in a camera's viewfinder, so it reads as a target, not a throbbing vein. After the change the four pieces turn round, their corners pointing in at the middle and their ends curling outward, and get a darker edge, the familiar cross-popping-vein sign.",
+			"shots": [
+				{
+					"file": "eruption-zoom.png",
+					"caption": "The red corners on its brow, like a viewfinder",
+					"box": [
+						100,
+						460,
+						80,
+						75
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/draw/feedMe.ts",
+					"line": 846,
+					"match": "if (mood === 'yuck') {",
+					"note": "the mountain layer: the anger vein, four L shapes round vx, vy"
+				}
+			],
+			"steps": [
+				"In `src/draw/feedMe.ts`, in the anger vein (line 846 on), each of the four pieces is drawn as an L whose corner is its outer end. Turn each round so its corner is the end nearest the middle (`vx`, `vy`) and its two arms run away from it: for the piece at `dx, dy`, the corner cell is at `vx + dx * (BIG + pulse)`, `vy + dy * (BIG + pulse)`, one arm `BIG * 3` long running along `dx` and one running along `dy`, each `BIG` thick.",
+				"Under each arm, on its outer side, add one row of a darker red `'#8a1a0c'` so it stands up off the rock. Keep the pulse and `ANGRY_RED`."
+			],
+			"check": "Render the angry face (the yuck bot at `--at 3000`) and zoom into its brow: a red cross-shaped vein, its corners toward its middle."
+		},
+		{
+			"id": "minigame-feed-me-10",
+			"title": "Lift the thought puffs off its eye",
+			"priority": "low",
+			"area": "art",
+			"effort": "small",
+			"status": "done",
+			"simple": "The little puffs leading up to its thought bubble start right against the corner of its right eye, so the smallest one looks like a tear or a glint stuck to the eye socket. After the change they start from its temple, beside and above the eye, and climb to the bubble, so they read as a thought rising out of its head.",
+			"shots": [
+				{
+					"file": "puffs-on-eye-zoom.png",
+					"caption": "The smallest puff against the eye’s corner",
+					"box": [
+						280,
+						240,
+						70,
+						70
+					]
+				},
+				{
+					"file": "puffs-on-eye.png",
+					"caption": "Where it is on screen",
+					"box": [
+						560,
+						165,
+						60,
+						75
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/draw/feedMe.ts",
+					"line": 133,
+					"match": "[MIDDLE + 196, TOP - 330],",
+					"note": "TRAIL: the three puffs’ middles, smallest first"
+				}
+			],
+			"steps": [
+				"In `src/draw/feedMe.ts`, change `TRAIL` (lines 132 to 136) from `[MIDDLE + 196, TOP - 330]`, `[MIDDLE + 222, TOP - 380]`, `[MIDDLE + 254, TOP - 436]` to `[MIDDLE + 214, TOP - 396]`, `[MIDDLE + 244, TOP - 430]`, `[MIDDLE + 280, TOP - 462]`: the first clear of the eye's hollow (whose right edge is about `MIDDLE + 186`, top about `TOP - 372`), the last just under the bubble's bottom (`BUBBLE_Y + BUBBLE_H / 2` is `TOP - 468`).",
+				"Nothing else reads `TRAIL`."
+			],
+			"check": "`play.mts shot feed-me <s> --players 4 --at 30` and zoom into the right eye: a clear gap between the eye's hollow and the first puff; the three puffs step up to the bubble without touching it."
+		},
+		{
+			"id": "minigame-feed-me-11",
+			"title": "Open wide for chefs",
+			"priority": "low",
+			"area": "feel",
+			"effort": "small",
+			"status": "done",
+			"simple": "In the last fifteen seconds it wants chefs to walk into its mouth, but its mouth only opens when someone's near, so between gulps it sits almost shut, a thin slit, just when it should be gaping for the next chef. After the change, while it wants chefs, its mouth hangs wide open, tongue out, and nobody wonders if it's still hungry.",
+			"shots": [
+				{
+					"file": "chefs-mouth-shut.png",
+					"caption": "Chefs wanted (+3), the mouth a slit",
+					"box": [
+						425,
+						365,
+						110,
+						30
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/draw/feedMe.ts",
+					"line": 913,
+					"match": ": target && target.d < 260",
+					"note": "the mountain layer: how open its mouth wants to be, when it’s not eating or talking"
+				}
+			],
+			"steps": [
+				"In `src/draw/feedMe.ts`, in the mouth's `want` (line 913), before `: target && target.d < 260`, add a branch: `: wanted(show, now) === CHEF ? 1`. Eating, talking and the cross face still come first, as now; the full face after the game (`mood === 'full'`) still shuts it."
+			],
+			"check": "`play.mts shot feed-me <s> --players 4 --at 4600 4700 --bot <own bot>`: between gulps, its mouth is wide open, tongue showing."
+		},
+		{
+			"id": "minigame-feed-me-12",
+			"title": "Chip: say Eaten the way other games say Out",
+			"priority": "low",
+			"area": "consistency",
+			"effort": "small",
+			"status": "done",
+			"simple": "Once a chef's been eaten, the board in the corner and the result card show \"13 Eaten!\", which reads as if they ate 13 things. Potato Rain writes the same sort of thing as \"3 · Out\". After the change it reads \"13 · Eaten\": their points, then what happened to them.",
+			"shots": [
+				{
+					"file": "chefs-late-chips.png",
+					"caption": "13 EATEN! on the board",
+					"box": [
+						880,
+						28,
+						60,
+						46
+					]
+				},
+				{
+					"file": "result-card.png",
+					"caption": "And on the result card",
+					"box": [
+						520,
+						254,
+						80,
+						66
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/feedMe.ts",
+					"line": 1025,
+					"match": "`${scoreOf(racer)}${eaten(racers.indexOf(racer)) ? ' Eaten!' : ''}`,",
+					"note": "run.chip"
+				}
+			],
+			"steps": [
+				"In `src/minigames/feedMe.ts`, in `run.chip` (line 1025), change `' Eaten!'` to `' \\u00b7 Eaten'` (a middle dot, as `potatoRain.ts` line 342 uses). `note` and `timeNote` stay as they are."
+			],
+			"check": "Run `npx tsx .claude/skills/polish/app.mts minigame:feed-me <s>/app`: `chefs-late.png` and `result.png` show `13 · EATEN`."
+		},
+		{
+			"id": "minigame-feed-me-13",
+			"title": "A sound for putting food down",
+			"priority": "low",
+			"area": "feel",
+			"effort": "small",
+			"status": "done",
+			"simple": "Picking food up makes a sound, and so does grabbing it from a basket, but pressing down to put it down is silent, so on a busy screen you can't tell it worked. After the change it makes a soft pop as it lands at your feet.",
+			"shots": [
+				{
+					"file": "chefs-late-chips.png",
+					"caption": "Food put down by the stand, without a sound",
+					"box": [
+						165,
+						400,
+						75,
+						30
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/minigames/feedMe.ts",
+					"line": 1119,
+					"match": "if (holding(i)) letGo(i, false)",
+					"note": "run.step: down pressed with food in hand: put down"
+				}
+			],
+			"steps": [
+				"In `src/minigames/feedMe.ts` (line 1119), change `if (holding(i)) letGo(i, false)` to `if (holding(i)) { letGo(i, false); play('pop') }` (`pop` is in `src/sfx.ts`). Sounds aren't heard in muted tests: check by reading."
+			],
+			"check": "Read the line; then in a real game, pressing down while carrying makes a pop."
+		},
+		{
+			"id": "minigame-feed-me-14",
+			"title": "Make the gold nugget, the pumpkin pie and the roast pepper read",
+			"priority": "low",
+			"area": "art",
+			"effort": "medium",
+			"status": "done",
+			"simple": "Three foods don't look like what they are. The gold nugget is the rock's smooth oval in yellow, so it reads as a lemon. The pumpkin pie is a thin flat strip seen from the side, more like a hot dog than a pie. The roast pepper is an orange blob with brown spots, which looks like a spotty pumpkin or a cookie. After the change the nugget is a lumpy, glinting chunk, the pie is a wedge-shaped slice, and the pepper keeps its pepper shape and stalk, just blistered and darker.",
+			"shots": [
+				{
+					"file": "raw-foods-sheet.png",
+					"caption": "The gold nugget, like a lemon",
+					"box": [
+						1344,
+						0,
+						70,
+						50
+					]
+				},
+				{
+					"file": "cooked-foods-sheet.png",
+					"caption": "The roast pepper",
+					"box": [
+						916,
+						0,
+						60,
+						55
+					]
+				},
+				{
+					"file": "cooked-foods-sheet.png",
+					"caption": "The pumpkin pie",
+					"box": [
+						984,
+						0,
+						80,
+						35
+					]
+				}
+			],
+			"where": [
+				{
+					"file": "src/draw/art/feedMe.ts",
+					"line": 631,
+					"match": "export const GOLD_NUGGET = art(ROCK_ROWS, {",
+					"note": "the gold nugget, the rock’s grid recoloured"
+				},
+				{
+					"file": "src/draw/art/feedMe.ts",
+					"line": 508,
+					"match": "export const ROAST_PEPPER = art(",
+					"note": "the roast pepper’s grid"
+				},
+				{
+					"file": "src/draw/art/feedMe.ts",
+					"line": 543,
+					"match": "export const PUMPKIN_PIE = art(",
+					"note": "the pumpkin pie’s grid, 16 × 7"
+				}
+			],
+			"steps": [
+				"Redraw these with the `pixel-art` skill in `src/draw/art/feedMe.ts`, about their current sizes, 2 px cells, outlined:",
+				"**Gold nugget:** its own grid, not `ROCK_ROWS`: a lumpy, angular chunk (three or four knobs, about 13 × 10), flat facets in `#f2c230` and `#c08f12`, two white glints.",
+				"**Roast pepper:** draw it from `PEPPER_ROWS` (its shape and green stalk), recoloured to a roasted red-orange `#c8481c` with darker blistered patches `#7a2a10` and a few black char cells, so it's the pepper, cooked.",
+				"**Pumpkin pie:** a slice seen from above, a wedge (point to the left, crust along the right, about 14 × 11), orange filling `#d8782a`, golden crust `#d9a24e`, a dab of white cream.",
+				"Check each against the sheet: `sheet.mts <s>/foods.png 5 src/draw/art/feedMe.ts#GOLD_NUGGET src/draw/art/feedMe.ts#ROAST_PEPPER src/draw/art/feedMe.ts#PEPPER src/draw/art/feedMe.ts#PUMPKIN_PIE src/draw/art/feedMe.ts#PUMPKIN`."
+			],
+			"check": "On the sheet, someone who's never seen the game names each one right."
+		}
+	],
+	"fine": [
+		"The valley: far snowy ranges, a nearer range and pine forest, layered and distinct from the mountain.",
+		"The mountain's face: its eyes follow whoever's carrying food, blink, shut happily with a blush on a good meal, and scowl with red-glinting pupils on a bad one.",
+		"The bubble: big food, a smaller raw food plus a flame and a gold +2 for a dish, a timer bar that turns red and jiggles, and three dots between cravings. The chef's hat and +5, +4, +3 in the chef phase.",
+		"The stands: red and green awnings, six hung baskets that bob and spark when jumped into, a brick oven with fire, smoke and stacked progress bars.",
+		"The Chefs on the menu! banner covering the bubble for two seconds: it says the same thing itself.",
+		"The party: balloons, bunting, the PARTY! banner, a disco ball, the cake, the eaten chefs dancing and the foods in party hats; the slide down from the mouth only drawn as the camera pans.",
+		"Sounds: rumble on a new craving, whoosh and chomp feeding, yum or yuck and blorp on judging, ding when cooked, a splash when something melts, stomp when a carrier's bounced, rubble as the cap lands, burp for a chef.",
+		"The pause menu (with Voice), the countdown, the result card (4th of 4, 0 points) and the phone's start card and play screen.",
+		"Sims: 1, 4 and 8 players all end at about 85 to 91 s with everyone eaten; the bots score about 6 to 15, beatable."
+	]
+}

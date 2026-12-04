@@ -92,9 +92,9 @@ export type Sound =
 	| 'pound'
 	/** Halloween Town's storm: thunder, a crack, and a long roll after it. */
 	| 'thunder'
-	/** A Crab Hat's claws snapping shut: a Pinch, in Mr Claws. */
+	/** A claw snapping shut: Mr Claws' grab, or one of his crabs' snips. */
 	| 'pinch'
-	/** Two Pinches meeting, claw on claw: a Clash, a hard clack. */
+	/** Mr Claws' clap: his two claws meeting, a hard clack. */
 	| 'clash'
 	/** A wrestling ring's bell, rung three times: ding, ding, ding. */
 	| 'bell'
@@ -115,6 +115,12 @@ export type Sound =
 	| 'fanfareBronze'
 	| 'fanfareSilver'
 	| 'fanfareGold'
+	/** Feed Me's mountain: a bite, delighted, disgusted, and a burp; and an oven's timer. */
+	| 'chomp'
+	| 'yum'
+	| 'yuck'
+	| 'burp'
+	| 'ding'
 
 /**
  * [frequency in Hz, length in seconds, wave, how loud, out of the sound's
@@ -775,6 +781,51 @@ const SOUNDS: Record<Sound, SoundNotes> = {
 			[4186, 0.4, 'sine', 0.35, 1, 1.5],
 		],
 		volume: 0.06,
+		chord: true,
+	},
+	/** Feed Me's mountain, taking a bite: a deep crunch, and its jaws clapping shut on it. */
+	chomp: {
+		notes: [
+			[900, 0.12, 'noise', 1, 0.3],
+			[110, 0.16, 'square', 0.7, 0.6, 0, 0.06],
+		],
+		volume: 0.12,
+		chord: true,
+	},
+	/** An oven's timer going off: a kitchen bell's bright ding, ringing on. */
+	ding: {
+		notes: [
+			[1568, 0.6, 'sine', 1, 1],
+			[3136, 0.3, 'sine', 0.35, 1],
+		],
+		volume: 0.09,
+		chord: true,
+	},
+	/** The mountain, delighted: a low "mmm" rising, then up again. */
+	yum: {
+		notes: [
+			[98, 0.22, 'triangle', 1, 1.3],
+			[131, 0.3, 'triangle', 1, 1.25],
+		],
+		volume: 0.22,
+	},
+	/** And disgusted: a low raspberry, blown, falling away. */
+	yuck: {
+		notes: [
+			[85, 0.4, 'sawtooth', 1, 0.6],
+			[400, 0.3, 'noise', 0.6, 0.5, 0, 0.02],
+		],
+		volume: 0.1,
+		chord: true,
+	},
+	/** Its last course down: a long, deep, rumbling burp. */
+	burp: {
+		notes: [
+			[70, 0.9, 'sawtooth', 1, 0.75, 0, 0.04],
+			[140, 0.9, 'square', 0.4, 0.7, 0, 0.04],
+			[300, 0.8, 'noise', 0.5, 0.5, 0, 0.05],
+		],
+		volume: 0.12,
 		chord: true,
 	},
 }

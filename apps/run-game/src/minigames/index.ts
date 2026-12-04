@@ -1,5 +1,6 @@
 import { beachVolleyball } from './beachVolleyball'
 import { bombHat } from './bombHat'
+import { feedMe } from './feedMe'
 import { fikaDefence } from './fikaDefence'
 import { fruitKebab } from './fruitKebab'
 import { hungryGoose } from './hungryGoose'
@@ -36,6 +37,7 @@ export const MINIGAMES: Minigame[] = [
 	skateJam,
 	jughead,
 	scoopSlam,
+	feedMe,
 ]
 
 export const minigameById = (id: string | undefined) =>

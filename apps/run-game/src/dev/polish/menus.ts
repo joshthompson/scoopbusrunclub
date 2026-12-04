@@ -1218,6 +1218,28 @@ const MINIGAME_MOMENTS: Record<
 			await d.shot('frenzy-banner', `${name}: the frenzy banner`)
 		}
 	},
+	'feed-me': async (d, name) => {
+		// Its 90 s outlast the shared middle and late shots (the party ends
+		// it first), so its own: cooking under way, the chefs' banner at
+		// 75 s, then down to the party under the mountain.
+		if (await runAboutUntil(d, /1:0[0-5]/, 40000)) {
+			await d.shot('cooking', `${name}: half a minute in`)
+		}
+		if (await runAboutUntil(d, /0:3[0-5]/, 40000)) {
+			await d.shot('cooking-late', `${name}: a minute in`)
+		}
+		if (await runAboutUntil(d, /Chefs on the menu/i, 50000)) {
+			await d.wait(200)
+			await d.shot('chefs', `${name}: chefs on the menu`)
+		}
+		if (await runAboutUntil(d, /0:0[3-6]/, 20000)) {
+			await d.shot('chefs-late', `${name}: the last few seconds of chefs`)
+		}
+		if (await runAboutUntil(d, /Party time/i, 40000)) {
+			await d.wait(300)
+			await d.shot('party', `${name}: the party under the mountain`)
+		}
+	},
 	'hungry-goose': async (d, name) => {
 		if (await runAboutUntil(d, /0:(10|09|08)/, 50000)) {
 			for (let i = 0; i < 3; i++) {

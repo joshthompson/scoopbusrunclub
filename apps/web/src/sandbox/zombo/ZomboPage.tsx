@@ -4,6 +4,7 @@
  * anything is possible, forever, in the spirit of zombo.com (1999).
  */
 import { track } from '@/utils/analytics'
+import { canSpeak } from '@/utils/speech'
 import { For, Show, createSignal, onCleanup } from 'solid-js'
 import { BarePage } from '../shared/BarePage'
 import { RunnerAnim } from '../shared/RunnerAnim'
@@ -83,7 +84,7 @@ export default function ZomboPage() {
 		setCaption(text)
 		swapOne()
 		const fallback = 1.2 + text.length * 0.07
-		if (voice() && 'speechSynthesis' in window) {
+		if (voice() && canSpeak()) {
 			const u = new SpeechSynthesisUtterance(text)
 			u.rate = 0.82
 			u.pitch = 0.75

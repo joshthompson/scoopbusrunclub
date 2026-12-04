@@ -57,6 +57,9 @@ import type { FikaItem } from './fika'
  *   bowler in the blue team's blue, put on everyone playing a team
  *   minigame, so it's plain who's on which team (see `game/teams`), not a
  *   pickup: kept by playing on that team
+ * - `chefHat`: a chef's tall white toque, a band round it in the wearer's
+ *   colour, worked out from them where it's drawn: put on everyone
+ *   playing Feed Me, the minigame (see `minigames/feedMe`), not a pickup
  */
 export type HatKind =
 	| 'pumpkin'
@@ -87,6 +90,7 @@ export type HatKind =
 	| 'blueTeamHat'
 	| 'crabHat'
 	| 'punkCap'
+	| 'chefHat'
 
 /**
  * How a Crab Hat's claws are: out, opening, snapped shut and shooting out
@@ -193,6 +197,7 @@ export const HAT_RULES: Record<HatKind, HatRules> = {
 	blueTeamHat: PLAIN,
 	crabHat: PLAIN,
 	punkCap: PLAIN,
+	chefHat: PLAIN,
 }
 
 /** Fika that's a hat too, put on as it's had: none, now. */
@@ -231,6 +236,7 @@ const CODED: HatKind[] = [
 	'blueTeamHat',
 	'crabHat',
 	'punkCap',
+	'chefHat',
 ]
 /** How many carvings a Pumpkin can have: its codes. */
 const CARVINGS = 5

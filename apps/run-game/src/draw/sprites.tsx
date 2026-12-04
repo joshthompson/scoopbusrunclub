@@ -610,9 +610,10 @@ export function createPlayer(world: World, racer: Racer = world.racers[0]) {
 	const hat = createMemo(
 		() => {
 			const worn = world.ticks() >= 0 ? body.hat : undefined
-			return worn?.kind === 'paintbrush'
-				? { ...worn, colour: racer.colour }
-				: worn
+			// A paintbrush, or a chef's hat's band, in their colour.
+			if (worn?.kind === 'paintbrush' || worn?.kind === 'chefHat')
+				return { ...worn, colour: racer.colour }
+			return worn
 		},
 		undefined,
 		{

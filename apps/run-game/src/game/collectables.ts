@@ -233,6 +233,7 @@ export const COLLECTABLE_NAMES = {
 	'hat:paintbrush': 'Paintbrush',
 	'hat:crabHat': 'Crab Hat',
 	'hat:punkCap': 'Punk cap',
+	'hat:chefHat': 'Chef’s hat',
 	'hat:frogBomb': 'Frog bomb',
 	'hat:owlBomb': 'Owl bomb',
 	'hat:pigBomb': 'Pig bomb',
@@ -384,6 +385,7 @@ export const PICKUP_WORD = {
 	'hat:paintbrush': 'Splosh!',
 	'hat:crabHat': 'Snip snip!',
 	'hat:punkCap': 'Oi oi!',
+	'hat:chefHat': 'Feed me!',
 	'hat:frogBomb': 'Frog bomb!',
 	'hat:owlBomb': 'Owl bomb!',
 	'hat:pigBomb': 'Pig bomb!',
@@ -570,6 +572,8 @@ export const COLLECTABLE_ABOUT = {
 		'The top of a paintbrush, loaded with paint in your own colour, for painting a warehouse wall.',
 	'hat:crabHat': 'A crab on your head, a claw out each side, for Mr Claws.',
 	'hat:punkCap': "A punk's spiked leather cap, for playing the Anthem.",
+	'hat:chefHat':
+		'A tall white chef’s toque, a band round it in your own colour, for cooking for a hungry mountain.',
 	'hat:frogBomb':
 		'A papier-mache frog, over your whole head, its fuse lit. Ribbit, then boom.',
 	'hat:owlBomb':
