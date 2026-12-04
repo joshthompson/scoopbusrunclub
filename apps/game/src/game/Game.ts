@@ -1713,9 +1713,12 @@ export class Game {
 			this.useAltCourse && level.altCourse ? level.altCourse : level.course
 
 		// Apply course overrides (section ordering / laps) if available
-		// Alt courses use their own coordinate ordering, no overrides
+		// Alt courses use their own coordinate ordering, no overrides, and nor
+		// does a level whose course isn't the map's (see `mapOnly`)
 		const usingAltCourse = this.useAltCourse && !!level.altCourse
-		const override = usingAltCourse ? undefined : COURSE_OVERRIDES[eventId]
+		const mapOverride = COURSE_OVERRIDES[eventId]
+		const override =
+			usingAltCourse || mapOverride?.mapOnly ? undefined : mapOverride
 		const indices = buildCourseIndices(course.coordinates.length, override)
 		const orderedCoords = indices.map((i) => course.coordinates[i])
 
