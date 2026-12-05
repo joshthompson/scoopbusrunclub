@@ -337,6 +337,32 @@ export function raceKey(raceId: string, date: string): string {
 	return `race:${raceId}:${date}`
 }
 
+/** How close to the morning heads-up a live event's start stands in for it. */
+export const LIVE_STANDS_IN_MINUTES = 60
+
+/**
+ * Whether a race day's morning heads-up should give way to its live event,
+ * which sends its own "is live!" notification as it starts: one about to start
+ * within an hour of the heads-up, or one already running. Anything else (no
+ * live event, no start time, a start later in the day) still gets the heads-up.
+ *
+ * @param sendHour the hour the heads-up goes out, in the club's timezone
+ * @param time the race's start, "HH:MM" in the club's timezone
+ * @param liveStatus its live event's status, if it is one
+ */
+export function liveEventStandsIn(
+	sendHour: number,
+	time: string | undefined,
+	liveStatus: 'setup' | 'live' | 'finished' | undefined,
+): boolean {
+	if (liveStatus === 'live') return true
+	if (liveStatus !== 'setup' || !time) return false
+	const match = /^(\d{1,2}):(\d{2})$/.exec(time)
+	if (!match) return false
+	const minutes = Number(match[1]) * 60 + Number(match[2])
+	return Math.abs(minutes - sendHour * 60) <= LIVE_STANDS_IN_MINUTES
+}
+
 export function buildRace(eventName: string, names: string[]): PushPayload {
 	return {
 		title: eventName,

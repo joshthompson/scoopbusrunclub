@@ -9,6 +9,7 @@ import {
 	buildLive,
 	buildResultsSummary,
 	buildResultsSummaryBody,
+	liveEventStandsIn,
 } from './messages'
 
 /** A day with results and nothing else to say about them. */
@@ -159,4 +160,20 @@ test('a live event starting links to its live page', () => {
 		buildLive('Run', 'abc', []).body,
 		"We've set off. Follow along on the map",
 	)
+})
+
+test('a live event starting near the heads-up stands in for it', () => {
+	// The heads-up goes at 9: a live event from 8 to 10 sends its own instead.
+	assert.equal(liveEventStandsIn(9, '09:00', 'setup'), true)
+	assert.equal(liveEventStandsIn(9, '08:00', 'setup'), true)
+	assert.equal(liveEventStandsIn(9, '10:00', 'setup'), true)
+	assert.equal(liveEventStandsIn(9, '10:01', 'setup'), false)
+	assert.equal(liveEventStandsIn(9, '14:00', 'setup'), false)
+	// Already running: it's been announced, whenever it was due.
+	assert.equal(liveEventStandsIn(9, '07:00', 'live'), true)
+	assert.equal(liveEventStandsIn(9, undefined, 'live'), true)
+	// Not a live event, or no time to go on: the heads-up goes as ever.
+	assert.equal(liveEventStandsIn(9, '09:00', undefined), false)
+	assert.equal(liveEventStandsIn(9, undefined, 'setup'), false)
+	assert.equal(liveEventStandsIn(9, '09:00', 'finished'), false)
 })

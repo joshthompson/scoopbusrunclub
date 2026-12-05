@@ -1,7 +1,8 @@
 /**
  * The notifications that go out at a time rather than on an event.
  *
- * Two of them: a heads-up on the morning of a major race, and Wrapped going
+ * Two of them: a heads-up on the morning of a major race (unless it's a live
+ * event starting within the hour, which announces itself), and Wrapped going
  * live on 1 December. Both are due at 9am Swedish time, which Convex's crons —
  * which run in UTC — can't express, because Sweden moves an hour twice a year.
  * So the cron ticks hourly and this decides whether it's nine o'clock in
@@ -14,6 +15,7 @@ import { CLUB_MEMBERS, type MemberKey } from '../../../libs/shared/members'
 import {
 	buildRace,
 	buildWrapped,
+	liveEventStandsIn,
 	raceKey,
 	wrappedKey,
 } from '../../../libs/shared/notifications/messages'
@@ -161,14 +163,31 @@ export const majorRacesOn = internalQuery({
 
 		// Horizon 0 stops the expansion at today, so a weekly series gives its
 		// occurrences up to now and nothing beyond.
-		return expandRecurringRaces(sources, { today, horizonDays: 0 })
-			.filter((race) => race.date === today)
-			.map((race) => ({
-				id: race._id,
-				date: race.date,
-				name: race.name,
-				attendees: race.attendees.map((attendee) => attendee.runnerId),
-			}))
+		const todays = expandRecurringRaces(sources, {
+			today,
+			horizonDays: 0,
+		}).filter((race) => race.date === today)
+
+		// Whether each is a live event, by index: only today's few races.
+		return Promise.all(
+			todays.map(async (race) => {
+				const raceId = ctx.db.normalizeId('races', race._id)
+				const live = raceId
+					? await ctx.db
+							.query('liveEvents')
+							.withIndex('by_raceId', (q) => q.eq('raceId', raceId))
+							.unique()
+					: null
+				return {
+					id: race._id,
+					date: race.date,
+					name: race.name,
+					time: race.time,
+					liveStatus: live?.status,
+					attendees: race.attendees.map((attendee) => attendee.runnerId),
+				}
+			}),
+		)
 	},
 })
 
@@ -216,6 +235,10 @@ export const hourlyTick = internalAction({
 			// Nobody signed up is nothing to announce — "Today will be running" is
 			// not a sentence, and a race with no Scoop Bussers in it isn't news.
 			if (names.length === 0) continue
+
+			// A live event starting about now announces itself as it starts (see
+			// live.ts); a heads-up as well would be the same news twice.
+			if (liveEventStandsIn(SEND_HOUR, race.time, race.liveStatus)) continue
 
 			candidates.push({
 				kind: 'race',
