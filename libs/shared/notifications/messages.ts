@@ -26,6 +26,7 @@ export type NotificationKind =
 	| 'journey'
 	| 'race'
 	| 'wrapped'
+	| 'live'
 	| 'custom'
 	| 'test'
 
@@ -359,6 +360,34 @@ export function buildWrapped(year: number): PushPayload {
 		body: "Check out this year's stats",
 		url: `/wrapped/${year}/explore`,
 		tag: `wrapped:${year}`,
+	}
+}
+
+// ---------------------------------------------------------------------------
+// A live event starting
+// ---------------------------------------------------------------------------
+
+/**
+ * Once per event, however many times it's started: a false start that's
+ * reset and started again shouldn't send everyone a second one.
+ */
+export function liveKey(raceId: string): string {
+	return `live:${raceId}`
+}
+
+export function buildLive(
+	eventName: string,
+	raceId: string,
+	names: string[],
+): PushPayload {
+	return {
+		title: `${eventName} is live!`,
+		body:
+			names.length > 0
+				? `${joinNames(names)} ${names.length === 1 ? 'has' : 'have'} set off. Follow along on the map`
+				: "We've set off. Follow along on the map",
+		url: `/live/${raceId}`,
+		tag: `live:${raceId}`,
 	}
 }
 

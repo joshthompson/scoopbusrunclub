@@ -13,6 +13,9 @@
 
 import { v } from 'convex/values'
 import { addTrackPoint, fullTrack } from '../../../libs/shared/live/projection'
+import { CLUB_MEMBERS, type MemberKey } from '../../../libs/shared/members'
+import { buildLive, liveKey } from '../../../libs/shared/notifications/messages'
+import { internal } from './_generated/api'
 import type { Doc, Id } from './_generated/dataModel'
 import {
 	type MutationCtx,
@@ -21,6 +24,7 @@ import {
 	query,
 } from './_generated/server'
 import { logAdminEvent, validateSession } from './auth'
+import { claimKeys } from './notifications'
 import { trackPointValidator } from './schema'
 
 /** Most points a route may have: the database caps arrays at 8192. */
@@ -322,6 +326,7 @@ export const setStatus = mutation({
 				track: [{ lat, lng, t: now, d: 0 }],
 				latest: undefined,
 			})
+			await notifyLive(ctx, c.race, live)
 		} else if (args.action === 'finish') {
 			if (live.status !== 'live') return { error: 'Not running' }
 			// The last position is kept, so the replay ends where it did.
@@ -366,6 +371,44 @@ export const setStatus = mutation({
 		return { ok: true }
 	},
 })
+
+/**
+ * Tell everyone with notifications on that a public event has started, with
+ * who's running. Once per event (see `liveKey`), so a reset and restart after
+ * a false start stays quiet.
+ */
+async function notifyLive(
+	ctx: MutationCtx,
+	race: Doc<'races'>,
+	live: Doc<'liveEvents'>,
+) {
+	if (!race.public) return
+	const names: string[] = []
+	const seen = new Set<string>()
+	for (const p of live.participants) {
+		const key = `${p.kind}:${p.id}`
+		if (p.leftAt !== undefined || seen.has(key)) continue
+		seen.add(key)
+		if (p.kind === 'member') {
+			const name = CLUB_MEMBERS[p.id as MemberKey]?.name
+			if (name) names.push(name)
+		} else {
+			const guestId = ctx.db.normalizeId('guests', p.id)
+			const guest = guestId ? await ctx.db.get(guestId) : null
+			if (guest) names.push(guest.name)
+		}
+	}
+	const payload = buildLive(race.name, race._id, names)
+	const dedupeKey = liveKey(race._id)
+	const claimed = await claimKeys(ctx, [
+		{ dedupeKey, kind: 'live', title: payload.title, body: payload.body },
+	])
+	if (claimed.length === 0) return
+	await ctx.scheduler.runAfter(0, internal.notificationsSend.sendToAll, {
+		payload,
+		dedupeKey,
+	})
+}
 
 function dedupe<T extends { kind: string; id: string }>(list: T[]): T[] {
 	const seen = new Set<string>()

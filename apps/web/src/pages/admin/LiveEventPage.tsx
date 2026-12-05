@@ -189,7 +189,9 @@ export function LiveEventPage() {
 												disabled={busy() || !route()}
 												onClick={() =>
 													confirmAct(
-														'Start now, from the start line?',
+														data()?.race.public
+															? 'Start now, from the start line? Everyone with notifications on is told it has started.'
+															: 'Start now, from the start line?',
 														{ action: 'start' },
 														'Started',
 													)
