@@ -142,6 +142,7 @@ export const pogoSticks: Minigame = {
 		'Land on heads to knock people off',
 		'Last one standing wins',
 	],
+	// City Rooftop's funk: a car park in the city, everyone bouncing.
 	tune: 'city-rooftop',
 	// Its pogo stick: everyone's on one, playing it.
 	collectables: ['ride:pogoStick'],

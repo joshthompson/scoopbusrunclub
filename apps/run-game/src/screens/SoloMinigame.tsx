@@ -136,6 +136,54 @@ export function SoloMinigame(props: {
 	onCleanup(() => {
 		for (const action of ACTIONS) setTouch(action, false)
 	})
+	/**
+	 * Over the Round: the buttons, an unlock, the result. Made once, here:
+	 * in `solo`'s object it'd be made again at every read of `props.solo`
+	 * (the leaderboard reads it as the game goes), each copy's buttons
+	 * letting go of whatever they held as it's thrown away. A held jump on
+	 * a phone came out a hop.
+	 */
+	const over = (
+		<>
+			{/* Only while it's played: not under the result or the pause menu. */}
+			<Show when={!result() && !paused()}>
+				<TouchControls
+					inLaneOrder={props.minigame.id === 'lollapascoopza'}
+					// Only the buttons the game has for you just now: Lollapascoopza's two arrows, on Easy.
+					only={() => {
+						const w = made()
+						const you = w?.racers.find((r) => r.id === 'solo')
+						w?.ticks()
+						return you && w?.minigame?.buttons?.(you)
+					}}
+				/>
+			</Show>
+			<Show when={unlock()}>
+				{(shown) => (
+					<UnlockReveal
+						runner={shown().runner}
+						number={shown().number}
+						count={shown().count}
+						onContinue={nextUnlock}
+					/>
+				)}
+			</Show>
+			<Show when={!unlock() && result()}>
+				{(said) => (
+					<Result
+						place={said().place}
+						result={said().said}
+						board={said().board}
+						medal={said().medal}
+						isBest={said().isBest}
+						onAgain={props.onAgain}
+						onBack={props.onBack}
+						onMenu={props.onMenu}
+					/>
+				)}
+			</Show>
+		</>
+	)
 	return (
 		<Round
 			course={props.minigame.course}
@@ -232,47 +280,7 @@ export function SoloMinigame(props: {
 					{ label: 'Choose another', choose: props.onBack },
 					{ label: 'Main menu', choose: props.onMenu },
 				],
-				over: (
-					<>
-						{/* Only while it's played: not under the result or the pause menu. */}
-						<Show when={!result() && !paused()}>
-							<TouchControls
-								inLaneOrder={props.minigame.id === 'lollapascoopza'}
-								// Only the buttons the game has for you just now: Lollapascoopza's two arrows, on Easy.
-								only={() => {
-									const w = made()
-									const you = w?.racers.find((r) => r.id === 'solo')
-									w?.ticks()
-									return you && w?.minigame?.buttons?.(you)
-								}}
-							/>
-						</Show>
-						<Show when={unlock()}>
-							{(shown) => (
-								<UnlockReveal
-									runner={shown().runner}
-									number={shown().number}
-									count={shown().count}
-									onContinue={nextUnlock}
-								/>
-							)}
-						</Show>
-						<Show when={!unlock() && result()}>
-							{(said) => (
-								<Result
-									place={said().place}
-									result={said().said}
-									board={said().board}
-									medal={said().medal}
-									isBest={said().isBest}
-									onAgain={props.onAgain}
-									onBack={props.onBack}
-									onMenu={props.onMenu}
-								/>
-							)}
-						</Show>
-					</>
-				),
+				over,
 			}}
 		/>
 	)

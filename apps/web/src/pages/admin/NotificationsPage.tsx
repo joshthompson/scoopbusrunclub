@@ -335,7 +335,6 @@ export const NotificationsPage: Component = () => {
 function sentRow(item: SentNotification): JSX.Element[] {
 	// The three entries are one row's cells, not a list — nothing to key on.
 	return [
-		// biome-ignore lint/correctness/useJsxKeyInIterable: fixed row cell
 		<div class={styles.rowMain}>
 			{/* Everything sent from now on carries its wording. Anything without it
 			    predates that, so the dedupe key is all there is to show. */}
@@ -345,9 +344,7 @@ function sentRow(item: SentNotification): JSX.Element[] {
 			</Show>
 			<span class={styles.meta}>{KIND_LABELS[item.kind] ?? item.kind}</span>
 		</div>,
-		// biome-ignore lint/correctness/useJsxKeyInIterable: fixed row cell
 		<span class={styles.meta}>{formatWhen(item.sentAt)}</span>,
-		// biome-ignore lint/correctness/useJsxKeyInIterable: fixed row cell
 		<span class={styles.count}>
 			{item.sentCount === null
 				? '—'

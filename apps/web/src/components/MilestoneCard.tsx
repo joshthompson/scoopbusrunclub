@@ -4,15 +4,15 @@ import { ordinalSuffix } from '@shared/calendar/milestones'
 import { A } from '@solidjs/router'
 import { css } from '@style/css'
 import { Show } from 'solid-js'
-import { CharacterImage } from './CharacterImage'
 import { MilestoneBalloons } from './MilestoneBalloons'
 import { DirtBlock } from './ui/DirtBlock'
+import { RunnerPose } from './wrapped/RunnerPose'
 
 /** Club members by their parkrun id, for turning a result row into a sprite. */
-const byParkrunId = new Map<string, RunnerData>()
-for (const [, [runner]] of Object.entries(runners)) {
+const byParkrunId = new Map<string, { key: string; data: RunnerData }>()
+for (const [key, [runner]] of Object.entries(runners)) {
 	const data = runner()
-	if (data.id) byParkrunId.set(data.id, data)
+	if (data.id) byParkrunId.set(data.id, { key, data })
 }
 
 export interface MajorMilestone {
@@ -33,7 +33,7 @@ export interface MajorMilestone {
  */
 export function MilestoneCard(props: { milestone: MajorMilestone }) {
 	const runner = () => byParkrunId.get(props.milestone.parkrunId)
-	const name = () => runner()?.name ?? props.milestone.name
+	const name = () => runner()?.data.name ?? props.milestone.name
 	const memberRoute = () =>
 		getMemberRoute(props.milestone.parkrunId, props.milestone.name)
 
@@ -48,10 +48,11 @@ export function MilestoneCard(props: { milestone: MajorMilestone }) {
 						top={BALLOON_KNOT_DROP}
 					/>
 					<Show when={runner()} keyed>
-						{(data) => (
+						{({ key, data }) => (
 							<Show when={hasHeaderArtwork(data)}>
 								<div class={styles.figure}>
-									<CharacterImage runner={data} pose="sitting" />
+									{/* A milestone's a party: they're dancing (sat down if they've no dance). */}
+									<RunnerPose runnerKey={key} runner={data} pose="dance" />
 								</div>
 							</Show>
 						)}
@@ -119,9 +120,11 @@ const styles = {
 	figure: css({
 		display: 'flex',
 		justifyContent: 'center',
-		// `CharacterImage` is drawn to tuck up under whatever is above it, which
-		// here is the top of the card.
-		mt: '35px',
+		// The runner (like a sitting `CharacterImage`) is drawn to tuck up under
+		// whatever is above it, which here is the top of the card: 35px brings a
+		// sitter back down, and the rest is headroom for a dancer, stood taller
+		// (up to 35 sprite pixels) than they'd sit.
+		mt: '52px',
 	}),
 	title: css({
 		fontWeight: 'bold',

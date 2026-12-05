@@ -53,4 +53,5 @@ export const MEDAL_SCORES: Record<CourseId, MedalPoints | null> = {
 	jughead: null,
 	'scoop-slam': null,
 	'feed-me': null,
+	'haunted-house': null,
 }

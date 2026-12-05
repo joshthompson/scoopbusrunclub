@@ -1,4 +1,4 @@
-import { createController, createObjectSignal } from 'scoopjs'
+import { type DrawImage, createController, createObjectSignal } from 'scoopjs'
 import { type JSX, createSignal } from 'solid-js'
 import { seeded } from '../courses/kit/seeded'
 import type { Secret, SecretLook } from '../courses/types'
@@ -8,7 +8,7 @@ import { comingAtLaunch, secretRoof, underground } from '../game/secret'
 import type { Racer, World } from '../game/world'
 import { COVER_FADE_MS } from './Backdrop'
 import { bubbleReach, paintBubble } from './Bubble'
-import { cachedArt } from './canvasArt'
+import { cachedArt, nearView, warmArt } from './canvasArt'
 import { createCryptCover, cryptBounds, paintCrypt } from './crypt'
 import {
 	createEngineDoor,
@@ -291,6 +291,44 @@ export function createSecret(world: World) {
 	const narrowFrom = Math.min(...kept.map((part) => reach(part)[0]))
 	const narrowTo = Math.max(...kept.map((part) => reach(part)[1]))
 
+	/** Its Cave's tiles as patterns on `on`, lined up with where the Cave's are drawn from. */
+	const patternsOf =
+		(pictures: (DrawImage | undefined)[]) => (on: CanvasRenderingContext2D) => {
+			const [rock, wall] = pictures.map((picture) => {
+				const filled = picture && on.createPattern(picture.image, 'repeat')
+				filled?.setTransform(new DOMMatrix().translate(DRAWN_FROM - left, -top))
+				return filled ?? undefined
+			})
+			return { rock, wall }
+		}
+	/** Its tiles' patterns, once they're all in: not till then is a strip kept, or warmed. */
+	let ready: ReturnType<typeof patternsOf> | undefined
+	/** The strips with any of the rest in them, from `from` to `to` along it. */
+	const stripsAlong = (from: number, to: number) => {
+		const strips: number[] = []
+		for (
+			let strip = Math.max(0, Math.floor(Math.max(from, narrowFrom) / STRIP));
+			strip * STRIP < Math.min(to, narrowTo, right - left);
+			strip++
+		)
+			strips.push(strip)
+		return strips
+	}
+	/** Strip `strip`, as `cachedArt` (or `warmArt`) takes it. */
+	const stripArt = (strip: number, patterns: ReturnType<typeof patternsOf>) => {
+		const x = strip * STRIP
+		return [
+			`secret-${world.course.id}-${strip}`,
+			STRIP,
+			tall,
+			(on: CanvasRenderingContext2D) => {
+				on.translate(-x, 0)
+				paint(on, kept, x, x + STRIP, patterns(on))
+			},
+			1,
+		] as const
+	}
+
 	const hollow = createController({
 		init: () => ({
 			id: 'secret',
@@ -301,53 +339,45 @@ export function createSecret(world: World) {
 			height: () => bottom - top,
 			style: faded,
 		}),
+		// The strips about to be in view, painted ahead between frames, hidden
+		// or not: dropping into the Caves' mine, its first three, painted all
+		// at once as it came into view, held that frame up by 90 ms.
+		onEnterFrame: ({ $scene }) => {
+			if (!ready) return
+			const near = nearView($scene.canvas.get())
+			if (near.y > bottom || near.y + near.height < top) return
+			for (const strip of stripsAlong(
+				near.x - left,
+				near.x + near.width - left,
+			))
+				warmArt(...stripArt(strip, ready))
+		},
 		draw: ({ ctx, $scene, image }) => {
 			if (shown() <= 0) return
 			const view = $scene.canvas.get()
 			const from = view.x() - left
 			const to = from + view.width()
-			// Its Cave's tiles, lined up with where the Cave's are drawn from.
 			const tiles = world.course.look?.cave?.tiles
 			const pictures = [tiles?.rock, tiles?.wall].map(
 				(tile) => tile && image(tile.asset),
 			)
-			const patterns = (on: CanvasRenderingContext2D) => {
-				const [rock, wall] = pictures.map((picture) => {
-					const filled = picture && on.createPattern(picture.image, 'repeat')
-					filled?.setTransform(
-						new DOMMatrix().translate(DRAWN_FROM - left, -top),
-					)
-					return filled ?? undefined
-				})
-				return { rock, wall }
-			}
+			const patterns = patternsOf(pictures)
 			// Its great sweeps of earth or rock, painted as they're seen: a
 			// fill or two, however wide; and the rest, under its strips, only
 			// seen zoomed out.
 			paint(ctx, [...wide, ...deep], from, to, patterns(ctx))
 			// The rest, hundreds of little blocks: painted once, a strip at a
-			// time, as each comes into view, and drawn from there. Not till
+			// time, ahead of coming into view, and drawn from there. Not till
 			// its tiles are in, or it'd be kept without them.
 			if (tiles && !pictures.every((picture) => picture)) {
 				paint(ctx, kept, from, to, patterns(ctx))
 				return
 			}
+			ready ??= patterns
 			ctx.imageSmoothingEnabled = false
-			for (
-				let strip = Math.max(0, Math.floor(Math.max(from, narrowFrom) / STRIP));
-				strip * STRIP < Math.min(to, narrowTo, right - left);
-				strip++
-			) {
+			for (const strip of stripsAlong(from, to)) {
 				const x = strip * STRIP
-				const art = cachedArt(
-					`secret-${world.course.id}-${strip}`,
-					STRIP,
-					tall,
-					(on) => {
-						on.translate(-x, 0)
-						paint(on, kept, x, x + STRIP, patterns(on))
-					},
-				)
+				const art = cachedArt(...stripArt(strip, ready))
 				drawSnapped(ctx, art, 0, 0, art.width, art.height, x, 0, STRIP, tall, {
 					x: left - view.x(),
 					y: top - view.y(),

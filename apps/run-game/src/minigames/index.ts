@@ -3,6 +3,7 @@ import { bombHat } from './bombHat'
 import { feedMe } from './feedMe'
 import { fikaDefence } from './fikaDefence'
 import { fruitKebab } from './fruitKebab'
+import { hauntedHouse } from './hauntedHouse'
 import { hungryGoose } from './hungryGoose'
 import { icebergBump } from './icebergBump'
 import { jughead } from './jughead'
@@ -38,6 +39,7 @@ export const MINIGAMES: Minigame[] = [
 	jughead,
 	scoopSlam,
 	feedMe,
+	hauntedHouse,
 ]
 
 export const minigameById = (id: string | undefined) =>

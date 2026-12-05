@@ -1,3 +1,4 @@
+import type { CharacterSpriteProps } from '@/utils/createRunnerFrames'
 import type { RecurrenceSource } from '@shared/calendar/recurrence'
 
 const CONVEX_URL = (import.meta.env.VITE_CONVEX_URL as string) || ''
@@ -302,7 +303,7 @@ export async function createGuest(data: {
 	name: string
 	extra?: string
 	parkrunId?: string
-	avatar?: Record<string, unknown>
+	avatar?: CharacterSpriteProps
 }): Promise<{ id?: string; error?: string }> {
 	const token = getAuthToken()
 	if (!token) return { error: 'Not authenticated' }
@@ -320,7 +321,7 @@ export async function updateGuest(
 		name?: string
 		extra?: string
 		parkrunId?: string
-		avatar?: Record<string, unknown>
+		avatar?: CharacterSpriteProps
 	},
 ): Promise<{ ok?: boolean; error?: string }> {
 	const token = getAuthToken()

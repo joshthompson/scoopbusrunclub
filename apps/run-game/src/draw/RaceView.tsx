@@ -51,6 +51,7 @@ import { createFruitKebab } from './fruitKebab'
 import { createGiantMouth } from './giantMouth'
 import { createHarvester } from './harvester'
 import { createHauntedHouse } from './hauntedHouse'
+import { createHauntedHouseGame } from './hauntedHouseGame'
 import { createHerds } from './herds'
 import { createHungryGoose } from './hungryGoose'
 import { createIcebergBump } from './icebergBump'
@@ -141,6 +142,10 @@ export function createRaceScene(world: World, step?: (world: World) => void) {
 		width: VIEW_WIDTH,
 		height: VIEW_HEIGHT,
 		frameRate: TICK_MS,
+		// Tick on the screen's refresh, not a timer: Chrome runs a timer to
+		// the whole millisecond (62.5 Ticks a second for TICK_MS), so the game
+		// ran 4% fast and a Tick was drawn over unseen a few times a second.
+		tickClock: 'display',
 		// Front to back.
 		assetOrder: [
 			// Kristineberg's drone, over everything; and just under it, what it
@@ -432,6 +437,8 @@ function createMinigameItself(world: World) {
 			return createScoopSlam(world)
 		case 'feed-me':
 			return createFeedMe(world)
+		case 'haunted-house':
+			return createHauntedHouseGame(world)
 		default:
 			return []
 	}
@@ -578,7 +585,7 @@ export function RaceCanvas(props: {
 				<SlamSmackView world={props.world} />
 			</Show>
 			<Show when={showFrameMeter()}>
-				<FrameMeter />
+				<FrameMeter world={props.world} />
 			</Show>
 			{/* On the dev server: Esc twice, quickly, for the debug menu. */}
 			{DebugMenu && <DebugMenu world={props.world} scene={props.scene} />}

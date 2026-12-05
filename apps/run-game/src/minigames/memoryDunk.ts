@@ -308,7 +308,8 @@ export const memoryDunk: Minigame = {
 		'Stand on the right one when the trapdoors open',
 		'Last one dry wins',
 	],
-	tune: 'haga',
+	// Rocket Launch's countdown: each shape's time counting down.
+	tune: 'rocket-launch',
 	collectables: [],
 	course: {
 		...arenaCourse(

@@ -121,6 +121,18 @@ export type Sound =
 	| 'yuck'
 	| 'burp'
 	| 'ding'
+	/**
+	 * Haunted House's: a ghost wailing up out of the furniture, its "boo!" as
+	 * it gets someone, a battery clicked into a lamp, and a door creaking open
+	 * and slamming shut.
+	 */
+	| 'ghostRise'
+	| 'boo'
+	| 'battery'
+	| 'creak'
+	| 'slam'
+	/** A shadow tearing itself off the wall: a low rush, swelling. */
+	| 'peel'
 
 /**
  * [frequency in Hz, length in seconds, wave, how loud, out of the sound's
@@ -799,6 +811,56 @@ const SOUNDS: Record<Sound, SoundNotes> = {
 			[3136, 0.3, 'sine', 0.35, 1],
 		],
 		volume: 0.09,
+		chord: true,
+	},
+	/** A ghost, coming up: a thin wail, up and wavering, then sinking away. */
+	ghostRise: {
+		notes: [
+			[330, 0.25, 'sine', 0.6],
+			[520, 0.35, 'sine', 1],
+			[470, 0.3, 'sine', 0.8],
+			[300, 0.4, 'sine', 0.5],
+		],
+		volume: 0.1,
+		slide: 1.15,
+	},
+	/** "Boo!": a low swoop up into a shout. */
+	boo: {
+		notes: [
+			[140, 0.08, 'sawtooth', 0.7],
+			[260, 0.3, 'square'],
+		],
+		volume: 0.09,
+		slide: 0.6,
+	},
+	/** A battery clicked in, and the lamp humming back up to full. */
+	battery: {
+		notes: [
+			[1200, 0.03, 'square'],
+			[440, 0.06, 'triangle'],
+			[880, 0.12, 'triangle'],
+		],
+		volume: 0.08,
+		slide: 1.6,
+	},
+	/** A door's old hinges, creaking: a rasp, sliding up and down. */
+	creak: {
+		notes: [
+			[180, 0.12, 'sawtooth', 0.6],
+			[240, 0.16, 'sawtooth', 0.8],
+			[200, 0.14, 'sawtooth', 0.5],
+		],
+		volume: 0.03,
+		slide: 1.3,
+	},
+	/** And slammed shut: a thud. */
+	slam: { notes: [[90, 0.16, 'noise']], volume: 0.18, slide: 0.4 },
+	peel: {
+		notes: [
+			[400, 0.5, 'noise', 1, 0.3, 0, 0.45],
+			[70, 0.6, 'sawtooth', 0.5, 0.6, 0, 0.4],
+		],
+		volume: 0.12,
 		chord: true,
 	},
 	/** The mountain, delighted: a low "mmm" rising, then up again. */

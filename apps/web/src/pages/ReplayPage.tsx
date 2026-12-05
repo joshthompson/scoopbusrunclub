@@ -305,20 +305,18 @@ export function ReplayPage(props: ReplayPageProps) {
 		const volRows = eventVolunteers().map((v) => {
 			const memberRoute = getMemberRoute(v.parkrunId)
 			const name = memberRoute ? (
-				<A key={`${v.parkrunId}-name`} href={memberRoute} class={styles.link}>
+				<A href={memberRoute} class={styles.link}>
 					{parkrunIdToShortName.get(v.parkrunId) ??
 						parkrunIdToFace.get(v.parkrunId)?.name ??
 						formatName(v.volunteerName)}
 				</A>
 			) : (
-				<span key={`${v.parkrunId}-name`}>{formatName(v.volunteerName)}</span>
+				<span>{formatName(v.volunteerName)}</span>
 			)
 			return [
-				<span key={`${v.parkrunId}-icon`} class={styles.volunteerLabel}>
-					🙌
-				</span>,
+				<span class={styles.volunteerLabel}>🙌</span>,
 				name,
-				<span key={`${v.parkrunId}-roles`} class={styles.volunteerLabel}>
+				<span class={styles.volunteerLabel}>
 					{v.roles.map(translateRole).join(', ')}
 				</span>,
 			] as import('solid-js').JSX.Element[]
@@ -326,16 +324,16 @@ export function ReplayPage(props: ReplayPageProps) {
 		const runRows = runners.map((r) => {
 			const memberRoute = getMemberRoute(r.parkrunId)
 			const name = memberRoute ? (
-				<A key={`${r.parkrunId}-name`} href={memberRoute} class={styles.link}>
+				<A href={memberRoute} class={styles.link}>
 					{r.name}
 				</A>
 			) : (
-				<span key={`${r.parkrunId}-name`}>{r.name}</span>
+				<span>{r.name}</span>
 			)
 			return [
-				<span key={`${r.parkrunId}-pos`}>{r.position}</span>,
+				<span>{r.position}</span>,
 				name,
-				<span key={`${r.parkrunId}-time`}>{formatSecs(r.finishSeconds)}</span>,
+				<span>{formatSecs(r.finishSeconds)}</span>,
 			] as import('solid-js').JSX.Element[]
 		})
 		return [...runRows, ...volRows]

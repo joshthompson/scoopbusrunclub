@@ -369,6 +369,7 @@ export const skateJam: Minigame = {
 		'Land them in a row for score combos and special tricks',
 		'Most points after a minute wins',
 	],
+	// Midnattsloppet's rock band: Stockholm on a summer evening, and rock to skate to.
 	tune: 'midnattsloppet:rock',
 	collectables: ['ride:skateboard'],
 	course: {

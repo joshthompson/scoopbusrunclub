@@ -231,7 +231,8 @@ export const redLightGreenLight: Minigame = {
 		'Freeze when she turns round',
 		'First across the line wins',
 	],
-	tune: 'haga',
+	// Round Kristineberg's track: a race to a finish line.
+	tune: 'kristineberg',
 	collectables: [],
 	course: arenaCourse(
 		'red-light-green-light',

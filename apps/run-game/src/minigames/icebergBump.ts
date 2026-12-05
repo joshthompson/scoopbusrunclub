@@ -218,6 +218,7 @@ export const icebergBump: Minigame = {
 		'Bump the others into the sea',
 		'Last one on wins',
 	],
+	// The Slopes' après-ski: out on the ice and snow.
 	tune: 'slopes',
 	collectables: [],
 	course: {

@@ -339,6 +339,12 @@ export interface Body {
 	 */
 	celebrating?: boolean
 	/**
+	 * Their miner's lamp drawn unlit, its beam left off: Haunted House casts
+	 * every lamp's light itself, blocked by walls, off its mirror, and only
+	 * while its battery lasts (see `minigames/hauntedHouse`).
+	 */
+	lampOff?: boolean
+	/**
 	 * Potato Rain: hit by a potato, and knocked into the ground up to the
 	 * waist, stuck there, from this race tick on (see `minigames/potatoRain`).
 	 */

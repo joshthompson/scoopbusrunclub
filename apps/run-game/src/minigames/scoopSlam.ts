@@ -528,7 +528,8 @@ export const scoopSlam: Minigame = {
 		'Knock them out, or out of the ring',
 		'Last one standing wins',
 	],
-	tune: 'karolinska',
+	// Rocket Launch's alien base boss rush: a fight, everyone against everyone.
+	tune: 'rocket-launch:boss',
 	collectables: ['fika:kanelbulle', ...Object.values(POWER_COLLECTABLE)],
 	course: {
 		...arenaCourse(

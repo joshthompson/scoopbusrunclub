@@ -176,24 +176,21 @@ export const EventLogsPage: Component = () => {
 								{ id: 'detail', title: 'Detail' },
 							]}
 							data={allLogs().map((log) => [
-								<span key={`${log.timestamp}-time`} class={styles.timestamp}>
+								<span class={styles.timestamp}>
 									{formatTimestamp(log.timestamp)}
 								</span>,
-								<span key={`${log.timestamp}-user`} class={styles.username}>
+								<span class={styles.username}>
 									<AdminAvatar user={log.username} size="small" />
 									{log.username}
 								</span>,
 								<span
-									key={`${log.timestamp}-action`}
 									class={styles.badge({
 										variant: actionBadgeVariant(log.action),
 									})}
 								>
 									{formatAction(log.action)}
 								</span>,
-								<span key={`${log.timestamp}-detail`} class={styles.detail}>
-									{log.detail ?? '—'}
-								</span>,
+								<span class={styles.detail}>{log.detail ?? '—'}</span>,
 							])}
 							empty="No event logs found."
 						/>

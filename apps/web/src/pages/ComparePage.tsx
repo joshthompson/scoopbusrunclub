@@ -238,25 +238,18 @@ export function ComparePage(props: ComparePageProps) {
 				{ day: 'numeric', month: 'short', year: '2-digit' },
 			)
 			return [
-				<div
-					key={`${ev.event}-${ev.eventNumber}-event`}
-					class={styles.raceEvent}
-				>
+				<div class={styles.raceEvent}>
 					<span>
 						{ev.eventName} #{ev.eventNumber}
 					</span>
 					<span class={styles.raceDate}>{formatted}</span>
 				</div>,
 				...ev.entries.map((e) => (
-					<span
-						key={e}
-						class={e === 'Volunteer' ? styles.volunteerLabel : undefined}
-					>
+					<span class={e === 'Volunteer' ? styles.volunteerLabel : undefined}>
 						{e}
 					</span>
 				)),
 				<A
-					key={`${ev.event}-${ev.eventNumber}-replay`}
 					href={`/replay/${ev.event}/${ev.eventNumber}`}
 					class={styles.replayBtn}
 					title="Replay"

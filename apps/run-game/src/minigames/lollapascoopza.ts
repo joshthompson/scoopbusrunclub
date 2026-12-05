@@ -469,6 +469,7 @@ export const lollapascoopza: Minigame = {
 		'Hold the long ones to the end',
 		'Highest score wins',
 	],
+	// Its own: it plays its songs itself, a rhythm game to them.
 	tune: 'lollapascoopza',
 	arrowLook: 'rock',
 	// The disco ball's found at Midnattsloppet too.

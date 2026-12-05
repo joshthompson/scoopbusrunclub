@@ -356,7 +356,7 @@ export const EventsPage: Component = () => {
 								: formatDate(race.date),
 							<>
 								{race.name}
-								<Show key={race.name} when={race.website}>
+								<Show when={race.website}>
 									&nbsp;&nbsp;
 									<a
 										href={race.website}
@@ -372,7 +372,7 @@ export const EventsPage: Component = () => {
 								</Show>
 							</>,
 
-							<span key={`${race.date}-type`}>
+							<span>
 								{race.type ?? '—'}
 								<Show when={race.recurrence}>
 									{(recurrence) => (
@@ -383,7 +383,6 @@ export const EventsPage: Component = () => {
 								</Show>
 							</span>,
 							<span
-								key={`${race.date}-attendees`}
 								title={[
 									...race.attendees.map((a) => runnerDisplayName(a.runnerId)),
 									...(race.guests ?? []).map((g) =>
@@ -423,7 +422,7 @@ export const EventsPage: Component = () => {
 							</span>,
 							race.public ? '✓' : '✗',
 							race.majorEvent ? '✓' : '✗',
-							<AdminDropdown key={`${race.date}-actions`}>
+							<AdminDropdown>
 								<AdminDropdownItem onClick={() => handleEdit(race)}>
 									Edit
 								</AdminDropdownItem>

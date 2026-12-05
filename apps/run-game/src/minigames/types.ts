@@ -30,6 +30,7 @@ export type MinigameId =
 	| 'jughead'
 	| 'scoop-slam'
 	| 'feed-me'
+	| 'haunted-house'
 
 export interface Minigame {
 	id: MinigameId
@@ -428,6 +429,23 @@ export interface MinigameFrame {
 	feedPartyAt?: number
 	/** When its cap was last blown off. */
 	feedErupted?: number
+	// Haunted House's fields, below this line.
+	/** Haunted House: each racer's battery (out of 1000), and when each was got (-1 not), by the race's ticks. */
+	hauntCharge?: number[]
+	hauntCaught?: number[]
+	/** Its ghosts: [id, x, y, stage (its place in `GHOST_STAGES`), since, facing, how long it's been lit, who it's after (their place in the racers, -1 nobody), got someone (1), whose it is, haunting (their place in the racers, -1 the house's)]. */
+	hauntGhosts?: number[][]
+	/** What's stirring in the furniture, [which (its place in `HAUNTS`), since]; its batteries, [id, x, floor, turned up at]; and how far open each door is (out of 100). */
+	hauntStirs?: [number, number][]
+	hauntBatteries?: [number, number, number, number][]
+	hauntDoors?: number[]
+	/** Its shadows: [id, x, storey, stage (its place in `SHADE_STAGES`), since, facing, who it's after (-1 nobody), reaching since (-1 not), how long lit, last lit at]. */
+	hauntShades?: number[][]
+	/** The thing in the attic: [x, stage (its place in `BEAST_STAGES`), since, facing, last lit at]; and how many each haunter's got. */
+	hauntBeast?: [number, number, number, number, number]
+	hauntHaunted?: number[]
+	/** When the crawlspace's trap door gave, by the race's ticks (-1 shut). */
+	hauntTrap?: number
 }
 
 /** Nothing held: what a bot holds with nothing to do. */

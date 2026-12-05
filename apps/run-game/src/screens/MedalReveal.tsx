@@ -62,6 +62,26 @@ const LAND = SPIN_AT + SPIN
 const TURNS = 4
 /** The spin's easing: fast, and slowing right down at the end. */
 const EASE = [0.12, 0.7, 0.3, 1] as const
+/** Its idling (see `medal-idle`), from `after` seconds on. */
+const idle = (after: number) => `medal-idle 6s ease-in-out ${after}s infinite`
+
+/**
+ * Swiped round, once it's landed: how far a finger (or the mouse) moves
+ * before it's a swipe and not a tap (Continue), in px; how far round a px
+ * along turns it; and the fastest it goes, in degrees a ms.
+ */
+const SWIPE_SLOP = 8
+const DEGREES_PER_PX = 1.2
+const TOP_SPEED = 4
+/**
+ * Let go, it spins on, slowing (`FRICTION` a ms), till it's slow enough to
+ * be pulled round to face on, springing (`PULL`, damped by `DAMPING`), and
+ * goes back to idling.
+ */
+const FRICTION = 0.997
+const SLOW = 0.3
+const PULL = 0.00015
+const DAMPING = 0.022
 
 /**
  * How far through the spin, in time, it's `share` of the way round: the
@@ -178,7 +198,113 @@ export function MedalReveal(props: {
 		return `translate(${dx}px, ${dy}px) scale(${from.width / zoom / WIDTH})`
 	}
 
+	/**
+	 * Swiping it round. `from`: where a press started, till it's moved far
+	 * enough to be a swipe. Then `angle`, how far round it is, in degrees;
+	 * `bob`, how far up its idling had it, eased back down; `speed`, in
+	 * degrees a ms; and when and where it was last moved.
+	 */
+	let landedAt = Number.POSITIVE_INFINITY
+	let press: { id: number; x: number } | undefined
+	let swiping: { id: number; x: number; at: number } | undefined
+	let angle = 0
+	let bob = 0
+	let speed = 0
+	let spinning = 0
+	/** Whether the press just let go of was a swipe: not a click to go on. */
+	let swiped = false
+	/** Which way round from edge on it is, for a tick each time it passes one. */
+	let edge = 0
+	let tickedAt = 0
+	const show = () => {
+		turner.style.transform = `translateY(${bob}px) rotateY(${angle}deg)`
+		const now = Math.floor((angle - 90) / 180)
+		if (now !== edge) {
+			edge = now
+			if (performance.now() - tickedAt > 45) {
+				tickedAt = performance.now()
+				play('medalTick')
+			}
+		}
+	}
+	/** Taken off its idling, from however it's turned just now. */
+	const takeHold = () => {
+		cancelAnimationFrame(spinning)
+		if (!turner.style.transform) {
+			const turned = getComputedStyle(turner).transform
+			const m = new DOMMatrix(turned === 'none' ? undefined : turned)
+			angle = (Math.atan2(m.m31, m.m11) * 180) / Math.PI
+			bob = m.m42
+			edge = Math.floor((angle - 90) / 180)
+		}
+		turner.style.animation = 'none'
+		show()
+	}
+	/** Spinning on, let go of, then pulled round face on, and idling again. */
+	const spinOn = () => {
+		let last = performance.now()
+		const frame = (now: number) => {
+			const dt = Math.min(50, now - last)
+			last = now
+			const faceOn = Math.round(angle / 360) * 360
+			if (Math.abs(speed) > SLOW) speed *= FRICTION ** dt
+			else speed += ((faceOn - angle) * PULL - speed * DAMPING) * dt
+			angle += speed * dt
+			bob *= 0.99 ** dt
+			if (Math.abs(faceOn - angle) < 0.5 && Math.abs(speed) < 0.01) {
+				turner.style.transform = ''
+				turner.style.animation = idle(1)
+				return
+			}
+			show()
+			spinning = requestAnimationFrame(frame)
+		}
+		spinning = requestAnimationFrame(frame)
+	}
+	/** How many of its own px a screen px is: the backdrop may be scaled. */
+	const zoom = () =>
+		backdrop.getBoundingClientRect().width / backdrop.offsetWidth || 1
+	const onPointerDown = (event: PointerEvent) => {
+		swiped = false
+		if (props.leaving || performance.now() < landedAt) return
+		press = { id: event.pointerId, x: event.clientX }
+	}
+	const onPointerMove = (event: PointerEvent) => {
+		if (swiping?.id === event.pointerId) {
+			const now = performance.now()
+			const moved = (event.clientX - swiping.x) / zoom()
+			const turn = moved * DEGREES_PER_PX
+			angle += turn
+			// Smoothed, so a last jittery move doesn't decide the fling.
+			const at = Math.max(1, now - swiping.at)
+			speed = speed * 0.5 + (turn / at) * 0.5
+			speed = Math.max(-TOP_SPEED, Math.min(TOP_SPEED, speed))
+			swiping = { ...swiping, x: event.clientX, at: now }
+			show()
+			return
+		}
+		if (press?.id !== event.pointerId) return
+		if (Math.abs(event.clientX - press.x) / zoom() < SWIPE_SLOP) return
+		// A swipe, not a tap: it's the finger's now.
+		backdrop.setPointerCapture(event.pointerId)
+		swiping = { id: event.pointerId, x: event.clientX, at: performance.now() }
+		press = undefined
+		speed = 0
+		swiped = true
+		takeHold()
+	}
+	const onPointerUp = (event: PointerEvent) => {
+		if (press?.id === event.pointerId) press = undefined
+		if (swiping?.id !== event.pointerId) return
+		// Held still before letting go: no fling.
+		if (performance.now() - swiping.at > 80) speed = 0
+		swiping = undefined
+		spinOn()
+	}
+	onCleanup(() => cancelAnimationFrame(spinning))
+
 	onMount(() => {
+		landedAt = performance.now() + LAND * 1000
 		flier.animate([{ transform: toSlot() }, { transform: 'none' }], {
 			delay: WAIT * 1000,
 			duration: FLY * 1000,
@@ -203,8 +329,12 @@ export function MedalReveal(props: {
 	// however it's turned.
 	createEffect(() => {
 		if (!props.leaving) return
+		cancelAnimationFrame(spinning)
+		swiping = undefined
+		press = undefined
 		const turned = getComputedStyle(turner).transform
 		turner.style.animation = 'none'
+		turner.style.transform = ''
 		turner.animate([{ transform: turned }, { transform: 'none' }], {
 			duration: FLY_BACK * 1000,
 			easing: 'ease-out',
@@ -252,7 +382,11 @@ export function MedalReveal(props: {
 				transition: `background ${FLY_BACK}s ease-in`,
 				animation: `medal-backdrop-in ${FLY}s ease-out ${WAIT}s backwards`,
 			}}
-			onClick={() => !props.leaving && props.onContinue()}
+			onClick={() => !props.leaving && !swiped && props.onContinue()}
+			onPointerDown={onPointerDown}
+			onPointerMove={onPointerMove}
+			onPointerUp={onPointerUp}
+			onPointerCancel={onPointerUp}
 		>
 			<div
 				style={{
@@ -321,7 +455,7 @@ export function MedalReveal(props: {
 							ref={turner}
 							style={{
 								...styles.turning,
-								animation: `medal-spin-in ${SPIN}s cubic-bezier(${EASE.join(', ')}) ${SPIN_AT}s both, medal-idle 6s ease-in-out ${LAND + 1}s infinite`,
+								animation: `medal-spin-in ${SPIN}s cubic-bezier(${EASE.join(', ')}) ${SPIN_AT}s both, ${idle(LAND + 1)}`,
 							}}
 						>
 							<For each={depths}>
@@ -398,6 +532,8 @@ const styles = {
 		color: 'white',
 		'pointer-events': 'auto',
 		cursor: 'pointer',
+		// Swiped across, it turns the medal: not the page scrolling.
+		'touch-action': 'none',
 	},
 	/** Its name, over it, a letter at a time. */
 	title: {

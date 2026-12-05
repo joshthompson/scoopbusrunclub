@@ -541,6 +541,7 @@ export const jughead: Minigame = {
 		'Empty it under your team’s sucker',
 		'First team to fill their tank wins',
 	],
+	// The Sewers' whistle, dripping and plodding: a run-down bathroom, its rusty pipes dripping.
 	tune: 'sewers',
 	evenTeamsOf: FEWEST_ON_YOUR_OWN,
 	collectables: ['hat:jug'],

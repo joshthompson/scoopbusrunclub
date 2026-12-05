@@ -641,6 +641,7 @@ export const mrClaws: Minigame = {
 		'Get clear of slams and grabs',
 		'Last one on the island wins',
 	],
+	// Dino Island's sea: out at sea, a giant crab risen up out of it.
 	tune: 'dino-island:sea',
 	collectables: ['hat:crabHat'],
 	course: {

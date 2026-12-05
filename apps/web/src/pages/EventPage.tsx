@@ -1,8 +1,8 @@
 import extLinkAsset from '@/assets/misc/ext-link.png'
 import { BackSignButton } from '@/components/BackSignButton'
 import { CourseMap } from '@/components/CourseMap'
-import { FieldBlock } from '@/components/ui/FieldBlock'
 import { Emoji } from '@/components/ui/Emoji'
+import { FieldBlock } from '@/components/ui/FieldBlock'
 import { Table } from '@/components/ui/Table'
 import { Tooltip } from '@/components/ui/Tooltip'
 import { COUNTRY_FLAGS } from '@/data/countries'
@@ -501,12 +501,12 @@ export function EventPage(props: EventPageProps) {
 			<div class={styles.page}>
 				{/* Header */}
 				<FieldBlock class={styles.header} title={eventName()} signType="purple">
-					<Show
-						when={eventInfo()?.country && COUNTRY_FLAGS[eventInfo()?.country]}
-					>
-						<A href="/map" class={styles.headerFlag}>
-							{COUNTRY_FLAGS[eventInfo()?.country]}
-						</A>
+					<Show when={COUNTRY_FLAGS[eventInfo()?.country ?? '']}>
+						{(flag) => (
+							<A href="/map" class={styles.headerFlag}>
+								{flag()}
+							</A>
+						)}
 					</Show>
 					<Show when={eventInfo()?.url}>
 						<a
@@ -597,20 +597,22 @@ export function EventPage(props: EventPageProps) {
 							})()}
 						</Show>
 
-						<Show when={bestBuddies() && bestBuddies()?.count > 1}>
-							<div class={styles.awardCard}>
-								<div class={styles.awardEmoji}>🤝</div>
-								<div class={styles.awardTitle}>Best Buddies</div>
-								<div class={styles.awardValue}>
-									{bestBuddies()?.count}× together
+						<Show when={(bestBuddies()?.count ?? 0) > 1 && bestBuddies()}>
+							{(buddies) => (
+								<div class={styles.awardCard}>
+									<div class={styles.awardEmoji}>🤝</div>
+									<div class={styles.awardTitle}>Best Buddies</div>
+									<div class={styles.awardValue}>
+										{buddies().count}× together
+									</div>
+									<div class={styles.awardDetail}>
+										<span class={styles.buddyFaces}>
+											{runnerFaceTooltip(buddies().idA, buddies().idA)}
+											{runnerFaceTooltip(buddies().idB, buddies().idB)}
+										</span>
+									</div>
 								</div>
-								<div class={styles.awardDetail}>
-									<span class={styles.buddyFaces}>
-										{runnerFaceTooltip(bestBuddies()?.idA, bestBuddies()?.idA)}
-										{runnerFaceTooltip(bestBuddies()?.idB, bestBuddies()?.idB)}
-									</span>
-								</div>
-							</div>
+							)}
 						</Show>
 
 						<Show
@@ -832,16 +834,9 @@ export function EventPage(props: EventPageProps) {
 								{ title: '', width: '40px' },
 							]}
 							data={timeline().map((entry) => [
-								<strong key={`${entry.eventNumber}-num`}>
-									#{entry.eventNumber}
-								</strong>,
-								<span key={`${entry.eventNumber}-date`}>
-									{formatDate(new Date(`${entry.date}T00:00:00`))}
-								</span>,
-								<div
-									key={`${entry.eventNumber}-members`}
-									class={styles.membersCell}
-								>
+								<strong>#{entry.eventNumber}</strong>,
+								<span>{formatDate(new Date(`${entry.date}T00:00:00`))}</span>,
+								<div class={styles.membersCell}>
 									<For each={entry.runners}>
 										{(r) => (
 											<span class={styles.memberChip}>
@@ -864,7 +859,6 @@ export function EventPage(props: EventPageProps) {
 									</For>
 								</div>,
 								<A
-									key={`${entry.eventNumber}-replay`}
 									href={`/replay/${eventId()}/${entry.eventNumber}`}
 									class={styles.replayBtn}
 									title="Replay"

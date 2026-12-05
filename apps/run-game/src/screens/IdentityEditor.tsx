@@ -88,16 +88,14 @@ export function IdentityEditor(props: {
 	}
 	/** Making a runner of your own, in the runner editor. */
 	const [making, setMaking] = createSignal(false)
-	/** Made: picked, and their name's yours too, if you've not got one. */
+	/** Made: picked. Its name isn't yours, though: that's typed in. */
 	const made = (custom: CustomRunner) => {
 		setMaking(false)
 		setAt(Math.max(1, indexOf(customPlayable(custom).id)))
-		if (!name().trim()) setName(custom.name)
 		setProblem(undefined)
 	}
-	const [name, setName] = createSignal(
-		identity().name ?? props.runner?.name ?? '',
-	)
+	/** The name chosen before, if any: never a runner's, filled in for you. */
+	const [name, setName] = createSignal(identity().name ?? '')
 	const [problem, setProblem] = createSignal<string>()
 
 	const cycle = (by: number) => {

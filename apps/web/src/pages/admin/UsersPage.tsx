@@ -148,18 +148,14 @@ export const UsersPage: Component = () => {
 							{ title: 'Actions', width: '10px' },
 						]}
 						data={(users() ?? []).map((user) => [
-							<AdminAvatar
-								key={`${user.username}-avatar`}
-								user={user.username}
-								size="large"
-							/>,
+							<AdminAvatar user={user.username} size="large" />,
 							user.username,
 							user.isSuperAdmin ? 'Super Admin' : 'Admin',
 							formatDate(user.createdAt),
 							user.createdBy ?? '—',
 							user.lastLogin ? formatDate(user.lastLogin) : '—',
 							user.lastActivity ? formatDate(user.lastActivity) : '—',
-							<AdminDropdown key={`${user.username}-actions`}>
+							<AdminDropdown>
 								<AdminDropdownItem onClick={() => openEdit(user)}>
 									Edit
 								</AdminDropdownItem>

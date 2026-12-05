@@ -748,8 +748,9 @@ export function createPlayer(world: World, racer: Racer = world.racers[0]) {
 			},
 		),
 		draw({ ctx, drawDefault, image, $, $currentFrame }) {
-			// Lit up by lightning, in a storm: seen through to their bones.
-			if (xrayed(world) && racer.out !== 'scooped') {
+			// Lit up by lightning, in a storm: seen through to their bones. Not a
+			// ghost, who has none: still a ghost.
+			if (xrayed(world) && racer.out !== 'scooped' && !body.ghost) {
 				const frames = $.frames?.() ?? []
 				// Only what's above the ground, sinking into it, as they are.
 				const under =
@@ -920,7 +921,7 @@ export function createPlayer(world: World, racer: Racer = world.racers[0]) {
 					for (const one of heads) {
 						const paint = (x: number, y: number) => {
 							paintHat(ctx, image, worn, x, y, {
-								lit: true,
+								lit: !body.lampOff,
 								whirring: floating(),
 								now,
 								longer: swordLonger(one.y),
@@ -948,7 +949,7 @@ export function createPlayer(world: World, racer: Racer = world.racers[0]) {
 				}
 				onHead(art.middle, art.crown, (x, y) => {
 					paintHat(ctx, image, worn, x, y, {
-						lit: true,
+						lit: !body.lampOff,
 						whirring: floating(),
 						now,
 						longer: swordLonger(head?.y ?? 2),

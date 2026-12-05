@@ -238,6 +238,7 @@ export const bombHat: Minigame = {
 		'Don’t have it when it goes off',
 		'Last one left wins',
 	],
+	// Through Huddinge's woods: a clearing in a forest.
 	tune: 'huddinge',
 	collectables: BOMB_HATS.map((bomb) => `hat:${bomb}` as const),
 	course: {

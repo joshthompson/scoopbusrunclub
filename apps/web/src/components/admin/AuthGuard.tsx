@@ -64,7 +64,7 @@ export function AuthGuard(props: { children: JSX.Element }) {
 		>
 			<AuthContext.Provider
 				value={{
-					username: () => user()?.username,
+					username: () => user()?.username ?? '',
 					isSuperAdmin: () => !!user()?.isSuperAdmin,
 					logout: handleLogout,
 				}}

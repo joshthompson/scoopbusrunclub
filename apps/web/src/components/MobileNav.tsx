@@ -32,10 +32,12 @@ type NavItem = {
 	profile?: boolean
 }
 
+/** December, when this year's Wrapped is out. */
+const isDecember = () => new Date().getMonth() === 11
+
 /** Wrapped points at last year until December, matching the Explore block */
 function wrappedYear(): number {
-	const now = new Date()
-	return now.getFullYear() - (now.getMonth() === 11 ? 0 : 1)
+	return new Date().getFullYear() - (isDecember() ? 0 : 1)
 }
 
 /** How many real links fit in the bar before the rest move into the "More" sheet */
@@ -80,10 +82,10 @@ function navItems(): NavItem[] {
 			emoji: '🌍',
 		},
 		{
-			href: '/everyone',
-			label: 'Journey',
-			fullLabel: 'Our Journey Together',
-			emoji: 'flag',
+			href: '/largestclubs',
+			label: 'Clubs',
+			fullLabel: 'Largest Clubs',
+			emoji: '🏆',
 		},
 		// Everything below here lands in the "More" sheet
 		{
@@ -93,10 +95,10 @@ function navItems(): NavItem[] {
 			emoji: '*',
 		},
 		{
-			href: '/largestclubs',
-			label: 'Largest Clubs',
-			fullLabel: 'Largest Clubs',
-			emoji: '🏆',
+			href: '/everyone',
+			label: 'Journey',
+			fullLabel: 'Our Journey Together',
+			emoji: 'flag',
 		},
 		{
 			href: '/connections',
@@ -138,6 +140,13 @@ function navItems(): NavItem[] {
 			external: true,
 		},
 	]
+	// In December, when this year's Wrapped is out, it takes the map's place in
+	// the bar, and the map goes into the "More" sheet in its stead.
+	if (isDecember()) {
+		const map = items.findIndex((item) => item.href === '/map')
+		const wrapped = items.findIndex((item) => item.href.startsWith('/wrapped/'))
+		;[items[map], items[wrapped]] = [items[wrapped], items[map]]
+	}
 	if (profile) items.splice(VISIBLE_COUNT - 1, 0, profile)
 	return items
 }

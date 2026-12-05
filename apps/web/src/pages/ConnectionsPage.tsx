@@ -513,7 +513,7 @@ export function ConnectionsPage(props: ConnectionsPageProps) {
 							</div>
 						</div>
 						<A
-							href={`/compare/${parkrunIdToMeta.get(selectedEdge()?.idA)?.key.toLowerCase() ?? ''}/${parkrunIdToMeta.get(selectedEdge()?.idB)?.key.toLowerCase() ?? ''}`}
+							href={`/compare/${parkrunIdToMeta.get(selectedEdge()?.idA ?? '')?.key.toLowerCase() ?? ''}/${parkrunIdToMeta.get(selectedEdge()?.idB ?? '')?.key.toLowerCase() ?? ''}`}
 							class={pageStyles.compareLink}
 						>
 							View full comparison →
@@ -535,14 +535,12 @@ export function ConnectionsPage(props: ConnectionsPageProps) {
 					]}
 					data={edges().map((e) => [
 						<button
-							key={`${e.idA}-${e.idB}-cell`}
 							type="button"
 							class={pageStyles.pairCell}
 							onClick={() => selectEdge(e, 'table')}
 						>
 							{e.nameA} & {e.nameB}
 						</button>,
-						// biome-ignore lint/correctness/useJsxKeyInIterable: key not applicable to Fragment shorthand
 						<>
 							({e.sharedEvents} + {e.volunteeredTogether} + {e.closeFinishes}) ×{' '}
 							{e.uniqueEvents}

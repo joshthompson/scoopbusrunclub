@@ -193,6 +193,7 @@ export function GuestPage() {
 													name: g().name,
 													id: g().parkrunId ?? g()._id,
 													birthday: '01/01',
+													joined: -1,
 													speed: 1,
 													frameInterval: 200,
 												}}

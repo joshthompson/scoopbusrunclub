@@ -385,6 +385,7 @@ export const jumpRope: Minigame = {
 	tagline: 'Don’t trip on the rope',
 	blurb: BLURB,
 	goals: ['Jump the rope every time it comes round', 'Last one jumping wins'],
+	// Dino Island's volcano: over its crater, the lava churning below.
 	tune: 'dino-island:volcano',
 	collectables: [],
 	course,

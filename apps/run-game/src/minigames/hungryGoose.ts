@@ -219,7 +219,8 @@ export const hungryGoose: Minigame = {
 		'Steal theirs; golden eggs are worth 3',
 		'Most eggs wins',
 	],
-	tune: 'haga',
+	// Dino Island's jungle: a goose as big as a dinosaur, laying eggs.
+	tune: 'dino-island',
 	collectables: ['hat:redTeamHat', 'hat:blueTeamHat'],
 	course: {
 		...arenaCourse(

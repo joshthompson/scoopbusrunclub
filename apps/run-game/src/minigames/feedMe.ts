@@ -488,6 +488,7 @@ export const feedMe: Minigame = {
 		'Most points wins',
 	],
 	voiced: true,
+	// Up Everest: its own snowy mountain.
 	tune: 'everest',
 	collectables: ['hat:chefHat'],
 	course: {
@@ -814,29 +815,46 @@ function startFeedMe(world: World): MinigameRun {
 		// What it wants, but raw: told to cook it.
 		const cooked = COOKS_TO.get(eating.kind)
 		const raw = cooked !== undefined && welcome(show, cooked, now())
+		// What it wants, but cooked: it wanted it as it was.
+		const uncooked = COOKED_FROM.get(eating.kind)
+		const overdone = uncooked !== undefined && welcome(show, uncooked, now())
+		const wantedRaw = overdone ? FOOD_WANTED[FOOD_KINDS[uncooked]] : ''
 		const [text, shown] = pick<[string, string?]>(
-			raw
+			overdone
 				? [
-						[`You need to cook the ${bare}!`, 'Cook it!'],
-						[`Cook the ${bare} first!`, 'Cook it first!'],
-						[`Raw ${bare}?! Cook it!`, 'Cook it!'],
-						[`Put that ${bare} in the oven!`, 'In the oven!'],
-						['I wanted it cooked!', 'Cook it!'],
+						[`Not ${said}?! I wanted uncooked ${wantedRaw}!`, 'Not cooked!'],
+						[
+							`${bare[0].toUpperCase()}${bare.slice(1)}?! I wanted raw ${wantedRaw}!`,
+							'I wanted it raw!',
+						],
+						[
+							`Why did you cook it?! I wanted raw ${wantedRaw}!`,
+							'Why cook it?!',
+						],
+						['I wanted it raw!'],
 					]
-				: [
-						[`Ewww, ${said}!`, 'Ewww!'],
-						[`Ewww! ${bare[0].toUpperCase()}${bare.slice(1)}?!`, 'Ewww!'],
-						[`Not ${said}!`, 'Not that!'],
-						[`Who brings me ${said}?!`, 'What the heck?!'],
-						[`I hate ${bare}!`, 'I hate it!'],
-						[`Get that ${bare} away!`, 'Get it away!'],
-						['Gross!'],
-						['Yuck!'],
-						['Bleurgh!'],
-						['Disgusting!'],
-						['Revolting!'],
-						['Absolutely not!'],
-					],
+				: raw
+					? [
+							[`You need to cook the ${bare}!`, 'Cook it!'],
+							[`Cook the ${bare} first!`, 'Cook it first!'],
+							[`Raw ${bare}?! Cook it!`, 'Cook it!'],
+							[`Put that ${bare} in the oven!`, 'In the oven!'],
+							['I wanted it cooked!', 'Cook it!'],
+						]
+					: [
+							[`Ewww, ${said}!`, 'Ewww!'],
+							[`Ewww! ${bare[0].toUpperCase()}${bare.slice(1)}?!`, 'Ewww!'],
+							[`Not ${said}!`, 'Not that!'],
+							[`Who brings me ${said}?!`, 'What the heck?!'],
+							[`I hate ${bare}!`, 'I hate it!'],
+							[`Get that ${bare} away!`, 'Get it away!'],
+							['Gross!'],
+							['Yuck!'],
+							['Bleurgh!'],
+							['Disgusting!'],
+							['Revolting!'],
+							['Absolutely not!'],
+						],
 		)
 		say(text, shown ?? text, true)
 		// Erupting, a little: its cap blown off (see `CAP_FLIGHT`), unless

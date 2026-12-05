@@ -393,7 +393,8 @@ export const paintbrush: Minigame = {
 		'Run and jump about to paint the wall your colour',
 		'Most wall painted wins',
 	],
-	tune: 'sewers',
+	// Midnattsloppet's DJ, in the streets: street art, on an abandoned warehouse's wall.
+	tune: 'midnattsloppet',
 	collectables: ['hat:paintbrush'],
 	course: {
 		...arenaCourse(

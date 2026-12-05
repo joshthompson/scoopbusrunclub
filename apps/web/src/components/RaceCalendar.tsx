@@ -100,11 +100,7 @@ export function RaceCalendar(props: {
 									].map((person, i) => (
 										<>
 											{i > 0 && ', '}
-											<A
-												key={person.key}
-												href={person.href}
-												class={styles.link}
-											>
+											<A href={person.href} class={styles.link}>
 												{person.name}
 											</A>
 										</>

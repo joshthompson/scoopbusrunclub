@@ -149,6 +149,7 @@ export const fruitKebab: Minigame = {
 		'Catch flying fruit on the sword on your head',
 		'First to 6 fruit wins',
 	],
+	// Furby Fields': silly and bouncy, as fruit fired out of cannons is.
 	tune: 'furby-fields',
 	// Its sword hat: everyone's put in one, playing it.
 	collectables: ['hat:swordHat'],

@@ -138,7 +138,8 @@ export const beachVolleyball: Minigame = {
 		'Don’t let it land on your side',
 		'First team to 3 wins',
 	],
-	tune: 'slopes',
+	// The ferry's dansband: a summer party on the beach, even one in the snow.
+	tune: 'scoop-line',
 	collectables: ['hat:redTeamHat', 'hat:blueTeamHat'],
 	course: arenaCourse(
 		'beach-volleyball',

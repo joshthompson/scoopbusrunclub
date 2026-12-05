@@ -24,7 +24,7 @@ export function CharacterImage(props: {
 			)}
 			{runner().name === 'Alisa' && (
 				<img
-					src={runners.link[0]().frames.sit[0]}
+					src={runners.link[0]().frames.sit?.[0]}
 					alt={`${runner().name} sitting`}
 					class={styles.linkSitting}
 				/>

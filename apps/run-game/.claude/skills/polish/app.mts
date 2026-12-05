@@ -16,6 +16,8 @@
  * It starts its own Vite dev server unless `PORT` names one already running,
  * and a muted headless Chrome (`CHROME` for another binary) with a throwaway
  * profile in the scratchpad; both are gone when it ends, however it ends.
+ * `DENSITY=2` gives it a screen of 2 pixels to the page's, as a Mac's or a
+ * phone's (1 otherwise).
  */
 import { type ChildProcess, spawn } from 'node:child_process'
 import {
@@ -263,7 +265,7 @@ try {
 			await send('Emulation.setDeviceMetricsOverride', {
 				width,
 				height,
-				deviceScaleFactor: 1,
+				deviceScaleFactor: Number(process.env.DENSITY ?? 1),
 				mobile,
 			})
 			await send('Emulation.setTouchEmulationEnabled', { enabled: mobile })

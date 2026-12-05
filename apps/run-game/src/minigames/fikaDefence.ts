@@ -363,6 +363,7 @@ export const fikaDefence: Minigame = {
 		'Carry dropped fika back to your table',
 		'Most fika wins',
 	],
+	// Haga's sunny Saturday morning, the club's own: fika on a Swedish summer's day.
 	tune: 'haga',
 	collectables: ['hat:redTeamHat', 'hat:blueTeamHat', 'ride:seagull'],
 	course: {
