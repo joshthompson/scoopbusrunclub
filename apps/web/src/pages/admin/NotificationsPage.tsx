@@ -36,6 +36,7 @@ const KIND_LABELS: Record<string, string> = {
 	journey: 'Journey',
 	race: 'Race Day',
 	wrapped: 'Wrapped',
+	live: 'Live Event',
 	custom: 'Custom',
 	test: 'Test',
 }

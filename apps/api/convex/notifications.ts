@@ -10,6 +10,7 @@
 import { v } from 'convex/values'
 import type { NotificationKind } from '../../../libs/shared/notifications/messages'
 import {
+	type MutationCtx,
 	internalMutation,
 	internalQuery,
 	mutation,
@@ -220,6 +221,34 @@ export const recordSendOutcome = internalMutation({
  * taken. Convex mutations are transactional, so two ingests racing to announce
  * the same Saturday can't both win.
  */
+/**
+ * Claim each key that isn't taken yet, and say which were. For mutations that
+ * send a notification themselves (see `live.ts`); actions go through
+ * `claimDedupeKeys`.
+ */
+export async function claimKeys(
+	ctx: MutationCtx,
+	keys: { dedupeKey: string; kind: string; title?: string; body?: string }[],
+): Promise<string[]> {
+	const claimed: string[] = []
+	for (const { dedupeKey, kind, title, body } of keys) {
+		const existing = await ctx.db
+			.query('sentNotifications')
+			.withIndex('by_dedupeKey', (q) => q.eq('dedupeKey', dedupeKey))
+			.unique()
+		if (existing) continue
+		await ctx.db.insert('sentNotifications', {
+			dedupeKey,
+			kind,
+			title,
+			body,
+			sentAt: Date.now(),
+		})
+		claimed.push(dedupeKey)
+	}
+	return claimed
+}
+
 export const claimDedupeKeys = internalMutation({
 	args: {
 		keys: v.array(
@@ -231,28 +260,7 @@ export const claimDedupeKeys = internalMutation({
 			}),
 		),
 	},
-	handler: async (ctx, args) => {
-		const claimed: string[] = []
-
-		for (const { dedupeKey, kind, title, body } of args.keys) {
-			const existing = await ctx.db
-				.query('sentNotifications')
-				.withIndex('by_dedupeKey', (q) => q.eq('dedupeKey', dedupeKey))
-				.unique()
-			if (existing) continue
-
-			await ctx.db.insert('sentNotifications', {
-				dedupeKey,
-				kind,
-				title,
-				body,
-				sentAt: Date.now(),
-			})
-			claimed.push(dedupeKey)
-		}
-
-		return claimed
-	},
+	handler: (ctx, args) => claimKeys(ctx, args.keys),
 })
 
 /**

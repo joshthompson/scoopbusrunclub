@@ -6,6 +6,7 @@ import { test } from 'node:test'
 import {
 	type ResultsSummary,
 	SUMMARY_BODY_MAX,
+	buildLive,
 	buildResultsSummary,
 	buildResultsSummaryBody,
 } from './messages'
@@ -141,4 +142,21 @@ test('the payload is tagged by day so a re-send replaces, not stacks', () => {
 		url: '/',
 		tag: 'results:2026-09-19',
 	})
+})
+
+test('a live event starting links to its live page', () => {
+	assert.deepEqual(buildLive('Scoop Bus 32k', 'abc', ['Josh', 'Keith']), {
+		title: 'Scoop Bus 32k is live!',
+		body: 'Josh and Keith have set off. Follow along on the map',
+		url: '/live/abc',
+		tag: 'live:abc',
+	})
+	assert.equal(
+		buildLive('Run', 'abc', ['Josh']).body,
+		'Josh has set off. Follow along on the map',
+	)
+	assert.equal(
+		buildLive('Run', 'abc', []).body,
+		"We've set off. Follow along on the map",
+	)
 })

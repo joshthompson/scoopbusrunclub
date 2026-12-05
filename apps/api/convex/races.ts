@@ -7,6 +7,7 @@ import {
 	query,
 } from './_generated/server'
 import { logAdminEvent, validateSession } from './auth'
+import { removeLiveEventForRace } from './live'
 
 const attendeeValidator = v.object({
 	runnerId: v.string(),
@@ -274,6 +275,7 @@ export const remove = mutation({
 		if (!existing) return { error: 'Race not found' }
 
 		await ctx.db.delete(args.raceId)
+		await removeLiveEventForRace(ctx, args.raceId)
 
 		await logAdminEvent(ctx, {
 			userId: session.userId,

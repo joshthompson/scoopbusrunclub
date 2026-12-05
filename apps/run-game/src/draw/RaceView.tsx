@@ -587,7 +587,7 @@ export function RaceCanvas(props: {
 			<Show when={showFrameMeter()}>
 				<FrameMeter world={props.world} />
 			</Show>
-			{/* On the dev server: Esc twice, quickly, for the debug menu. */}
+			{/* On the dev server: "," for the debug menu. */}
 			{DebugMenu && <DebugMenu world={props.world} scene={props.scene} />}
 		</div>
 	)

@@ -18,6 +18,7 @@ import type * as customRacers from "../customRacers.js";
 import type * as guests from "../guests.js";
 import type * as http from "../http.js";
 import type * as largestClubs from "../largestClubs.js";
+import type * as live from "../live.js";
 import type * as manualResults from "../manualResults.js";
 import type * as mcp_data from "../mcp/data.js";
 import type * as mcp_protocol from "../mcp/protocol.js";
@@ -52,6 +53,7 @@ declare const fullApi: ApiFromModules<{
   guests: typeof guests;
   http: typeof http;
   largestClubs: typeof largestClubs;
+  live: typeof live;
   manualResults: typeof manualResults;
   "mcp/data": typeof mcp_data;
   "mcp/protocol": typeof mcp_protocol;

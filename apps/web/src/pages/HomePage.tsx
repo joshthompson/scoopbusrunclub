@@ -1,4 +1,5 @@
 import { HalloweenBanner } from '@/components/HalloweenBanner'
+import { LiveNow } from '@/components/live/LiveNow'
 import { Emoji } from '@/components/ui/Emoji'
 import { WrappedBanner } from '@/components/wrapped/WrappedBanner'
 import { isHalloween } from '@/utils/halloween'
@@ -43,6 +44,7 @@ export const HomePage: Component<{
 				<WrappedBanner year={getWrappedBannerYear()} />
 			</Show>
 			<main class={styles.main}>
+				<LiveNow guests={props.guests} />
 				<FieldBlock title="Latest Results" signType="purple">
 					<Show when={isHalloween()}>
 						<HalloweenBanner />
@@ -228,6 +230,9 @@ const styles = {
 	}),
 	main: css({
 		flex: 1,
+		display: 'flex',
+		flexDirection: 'column',
+		gap: '2.5rem',
 	}),
 	sidebar: css({
 		width: '350px',

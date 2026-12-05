@@ -46,6 +46,12 @@ export default defineConfig({
 			lg: '800px',
 		},
 		keyframes: {
+			/** The live map's group position, ringing outwards */
+			livePulse: {
+				'0%': { boxShadow: '0 0 0 0 rgba(245, 158, 11, 0.6)' },
+				'70%': { boxShadow: '0 0 0 12px rgba(245, 158, 11, 0)' },
+				'100%': { boxShadow: '0 0 0 0 rgba(245, 158, 11, 0)' },
+			},
 			float: {
 				'0%, 100%': { transform: 'translateY(-0.25em) scale(1)' },
 				'50%': { transform: 'translateY(-0.5em) scale(1.3)' },
