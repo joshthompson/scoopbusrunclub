@@ -1,4 +1,5 @@
 import { For, Show, createMemo, createSignal, onCleanup } from 'solid-js'
+import { type VersionLine, fetchVersions, versionLines } from '../dev/versions'
 import { cheats } from '../game/cheats'
 import { CAMERA_LEAD, PX_PER_M, START_X, VIEW_WIDTH } from '../game/constants'
 import { droneOf } from '../game/drone'
@@ -8,23 +9,23 @@ import { showFrameMeter, toggleFrameMeter } from './FrameMeter'
 import { setDebugMenuOpen } from './debugOpen'
 
 /**
- * The debug menu, on the dev server only (see `RaceCanvas`): Esc twice,
- * quickly, in a race, and it's up, the game held still under it as the
- * first Esc paused it, the pause menu hidden (see `debugMenuOpen`). What's
- * going on, a tick at a time: the
- * course, the clock, where you are and how fast, the bus, the camera, and
- * any course's own goings-on (Kristineberg's drone and interview). And
- * things to do: put yourself so many metres along, the frame meter on or
- * off, the bus off or on, everyone off to the finish, and, on Kristineberg,
- * the long jump's replay shown again after the interview every time. Esc,
- * or Close, and it's gone, and the game's going again, if it was paused,
- * not back at the pause menu.
+ * The debug menu, on the dev server only (see `RaceCanvas`; a build leaves
+ * it out altogether): "," in a race, and it's up, the game paused and held
+ * still under it, the pause menu hidden (see `debugMenuOpen`). What's going
+ * on, a tick at a time: the course, the clock, where you are and how fast,
+ * the bus, the camera, and any course's own goings-on (Kristineberg's drone
+ * and interview). What it's running on: ScoopJS's version, the commit, and
+ * when the dev server started (see `versionLines`). And things to do: put
+ * yourself so many metres along, the frame meter on or off, the bus off or
+ * on, everyone off to the finish. ",", Esc or Close, and it's gone, and the
+ * game's going again if the menu paused it; if it was paused already, it's
+ * back at the pause menu.
  *
  * While it's open, the game hears no keys: they're the menu's.
  */
 
-/** How quickly the second Esc has to follow the first, in ms. */
-const DOUBLE_TAP_MS = 350
+/** The key that opens it, and closes it. */
+const KEY = ','
 /** How far behind someone put along the course the bus is kept, at least. */
 const BUS_BEHIND = 600
 
@@ -66,51 +67,78 @@ export function DebugMenu(props: {
 	const [busOff, setBusOff] = createSignal(cheats.busOff)
 	/** Changed, to show it again: paused, the clock's not ticking to. */
 	const [poked, setPoked] = createSignal(0)
+	const [versions, setVersions] = createSignal<VersionLine[]>([])
 	let panel: HTMLDivElement | undefined
 	let input: HTMLInputElement | undefined
-	let lastEsc = 0
+	/** Whether it paused the game, opening: closing, it lets it go again. */
+	let pausedIt = false
 
-	/** Paused, under it: the first Esc of the two paused the game. */
+	/** Paused, under it. */
 	const paused = () => !!props.scene.modal.get()
-	/** Gone; and the game going again, if it's paused, an Esc sent on to it, as if it was pressed there. */
+	/**
+	 * P sent to the game, as if it was pressed there: pausing it, or letting
+	 * it go again. Every screen with a race pauses on P (`Game`, `Round`,
+	 * `Joined`), and nothing does anything else with it, unlike Esc, which
+	 * on the race's summary is its way out.
+	 */
+	const pressP = () =>
+		window.dispatchEvent(new KeyboardEvent('keydown', { key: 'p' }))
+	/** Gone; and the game going again, if it paused it. */
 	const close = () => {
 		setOpen(false)
-		if (!paused()) return
-		window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
-		lastEsc = 0
+		if (pausedIt && paused()) pressP()
+		pausedIt = false
 	}
 	const show = () => {
 		const world = props.world
 		setMetres(String(Math.round((world.body.x - START_X) / PX_PER_M)))
 		setBusOff(cheats.busOff)
+		setVersions(versionLines(undefined))
+		void fetchVersions().then((answer) => setVersions(versionLines(answer)))
+		if (!paused()) {
+			pressP()
+			// Not every moment can be paused: a race's start card, say.
+			pausedIt = paused()
+		}
 		setOpen(true)
 		queueMicrotask(() => input?.select())
 	}
 
-	// Before anything else hears it: the second Esc of two, quickly, opens it
-	// (and nobody else hears that one); open, Esc closes it, and keys not
-	// typed into it are kept from the game.
+	/** Being typed into: a field of the menu's, or anything else's. */
+	const typing = (target: EventTarget | null) =>
+		target instanceof HTMLElement &&
+		(target.isContentEditable ||
+			/^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))
+
+	// Before anything else hears it: "," opens it (and nobody else hears
+	// it); open, "," or Esc closes it, and keys not typed into it are kept
+	// from the game. Its own P, sent to pause the game, goes by.
 	const onKey = (event: KeyboardEvent) => {
+		if (!event.isTrusted) return
 		if (open()) {
-			if (event.key === 'Escape') {
+			const inPanel = panel?.contains(event.target as Node)
+			// "," too, from its own field: metres have no use for one.
+			if (event.key === 'Escape' || event.key === KEY) {
 				event.preventDefault()
-				// Gone, and the game hears it, paused: going again.
-				setOpen(false)
-				if (!paused()) event.stopImmediatePropagation()
+				event.stopImmediatePropagation()
+				close()
 				return
 			}
-			if (!panel?.contains(event.target as Node))
-				event.stopImmediatePropagation()
+			if (!inPanel) event.stopImmediatePropagation()
 			return
 		}
-		if (event.key !== 'Escape' || event.repeat) return
-		const now = performance.now()
-		if (now - lastEsc < DOUBLE_TAP_MS) {
-			lastEsc = 0
-			event.preventDefault()
-			event.stopImmediatePropagation()
-			show()
-		} else lastEsc = now
+		if (
+			event.key !== KEY ||
+			event.repeat ||
+			event.metaKey ||
+			event.ctrlKey ||
+			event.altKey ||
+			typing(event.target)
+		)
+			return
+		event.preventDefault()
+		event.stopImmediatePropagation()
+		show()
 	}
 	window.addEventListener('keydown', onKey, true)
 	onCleanup(() => window.removeEventListener('keydown', onKey, true))
@@ -183,9 +211,8 @@ export function DebugMenu(props: {
 				ref={panel}
 				style={styles.panel}
 				on:keydown={(event) => {
-					// Typed into it: the menu's, not the game's. Bar Esc, which
-					// closes it, and goes on to the game if it's paused, to go again.
-					if (event.key !== 'Escape') event.stopPropagation()
+					// Typed into it: the menu's, not the game's.
+					event.stopPropagation()
 					if (event.key === 'Enter' && event.target === input) go()
 				}}
 			>
@@ -196,6 +223,15 @@ export function DebugMenu(props: {
 							<>
 								<span style={styles.label}>{label}</span>
 								<span>{value}</span>
+							</>
+						)}
+					</For>
+					<span style={styles.gap} />
+					<For each={versions()}>
+						{([label, value, warn]) => (
+							<>
+								<span style={styles.label}>{label}</span>
+								<span style={warn ? styles.warn : undefined}>{value}</span>
 							</>
 						)}
 					</For>
@@ -247,7 +283,7 @@ export function DebugMenu(props: {
 					</button>
 				</div>
 				<div style={styles.row}>
-					<span style={styles.hint}>Esc to close</span>
+					<span style={styles.hint}>, or Esc to close</span>
 					<button type="button" style={styles.button} onClick={close}>
 						Close
 					</button>
@@ -262,26 +298,29 @@ const styles = {
 		position: 'fixed',
 		top: '12px',
 		right: '12px',
-		width: '340px',
+		width: '290px',
 		'z-index': 2000,
-		padding: '10px 12px',
+		padding: '8px 10px',
 		background: 'rgba(15, 31, 41, 0.94)',
 		border: '2px solid #ffd23f',
 		color: 'white',
-		font: '12px ui-monospace, monospace',
+		font: '10px/1.3 ui-monospace, monospace',
 		cursor: 'auto',
 		'pointer-events': 'auto',
 		display: 'flex',
 		'flex-direction': 'column',
-		gap: '8px',
+		gap: '6px',
 	},
-	title: { color: '#ffd23f', 'font-weight': 'bold', 'font-size': '13px' },
+	title: { color: '#ffd23f', 'font-weight': 'bold', 'font-size': '11px' },
 	grid: {
 		display: 'grid',
 		'grid-template-columns': 'auto 1fr',
 		gap: '2px 10px',
 	},
 	label: { color: '#9fb3c2' },
+	warn: { color: '#ffd23f' },
+	/** Between what's going on and what it's running on. */
+	gap: { 'grid-column': '1 / -1', height: '6px' },
 	row: {
 		display: 'flex',
 		gap: '6px',
@@ -298,7 +337,7 @@ const styles = {
 	},
 	button: {
 		font: 'inherit',
-		padding: '3px 8px',
+		padding: '2px 6px',
 		cursor: 'pointer',
 		color: 'white',
 		background: '#2b4a5e',

@@ -6,6 +6,7 @@ import { type Plugin, defineConfig } from 'vite'
 import solidPlugin from 'vite-plugin-solid'
 import { spriteSize } from '../../libs/shared/vite-sprite-size'
 import { devPages } from './vite-dev-pages'
+import { devVersions } from './vite-dev-versions'
 import { polishReview } from './vite-polish-review'
 import { spriteEditor } from './vite-sprite-editor'
 
@@ -76,6 +77,8 @@ export default defineConfig({
 	plugins: [
 		solidPlugin(),
 		websiteIcons,
+		// Before devPages, which has the rest of /run/dev.
+		devVersions,
 		devPages,
 		polishReview,
 		spriteEditor,
