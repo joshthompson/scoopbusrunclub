@@ -816,6 +816,140 @@ http.route({
 	}),
 })
 
+// --- Live events (see live.ts) ---
+// Polled once a minute by everyone watching, so each answers from a single
+// indexed read and never sends the route along with the state.
+
+http.route({
+	path: '/api/live',
+	method: 'GET',
+	handler: httpAction(async (ctx, request) => {
+		const raceId = new URL(request.url).searchParams.get('race') ?? ''
+		const state = await ctx.runQuery(api.live.get, { raceId })
+		if (!state) return jsonResponse({ error: 'Not found' }, 404)
+		return jsonResponse(state)
+	}),
+})
+
+http.route({
+	path: '/api/live/route',
+	method: 'GET',
+	handler: httpAction(async (ctx, request) => {
+		const raceId = new URL(request.url).searchParams.get('race') ?? ''
+		const route = await ctx.runQuery(api.live.getRoute, { raceId })
+		if (!route) return jsonResponse({ error: 'Not found' }, 404)
+		return jsonResponse(route)
+	}),
+})
+
+http.route({
+	path: '/api/live/current',
+	method: 'GET',
+	handler: httpAction(async (ctx) => {
+		return jsonResponse(await ctx.runQuery(api.live.current, {}))
+	}),
+})
+
+http.route({
+	path: '/api/admin/live',
+	method: 'GET',
+	handler: httpAction(async (ctx, request) => {
+		const url = new URL(request.url)
+		const token = url.searchParams.get('token') ?? ''
+		const raceId = url.searchParams.get('race')
+		if (!raceId) {
+			return jsonResponse(await ctx.runQuery(api.live.adminList, { token }))
+		}
+		const result = await ctx.runQuery(api.live.adminGet, { token, raceId })
+		if ('error' in result) return jsonResponse(result, 400)
+		return jsonResponse(result)
+	}),
+})
+
+/**
+ * Every admin change to a live event, by `action`: one route rather than
+ * seven, since each is a small JSON body with the token and the race.
+ */
+http.route({
+	path: '/api/admin/live',
+	method: 'POST',
+	handler: httpAction(async (ctx, request) => {
+		const body = await request.json()
+		const token = String(body.token ?? '')
+		const raceId = String(body.raceId ?? '')
+		let result: { ok?: boolean; error?: string; eventChanged?: boolean }
+		switch (body.action) {
+			case 'create':
+				result = await ctx.runMutation(api.live.create, { token, raceId })
+				break
+			case 'remove':
+				result = await ctx.runMutation(api.live.remove, { token, raceId })
+				break
+			case 'settings':
+				result = await ctx.runMutation(api.live.updateSettings, {
+					token,
+					raceId,
+					distanceKm: body.distanceKm ?? undefined,
+					plannedPace: body.plannedPace ?? undefined,
+				})
+				break
+			case 'route':
+				result = await ctx.runMutation(api.live.setRoute, {
+					token,
+					raceId,
+					points: body.points ?? [],
+					routeLength: Number(body.routeLength) || 0,
+					distanceKm: body.distanceKm ?? undefined,
+				})
+				break
+			case 'start':
+			case 'finish':
+			case 'resume':
+			case 'reset':
+				result = await ctx.runMutation(api.live.setStatus, {
+					token,
+					raceId,
+					action: body.action,
+				})
+				break
+			case 'participant':
+				result = await ctx.runMutation(api.live.setParticipant, {
+					token,
+					raceId,
+					kind: body.kind === 'guest' ? 'guest' : 'member',
+					id: String(body.id ?? ''),
+					running: Boolean(body.running),
+				})
+				break
+			case 'locations':
+				result = await ctx.runMutation(api.live.addLocations, {
+					token,
+					raceId,
+					points: (Array.isArray(body.points) ? body.points : []).map(
+						(p: Record<string, unknown>) => ({
+							lat: Number(p.lat),
+							lng: Number(p.lng),
+							t: Number(p.t),
+							d: Number(p.d),
+						}),
+					),
+				})
+				break
+			default:
+				result = { error: 'Unknown action' }
+		}
+		if (result.error) return jsonResponse(result, 400)
+		// Joining live can put someone on the event: the public list moves on.
+		if (result.eventChanged) {
+			await ctx.runMutation(internal.parkrun.setAppData, {
+				key: 'scoopBusDataUpdatedAt',
+				value: Date.now().toString(),
+			})
+		}
+		return jsonResponse(result)
+	}),
+})
+
 // --- Admin: GET /api/admin/logs ---
 
 http.route({
@@ -2207,6 +2341,10 @@ for (const path of [
 	'/api/admin/account/password',
 	'/api/admin/races',
 	'/api/admin/races/today',
+	'/api/live',
+	'/api/live/route',
+	'/api/live/current',
+	'/api/admin/live',
 	'/api/cache-version',
 	'/api/admin/logs',
 	'/api/volunteers',

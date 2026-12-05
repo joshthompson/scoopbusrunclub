@@ -26,12 +26,14 @@ import {
 	updateRace,
 } from '@/utils/adminApi'
 import type { CharacterSpriteProps } from '@/utils/createRunnerFrames'
+import { fetchAdminLiveList } from '@/utils/live'
 import { PARKRUN_TRIP_TYPE } from '@shared/calendar/parkrun-trips'
 import {
 	type RecurrenceSource,
 	describeRecurrence,
 	repeatsOnOrAfter,
 } from '@shared/calendar/recurrence'
+import { useNavigate } from '@solidjs/router'
 import { css } from '@style/css'
 import {
 	type Component,
@@ -97,6 +99,13 @@ export const EventsPage: Component = () => {
 	)
 
 	const [guests] = createResource(fetchAdminGuests)
+	const navigate = useNavigate()
+	/** Which events are live events, and where each is up to. */
+	const [liveEvents] = createResource(async () => {
+		const list = await fetchAdminLiveList()
+		return new Map(list.map((l) => [l.raceId, l.status]))
+	})
+	const LIVE_BADGE = { setup: '📡', live: '🔴 Live', finished: '📡✓' } as const
 
 	const [filtersOpen, setFiltersOpen] = createSignal(window.innerWidth > 900)
 	const [modalOpen, setModalOpen] = createSignal(false)
@@ -356,6 +365,17 @@ export const EventsPage: Component = () => {
 								: formatDate(race.date),
 							<>
 								{race.name}
+								<Show when={liveEvents()?.get(race._id)}>
+									{(status) => (
+										<a
+											href={`/admin/live/${race._id}`}
+											class={styles.liveBadge}
+											title="Live event"
+										>
+											{LIVE_BADGE[status()]}
+										</a>
+									)}
+								</Show>
 								<Show when={race.website}>
 									&nbsp;&nbsp;
 									<a
@@ -429,6 +449,11 @@ export const EventsPage: Component = () => {
 								<AdminDropdownItem onClick={() => handleDuplicate(race)}>
 									Duplicate
 								</AdminDropdownItem>
+								<AdminDropdownItem
+									onClick={() => navigate(`/admin/live/${race._id}`)}
+								>
+									Live event
+								</AdminDropdownItem>
 								<AdminDropdownItem onClick={() => handleDelete(race)}>
 									Delete
 								</AdminDropdownItem>
@@ -473,6 +498,12 @@ const styles = {
 	}),
 	link: css({
 		textDecoration: 'underline',
+	}),
+	liveBadge: css({
+		marginLeft: '0.5rem',
+		fontSize: '0.75rem',
+		textDecoration: 'none',
+		whiteSpace: 'nowrap',
 	}),
 	repeat: css({
 		display: 'block',

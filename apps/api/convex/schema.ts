@@ -31,6 +31,30 @@ export const runIconValidator = v.union(
 	v.object({ look: v.any() }),
 )
 
+export const liveStatusValidator = v.union(
+	v.literal('setup'),
+	v.literal('live'),
+	v.literal('finished'),
+)
+
+/** As `TrackPoint` in libs/shared/live/projection.ts. */
+export const trackPointValidator = v.object({
+	lat: v.number(),
+	lng: v.number(),
+	t: v.number(),
+	d: v.number(),
+})
+
+/** As `LiveParticipant` in libs/shared/live/projection.ts. */
+export const liveParticipantValidator = v.object({
+	kind: v.union(v.literal('member'), v.literal('guest')),
+	id: v.string(),
+	joinedAt: v.optional(v.number()),
+	leftAt: v.optional(v.number()),
+	/** Put on the event's attendees by joining it live, so undoing takes them off. */
+	addedToEvent: v.optional(v.boolean()),
+})
+
 export default defineSchema({
 	runners: defineTable({
 		parkrunId: v.string(),
@@ -131,6 +155,46 @@ export default defineSchema({
 		modifiedAt: v.number(),
 		modifiedBy: v.string(),
 	}).index('by_date', ['date']),
+
+	// --- Live events (an event followed on a map as it happens; see live.ts) ---
+
+	/**
+	 * One per event that's followed live. Kept apart from `races` so the live
+	 * data, rewritten every few seconds while it runs, never touches the
+	 * snapshot every visitor downloads.
+	 */
+	liveEvents: defineTable({
+		raceId: v.id('races'),
+		status: liveStatusValidator,
+		/** The event's real distance; the GPX line is stretched to fit it. */
+		distanceKm: v.optional(v.number()),
+		/** Seconds per km, projected from until there's a real kilometre's pace. */
+		plannedPace: v.optional(v.number()),
+		/** The GPX line's own length in metres, so clients can scale without it. */
+		routeLength: v.optional(v.number()),
+		/** Bumped with each new route, so clients know to fetch it again. */
+		routeVersion: v.optional(v.number()),
+		startedAt: v.optional(v.number()),
+		finishedAt: v.optional(v.number()),
+		/** One entry per stint: someone who leaves and rejoins has two. */
+		participants: v.array(liveParticipantValidator),
+		/** A point every 250 m or 3 minutes, enough for pace and the replay. */
+		track: v.array(trackPointValidator),
+		/** The newest position, if it's not one of the kept ones. */
+		latest: v.optional(trackPointValidator),
+		createdAt: v.number(),
+		updatedAt: v.number(),
+		modifiedBy: v.string(),
+	})
+		.index('by_raceId', ['raceId'])
+		.index('by_status', ['status']),
+
+	/** A live event's route, apart so a poll every minute doesn't drag it along. */
+	liveRoutes: defineTable({
+		liveEventId: v.id('liveEvents'),
+		/** [[lat, lng], ...], thinned to a few thousand points. */
+		points: v.array(v.array(v.number())),
+	}).index('by_liveEventId', ['liveEventId']),
 
 	// --- Volunteer tracking ---
 

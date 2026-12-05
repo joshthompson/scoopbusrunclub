@@ -6,6 +6,7 @@ import { AdvancedUploadPage } from './admin/AdvancedUploadPage'
 import { CustomRacersPage } from './admin/CustomRacersPage'
 import { EventLogsPage } from './admin/EventLogsPage'
 import { EventsPage } from './admin/EventsPage'
+import { LiveEventPage } from './admin/LiveEventPage'
 import { NotificationsPage } from './admin/NotificationsPage'
 import { ParkrunsPage } from './admin/ParkrunsPage'
 import { ProcessResultsPage } from './admin/ProcessResultsPage'
@@ -118,6 +119,16 @@ export const AdminAdvancedUploadPage: Component = () => {
 		<AuthGuard>
 			<AdminLayout>
 				<AdvancedUploadPage />
+			</AdminLayout>
+		</AuthGuard>
+	)
+}
+
+export const AdminLiveEventPage: Component = () => {
+	return (
+		<AuthGuard>
+			<AdminLayout>
+				<LiveEventPage />
 			</AdminLayout>
 		</AuthGuard>
 	)

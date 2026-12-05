@@ -28,6 +28,7 @@ import {
 	AdminAccountPage,
 	AdminAdvancedUploadPage,
 	AdminCustomRacersPage,
+	AdminLiveEventPage,
 	AdminLogsPage,
 	AdminNotificationsPage,
 	AdminPage,
@@ -51,6 +52,8 @@ import { FaqPage } from './pages/FaqPage'
 import { GuestPage } from './pages/GuestPage'
 import { HomePage } from './pages/HomePage'
 import { LargestClubsPage } from './pages/LargestClubsPage'
+import { LiveNowPage } from './pages/LiveNowPage'
+import { LivePage } from './pages/LivePage'
 import { MapPage } from './pages/MapPage'
 import { MemberGraphPage } from './pages/MemberGraphPage'
 import { MemberPage } from './pages/MemberPage'
@@ -428,6 +431,7 @@ const App: Component = () => {
 				<Route path="/admin/runners" component={AdminRunnersPage} />
 				<Route path="/admin/parkruns" component={AdminParkrunsPage} />
 				<Route path="/admin/custom-racers" component={AdminCustomRacersPage} />
+				<Route path="/admin/live/:id" component={AdminLiveEventPage} />
 				<Route
 					path="/admin/process-results"
 					component={AdminProcessResultsPage}
@@ -536,6 +540,11 @@ const App: Component = () => {
 							/>
 						</Show>
 					)}
+				/>
+				<Route path="/live" component={LiveNowPage} />
+				<Route
+					path="/live/:id"
+					component={() => <LivePage guests={guests() ?? []} />}
 				/>
 				<Route path="/largestclubs" component={LargestClubsPage} />
 				<Route
