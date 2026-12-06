@@ -5,6 +5,7 @@ import {
 } from '../../../libs/shared/notifications/messages'
 import { api, internal } from './_generated/api'
 import { type ActionCtx, httpAction } from './_generated/server'
+import { RECENTLY_FINISHED_MS } from './live'
 import { handleMcpRequest } from './mcp/protocol'
 import { type SnapshotFile, getSnapshotFile } from './snapshots'
 
@@ -846,7 +847,10 @@ http.route({
 	path: '/api/live/current',
 	method: 'GET',
 	handler: httpAction(async (ctx) => {
-		return jsonResponse(await ctx.runQuery(api.live.current, {}))
+		// To the minute, so everyone polling in the same one shares a result.
+		const since =
+			Math.floor((Date.now() - RECENTLY_FINISHED_MS) / 60_000) * 60_000
+		return jsonResponse(await ctx.runQuery(api.live.current, { since }))
 	}),
 })
 
@@ -902,6 +906,12 @@ http.route({
 					distanceKm: body.distanceKm ?? undefined,
 				})
 				break
+			case 'elevation':
+				result = await ctx.runMutation(api.live.refreshElevation, {
+					token,
+					raceId,
+				})
+				break
 			case 'start':
 			case 'finish':
 			case 'resume':
@@ -939,8 +949,10 @@ http.route({
 				result = { error: 'Unknown action' }
 		}
 		if (result.error) return jsonResponse(result, 400)
-		// Joining live can put someone on the event: the public list moves on.
-		if (result.eventChanged) {
+		// Joining live can put someone on the event, and a finished one's
+		// distances go out with its results: the public list moves on. Not for
+		// every position sent, which changes neither.
+		if (result.eventChanged || body.action !== 'locations') {
 			await ctx.runMutation(internal.parkrun.setAppData, {
 				key: 'scoopBusDataUpdatedAt',
 				value: Date.now().toString(),

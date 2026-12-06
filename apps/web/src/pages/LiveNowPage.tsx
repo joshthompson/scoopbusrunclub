@@ -14,7 +14,9 @@ export function LiveNowPage() {
 	const [nothingLive, setNothingLive] = createSignal(false)
 
 	onMount(async () => {
-		const [current] = await fetchCurrentLiveEvents()
+		const current = (await fetchCurrentLiveEvents()).find(
+			(e) => e.status === 'live',
+		)
 		if (current) navigate(`/live/${current.raceId}`, { replace: true })
 		else setNothingLive(true)
 	})

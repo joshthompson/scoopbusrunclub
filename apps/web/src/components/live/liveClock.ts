@@ -65,12 +65,21 @@ export function createLiveClock(opts: {
 	})
 
 	const runnerCache = new Map<string, LiveRunner>()
+	let cachedGuests: unknown
 	const runners = createMemo<LiveRunner[]>(
 		() => {
 			const s = opts.state()
 			if (!s) return []
 			const t = time()
 			const guests = opts.guests()
+			// A new guest list (the fresh one after the cached one) can bring
+			// their names, looks or parkrun numbers: look them up again.
+			if (guests !== cachedGuests) {
+				cachedGuests = guests
+				for (const key of runnerCache.keys()) {
+					if (key.startsWith('guest:')) runnerCache.delete(key)
+				}
+			}
 			const shown =
 				s.status === 'setup'
 					? s.participants.filter((p) => p.leftAt === undefined)
@@ -82,7 +91,7 @@ export function createLiveClock(opts: {
 				if (seen.has(key)) continue
 				seen.add(key)
 				let runner = runnerCache.get(key)
-				if (!runner || (runner.kind === 'guest' && runner.name === 'Guest')) {
+				if (!runner) {
 					runner = resolveRunner(p, guests)
 					runnerCache.set(key, runner)
 				}
@@ -92,8 +101,8 @@ export function createLiveClock(opts: {
 		},
 		[],
 		{
-			equals: (a, b) =>
-				a.length === b.length && a.every((r, i) => r.key === b[i].key),
+			// The runners are cached, so the same runner is the same object.
+			equals: (a, b) => a.length === b.length && a.every((r, i) => r === b[i]),
 		},
 	)
 
@@ -104,5 +113,17 @@ export function createLiveClock(opts: {
 		return m.status === 'live' && distance() < m.routeLength
 	}
 
-	return { now, time, model, distance, runners, moving }
+	/**
+	 * Everyone's home: a finished event shown at its end, as it opens or once
+	 * a replay's played through. Not before Finish is pressed: a projection
+	 * reaching the finish isn't the group there.
+	 */
+	const dancing = () => {
+		const m = model()
+		if (!m || m.status !== 'finished') return false
+		const at = opts.replayAt?.()
+		return at === undefined || m.finishedAt === undefined || at >= m.finishedAt
+	}
+
+	return { now, time, model, distance, runners, moving, dancing }
 }

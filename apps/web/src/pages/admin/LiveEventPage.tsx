@@ -367,6 +367,7 @@ export function LiveEventPage() {
 									plannedPace={s().plannedPace}
 									routeLength={s().routeLength}
 									hasRoute={!!route()}
+									hasElevation={!!data()?.hasElevation}
 									busy={busy()}
 									onAct={act}
 								/>
@@ -549,6 +550,8 @@ function SetupSection(props: {
 	plannedPace: number
 	routeLength?: number
 	hasRoute: boolean
+	/** Whether the route's heights are in, for the altitude graph. */
+	hasElevation: boolean
 	busy: boolean
 	onAct: (body: AdminLiveAction, done?: string) => Promise<boolean>
 }) {
@@ -648,6 +651,33 @@ function SetupSection(props: {
 							</Show>
 						</p>
 					)}
+				</Show>
+				<Show when={props.hasRoute}>
+					<p class={styles.muted}>
+						<Show
+							when={props.hasElevation}
+							fallback={
+								<>
+									No altitude for the route yet: it's looked up a moment after
+									the GPX goes in.{' '}
+									<AdminButton
+										type="button"
+										disabled={props.busy}
+										onClick={() =>
+											props.onAct(
+												{ action: 'elevation' },
+												'Looking up the altitude: give it a few seconds',
+											)
+										}
+									>
+										Look it up
+									</AdminButton>
+								</>
+							}
+						>
+							Altitude looked up for the route.
+						</Show>
+					</p>
 				</Show>
 				<form class={styles.settingsRow} onSubmit={saveSettings}>
 					<AdminInput

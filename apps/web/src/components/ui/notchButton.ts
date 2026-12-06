@@ -1,7 +1,11 @@
 import { css } from '@style/css'
 
-/** The outline of a box with a square notch cut from each corner. */
-const NOTCH_OUTLINE = [
+/**
+ * The outline of a box with a square notch cut from each corner, `--notch`
+ * wide: a `clip-path`. Exported for things that aren't buttons, like the live
+ * map's frame.
+ */
+export const NOTCH_OUTLINE = [
 	'polygon(',
 	'var(--notch) 0, calc(100% - var(--notch)) 0,',
 	'calc(100% - var(--notch)) var(--notch), 100% var(--notch),',
@@ -57,7 +61,9 @@ export const notchButton = css({
 		position: 'absolute',
 		inset: 0,
 		zIndex: -1,
-		background: 'var(--overlay-black-15)',
+		// Set --notch-fill for a button that needs to stand out on a busy
+		// background, like the white one over the live map.
+		background: 'var(--notch-fill, var(--overlay-black-15))',
 		clipPath: NOTCH_OUTLINE,
 	},
 	_after: {
@@ -68,5 +74,7 @@ export const notchButton = css({
 		background: 'var(--color-black)',
 		clipPath: NOTCH_RING,
 	},
-	_hover: { _before: { background: 'var(--overlay-black-30)' } },
+	_hover: {
+		_before: { background: 'var(--notch-hover, var(--overlay-black-30))' },
+	},
 })

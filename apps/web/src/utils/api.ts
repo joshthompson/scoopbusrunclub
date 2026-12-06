@@ -1,4 +1,5 @@
 import type { RecurrenceSource } from '@shared/calendar/recurrence'
+import type { LiveRunSummary } from '@shared/live/summary'
 
 const CONVEX_URL = (import.meta.env.VITE_CONVEX_URL as string) || ''
 
@@ -366,6 +367,8 @@ export interface RaceItem {
 	guests?: RaceGuestAttendee[]
 	majorEvent?: boolean
 	public: boolean
+	/** Its live event in brief, once that's finished: who ran how far. */
+	live?: LiveRunSummary
 }
 
 export async function fetchPublicRaces(): Promise<RaceItem[]> {

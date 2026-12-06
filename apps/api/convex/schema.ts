@@ -187,13 +187,21 @@ export default defineSchema({
 		modifiedBy: v.string(),
 	})
 		.index('by_raceId', ['raceId'])
-		.index('by_status', ['status']),
+		.index('by_status', ['status'])
+		.index('by_status_finishedAt', ['status', 'finishedAt']),
 
 	/** A live event's route, apart so a poll every minute doesn't drag it along. */
 	liveRoutes: defineTable({
 		liveEventId: v.id('liveEvents'),
 		/** [[lat, lng], ...], thinned to a few thousand points. */
 		points: v.array(v.array(v.number())),
+		/**
+		 * Height above sea level in metres, every `step` route metres from the
+		 * start, looked up once the route's uploaded (see liveElevation.ts).
+		 */
+		elevation: v.optional(
+			v.object({ step: v.number(), values: v.array(v.number()) }),
+		),
 	}).index('by_liveEventId', ['liveEventId']),
 
 	// --- Volunteer tracking ---

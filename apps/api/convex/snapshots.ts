@@ -17,6 +17,7 @@
  */
 
 import { v } from 'convex/values'
+import type { LiveRunSummary } from '../../../libs/shared/live/summary'
 import { internal } from './_generated/api'
 import type { Doc, Id } from './_generated/dataModel'
 import {
@@ -58,7 +59,7 @@ export interface SnapshotData {
 	/** `/api/events` */
 	parkruns: Doc<'events'>[]
 	/** `/api/races` */
-	'our-events': Doc<'races'>[]
+	'our-events': (Doc<'races'> & { live?: LiveRunSummary })[]
 	/** `/api/guests` */
 	guests: Doc<'guests'>[]
 	/** `/api/guest-results` */

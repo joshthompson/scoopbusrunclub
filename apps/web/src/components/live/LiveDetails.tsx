@@ -1,20 +1,16 @@
 import { Table } from '@/components/ui/Table'
-import {
-	type LiveRunner,
-	type LiveState,
-	formatClock,
-	formatFromNow,
-} from '@/utils/live'
+import { notchButton } from '@/components/ui/notchButton'
+import { type LiveRunner, formatClock, formatFromNow } from '@/utils/live'
 import {
 	type LiveModel,
 	arrivalAt,
 	currentSpeed,
-	distanceAt,
 	formatDuration,
 	formatPace,
 	kilometreMarkers,
 	realKm,
 } from '@shared/live/projection'
+import { A } from '@solidjs/router'
 import { css, cx } from '@style/css'
 import { For, type JSX, Show, createMemo } from 'solid-js'
 
@@ -161,78 +157,20 @@ export function KilometreTable(props: { model: LiveModel; now: number }) {
 	)
 }
 
-/** Who ran, from where to where. Each stint is its own row. */
-export function ParticipantTable(props: {
-	state: LiveState
-	model: LiveModel
-	distance: number
-	runners: (p: { kind: 'member' | 'guest'; id: string }) => LiveRunner
-}) {
-	const rows = createMemo(() => {
-		const m = props.model
-		return props.state.participants
-			.map((p) => {
-				const runner = props.runners(p)
-				const from =
-					m.status === 'setup' || p.joinedAt === undefined
-						? 0
-						: distanceAt(m, p.joinedAt)
-				const to =
-					p.leftAt !== undefined
-						? distanceAt(m, p.leftAt)
-						: m.status === 'setup'
-							? 0
-							: props.distance
-				return { p, runner, from, to }
-			})
-			.sort((a, b) => b.to - b.from - (a.to - a.from))
-	})
-
-	const where = (d: number, isStart: boolean) =>
-		isStart ? 'Start' : `${realKm(props.model, d).toFixed(1)} km`
-
-	return (
-		<Table
-			columns={[
-				{ title: 'Runner' },
-				{ title: 'From' },
-				{ title: 'To' },
-				{ title: 'Km' },
-			]}
-			empty="Nobody yet"
-			data={rows().map((row) => [
-				<span class={styles.runnerCell}>
-					<Show when={row.runner.face}>
-						<img src={row.runner.face} alt="" class={styles.face} />
-					</Show>
-					{row.runner.name}
-				</span>,
-				where(row.from, row.p.joinedAt === undefined),
-				row.p.leftAt !== undefined
-					? where(row.to, false)
-					: props.model.status === 'live'
-						? 'Still going'
-						: props.model.status === 'finished'
-							? 'Finish'
-							: '—',
-				realKm(props.model, Math.max(0, row.to - row.from)).toFixed(1),
-			])}
-		/>
-	)
-}
-
 /** The tidy list of who's running now, as faces. */
 export function RunnerFaces(props: { runners: LiveRunner[] }) {
 	return (
 		<div class={styles.faces}>
 			<For each={props.runners}>
 				{(r) => (
-					<span class={styles.faceChip} title={r.name}>
-						<Show when={r.face}>
-							<img src={r.face} alt="" class={styles.face} />
-						</Show>
-						{r.name}
-					</span>
+					<A href={r.href} class={notchButton}>
+						<span class={styles.faceChip}>
+							<Show when={r.face}>
+								<img src={r.face} alt="" class={styles.face} />
+							</Show>
+							{r.name}
+						</span>
+					</A>
 				)}
 			</For>
 		</div>
@@ -264,11 +202,6 @@ const styles = {
 	}),
 	muted: css({ opacity: 0.7, fontSize: '0.85em', whiteSpace: 'nowrap' }),
 	next: css({ fontWeight: 'bold' }),
-	runnerCell: css({
-		display: 'inline-flex',
-		alignItems: 'center',
-		gap: '0.4rem',
-	}),
 	face: css({ height: '1.3em', width: 'auto', imageRendering: 'pixelated' }),
 	faces: css({
 		display: 'flex',
@@ -280,10 +213,6 @@ const styles = {
 		display: 'inline-flex',
 		alignItems: 'center',
 		gap: '0.3rem',
-		padding: '0.15rem 0.5rem',
-		borderRadius: '999px',
-		background: 'var(--overlay-white-15)',
-		fontSize: '0.85rem',
 		fontWeight: 'bold',
 	}),
 }

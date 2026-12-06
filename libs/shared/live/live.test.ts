@@ -14,6 +14,7 @@ import {
 	isRunningAt,
 	kilometreMarkers,
 	latestStints,
+	speedAlong,
 } from './projection'
 import {
 	type LatLng,
@@ -23,6 +24,7 @@ import {
 	pointAt,
 	simplifyRoute,
 } from './route'
+import { summariseRun } from './summary'
 
 /** Metres of latitude per degree, near enough. */
 const M_PER_DEG = 111_195
@@ -331,5 +333,106 @@ describe('locating a fix', () => {
 		assert.ok(located.point.d >= 1700, `went back to ${located.point.d}`)
 		// Kilometres away from the route: not placed at all.
 		assert.equal(locateFix(route, m, [60, 18], 0, undefined), undefined)
+	})
+})
+
+describe('summary', () => {
+	// 10 km in 3000 s, at an even 5:00/km, on a route 10% longer than real.
+	const finished = model({
+		status: 'finished',
+		startedAt: 0,
+		finishedAt: 3_000_000,
+		routeLength: 11_000,
+		track: [point(0, 0), point(1_500_000, 5_500), point(3_000_000, 11_000)],
+	})
+
+	it('says how far each ran, in real km, furthest first', () => {
+		const summary = summariseRun(finished, [
+			{ kind: 'member', id: 'claire', joinedAt: 600_000 },
+			{ kind: 'member', id: 'josh' },
+			{ kind: 'guest', id: 'g1', joinedAt: 300_000, leftAt: 900_000 },
+		])
+		assert.deepEqual(
+			summary?.runners.map((r) => [r.id, r.km, r.isWholeWay]),
+			[
+				['josh', 10, true],
+				['claire', 8, false],
+				['g1', 2, false],
+			],
+		)
+		assert.deepEqual(summary?.runners[2].stints, [{ fromKm: 1, toKm: 3 }])
+	})
+
+	it('adds up someone who left and came back', () => {
+		const summary = summariseRun(finished, [
+			{ kind: 'member', id: 'adam', leftAt: 600_000 },
+			{ kind: 'member', id: 'adam', joinedAt: 1_800_000 },
+		])
+		assert.equal(summary?.runners[0].km, 6)
+		assert.equal(summary?.runners[0].isWholeWay, false)
+		assert.equal(summary?.runners.length, 1)
+	})
+
+	it('has nothing to say before the finish', () => {
+		assert.equal(summariseRun({ ...finished, status: 'live' }, []), undefined)
+	})
+})
+
+describe('speed along the route', () => {
+	it('evens out a jumpy position', () => {
+		// 2 km at 10 km/h (6:00/km), but the point at 1 km came in 200 m
+		// ahead of where they were.
+		const m = model({
+			status: 'finished',
+			startedAt: 0,
+			finishedAt: 720_000,
+			distanceKm: 2,
+			routeLength: 2000,
+			track: [
+				point(0, 0),
+				point(180_000, 500),
+				point(360_000, 1200),
+				point(540_000, 1500),
+				point(720_000, 2000),
+			],
+		})
+		const speeds = speedAlong(m, 0.1, 0.5)
+		assert.equal(speeds[0].km, 0)
+		assert.equal(speeds[speeds.length - 1].km, 2)
+		// Point by point it's 14 km/h then 6; averaged, nowhere near as far apart.
+		const at = (km: number) => speeds.find((s) => Math.abs(s.km - km) < 1e-9)
+		assert.ok((at(0.5)?.speed ?? 0) > 9 && (at(0.5)?.speed ?? 0) < 12)
+		assert.ok(speeds.every((s) => s.speed <= 24))
+	})
+
+	it('stops where the group is', () => {
+		const m = model({
+			status: 'live',
+			startedAt: 0,
+			track: [point(0, 0), point(300_000, 1000)],
+		})
+		const speeds = speedAlong(m)
+		assert.equal(speeds[speeds.length - 1].km, 1)
+		assert.ok(Math.abs(speeds[5].speed - 12) < 0.01)
+	})
+
+	it('leaves out a GPS jump, and starts level at the first real speed', () => {
+		// Like the 32 km: the first position came in 250 m on after 27 s
+		// (33 km/h), then 10 km/h from there.
+		const m = model({
+			status: 'finished',
+			startedAt: 0,
+			finishedAt: 27_000 + 630_000,
+			distanceKm: 2,
+			routeLength: 2000,
+			track: [point(0, 0), point(27_000, 250), point(27_000 + 630_000, 2000)],
+		})
+		const speeds = speedAlong(m, 0.1, 0.5)
+		assert.equal(speeds[0].km, 0)
+		assert.ok(speeds.every((s) => Math.abs(s.speed - 10) < 0.01))
+	})
+
+	it('has nothing before the start', () => {
+		assert.deepEqual(speedAlong(model({ status: 'setup' })), [])
 	})
 })

@@ -326,3 +326,79 @@ export function formatDuration(ms: number): string {
 	const ss = String(s).padStart(2, '0')
 	return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${ss}` : `${m}:${ss}`
 }
+
+/** How fast the group was going at one point along the route. */
+export interface SpeedSample {
+	/** Real km from the start. */
+	km: number
+	/** km/h. */
+	speed: number
+}
+
+/**
+ * How fast the group went along the part it's run, every `stepKm` real km:
+ * each averaged over the `windowKm` round it, so one jumpy position between
+ * two good ones reads as the steady pace it was, not a sprint and a stop.
+ * Kept within the paces anyone runs, as everywhere else. A stretch between
+ * two positions faster than anyone runs is a GPS jump (or Start pressed late),
+ * so windows over one are left out and the line drawn across them; before the
+ * first good one, the line starts level at its speed.
+ */
+export function speedAlong(
+	model: LiveModel,
+	stepKm = 0.1,
+	windowKm = 0.5,
+): SpeedSample[] {
+	const { track } = model
+	const last = track[track.length - 1]
+	if (model.status === 'setup' || track.length < 2 || !last) return []
+	const runKm = realKm(model, last.d)
+	// Clamped: back from km, the last point can come out a hair past itself.
+	const timeAt = (km: number) =>
+		timeInTrack(track, Math.min(last.d, routeMetres(model, km)))
+	const fastest = 3600 / FASTEST_PACE
+	const slowest = 3600 / SLOWEST_PACE
+	// The stretches between positions too fast to be real, in real km.
+	const jumps: { from: number; to: number }[] = []
+	for (let i = 1; i < track.length; i++) {
+		const a = track[i - 1]
+		const b = track[i]
+		const km = realKm(model, b.d) - realKm(model, a.d)
+		const hours = (b.t - a.t) / 3_600_000
+		if (km > 0 && (hours <= 0 || km / hours > fastest)) {
+			jumps.push({ from: realKm(model, a.d), to: realKm(model, b.d) })
+		}
+	}
+	const out: SpeedSample[] = []
+	let skippedFirst = 0
+	const steps = Math.floor(runKm / stepKm + 1e-9)
+	for (let i = 0; i <= steps + 1; i++) {
+		const km = Math.min(runKm, i * stepKm)
+		// A full window at the ends too, slid inwards: half of one is a single
+		// GPS gap, and the start and finish spiked with it.
+		const from = Math.max(0, Math.min(km - windowKm / 2, runKm - windowKm))
+		const to = Math.min(runKm, from + windowKm)
+		const tFrom = timeAt(from)
+		const tTo = timeAt(to)
+		const isOverJump = jumps.some((j) => j.from < to && j.to > from)
+		if (
+			isOverJump ||
+			tFrom === undefined ||
+			tTo === undefined ||
+			tTo <= tFrom
+		) {
+			if (!out.length) skippedFirst = i + 1
+			if (km >= runKm) break
+			continue
+		}
+		const raw = (to - from) / ((tTo - tFrom) / 3_600_000)
+		const speed = Math.min(fastest, Math.max(slowest, raw))
+		// Level from the start up to the first speed worth believing.
+		if (!out.length) {
+			for (let j = 0; j < skippedFirst; j++) out.push({ km: j * stepKm, speed })
+		}
+		out.push({ km, speed })
+		if (km >= runKm) break
+	}
+	return out
+}

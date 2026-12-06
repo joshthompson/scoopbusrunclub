@@ -352,6 +352,56 @@ export function RunnerPose(props: {
 	)
 }
 
+/** A dance as a strip of frames side by side, played in order. */
+export interface DanceStrip {
+	url: string
+	/** One frame's size, in the sprite's own pixels. */
+	width: number
+	height: number
+	count: number
+	/** How long each frame shows. */
+	beatMs: number
+}
+
+const asDanceStrip = (made: DanceSprite | undefined): DanceStrip | undefined =>
+	made?.frames.length
+		? {
+				url: stripOf(made.frames[0]),
+				width: made.width,
+				height: made.height,
+				count: made.frames.length,
+				beatMs: made.interval,
+			}
+		: undefined
+
+/** A member's run-game dance, or nothing if they've none. */
+export function memberDance(
+	runnerKey: string,
+	runner: RunnerData,
+): DanceStrip | undefined {
+	const d = drawingFor(runnerKey, runner, 'dance')
+	if (d?.kind !== 'strip') return undefined
+	return {
+		url: d.url,
+		width: d.width,
+		height: d.height,
+		count: d.count,
+		beatMs: d.timing.beatMs,
+	}
+}
+
+/**
+ * The dance the run game makes from a look, as a guest's: which dance picked
+ * by `key`. Canvas work, so once each.
+ */
+export function lookDanceStrip(
+	key: string,
+	look: Parameters<typeof lookDance>[0],
+): DanceStrip | undefined {
+	if (!lookDances.has(key)) lookDances.set(key, lookDance(look, key))
+	return asDanceStrip(lookDances.get(key))
+}
+
 /** Whether a member has art for a pose, rather than falling back to sitting. */
 export const hasPose = (
 	runnerKey: string,

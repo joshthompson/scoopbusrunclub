@@ -5,6 +5,11 @@
  * See libs/shared/live for the maths and apps/api/convex/live.ts for the data.
  */
 
+import {
+	type DanceStrip,
+	lookDanceStrip,
+	memberDance,
+} from '@/components/wrapped/RunnerPose'
 import { type RunnerName, runners } from '@/data/runners'
 import {
 	type CharacterSpriteProps,
@@ -143,18 +148,39 @@ export async function fetchLiveState(
 	return res.json()
 }
 
-export async function fetchLiveRoute(raceId: string): Promise<LatLng[] | null> {
+/** Heights above sea level in metres, every `step` route metres from the start. */
+export interface RouteElevation {
+	step: number
+	values: number[]
+}
+
+/** A live event's route, as `/api/live/route` sends it. */
+export interface LiveRoute {
+	points: LatLng[]
+	/** Missing until it's been looked up, a moment after the route's uploaded. */
+	elevation?: RouteElevation
+}
+
+export async function fetchLiveRoute(
+	raceId: string,
+): Promise<LiveRoute | null> {
 	const res = await fetch(
 		`${CONVEX_URL}/api/live/route?race=${encodeURIComponent(raceId)}`,
 	)
 	if (!res.ok) return null
-	const data: { points: LatLng[] } = await res.json()
-	return data.points
+	return res.json()
 }
 
-export async function fetchCurrentLiveEvents(): Promise<
-	{ raceId: string; raceName: string }[]
-> {
+/** An event on now, or one just finished (whose replay's on the home feed). */
+export interface CurrentLiveEvent {
+	raceId: string
+	raceName: string
+	status: 'live' | 'finished'
+	finishedAt?: number
+}
+
+/** The events live now, then any finished in the last day, newest first. */
+export async function fetchCurrentLiveEvents(): Promise<CurrentLiveEvent[]> {
 	try {
 		const res = await fetch(`${CONVEX_URL}/api/live/current`)
 		if (!res.ok) return []
@@ -233,6 +259,8 @@ export interface AdminLiveResult {
 	race: AdminLiveRace
 	state?: LiveState
 	route?: LatLng[] | null
+	/** Whether the route's heights have been looked up. */
+	hasElevation?: boolean
 	error?: string
 }
 
@@ -257,7 +285,16 @@ export async function fetchAdminLiveList(): Promise<
 }
 
 export type AdminLiveAction =
-	| { action: 'create' | 'remove' | 'start' | 'finish' | 'resume' | 'reset' }
+	| {
+			action:
+				| 'create'
+				| 'remove'
+				| 'start'
+				| 'finish'
+				| 'resume'
+				| 'reset'
+				| 'elevation'
+	  }
 	| { action: 'settings'; distanceKm?: number; plannedPace?: number }
 	| {
 			action: 'route'
@@ -297,16 +334,32 @@ export interface LiveRunner {
 	kind: 'member' | 'guest'
 	id: string
 	name: string
+	/** Their member or guest page. */
+	href: string
 	/** Run frames, if they have any drawn. */
 	run: string[]
+	/** A run frame's height, in the sprite's own pixels, to draw the dance at its scale. */
+	height: number
 	frameInterval: number
 	face?: string
+	/** Their run-game dance, for the finish: made on first asking. */
+	dance: () => DanceStrip | undefined
+}
+
+/** `make`, run on first asking and remembered. */
+function once<T>(make: () => T): () => T {
+	let made: { value: T } | undefined
+	return () => {
+		made ??= { value: make() }
+		return made.value
+	}
 }
 
 /** Something with a name and maybe a look: a guest, public or admin. */
 interface GuestLike {
 	_id: string
 	name: string
+	parkrunId?: string
 	avatar?: Record<string, unknown>
 }
 
@@ -339,9 +392,12 @@ export function resolveRunner(
 			kind: p.kind,
 			id: p.id,
 			name: data?.name ?? p.id,
+			href: `/member/${p.id}`,
 			run: data?.frames.run ?? [],
+			height: data?.height ?? 0,
 			frameInterval: data?.frameInterval ?? 80,
 			face: data?.frames.face?.[0],
+			dance: once(() => (data ? memberDance(p.id, data) : undefined)),
 		}
 	}
 	const guest = guests.find((g) => g._id === p.id)
@@ -351,8 +407,15 @@ export function resolveRunner(
 		kind: p.kind,
 		id: p.id,
 		name: guest?.name ?? 'Guest',
+		// As everywhere else: their parkrun number if they've one, else their id.
+		href: `/guests/${guest?.parkrunId ?? p.id}`,
 		run: frames?.frames.run ?? [],
+		height: frames?.height ?? 0,
 		frameInterval: 80,
 		face: frames?.frames.face?.[0],
+		dance: once(() => {
+			const look = guest?.avatar as CharacterSpriteProps | undefined
+			return look?.head ? lookDanceStrip(`guest:${p.id}`, look) : undefined
+		}),
 	}
 }

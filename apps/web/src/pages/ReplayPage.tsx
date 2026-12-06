@@ -3,6 +3,7 @@ import { PixelReplayCourse } from '@/components/PixelReplayCourse'
 import { DirtBlock } from '@/components/ui/DirtBlock'
 import { FieldBlock } from '@/components/ui/FieldBlock'
 import { Table } from '@/components/ui/Table'
+import { replayControls } from '@/components/ui/replayControls'
 import { COURSE_OVERRIDES } from '@/data/courses'
 import { runners as runnerSignals } from '@/data/runners'
 import { RoleTranslations } from '@/data/volunteer-roles'
@@ -28,7 +29,7 @@ import { getMemberRoute } from '@/utils/memberRoute'
 import { formatDate, formatName, parseTimeToSeconds } from '@/utils/misc'
 import { VOLUNTEER_EVENT_IDS } from '@shared/parkrun-events'
 import { A, useParams } from '@solidjs/router'
-import { css } from '@style/css'
+import { css, cx } from '@style/css'
 import {
 	For,
 	Show,
@@ -518,13 +519,15 @@ export function ReplayPage(props: ReplayPageProps) {
 						</Show>
 						{/* 2D / 3D toggle for courses with game levels */}
 						<Show when={has3DLevel() && previewIframeSrc()}>
-							<div class={styles.viewToggle}>
+							<div
+								role="group"
+								aria-label="Replay view"
+								class={cx(replayControls.choiceRow, styles.viewToggle)}
+							>
 								<button
 									type="button"
-									class={
-										styles.toggleBtn +
-										(!show3D() ? ` ${styles.toggleBtnActive}` : '')
-									}
+									aria-pressed={!show3D()}
+									class={replayControls.choice}
 									onClick={() => {
 										chooseView(false)
 										track('replay_view_changed', {
@@ -537,10 +540,8 @@ export function ReplayPage(props: ReplayPageProps) {
 								</button>
 								<button
 									type="button"
-									class={
-										styles.toggleBtn +
-										(show3D() ? ` ${styles.toggleBtnActive}` : '')
-									}
+									aria-pressed={show3D()}
+									class={replayControls.choice}
 									onClick={() => {
 										chooseView(true)
 										track('replay_view_changed', {
@@ -651,15 +652,17 @@ export function ReplayPage(props: ReplayPageProps) {
 									</div>
 
 									{/* Speed buttons */}
-									<div class={styles.speedRow}>
+									<div
+										role="group"
+										aria-label="Replay speed"
+										class={styles.speedRow}
+									>
 										<For each={[...SPEED_OPTIONS]}>
 											{(s) => (
 												<button
 													type="button"
-													class={
-														styles.speedBtn +
-														(speed() === s ? ` ${styles.speedBtnActive}` : '')
-													}
+													aria-pressed={speed() === s}
+													class={styles.speedBtn}
 													onClick={() => {
 														setSpeed(s)
 														track('replay_speed_changed', {
@@ -747,96 +750,14 @@ const styles = {
 		fontWeight: 'bold',
 		pointerEvents: 'none',
 	}),
-	controls: css({
-		display: 'flex',
-		flexDirection: 'column',
-		gap: '0.5rem',
-		alignItems: 'center',
-		padding: '0.5rem 0',
-	}),
-	playBtn: css({
-		fontSize: '1.5rem',
-		background: 'none',
-		border: '2px solid var(--color-black)',
-		borderRadius: '4px',
-		cornerShape: 'notch',
-		width: '48px',
-		height: '48px',
-		cursor: 'pointer',
-		display: 'flex',
-		alignItems: 'center',
-		justifyContent: 'center',
-		color: 'var(--color-black)',
-		dropShadow: '0 6px 0 var(--color-black)',
-		_hover: {
-			background: 'var(--overlay-white-10)',
-		},
-	}),
-	sliderRow: css({
-		display: 'flex',
-		alignItems: 'center',
-		gap: '0.5rem',
-		width: '100%',
-		maxWidth: '600px',
-	}),
-	slider: css({
-		flex: 1,
-		height: '6px',
-		appearance: 'none',
-		background: 'var(--dirt-parchment)',
-		borderRadius: '3px',
-		outline: 'none',
-		cursor: 'pointer',
-		'&::-webkit-slider-thumb': {
-			appearance: 'none',
-			width: '16px',
-			height: '16px',
-			borderRadius: '2px',
-			background: 'var(--dirt-control)',
-			cornerShape: 'notch',
-			cursor: 'grab',
-			border: '2px solid var(--dirt-control-dark)',
-		},
-		'&::-moz-range-thumb': {
-			width: '16px',
-			height: '16px',
-			borderRadius: '2px',
-			background: 'var(--dirt-control)',
-			cornerShape: 'notch',
-			cursor: 'grab',
-			border: '2px solid var(--dirt-control-dark)',
-		},
-	}),
-	time: css({
-		fontSize: '1.75rem',
-		color: 'var(--color-black)',
-		fontFamily: '"Jersey 10", sans-serif',
-		minWidth: '55px',
-		textAlign: 'center',
-	}),
-	speedRow: css({
-		display: 'flex',
-		gap: '0.4rem',
-		flexWrap: 'wrap',
-		justifyContent: 'center',
-	}),
-	speedBtn: css({
-		fontFamily: '"Jersey 10", sans-serif',
-		padding: '0.3rem 0.7rem',
-		border: '2px solid var(--color-black)',
-		borderRadius: '2px',
-		background: 'rgba(255,255,255,0.05)',
-		color: 'var(--color-black)',
-		cursor: 'pointer',
-		cornerShape: 'notch',
-		fontSize: '1.25rem',
-		fontWeight: 600,
-		_hover: { background: 'var(--overlay-white-15)' },
-	}),
-	speedBtnActive: css({
-		background: 'var(--color-white)',
-		_hover: { background: 'var(--color-white)' },
-	}),
+	// The replay controls, shared with the live replay's (see replayControls).
+	controls: replayControls.controls,
+	playBtn: replayControls.playButton,
+	sliderRow: replayControls.sliderRow,
+	slider: replayControls.slider,
+	time: replayControls.time,
+	speedRow: replayControls.choiceRow,
+	speedBtn: replayControls.choice,
 	finishedCount: css({
 		fontFamily: '"Jersey 10", sans-serif',
 		fontSize: '2rem',
@@ -876,29 +797,7 @@ const styles = {
 		padding: '0.5rem',
 		_hover: { opacity: 0.8 },
 	}),
-	viewToggle: css({
-		display: 'flex',
-		justifyContent: 'center',
-		gap: '0.4rem',
-		marginBottom: '0.5rem',
-	}),
-	toggleBtn: css({
-		fontFamily: '"Jersey 10", sans-serif',
-		padding: '0.3rem 1rem',
-		border: '2px solid var(--color-black)',
-		borderRadius: '2px',
-		background: 'rgba(255,255,255,0.05)',
-		color: 'var(--color-black)',
-		cursor: 'pointer',
-		cornerShape: 'notch',
-		fontSize: '1.25rem',
-		fontWeight: 600,
-		_hover: { background: 'var(--overlay-white-15)' },
-	}),
-	toggleBtnActive: css({
-		background: 'var(--color-white)',
-		_hover: { background: 'var(--color-white)' },
-	}),
+	viewToggle: css({ marginBottom: '0.5rem' }),
 	iframeContainer: css({
 		width: '100%',
 		display: 'flex',

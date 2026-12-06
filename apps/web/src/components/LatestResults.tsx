@@ -28,6 +28,7 @@ import {
 	withoutReportedTrips,
 } from '@shared/calendar/parkrun-trips'
 import { getSpecialDayName } from '@shared/calendar/special-days'
+import { formatDuration } from '@shared/live/projection'
 import { A, useNavigate } from '@solidjs/router'
 import { css } from '@style/css'
 import { For, type JSX, Show, createMemo, createSignal } from 'solid-js'
@@ -324,6 +325,31 @@ function raceEntrySignature(e: RaceEntry, isToday: boolean): string {
 	})
 }
 
+/**
+ * An entry with how far they ran it live, if it was run live: the whole
+ * distance and the time for those who went the whole way, how far for the
+ * rest. A result entered in admin stands instead.
+ */
+function withLiveResult(entry: RaceEntry, live: RaceItem['live']): RaceEntry {
+	const ran = live?.runners.find(
+		(r) => r.kind === entry.kind && r.id === entry.id,
+	)
+	const hasOwn =
+		entry.time != null ||
+		entry.position != null ||
+		entry.distance != null ||
+		entry.laps != null ||
+		entry.class != null
+	if (!live || !ran || hasOwn) return entry
+	return ran.isWholeWay
+		? {
+				...entry,
+				distance: live.distanceKm,
+				time: formatDuration(live.finishedAt - live.startedAt),
+			}
+		: { ...entry, distance: ran.km }
+}
+
 /** Heading for a distance / laps section, e.g. "12 Laps - 80.4km" */
 function raceSectionTitle(laps?: number, distance?: number): string {
 	const parts: string[] = []
@@ -370,7 +396,7 @@ function RaceBlock(props: { race: RaceItem; guests: GuestItem[] }) {
 			...(props.race.guests ?? []).map(
 				(g): RaceEntry => ({ ...g, kind: 'guest', id: g.guestId }),
 			),
-		]
+		].map((e) => withLiveResult(e, props.race.live))
 		// Classes are headed in the order they first appear in the event's
 		// results, as arranged in admin, so this is worked out before sorting
 		const classOrder = [
@@ -507,6 +533,7 @@ function RaceBlock(props: { race: RaceItem; guests: GuestItem[] }) {
 		: []
 
 	const eventEmojis = (): [string, string] | undefined => {
+		if (props.race.live) return ['📡', '📡']
 		if (isParkrunTrip(props.race)) return ['🚌', '🚌']
 		if (props.race.type === 'Track and Food') return ['🏟️', '🍕']
 		if (props.race.majorEvent) return ['🔥', '🔥']
@@ -577,6 +604,18 @@ function RaceBlock(props: { race: RaceItem; guests: GuestItem[] }) {
 						</div>
 					)}
 				</For>
+				<Show when={props.race.live}>
+					<div>
+						{/* Straight into the replay, from the start (see LivePage). */}
+						<A
+							href={`/live/${props.race._id}?replay`}
+							class={notchButton}
+							data-link-area="page"
+						>
+							<Emoji emoji="▶" animation="none" /> Live Replay
+						</A>
+					</div>
+				</Show>
 			</div>
 		</DirtBlock>
 	)

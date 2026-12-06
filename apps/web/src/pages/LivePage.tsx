@@ -2,20 +2,21 @@ import { BackSignButton } from '@/components/BackSignButton'
 import {
 	KilometreTable,
 	LiveStats,
-	ParticipantTable,
 	RunnerFaces,
 } from '@/components/live/LiveDetails'
+import { LiveKmGraph } from '@/components/live/LiveKmGraph'
 import { LiveClockMap } from '@/components/live/LiveMap'
+import { LiveRunnerList } from '@/components/live/LiveRunnerList'
 import { createLiveClock } from '@/components/live/liveClock'
 import { DirtBlock } from '@/components/ui/DirtBlock'
-import { FieldBlock } from '@/components/ui/FieldBlock'
+import { replayControls } from '@/components/ui/replayControls'
 import { track } from '@/utils/analytics'
 import type { GuestItem } from '@/utils/api'
-import { createLiveEvent, createRoute, resolveRunner } from '@/utils/live'
+import { createLiveEvent, createRoute } from '@/utils/live'
 import { formatDate } from '@/utils/misc'
-import { formatDuration } from '@shared/live/projection'
-import { useParams } from '@solidjs/router'
-import { css, cx } from '@style/css'
+import { arrivalAt, formatDuration, routeMetres } from '@shared/live/projection'
+import { useParams, useSearchParams } from '@solidjs/router'
+import { css } from '@style/css'
 import { For, Show, createEffect, createSignal, on, onCleanup } from 'solid-js'
 import { NotFoundPage } from './NotFoundPage'
 
@@ -29,8 +30,9 @@ const REPLAY_SPEEDS = [60, 120, 300, 600]
  */
 export function LivePage(props: { guests: GuestItem[] }) {
 	const params = useParams<{ id: string }>()
+	const [searchParams, setSearchParams] = useSearchParams<{ replay?: string }>()
 	const live = createLiveEvent(() => params.id)
-	const route = createRoute(() => live.route())
+	const route = createRoute(() => live.route()?.points)
 
 	// The replay, once it's finished: a moment in the event, and a speed.
 	const [replayAt, setReplayAt] = createSignal<number | undefined>()
@@ -43,10 +45,15 @@ export function LivePage(props: { guests: GuestItem[] }) {
 			? { from: s.startedAt, to: s.finishedAt }
 			: undefined
 	}
-	// A finished event opens at its end, everyone home.
+	// A finished event opens at its end, everyone home, or, come from the home
+	// feed's "Watch Replay" (`?replay`), playing from the start.
 	createEffect(
 		on(finished, (isFinished) => {
 			if (isFinished && replayAt() === undefined) setReplayAt(span()?.to)
+			if (isFinished && searchParams.replay !== undefined) {
+				setSearchParams({ replay: undefined }, { replace: true })
+				play()
+			}
 			if (!isFinished) {
 				setReplayAt(undefined)
 				setPlaying(false)
@@ -87,6 +94,21 @@ export function LivePage(props: { guests: GuestItem[] }) {
 	}
 	onCleanup(() => cancelAnimationFrame(raf))
 
+	/** Move the replay to when the group got `km` (real) along. */
+	const seekKm = (km: number) => {
+		const m = clock.model()
+		const s = span()
+		if (!m || !s) return
+		const arrival = arrivalAt(m, routeMetres(m, km))
+		pause()
+		setReplayAt(
+			Math.min(
+				s.to,
+				Math.max(s.from, arrival?.time ?? (km > 0 ? s.to : s.from)),
+			),
+		)
+	}
+
 	const clock = createLiveClock({
 		state: live.state,
 		route,
@@ -114,70 +136,97 @@ export function LivePage(props: { guests: GuestItem[] }) {
 							fallback={<p class={styles.loading}>Loading…</p>}
 						>
 							{(model) => (
-								<FieldBlock title={state().raceName}>
-									<p class={styles.date}>
-										{formatDate(new Date(`${state().raceDate}T00:00:00`))}
-									</p>
+								<>
 									<div class={styles.layout}>
-										<div class={styles.mapColumn}>
-											<LiveClockMap
-												route={route()}
-												clock={clock}
-												height="min(65vh, 640px)"
-											/>
-											<RunnerFaces runners={clock.runners()} />
-											<Show when={finished() && span()}>
-												{(s) => (
-													<div class={styles.replay}>
-														<button
-															type="button"
-															class={styles.playButton}
-															onClick={() => (playing() ? pause() : play())}
-															aria-label={
-																playing() ? 'Pause' : 'Play the replay'
-															}
-														>
-															{playing() ? '⏸' : '▶'}
-														</button>
-														<input
-															type="range"
-															class={styles.slider}
-															min={s().from}
-															max={s().to}
-															step={1000}
-															value={replayAt() ?? s().to}
-															onInput={(e) => {
-																pause()
-																setReplayAt(Number(e.currentTarget.value))
-															}}
-															aria-label="Replay time"
-														/>
-														<span class={styles.replayTime}>
-															{formatDuration(
-																(replayAt() ?? s().to) - s().from,
-															)}
-														</span>
-														<div class={styles.speeds}>
-															<For each={REPLAY_SPEEDS}>
-																{(x) => (
-																	<button
-																		type="button"
-																		class={cx(
-																			styles.speedButton,
-																			speed() === x && styles.speedActive,
+										<div class={styles.column}>
+											<DirtBlock title={state().raceName}>
+												<div class={styles.mapBlock}>
+													<p class={styles.date}>
+														{formatDate(
+															new Date(`${state().raceDate}T00:00:00`),
+														)}
+													</p>
+													<LiveClockMap
+														route={route()}
+														clock={clock}
+														height="min(65vh, 640px)"
+													/>
+													<RunnerFaces runners={clock.runners()} />
+													<Show when={finished() && span()}>
+														{(s) => (
+															<div class={replayControls.controls}>
+																<button
+																	type="button"
+																	class={replayControls.playButton}
+																	onClick={() => (playing() ? pause() : play())}
+																	aria-label={
+																		playing() ? 'Pause' : 'Play the replay'
+																	}
+																>
+																	{playing() ? '⏸' : '▶'}
+																</button>
+																<div class={replayControls.sliderRow}>
+																	<span class={replayControls.time}>
+																		{formatDuration(
+																			(replayAt() ?? s().to) - s().from,
 																		)}
-																		onClick={() => setSpeed(x)}
-																	>
-																		{x}×
-																	</button>
-																)}
-															</For>
-														</div>
-													</div>
-												)}
-											</Show>
+																	</span>
+																	<input
+																		type="range"
+																		class={replayControls.slider}
+																		min={s().from}
+																		max={s().to}
+																		step={1000}
+																		value={replayAt() ?? s().to}
+																		onInput={(e) => {
+																			pause()
+																			setReplayAt(Number(e.currentTarget.value))
+																		}}
+																		aria-label="Replay time"
+																	/>
+																	<span class={replayControls.time}>
+																		{formatDuration(s().to - s().from)}
+																	</span>
+																</div>
+																<div
+																	role="group"
+																	aria-label="Replay speed"
+																	class={replayControls.choiceRow}
+																>
+																	<For each={REPLAY_SPEEDS}>
+																		{(x) => (
+																			<button
+																				type="button"
+																				aria-pressed={speed() === x}
+																				class={replayControls.choice}
+																				onClick={() => setSpeed(x)}
+																			>
+																				x{x}
+																			</button>
+																		)}
+																	</For>
+																</div>
+															</div>
+														)}
+													</Show>
+												</div>
+											</DirtBlock>
+											<DirtBlock
+												title={
+													(live.route()?.elevation?.values.length ?? 0) > 1
+														? 'Altitude & Speed'
+														: 'Speed'
+												}
+											>
+												<LiveKmGraph
+													model={model()}
+													elevation={live.route()?.elevation}
+													distance={clock.distance()}
+													onSeek={finished() ? seekKm : undefined}
+												/>
+											</DirtBlock>
 										</div>
-										<div class={styles.side}>
+										<div class={styles.column}>
 											<DirtBlock>
 												<LiveStats
 													model={model()}
@@ -189,11 +238,14 @@ export function LivePage(props: { guests: GuestItem[] }) {
 												<KilometreTable model={model()} now={tableNow()} />
 											</DirtBlock>
 											<DirtBlock title="Runners">
-												<ParticipantTable
+												{/* Where everyone got to, not where the replay is. */}
+												<LiveRunnerList
 													state={state()}
 													model={model()}
-													distance={clock.distance()}
-													runners={(p) => resolveRunner(p, props.guests)}
+													distance={
+														finished() ? model().routeLength : clock.distance()
+													}
+													guests={props.guests}
 												/>
 											</DirtBlock>
 										</div>
@@ -202,7 +254,7 @@ export function LivePage(props: { guests: GuestItem[] }) {
 										Positions come in every minute or so; between them everyone
 										runs on at the pace of the last kilometre.
 									</p>
-								</FieldBlock>
+								</>
 							)}
 						</Show>
 					)}
@@ -223,63 +275,29 @@ const styles = {
 		gap: '1rem',
 	}),
 	loading: css({ textAlign: 'center', padding: '2rem' }),
-	date: css({ textAlign: 'center', margin: '0 0 0.75rem', opacity: 0.8 }),
+	date: css({ textAlign: 'center', margin: 0, opacity: 0.8 }),
 	layout: css({
 		display: 'grid',
 		gridTemplateColumns: '1fr',
-		gap: '1.5rem',
+		// Room between rows for the blocks' signs.
+		gap: '2rem 1.5rem',
+		mt: '1.5rem',
 		'@media (min-width: 960px)': {
 			gridTemplateColumns: 'minmax(0, 1fr) 380px',
 			alignItems: 'start',
 		},
 	}),
-	mapColumn: css({
+	column: css({
 		display: 'flex',
 		flexDirection: 'column',
-		gap: '0.75rem',
+		gap: '2rem',
 		minWidth: 0,
 	}),
-	side: css({ display: 'flex', flexDirection: 'column', gap: '2rem' }),
-	replay: css({
-		display: 'flex',
-		flexWrap: 'wrap',
-		alignItems: 'center',
-		justifyContent: 'center',
-		gap: '0.5rem 0.75rem',
-	}),
-	playButton: css({
-		fontSize: '1.4rem',
-		width: '44px',
-		height: '44px',
-		border: '2px solid var(--color-black)',
-		borderRadius: '4px',
-		background: 'var(--color-white)',
-		color: 'var(--color-black)',
-		cursor: 'pointer',
-	}),
-	slider: css({ flex: '1 1 200px', cursor: 'pointer' }),
-	replayTime: css({
-		fontFamily: '"Jersey 10", sans-serif',
-		fontSize: '1.6rem',
-		minWidth: '70px',
-		textAlign: 'center',
-	}),
-	speeds: css({ display: 'flex', gap: '0.3rem' }),
-	speedButton: css({
-		fontFamily: '"Jersey 10", sans-serif',
-		fontSize: '1.15rem',
-		padding: '0.2rem 0.6rem',
-		border: '2px solid var(--color-black)',
-		borderRadius: '2px',
-		background: 'rgba(255,255,255,0.1)',
-		color: 'var(--color-black)',
-		cursor: 'pointer',
-	}),
-	speedActive: css({ background: 'var(--color-white)' }),
+	mapBlock: css({ display: 'flex', flexDirection: 'column', gap: '0.75rem' }),
 	note: css({
 		textAlign: 'center',
 		fontSize: '0.85rem',
 		opacity: 0.75,
-		margin: '1rem 0 0',
+		margin: 0,
 	}),
 }

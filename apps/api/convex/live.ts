@@ -13,6 +13,10 @@
 
 import { v } from 'convex/values'
 import { addTrackPoint, fullTrack } from '../../../libs/shared/live/projection'
+import {
+	type LiveRunSummary,
+	summariseRun,
+} from '../../../libs/shared/live/summary'
 import { CLUB_MEMBERS, type MemberKey } from '../../../libs/shared/members'
 import { buildLive, liveKey } from '../../../libs/shared/notifications/messages'
 import { internal } from './_generated/api'
@@ -105,22 +109,55 @@ export const getRoute = query({
 		if (!live) return null
 		const route = await routeFor(ctx, live._id)
 		if (!route) return null
-		return { points: route.points, version: live.routeVersion ?? 0 }
+		return {
+			points: route.points,
+			elevation: route.elevation,
+			version: live.routeVersion ?? 0,
+		}
 	},
 })
 
 /** The public events live right now, for the home feed to show. */
+/** How long a finished event stays on the home feed, with its replay. */
+export const RECENTLY_FINISHED_MS = 24 * 60 * 60 * 1000
+
+/**
+ * The public events live right now, then any finished since `since` (for the
+ * home feed's replay), most recently finished first. `since` comes from the
+ * caller: a query's clock doesn't move its cached result on.
+ */
 export const current = query({
-	args: {},
-	handler: async (ctx) => {
+	args: { since: v.optional(v.number()) },
+	handler: async (ctx, { since }) => {
 		const live = await ctx.db
 			.query('liveEvents')
 			.withIndex('by_status', (q) => q.eq('status', 'live'))
 			.collect()
-		const out: { raceId: Id<'races'>; raceName: string }[] = []
-		for (const l of live) {
+		const finished =
+			since === undefined
+				? []
+				: await ctx.db
+						.query('liveEvents')
+						.withIndex('by_status_finishedAt', (q) =>
+							q.eq('status', 'finished').gt('finishedAt', since),
+						)
+						.order('desc')
+						.collect()
+		const out: {
+			raceId: Id<'races'>
+			raceName: string
+			status: 'live' | 'finished'
+			finishedAt?: number
+		}[] = []
+		for (const l of [...live, ...finished]) {
 			const race = await ctx.db.get(l.raceId)
-			if (race?.public) out.push({ raceId: race._id, raceName: race.name })
+			if (!race?.public) continue
+			out.push({
+				raceId: race._id,
+				raceName: race.name,
+				status: l.status === 'live' ? 'live' : 'finished',
+				finishedAt: l.finishedAt,
+			})
 		}
 		return out
 	},
@@ -158,6 +195,7 @@ export const adminGet = query({
 			race: adminRace(race),
 			state: publicState(live, race),
 			route: route?.points ?? null,
+			hasElevation: !!route?.elevation,
 		}
 	},
 })
@@ -272,18 +310,46 @@ export const setRoute = mutation({
 		if (!valid) return { error: 'Route points must be [lat, lng]' }
 
 		const existing = await routeFor(ctx, c.live._id)
-		if (existing) await ctx.db.patch(existing._id, { points: args.points })
-		else {
+		if (existing) {
+			await ctx.db.patch(existing._id, {
+				points: args.points,
+				elevation: undefined,
+			})
+		} else {
 			await ctx.db.insert('liveRoutes', {
 				liveEventId: c.live._id,
 				points: args.points,
 			})
 		}
+		const routeVersion = (c.live.routeVersion ?? 0) + 1
 		await ctx.db.patch(c.live._id, {
 			routeLength: args.routeLength,
-			routeVersion: (c.live.routeVersion ?? 0) + 1,
+			routeVersion,
 			distanceKm: c.live.distanceKm ?? args.distanceKm,
 			...touch(c.session.username),
+		})
+		// Its heights, for the altitude graph, come along a moment later.
+		await ctx.scheduler.runAfter(0, internal.liveElevation.fetchForRoute, {
+			liveEventId: c.live._id,
+			routeVersion,
+		})
+		return { ok: true }
+	},
+})
+
+/** Look the route's heights up again: for a route from before they were, or a failed lookup. */
+export const refreshElevation = mutation({
+	args: { token: v.string(), raceId: v.string() },
+	handler: async (ctx, args) => {
+		const c = await adminContext(ctx, args.token, args.raceId)
+		if ('error' in c) return { error: c.error }
+		if (!c.live) return { error: 'Not a live event' }
+		if (!(await routeFor(ctx, c.live._id))) {
+			return { error: 'Upload a route first' }
+		}
+		await ctx.scheduler.runAfter(0, internal.liveElevation.fetchForRoute, {
+			liveEventId: c.live._id,
+			routeVersion: c.live.routeVersion ?? 0,
 		})
 		return { ok: true }
 	},
@@ -617,4 +683,35 @@ export async function removeLiveEventForRace(
 ) {
 	const live = await liveEventFor(ctx, raceId)
 	if (live) await removeLiveEvent(ctx, live._id)
+}
+
+/**
+ * Each finished live event in brief, by its race: who ran how far, to show
+ * with the race's results (see `publicRaces`).
+ */
+export async function finishedLiveSummaries(
+	ctx: QueryCtx,
+): Promise<Map<Id<'races'>, LiveRunSummary>> {
+	const finished = await ctx.db
+		.query('liveEvents')
+		.withIndex('by_status', (q) => q.eq('status', 'finished'))
+		.collect()
+	const out = new Map<Id<'races'>, LiveRunSummary>()
+	for (const l of finished) {
+		const routeLength = l.routeLength ?? 0
+		const summary = summariseRun(
+			{
+				status: l.status,
+				startedAt: l.startedAt,
+				finishedAt: l.finishedAt,
+				plannedPace: l.plannedPace ?? 360,
+				distanceKm: l.distanceKm ?? routeLength / 1000,
+				routeLength,
+				track: fullTrack(l.track, l.latest),
+			},
+			l.participants,
+		)
+		if (summary) out.set(l.raceId, summary)
+	}
+	return out
 }

@@ -131,7 +131,7 @@ mixpanel.init(MIXPANEL_TOKEN, {
 | `replay_scrubbed` | The replay slider is let go after dragging | `parkrun_event`, `parkrun_event_number` | `pages/ReplayPage.tsx` |
 | `replay_fullscreen_entered` | The 3D replay is made fullscreen | `parkrun_event`, `parkrun_event_number` | `pages/ReplayPage.tsx` |
 | `live_kilometre_marker_clicked` | A kilometre or finish marker on a live event's map is opened (home feed, `/live/:id` or its admin page) | `kilometre`, `is_finish`, `is_reached` (passed already, or a projection), `live_status` (`setup`, `live`, `finished`) | `components/live/LiveMap.tsx` |
-| `live_replay_played` | Play is pressed on a finished live event's replay | `replay_speed`, `is_restart` | `pages/LivePage.tsx` |
+| `live_replay_played` | Play is pressed on a finished live event's replay, or the home feed's Watch Replay starts it (`/live/:id?replay`) | `replay_speed`, `is_restart` | `pages/LivePage.tsx` |
 | `calendar_subscribe_opened` | The Subscribe modal is opened | none | `components/CalendarSubscribe.tsx` |
 | `calendar_subscribed` | Apple or Google is picked (on click: the calendar app's answer isn't visible), or the link is copied | `subscribe_method` (`apple`, `google`, `copy`), `is_with_results` | `components/CalendarSubscribe.tsx` |
 | `calendar_month_changed` | Previous / next / this month on the calendar page | `month_change` (`previous`, `next`, `today`) | `pages/CalendarPage.tsx` |

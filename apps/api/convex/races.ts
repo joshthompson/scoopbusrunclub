@@ -7,7 +7,7 @@ import {
 	query,
 } from './_generated/server'
 import { logAdminEvent, validateSession } from './auth'
-import { removeLiveEventForRace } from './live'
+import { finishedLiveSummaries, removeLiveEventForRace } from './live'
 
 const attendeeValidator = v.object({
 	runnerId: v.string(),
@@ -93,11 +93,20 @@ export const list = query({
  * The public races, oldest first. The body of `/api/races` and of the
  * `our-events.json` snapshot.
  */
+/**
+ * The public races, oldest first, each with its live event in brief once
+ * that's finished (`live`), for showing with its results.
+ */
 export async function publicRaces(ctx: QueryCtx) {
 	const allRaces = await ctx.db.query('races').collect()
+	const live = await finishedLiveSummaries(ctx)
 	return allRaces
 		.filter((r) => r.public)
 		.sort((a, b) => a.date.localeCompare(b.date))
+		.map((r) => {
+			const summary = live.get(r._id)
+			return summary ? { ...r, live: summary } : r
+		})
 }
 
 export const listPublic = query({

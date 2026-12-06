@@ -1,3 +1,4 @@
+import type { DanceStrip } from '@/components/wrapped/RunnerPose'
 import { track } from '@/utils/analytics'
 import { type LiveRunner, formatClock, formatFromNow } from '@/utils/live'
 import {
@@ -7,21 +8,24 @@ import {
 	kilometreMarkers,
 } from '@shared/live/projection'
 import { type Route, headingAt, pointAt } from '@shared/live/route'
-import { css } from '@style/css'
+import { css, cx } from '@style/css'
 import L from 'leaflet'
 import {
 	Show,
 	createEffect,
 	createMemo,
+	createSignal,
 	on,
 	onCleanup,
 	onMount,
 } from 'solid-js'
 import type { createLiveClock } from './liveClock'
 import 'leaflet/dist/leaflet.css'
+import { NOTCH_OUTLINE, notchButton } from '../ui/notchButton'
 
 /** How tall each runner is drawn on the map, in CSS pixels. */
 const RUNNER_HEIGHT = 34
+
 /** How often open km popups refresh their "in 12 min". */
 const POPUP_REFRESH_MS = 15_000
 
@@ -50,6 +54,24 @@ function showFrame(el: HTMLElement, frames: string[], frame: number) {
 	el.style.height = `${RUNNER_HEIGHT}px`
 }
 
+/**
+ * Show frame `frame` of `runner`'s dance on `el`, at the scale their run is
+ * drawn at, so a dancer's as tall as a runner plus the dance's headroom.
+ */
+function showDanceFrame(
+	el: HTMLElement,
+	dance: DanceStrip,
+	runHeight: number,
+	frame: number,
+) {
+	const px = RUNNER_HEIGHT / (runHeight || dance.height)
+	el.style.backgroundImage = `url("${dance.url}")`
+	el.style.backgroundSize = `${dance.width * dance.count * px}px ${dance.height * px}px`
+	el.style.backgroundPosition = `${-frame * dance.width * px}px 0px`
+	el.style.width = `${dance.width * px}px`
+	el.style.height = `${dance.height * px}px`
+}
+
 function formatKm(km: number): string {
 	return Number.isInteger(km) ? String(km) : km.toFixed(1)
 }
@@ -69,6 +91,8 @@ export function LiveMap(props: {
 	runners: LiveRunner[]
 	/** Animate the runners' legs. */
 	moving: boolean
+	/** Everyone's home: dance where they finished. */
+	dancing?: boolean
 	/** CSS height of the map. */
 	height?: string
 }) {
@@ -78,7 +102,14 @@ export function LiveMap(props: {
 	let groupInner: HTMLDivElement | undefined
 	let covered: L.Polyline | undefined
 	const kmMarkers: { marker: L.Marker; km: KilometreMarker }[] = []
-	let sprites: { el: HTMLElement; frames: string[]; interval: number }[] = []
+	/** Each runner drawn: their run's legs, and their dance once it's wanted. */
+	let sprites: {
+		runner: LiveRunner
+		el: HTMLElement
+		frames: string[]
+		interval: number
+		danceEl?: HTMLElement | null
+	}[] = []
 
 	const popupHtml = (m: KilometreMarker) => {
 		const title = m.finish
@@ -99,6 +130,12 @@ export function LiveMap(props: {
 	const markerKey = createMemo(
 		() => `${props.model.distanceKm}:${props.model.routeLength}`,
 	)
+
+	// Following the group: only worth it zoomed in past most of the route, and
+	// on until the viewer drags away or turns it off.
+	const [isZoomedIn, setIsZoomedIn] = createSignal(false)
+	const [follow, setFollow] = createSignal(true)
+	const isFollowing = () => follow() && isZoomedIn()
 
 	onMount(() => {
 		map = L.map(container, { scrollWheelZoom: false, zoomSnap: 0.25 })
@@ -169,6 +206,38 @@ export function LiveMap(props: {
 		map.on('zoomend', showZoom)
 		showZoom()
 
+		// How much of the route's box is in view, by area: under 80%, and
+		// there's somewhere to follow them to.
+		const routeBounds = line.getBounds()
+		const area = (b: L.LatLngBounds) =>
+			Math.max(0, b.getNorth() - b.getSouth()) *
+			Math.max(0, b.getEast() - b.getWest())
+		const measure = () => {
+			const view = map?.getBounds()
+			if (!view) return
+			const seen = L.latLngBounds(
+				[
+					Math.max(view.getSouth(), routeBounds.getSouth()),
+					Math.max(view.getWest(), routeBounds.getWest()),
+				],
+				[
+					Math.min(view.getNorth(), routeBounds.getNorth()),
+					Math.min(view.getEast(), routeBounds.getEast()),
+				],
+			)
+			const isOverlapping =
+				view.getSouth() < routeBounds.getNorth() &&
+				view.getNorth() > routeBounds.getSouth() &&
+				view.getWest() < routeBounds.getEast() &&
+				view.getEast() > routeBounds.getWest()
+			const total = area(routeBounds)
+			setIsZoomedIn(total > 0 && (isOverlapping ? area(seen) : 0) / total < 0.8)
+		}
+		map.on('zoomend moveend resize', measure)
+		measure()
+		// Dragging is looking somewhere else: stop following.
+		map.on('dragstart', () => setFollow(false))
+
 		groupInner = document.createElement('div')
 		groupMarker = L.marker(pointAt(props.route, props.distance), {
 			icon: L.divIcon({
@@ -212,6 +281,7 @@ export function LiveMap(props: {
 				})
 				kmMarkers.push({ marker, km })
 			}
+			markReached(props.distance)
 		}),
 	)
 
@@ -252,6 +322,7 @@ export function LiveMap(props: {
 						// Start each on a different foot.
 						showFrame(sprite, runner.run, i % runner.run.length)
 						sprites.push({
+							runner,
 							el: sprite,
 							frames: runner.run,
 							interval: runner.frameInterval,
@@ -286,6 +357,25 @@ export function LiveMap(props: {
 		),
 	)
 
+	/** Ring each kilometre the group's passed in the covered line's orange. */
+	function markReached(d: number) {
+		for (const { marker, km } of kmMarkers) {
+			marker
+				.getElement()
+				?.querySelector('span')
+				?.classList.toggle('reached', km.d <= d)
+		}
+	}
+
+	// Following: the group kept in the middle, and pinch zooms kept on them.
+	createEffect(() => {
+		const d = props.distance
+		const following = isFollowing()
+		if (!map) return
+		map.options.touchZoom = following ? 'center' : true
+		if (following) map.panTo(pointAt(props.route, d), { animate: false })
+	})
+
 	// Where the group is, which way it faces, and the route behind it.
 	let lastCoveredAt = -1
 	createEffect(() => {
@@ -302,14 +392,50 @@ export function LiveMap(props: {
 			const { points, cumulative } = props.route
 			const upTo = points.filter((_, i) => cumulative[i] < d)
 			covered.setLatLngs(d > 0 ? [...upTo, pointAt(props.route, d)] : [])
+			markReached(d)
 		}
 	})
 
-	// The runners' legs.
+	createEffect(() => {
+		if (groupInner) groupInner.dataset.dancing = String(!!props.dancing)
+	})
+
+	/**
+	 * A runner's dance, drawn beside their run sprite the first time they're
+	 * dancing (`data-dancing` swaps which shows). Null if they've no dance.
+	 */
+	const danceElFor = (s: (typeof sprites)[number]) => {
+		if (s.danceEl !== undefined) return s.danceEl
+		const dance = s.runner.dance()
+		if (!dance) {
+			s.danceEl = null
+			return null
+		}
+		const el = document.createElement('div')
+		el.className = styles.sprite
+		el.dataset.dance = ''
+		s.el.after(el)
+		s.el.parentElement?.classList.add('has-dance')
+		s.danceEl = el
+		return el
+	}
+
+	// The runners' legs, or their dances.
 	const frameTimer = setInterval(() => {
-		if (!props.moving) return
+		if (!props.moving && !props.dancing) return
 		const now = performance.now()
 		sprites.forEach((s, i) => {
+			const danceEl = props.dancing ? danceElFor(s) : null
+			const dance = danceEl && s.runner.dance()
+			if (danceEl && dance) {
+				// Each a beat off the next, so they're not all in step.
+				const frame = (Math.floor(now / dance.beatMs) + i) % dance.count
+				if (danceEl.dataset.frame !== String(frame)) {
+					danceEl.dataset.frame = String(frame)
+					showDanceFrame(danceEl, dance, s.runner.height, frame)
+				}
+				return
+			}
 			const frame = (Math.floor(now / s.interval) + i) % s.frames.length
 			if (s.el.dataset.frame !== String(frame)) {
 				s.el.dataset.frame = String(frame)
@@ -326,6 +452,7 @@ export function LiveMap(props: {
 
 	/** Bring the group back into view. */
 	const findGroup = () => {
+		setFollow(true)
 		map?.setView(
 			pointAt(props.route, props.distance),
 			Math.max(15, map.getZoom()),
@@ -333,11 +460,39 @@ export function LiveMap(props: {
 	}
 
 	return (
-		<div class={styles.wrapper} style={{ height: props.height ?? '500px' }}>
-			<div ref={container} class={styles.map} />
-			<button type="button" class={styles.findButton} onClick={findGroup}>
-				📍 Find us
-			</button>
+		// Notched like the site's buttons: a black frame, the map clipped inside.
+		<div
+			class={styles.wrapper}
+			style={{ height: props.height ?? '500px', 'clip-path': NOTCH_OUTLINE }}
+		>
+			<div
+				ref={container}
+				class={styles.map}
+				style={{ 'clip-path': NOTCH_OUTLINE }}
+			/>
+			<div class={styles.findPlace}>
+				<button
+					type="button"
+					class={cx(notchButton, styles.findButton)}
+					onClick={findGroup}
+				>
+					📍 Find us
+				</button>
+				<label
+					class={cx(notchButton, styles.followLabel)}
+					data-disabled={!isZoomedIn()}
+					title={isZoomedIn() ? undefined : 'Zoom in to follow them'}
+				>
+					<input
+						type="checkbox"
+						class={styles.followBox}
+						checked={follow()}
+						disabled={!isZoomedIn()}
+						onChange={(e) => setFollow(e.currentTarget.checked)}
+					/>
+					Follow
+				</label>
+			</div>
 		</div>
 	)
 }
@@ -362,6 +517,7 @@ export function LiveClockMap(props: {
 							distance={props.clock.distance()}
 							runners={props.clock.runners()}
 							moving={props.clock.moving()}
+							dancing={props.clock.dancing()}
 							height={props.height}
 						/>
 					)}
@@ -373,10 +529,11 @@ export function LiveClockMap(props: {
 
 const styles = {
 	wrapper: css({
+		'--notch': '4px',
 		position: 'relative',
 		width: '100%',
-		borderRadius: '8px',
-		overflow: 'hidden',
+		padding: '2px',
+		background: 'var(--color-black)',
 	}),
 	map: css({
 		width: '100%',
@@ -386,20 +543,43 @@ const styles = {
 			display: 'none !important',
 		},
 	}),
-	findButton: css({
+	findPlace: css({
 		position: 'absolute',
 		top: '10px',
 		right: '10px',
 		zIndex: 1000,
-		background: 'var(--color-white)',
+		display: 'flex',
+		flexDirection: 'column',
+		alignItems: 'flex-end',
+		gap: '6px',
+	}),
+	followLabel: css({
+		'--notch-fill': 'var(--color-white)',
+		'--notch-hover': '#e5e5e5',
 		color: 'var(--color-black)',
-		border: '2px solid var(--color-black)',
-		borderRadius: '4px',
-		padding: '0.25rem 0.6rem',
 		fontWeight: 'bold',
-		fontSize: '0.85rem',
 		cursor: 'pointer',
-		boxShadow: '0 2px 0 var(--color-black)',
+		userSelect: 'none',
+		'&[data-disabled="true"]': {
+			cursor: 'not-allowed',
+			color: '#777',
+			'--notch-hover': 'var(--color-white)',
+		},
+	}),
+	followBox: css({
+		accentColor: '#f59e0b',
+		margin: '0 0.35rem 0 0',
+		verticalAlign: 'middle',
+		cursor: 'inherit',
+	}),
+	findButton: css({
+		'--notch-fill': 'var(--color-white)',
+		'--notch-hover': '#e5e5e5',
+		color: 'var(--color-black)',
+		fontWeight: 'bold',
+		cursor: 'pointer',
+		border: 'none',
+		background: 'none',
 	}),
 	pinIcon: css({
 		background: 'none !important',
@@ -428,6 +608,7 @@ const styles = {
 			cursor: 'pointer',
 			boxShadow: '0 1px 3px rgba(0,0,0,0.4)',
 		},
+		'& span.reached': { borderColor: '#f59e0b' },
 		'& span.finish': {
 			background: 'none',
 			border: 'none',
@@ -446,6 +627,12 @@ const styles = {
 		overflow: 'visible',
 		'& > div': { position: 'relative' },
 		'& > div[data-facing="right"] [role="img"]': { transform: 'scaleX(-1)' },
+		'& > div[data-facing="right"] [data-dance]': { transform: 'scaleX(-1)' },
+		// Dancing, those with a dance show it in place of their run.
+		'& > div:not([data-dancing="true"]) [data-dance]': { display: 'none' },
+		'& > div[data-dancing="true"] .has-dance > [role="img"]': {
+			display: 'none',
+		},
 	}),
 	dot: css({
 		position: 'absolute',
