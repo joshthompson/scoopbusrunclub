@@ -27,7 +27,7 @@ import type { Controls } from '../input'
 import { CLUB } from '../runners/playable'
 import { collect } from '../saved/collected'
 import { play } from '../sfx'
-import { ARENA_LEFT, ARENA_WALLS, arenaCourse } from './arena'
+import { ARENA_LEFT, arenaCourse } from './arena'
 import { TEAM_NAMES } from './beachVolleyball'
 import { dealTeams, isBot, wearTeam } from './teams'
 import {
@@ -414,9 +414,12 @@ const offScreen = (x: number) =>
 const edgeX = (side: number) =>
 	side < 0 ? ARENA_LEFT - 50 : ARENA_LEFT + VIEW_WIDTH + 50
 
+/** The lawn's ends, the screen's own: nothing at the edges to keep clear of, so right up to them, only a hitbox in. */
+const LEFT = ARENA_LEFT + HITBOX_HALF_WIDTH
+const RIGHT = ARENA_LEFT + VIEW_WIDTH - HITBOX_HALF_WIDTH
+
 function startFikaDefence(world: World): MinigameRun {
 	const { racers } = world
-	const { left: LEFT, right: RIGHT } = ARENA_WALLS
 
 	// A team a Player short: a bot added to it, to make it even. On a phone,
 	// already there, sent with everyone else.

@@ -20,9 +20,11 @@ import type { Playable } from '../runners/playable'
 import { lastRunner } from '../saved/settings'
 import { PauseMenu, SOUND_ITEMS, VOICE_ITEM } from '../screens/PauseMenu'
 import { play } from '../sfx'
+import { Goals } from '../ui/Goals'
 import { Key } from '../ui/Key'
 import { OUTLINED, OUTLINED_FLAT, Panel } from '../ui/Menu'
 import { MenuBackdrop } from '../ui/MenuBackdrop'
+import { RaceStartOverlay, type createRaceStart } from '../ui/RaceStart'
 import { Stage } from '../ui/Stage'
 import { CoursePick } from './CoursePick'
 import {
@@ -62,6 +64,16 @@ import type { Seat } from './room'
 import { roomModeInfo } from './roomModes'
 import { statusText } from './status'
 
+/**
+ * A start card held up for good: here, the Round's only ever waiting on its
+ * Starter, at the big screen, to say go; it goes when the big screen says.
+ */
+const WAITING: ReturnType<typeof createRaceStart> = {
+	stage: () => 'waiting',
+	progress: () => 1,
+	holding: () => true,
+	go: () => {},
+}
 /**
  * Multi Player, joined from a computer: the Room shown just as its Host
  * shows it, but for how to join. Its lobby, with this computer's own
@@ -302,6 +314,12 @@ function InRoom(props: {
 		return COURSES.find((c) => c.name === v.course)?.id ?? 'menu'
 	})
 	createEffect(() => (tune() === 'menu' ? playMenu() : playTune(tune())))
+	/** Over its name on its start card: "Round 2 of 5 · Minigame", say. */
+	const roundKicker = () => {
+		const v = view()
+		if (!v) return undefined
+		return `Round ${v.round}${v.rounds ? ` of ${v.rounds}` : ''}${v.minigame ? ' · Minigame' : ''}`
+	}
 	/** Voice, in the menus, in a minigame with any said out loud (Scoop Slam's commentators): this phone's own, as its sound is. */
 	const voiceItems = () => {
 		const v = view()
@@ -508,13 +526,28 @@ function InRoom(props: {
 								<ReactionBar onReact={react} />
 							</div>
 						</Show>
+						{/* Its start card, as on the big screen: what it is, and in a
+						    minigame, how it's played, while its Starter gets ready. */}
 						<Show when={!menu() && view()?.waitingForStarter}>
 							{(number) => (
-								<div style={styles.starting}>
-									{view()?.isStarter
-										? 'Press any key to start'
-										: `Waiting for P${number()} to start`}
-								</div>
+								<RaceStartOverlay
+									start={WAITING}
+									title={view()?.minigame ?? view()?.course ?? ''}
+									kicker={roundKicker()}
+									prompt={
+										view()?.isStarter
+											? 'Press any key to start'
+											: `Waiting for P${number()} to start`
+									}
+								>
+									<Show when={view()?.minigameGoals}>
+										{(goals) => (
+											<div style={styles.howTo}>
+												<Goals goals={goals()} size={20} />
+											</div>
+										)}
+									</Show>
+								</RaceStartOverlay>
 							)}
 						</Show>
 						<Show when={view()?.paused && !menu() && !starterMenu()}>
@@ -679,7 +712,12 @@ function InRoom(props: {
 									title={
 										v().status === 'waiting'
 											? 'In from the next Round'
-											: statusText(v())
+											: v().waitingForStarter
+												? (v().minigame ?? v().course)
+												: statusText(v())
+									}
+									goals={
+										v().status !== 'waiting' ? v().minigameGoals : undefined
 									}
 									text={
 										mode() === 'remote'
@@ -906,11 +944,20 @@ function Dots() {
 function Message(props: {
 	title: JSX.Element | string
 	text: string
+	/** A minigame's, waiting to start: how it's played, under its name. */
+	goals?: string[]
 	children?: JSX.Element
 }) {
 	return (
 		<div style={styles.centre}>
 			<div style={styles.title}>{props.title}</div>
+			<Show when={props.goals}>
+				{(goals) => (
+					<div style={{ ...styles.howTo, ...OUTLINED_FLAT }}>
+						<Goals goals={goals()} size={20} />
+					</div>
+				)}
+			</Show>
 			<div style={styles.hint}>{props.text}</div>
 			{props.children}
 		</div>
@@ -1076,20 +1123,13 @@ const styles = {
 		animation: 'blink 1.2s steps(2) infinite',
 	},
 	/** A Round on its start screen: who's to start it, over the top, leaving the buttons to press. */
-	starting: {
-		position: 'absolute',
-		top: '12px',
-		left: '50%',
-		transform: 'translateX(-50%)',
-		padding: '6px 14px 7px',
-		background: 'var(--ink)',
-		color: 'white',
-		border: '3px solid white',
-		'font-family': 'var(--font-pixel)',
-		'font-size': '18px',
-		'white-space': 'nowrap',
-		'pointer-events': 'none',
-		'z-index': 3,
+	/** The goals on a minigame's start card, as the big screen's. */
+	howTo: {
+		display: 'flex',
+		'flex-direction': 'column',
+		'align-items': 'center',
+		gap: '14px',
+		'max-width': '480px',
 	},
 	paused: {
 		position: 'absolute',

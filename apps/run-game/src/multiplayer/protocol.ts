@@ -334,6 +334,8 @@ export interface PadView {
 	minigame?: string
 	/** And what to do in it, in a line ("Pick tulips, dodge potatoes"). */
 	minigameHint?: string
+	/** And how it's played (its `goals`), while it waits for its Starter: for the start card on every screen, not only the big one. */
+	minigameGoals?: string[]
 	/** In a minigame, the buttons they've to play with just now, if not all four (see `MinigameRun['buttons']`). */
 	buttons?: Action[]
 	/** And how they're drawn, if not plainly (see `Minigame['arrowLook']`). */

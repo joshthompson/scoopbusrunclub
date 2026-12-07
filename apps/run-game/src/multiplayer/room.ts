@@ -208,10 +208,11 @@ export function createRoom(code: string) {
 	/** A Round on its start screen: its Starter's Player number (see `PadView`). */
 	const [waitingForStarter, setWaitingForStarter] = createSignal<number>()
 	const [course, setCourse] = createSignal('')
-	/** The Round on, or just had, if it's a minigame: its name and what to do in it, for phones; and whether it has Voice, for the Starter's pause menu. */
+	/** The Round on, or just had, if it's a minigame: its name, what to do in it and how it's played, for phones and remote screens; and whether it has Voice, for the Starter's pause menu. */
 	const [minigame, setMinigame] = createSignal<{
 		name: string
 		tagline: string
+		goals: string[]
 		voiced?: boolean
 		arrowLook?: 'rock'
 	}>()
@@ -702,6 +703,9 @@ export function createRoom(code: string) {
 				? {
 						minigame: minigame()?.name,
 						minigameHint: minigame()?.tagline,
+						...(waitingForStarter()
+							? { minigameGoals: minigame()?.goals }
+							: {}),
 						...(minigame()?.arrowLook
 							? { arrowLook: minigame()?.arrowLook }
 							: {}),

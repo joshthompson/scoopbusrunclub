@@ -19,6 +19,7 @@ import { unlockedRunners } from '../runners/bonus'
 import { type CustomRunner, customRunners } from '../runners/customRunners'
 import { CLUB, type Playable, customPlayable } from '../runners/playable'
 import { ArrowPad } from '../ui/ArrowPad'
+import { Goals } from '../ui/Goals'
 import { RunStrip } from '../ui/RunStrip'
 import { nameSize } from '../ui/RunnerStage'
 import { Medal, ordinal, pts } from './Medal'
@@ -504,6 +505,20 @@ function Controller(props: {
 		const choosing = view()?.choosing
 		return choosing?.you && choosing.ahead ? choosing : undefined
 	}
+	/**
+	 * A minigame on its start screen, its Starter yet to say go, and this
+	 * Player in it: how it's played, as the big screen's start card shows, in
+	 * the sky over the arrows (over them, under the small race, watching).
+	 */
+	const goalsShown = () => {
+		const v = view()
+		return v?.stage === 'round' &&
+			v.status !== 'waiting' &&
+			!spectating() &&
+			!pickingAhead()
+			? v.minigameGoals
+			: undefined
+	}
 	const pickCourse = (course: number) => {
 		navigator.vibrate?.(15)
 		send({ type: 'choose', course })
@@ -911,7 +926,9 @@ function Controller(props: {
 												{/* A minigame: which, and what to do, in the sky over the arrows (the small race says, watching). */}
 												<Show
 													when={
-														v().stage === 'round' && !watching() && v().minigame
+														v().stage === 'round' &&
+														(!watching() || goalsShown()) &&
+														v().minigame
 													}
 												>
 													{(game) => (
@@ -923,9 +940,29 @@ function Controller(props: {
 															}}
 														>
 															<div style={styles.heading}>{game()}</div>
-															<Show when={v().minigameHint}>
-																{(hint) => (
-																	<div style={styles.text}>{hint()}</div>
+															<Show
+																when={goalsShown()}
+																fallback={
+																	<Show when={v().minigameHint}>
+																		{(hint) => (
+																			<div style={styles.text}>{hint()}</div>
+																		)}
+																	</Show>
+																}
+															>
+																{(goals) => (
+																	<>
+																		<Goals
+																			goals={goals()}
+																			size={screen().height < 500 ? 14 : 16}
+																			style={{ 'max-width': '340px' }}
+																		/>
+																		<div style={styles.prompt}>
+																			{v().isStarter
+																				? 'Press any button to start'
+																				: `Waiting for P${v().waitingForStarter} to start`}
+																		</div>
+																	</>
 																)}
 															</Show>
 														</div>
@@ -977,7 +1014,9 @@ function Controller(props: {
 						{/* Not on a phone watching on its side: no room under the small race, it'd cover the up arrow, and the red bar says it. */}
 						<Show
 							when={
-								v().waitingForStarter && !(watching() && screen().height < 500)
+								v().waitingForStarter &&
+								!goalsShown() &&
+								!(watching() && screen().height < 500)
 							}
 						>
 							{(number) => (
@@ -2371,6 +2410,16 @@ const styles = {
 		cursor: 'not-allowed',
 	},
 	/** A Round on its start screen: who's to start it, over the top, leaving the buttons to press. */
+	/** Who's to start it, on a minigame's goals card: as `starting`, but in with them. */
+	prompt: {
+		padding: '6px 14px 7px',
+		background: 'var(--ink)',
+		color: 'white',
+		border: '3px solid white',
+		'font-family': 'var(--font-pixel)',
+		'font-size': '16px',
+		'white-space': 'nowrap',
+	},
 	starting: {
 		position: 'absolute',
 		// Under the bar along the top, not over their name.
