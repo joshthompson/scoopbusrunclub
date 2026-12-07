@@ -10,9 +10,9 @@ import {
 } from '@/components/pixelArt/PixelSprite'
 import {
 	HAGA_GOAL,
+	HAGA_RAISED,
 	SWISH_MESSAGE,
 	SWISH_NUMBER_DISPLAY,
-	hagaRaised,
 	swishLink,
 } from '@/utils/helpHaga'
 import { css } from '@style/css'
@@ -21,7 +21,6 @@ import { createSignal, onCleanup } from 'solid-js'
 const kronor = (amount: number) => `${amount.toLocaleString('sv-SE')} kr`
 
 export function HelpHagaPage() {
-	const raised = hagaRaised()
 	const [showing, setShowing] = createSignal(0)
 	const [copied, setCopied] = createSignal(false)
 
@@ -52,7 +51,11 @@ export function HelpHagaPage() {
 
 			<section class={styles.appeal}>
 				<div class={styles.totaliser}>
-					<Totaliser raised={raised} goal={HAGA_GOAL} onShowing={setShowing} />
+					<Totaliser
+						raised={HAGA_RAISED}
+						goal={HAGA_GOAL}
+						onShowing={setShowing}
+					/>
 				</div>
 				<div class={styles.story}>
 					<p class={styles.raised}>
@@ -63,18 +66,39 @@ export function HelpHagaPage() {
 						raised of our <strong>{kronor(HAGA_GOAL)}</strong> goal
 					</p>
 
-					<h2 class={styles.heading}>Our sign has seen better days</h2>
+					<h2 class={styles.heading}>Our sign has seen better days!</h2>
 					<p>
-						Every first parkrun, every milestone, every birthday cake and every
-						soggy Saturday ends up in the same photo: in front of the Haga Park
-						selfie sign. After years of being leant on, hugged and climbed, it's
-						had it.
+						From first parkruns, milestones, holidays, and just a normal soggy
+						Saturday, the Haga Parkrun selfie sign has been framing it for
+						years!
+					</p>
+					<p>
+						Now, after being leant, hugged and climbed on by so many it’s had
+						it!
 					</p>
 					<p>
 						We're raising money to replace it with a brand new one, so the next
-						hundred first-timers get their photo too. Anything helps, from the
-						price of a fika upwards.
+						hundred first-timers get their photo too.
 					</p>
+					<p>Anything helps!</p>
+					<p>
+						Swish regular Hagaparkrun volunteer Anna Frew on{' '}
+						<a
+							class={styles.storyNumber}
+							href={swishLink()}
+							target="_blank"
+							rel="noopener noreferrer"
+						>
+							{SWISH_NUMBER_DISPLAY}
+						</a>{' '}
+						or use the Swish link below.
+					</p>
+					<p>
+						Anna is making the new design and organising the printing. She’s
+						also updating this webpage manually, so donations appear when she’s
+						input them - not instantly.
+					</p>
+					<p class={styles.thanks}>THANK YOU FOR HELPING!</p>
 				</div>
 			</section>
 
@@ -91,7 +115,7 @@ export function HelpHagaPage() {
 
 				<dl class={styles.details}>
 					<div class={styles.detail}>
-						<dt>Swish number</dt>
+						<dt>Swish Anna Frew</dt>
 						<dd>
 							<span class={styles.number}>{SWISH_NUMBER_DISPLAY}</span>
 							<button type="button" class={styles.copy} onClick={copyNumber}>
@@ -194,6 +218,14 @@ const styles = {
 		lineHeight: 1.6,
 		'& p': { margin: '0 0 0.9rem' },
 	}),
+	storyNumber: css({
+		fontWeight: 700,
+		color: '#2a6db5',
+		textDecoration: 'underline',
+		textUnderlineOffset: '3px',
+		whiteSpace: 'nowrap',
+		_hover: { color: '#1d4f8a' },
+	}),
 	raised: css({
 		display: 'flex',
 		alignItems: 'center',
@@ -201,6 +233,16 @@ const styles = {
 		margin: '0 !important',
 		justifyContent: 'center',
 		md: { justifyContent: 'flex-start' },
+	}),
+	thanks: css({
+		fontFamily: '"Jersey 10", sans-serif',
+		fontSize: '2rem',
+		lineHeight: 1,
+		color: '#e8322f',
+		textShadow: `2px 2px 0 ${ink}`,
+		marginTop: '1.25rem !important',
+		textAlign: 'center',
+		md: { textAlign: 'left' },
 	}),
 	raisedAmount: css({
 		fontFamily: '"Jersey 10", sans-serif',

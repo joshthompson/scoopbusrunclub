@@ -6,13 +6,11 @@
 export const HAGA_GOAL = 1750
 
 /**
- * How much has come in so far, in kronor. Nobody's counting the Swish
- * payments here yet, so for now it's a made-up amount, a different one each
- * visit: swap this for the real total when there is one.
+ * How much has come in so far, in kronor. Swish payments aren't counted
+ * automatically: Anna adds them up and this is updated by hand, as the page
+ * tells visitors.
  */
-export function hagaRaised(): number {
-	return Math.round(((0.15 + Math.random() * 0.7) * HAGA_GOAL) / 10) * 10
-}
+export const HAGA_RAISED = 0
 
 /** The Swish number donations go to, as it's written for people. */
 export const SWISH_NUMBER_DISPLAY = '076-345 45 21'
