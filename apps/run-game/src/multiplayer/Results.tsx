@@ -1,4 +1,13 @@
-import { For, type JSX, Show, createSignal, onCleanup } from 'solid-js'
+import {
+	For,
+	type JSX,
+	Show,
+	createMemo,
+	createSignal,
+	onCleanup,
+} from 'solid-js'
+import { TEAM_COLOURS, TEAM_NAMES } from '../game/teams'
+import { inTeamPictures } from '../runners/raceShirts'
 import { play } from '../sfx'
 import { OUTLINED, OUTLINED_FLAT, Panel } from '../ui/Menu'
 import { RunStrip } from '../ui/RunStrip'
@@ -53,6 +62,44 @@ export function standingsOf(seats: Seat[], placings: Placing[]) {
 	)
 }
 
+/**
+ * Team Mode's Standings: each team's points, everyone's on it added up, and
+ * what the last Round got it; the most first. Level, Red first.
+ */
+export function teamStandingsOf(seats: Seat[], placings: Placing[]) {
+	const everyone = standingsOf(seats, placings)
+	return TEAM_COLOURS.map((colour, team) => {
+		const on = everyone.filter((s) => (s.team ?? 0) === team)
+		return {
+			team,
+			name: TEAM_NAMES[team],
+			colour,
+			/** Who's on it, as they stand. */
+			members: on,
+			points: on.reduce((sum, s) => sum + s.points, 0),
+			gained: on.reduce(
+				(sum, s) =>
+					sum + (placings.find((p) => p.seatId === s.id)?.points ?? 0),
+				0,
+			),
+		}
+	}).sort((a, b) => b.points - a.points || a.team - b.team)
+}
+
+/**
+ * The team that's won it, in Team Mode, by its name: none, level on points.
+ */
+export function winningTeam(seats: Seat[], placings: Placing[]) {
+	const team = winningTeamOf(seats, placings)
+	return team === undefined ? undefined : TEAM_NAMES[team]
+}
+
+/** The team that's won it, in Team Mode, by its number: none, level on points. */
+export function winningTeamOf(seats: Seat[], placings: Placing[]) {
+	const [first, second] = teamStandingsOf(seats, placings)
+	return first && first.points > (second?.points ?? -1) ? first.team : undefined
+}
+
 /** Everyone who joined while the last Round was on, in from the next, in seat order. */
 export const joiningOf = (seats: Seat[], placings: Placing[]) =>
 	seats.filter((s) => s.character && joining(s, placings))
@@ -92,6 +139,10 @@ export function Results(props: {
 	board?: Board
 	/** Raced in Baby Mode: no bus to beat. */
 	baby?: boolean
+	/** Played in Team Mode: each team's points, added up, over everyone's. */
+	teams?: boolean
+	/** Anyone the Round's just unlocked on this big screen, by name. */
+	unlocked?: string[]
 	onNext?: () => void
 	/** Finishing a Backyard Ultra here: to the Podium. */
 	onFinish?: () => void
@@ -112,6 +163,46 @@ export function Results(props: {
 				(seat) => seatPlayable(seat)?.sprite.width ?? 0,
 			),
 		)
+
+	/** Someone's row in the Standings, `lead` before them: their place, or, under their team, nothing. */
+	const standing = (seat: Seat, lead: string) => (
+		<Row
+			seat={seat}
+			number={numberOf(seat)}
+			lead={lead}
+			strip={strip()}
+			team={props.teams ? (seat.team ?? 0) : undefined}
+		>
+			<Show when={placing(seat)}>
+				{(p) => (
+					<span style={styles.how}>
+						{ordinal(p().place)}
+						{/* Beside a leaderboard, it says how they did: just the place. */}
+						<Show when={!props.board}>
+							{' '}
+							·{' '}
+							{p().note ??
+								(p().how === 'won'
+									? 'Last standing'
+									: p().how === 'finished'
+										? props.baby
+											? 'Finished'
+											: 'Beat the bus'
+										: p().how === 'running'
+											? 'Still going'
+											: p().how === 'fallen'
+												? 'Fell'
+												: 'Scooped')}
+						</Show>
+					</span>
+				)}
+			</Show>
+			<span style={styles.points}>
+				{seat.points}
+				<span style={styles.gained}> (+{placing(seat)?.points ?? 0})</span>
+			</span>
+		</Row>
+	)
 
 	/** Which button's picked: going on, to begin with. */
 	const [picked, setPicked] = createSignal(0)
@@ -170,6 +261,11 @@ export function Results(props: {
 				Round {props.round}
 				{props.of ? ` of ${props.of}` : ''} · {props.course}
 			</div>
+			<Show when={props.unlocked?.length}>
+				<div style={styles.unlocked}>
+					New runner unlocked: {props.unlocked?.join(', ')}!
+				</div>
+			</Show>
 			<div style={styles.columns}>
 				<Panel
 					title="Standings"
@@ -179,48 +275,43 @@ export function Results(props: {
 					}}
 				>
 					<div style={styles.standings}>
-						<For each={standings()}>
-							{(seat, i) => (
-								<Row
-									seat={seat}
-									number={numberOf(seat)}
-									lead={`${i() + 1}.`}
-									strip={strip()}
-								>
-									<Show when={placing(seat)}>
-										{(p) => (
-											<span style={styles.how}>
-												{ordinal(p().place)}
-												{/* Beside a leaderboard, it says how they did: just the place. */}
-												<Show when={!props.board}>
-													{' '}
-													·{' '}
-													{p().note ??
-														(p().how === 'won'
-															? 'Last standing'
-															: p().how === 'finished'
-																? props.baby
-																	? 'Finished'
-																	: 'Beat the bus'
-																: p().how === 'running'
-																	? 'Still going'
-																	: p().how === 'fallen'
-																		? 'Fell'
-																		: 'Scooped')}
-												</Show>
+						{/* Team Mode: what counts, each team's points, best first, and
+						    under each, who's on it, as they stand, their own points. */}
+						<Show
+							when={props.teams}
+							fallback={
+								<For each={standings()}>
+									{(seat, i) => standing(seat, `${i() + 1}.`)}
+								</For>
+							}
+						>
+							<For each={teamStandingsOf(props.seats, props.placings)}>
+								{(team, i) => (
+									<>
+										<div
+											style={{
+												...styles.teamScore,
+												background: team.colour,
+												...(i() === 0 ? styles.teamLead : {}),
+											}}
+										>
+											<span>
+												{i() + 1}. {team.name}
 											</span>
-										)}
-									</Show>
-									<span style={styles.points}>
-										{seat.points}
-										<span style={styles.gained}>
-											{' '}
-											(+{placing(seat)?.points ?? 0})
-										</span>
-									</span>
-								</Row>
-							)}
-						</For>
+											<span>
+												{team.points}
+												<span style={styles.gained}> (+{team.gained})</span>
+											</span>
+										</div>
+										<div style={styles.members}>
+											<For each={team.members}>
+												{(seat) => standing(seat, '')}
+											</For>
+										</div>
+									</>
+								)}
+							</For>
+						</Show>
 						<Show when={newcomers().length}>
 							<div style={styles.section}>In from the next Round</div>
 							<For each={newcomers()}>
@@ -230,6 +321,7 @@ export function Results(props: {
 										number={numberOf(seat)}
 										lead=""
 										strip={strip()}
+										team={props.teams ? (seat.team ?? 0) : undefined}
 									>
 										<span style={styles.how}>Just joined</span>
 									</Row>
@@ -281,13 +373,30 @@ function Row(props: {
 	lead: string
 	/** How wide the runners' column is. */
 	strip: number
+	/** Their team, in Team Mode. */
+	team?: number
 	children: JSX.Element
 }) {
-	const runner = () => seatPlayable(props.seat)
+	// In Team Mode, in their team's colour, as they raced.
+	const runner = createMemo(() => {
+		const runner = seatPlayable(props.seat)
+		return runner && inTeamPictures(runner, props.team)
+	})
 	return (
 		<div style={styles.row}>
 			<span style={styles.lead}>{props.lead}</span>
-			<span style={{ ...styles.chip, background: props.seat.colour }} />
+			<span
+				style={{
+					...styles.chip,
+					background: props.seat.colour,
+					// Team Mode: edged in their team's colour.
+					...(props.team !== undefined
+						? {
+								'box-shadow': `0 0 0 3px ${TEAM_COLOURS[props.team] ?? TEAM_COLOURS[0]}`,
+							}
+						: {}),
+				}}
+			/>
 			<Show when={runner()}>
 				{(r) => (
 					<span style={{ ...styles.strip, width: `${props.strip}px` }}>
@@ -319,6 +428,22 @@ const styles = {
 		gap: '10px',
 	},
 	title: { ...OUTLINED, 'font-size': '34px' },
+	/** Team Mode: a team's row, its points, over who's on it. */
+	teamScore: {
+		display: 'flex',
+		'flex-shrink': 0,
+		'margin-top': '4px',
+		'justify-content': 'space-between',
+		padding: '4px 10px 5px',
+		color: 'white',
+		border: '3px solid rgba(255, 255, 255, 0.6)',
+		'font-size': '20px',
+		'text-shadow': '2px 2px 0 var(--ink)',
+	},
+	teamLead: { border: '3px solid #ffd23f' },
+	/** Who's on a team, under its row: tabbed in from it. */
+	members: { 'padding-left': '18px', 'margin-bottom': '2px' },
+	unlocked: { ...OUTLINED, 'font-size': '22px', color: '#ffd23f' },
 	/**
 	 * The Standings, and a minigame's leaderboard beside them: no wider
 	 * than leaves the corner clear for how to join, and up to as tall as

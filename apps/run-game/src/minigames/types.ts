@@ -31,6 +31,7 @@ export type MinigameId =
 	| 'scoop-slam'
 	| 'feed-me'
 	| 'haunted-house'
+	| 'sheep-herder'
 
 export interface Minigame {
 	id: MinigameId
@@ -64,10 +65,17 @@ export interface Minigame {
 	arrowLook?: 'rock'
 	/**
 	 * Played in two even teams, by at least this many: bots make it up to
-	 * that, and to an even number, if there aren't (see Jughead). Played on
-	 * your own, against as many bots as make it so.
+	 * that, and to an even number, if there aren't (see Jughead, Beach
+	 * Volleyball, Fika Defence and Hungry Goose). Played on your own, against
+	 * as many bots as make it so: Single Player's bots go up and down two at
+	 * a time.
 	 */
 	evenTeamsOf?: number
+	/**
+	 * The fewest it's played by: bots make it up to that, on your own and in
+	 * a Room (see Sheep Herder, which knocks one out a round). Any, if not said.
+	 */
+	fewest?: number
 	/** One of the courses' tunes, to play it to. */
 	tune: string
 	/** What's to be had playing it, for the Collectables screen to say so. */
@@ -314,14 +322,18 @@ export interface MinigameFrame {
 	 * of 100), x, follow, lock, prey, got, drop x, slice] (see `Move`); his
 	 * army's crabs, [id, x, y, stage (its place in `CRAB_STAGES`), since (the
 	 * world's ticks), facing]; when each slice began wobbling, then when each
-	 * fell, then when each claw came back to rest; and splashes, [x, at, how
-	 * big (out of 10)].
+	 * fell, then when each claw came back to rest; splashes, [x, at, how
+	 * big (out of 10)]; and Puffy, out in the Sea, [x, facing, side, his
+	 * rider (their place in the racers, -1 nobody), looking through his
+	 * telescope since, under the water since (each by the race's ticks, -1
+	 * not)].
 	 */
 	claws?: number[][]
 	clawMoves?: number[][]
 	clawCrabs?: [number, number, number, number, number, number][]
 	clawSlices?: number[]
 	clawSplashes?: [number, number, number][]
+	clawPuffy?: number[]
 	// Fika Defence's fields, below this line.
 	/** Fika Defence: each table's places, what's on each (its place in `SPREAD`, -1 nothing). */
 	fikaTables?: [number[], number[]]
@@ -446,6 +458,27 @@ export interface MinigameFrame {
 	hauntHaunted?: number[]
 	/** When the crawlspace's trap door gave, by the race's ticks (-1 shut). */
 	hauntTrap?: number
+	// Sheep Herder's fields, below this line.
+	/** Sheep Herder: [round, stage (its place in `HERD_STAGES`), since (the race's ticks), the winner (their place in the racers, -1 not yet)]. */
+	herd?: [number, number, number, number]
+	/** Its animals: [id, kind (its place in `ANIMAL_KINDS`), x, how high it's hopped, vx, facing, stage (its place in `ANIMAL_STAGES`), rider (their place in the racers, -1 nobody), how tired (out of 100), its rarer look (1: a black sheep, a stray Bactrian camel), which stray ride (its place in `STRAYS`, -1 none)]. */
+	herdAnimals?: [
+		number,
+		number,
+		number,
+		number,
+		number,
+		number,
+		number,
+		number,
+		number,
+		number,
+		number,
+	][]
+	/** The sneaky seagull, if it's about: [x, y, stage (its place in `GULL_STAGES`), since, facing, holding (their place in the racers, -1 nothing, -2 the crown)]. */
+	herdGull?: [number, number, number, number, number, number]
+	/** Who's out, by their place in the racers, in the order they went. */
+	herdOuts?: number[]
 }
 
 /** Nothing held: what a bot holds with nothing to do. */

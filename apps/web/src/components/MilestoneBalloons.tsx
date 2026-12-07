@@ -70,10 +70,16 @@ export function MilestoneBalloons(props: {
 	 * along.
 	 */
 	side: 'left' | 'right' | 'center'
-	/** The clearance to leave between that side and the outermost balloon. */
-	inset: number
-	/** How far down from the top of the card the knot sits. */
-	top: number
+	/**
+	 * The clearance to leave between that side and the outermost balloon:
+	 * pixels, or any CSS length (negative to hang out past it).
+	 */
+	inset: number | string
+	/**
+	 * How far down from the top of the card the knot sits: pixels, or any CSS
+	 * length (a variable, for a card that moves it at a breakpoint).
+	 */
+	top: number | string
 	/**
 	 * Drawn at this scale instead of the one the card's width implies. For
 	 * anywhere that isn't a card and wants to say the size itself.
@@ -92,8 +98,10 @@ export function MilestoneBalloons(props: {
 		)
 
 	// The knot sits under the middle of the row, so it has to come in by half the
-	// row's width for the outermost balloon to clear the side of the card.
-	const knotInset = () => props.inset + rowWidth() / 2
+	// row's width for the outermost balloon to clear the side of the card — half
+	// the width it's drawn at, which is the bunch's scale of it.
+	const knotInset = () =>
+		`calc(${typeof props.inset === 'number' ? `${props.inset}px` : props.inset} + ${rowWidth() / 2}px * var(--bunch-scale))`
 
 	const strands = () => {
 		const digits = MILESTONE_BALLOONS[props.milestone] ?? []
@@ -137,10 +145,12 @@ export function MilestoneBalloons(props: {
 				style={{
 					...(props.side === 'center'
 						? { left: '50%' }
-						: { [props.side]: `${knotInset()}px` }),
-					top: `${props.top}px`,
+						: { [props.side]: knotInset() }),
+					top: typeof props.top === 'number' ? `${props.top}px` : props.top,
 					// Inline, so it wins over the card-width rule on the class.
-					...(props.scale === undefined ? {} : { scale: `${props.scale}` }),
+					...(props.scale === undefined
+						? {}
+						: { '--bunch-scale': `${props.scale}` }),
 				}}
 			>
 				<For each={strands()}>
@@ -234,10 +244,12 @@ const styles = {
 		// A narrow card can't take a full-size bunch: it would land on the text of
 		// the card above rather than the dirt either side of it. Scaling from the
 		// knot takes the strings down with the balloons, so the bunch stays tied
-		// where it was. `MilestoneCard` is what declares the container.
-		scale: '0.7',
+		// where it was (the knot's inset follows the scale, so the row still clears
+		// the side by the same margin). `MilestoneCard` declares the container.
+		'--bunch-scale': '0.7',
+		scale: 'var(--bunch-scale)',
 		'@container milestoneCard (min-width: 610px)': {
-			scale: '1',
+			'--bunch-scale': '1',
 		},
 	}),
 	strand: css({

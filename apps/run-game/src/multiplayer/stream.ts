@@ -104,6 +104,7 @@ export function raceStart(world: World, round: number): RaceStart {
 			colour: r.colour ?? 'white',
 			number: r.number ?? 0,
 			...(r.bot ? { bot: true as const } : {}),
+			...(r.team !== undefined ? { team: r.team } : {}),
 		})),
 		pack: world.pack.map(pacerIntro),
 	}

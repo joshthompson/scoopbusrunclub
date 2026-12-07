@@ -104,6 +104,7 @@ const WHERE: Record<CourseId, string> = {
 	'scoop-slam': 'in the',
 	'feed-me': 'in the',
 	'haunted-house': 'in the',
+	'sheep-herder': 'in the',
 }
 
 /**

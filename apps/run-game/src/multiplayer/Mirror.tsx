@@ -149,6 +149,7 @@ export default function Mirror(props: {
 			colour: intro.colour,
 			number: intro.number,
 			bot: intro.bot,
+			team: intro.team,
 		})),
 		{
 			round: true,

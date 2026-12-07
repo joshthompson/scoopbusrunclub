@@ -36,8 +36,9 @@ import {
 	DROP_TICKS,
 	OVERSPEED_GRIP,
 } from '../game/step'
-import type { Controls } from '../input'
+import { type Controls, NOTHING_HELD } from '../input'
 import type { Playable } from '../runners/playable'
+import { teamPicture } from '../runners/raceShirts'
 import { play } from '../sfx'
 import {
 	NameTag,
@@ -123,6 +124,28 @@ interface Block {
 	from: number
 }
 
+/**
+ * Where someone starts on the Podium: on a step, by its id, so far along it
+ * (0 its left end, 1 its right), a medal round their neck, at their size.
+ */
+export interface PodiumStart {
+	step: string
+	along: number
+	place?: 1 | 2 | 3
+	scale: number
+}
+
+/** The usual: the top three on their own steps, the winner bigger. */
+const onTheirStep = (seat: Seat, i: number): PodiumStart | undefined =>
+	i < 3
+		? {
+				step: seat.id,
+				along: 0.5,
+				place: (i + 1) as 1 | 2 | 3,
+				scale: i === 0 ? 3 : 2.5,
+			}
+		: undefined
+
 /** A "Boing!", over the head it came off. */
 interface Popup {
 	text: string
@@ -145,8 +168,14 @@ export function PodiumPlay(props: {
 	standings: Seat[]
 	playableOf: (seat: Seat) => Playable | undefined
 	controlsFor: (seat: Seat) => () => Controls
-	/** Each of the top three's step, by their seat's id. */
+	/** The steps, by their ids: each of the top three's, by their seat's. */
 	steps: () => Map<string, HTMLElement>
+	/**
+	 * Where each starts, by their place in the Standings: on a step, or, if
+	 * not, beside the podium, on the ground. The top three on their own
+	 * steps, unless it's said (see `onTheirStep`).
+	 */
+	starts?: (seat: Seat, i: number) => PodiumStart | undefined
 	/**
 	 * How far below its place a step still is, by its id, at `now` (the
 	 * frame's time): they rise into place as the Podium opens.
@@ -156,6 +185,11 @@ export function PodiumPlay(props: {
 	ground: () => HTMLElement | undefined
 	/** The whole screen, which they can't run off. */
 	screen: () => HTMLElement | undefined
+	/**
+	 * Whether everyone's held where they are at `now` (the frame's time),
+	 * nothing they press doing anything: while the steps rise.
+	 */
+	still?: (now: number) => boolean
 }) {
 	const [bodies, setBodies] = createSignal<Body[]>([])
 	/** Bumped each frame, for the bodies to be drawn where they've got to. */
@@ -223,19 +257,23 @@ export function PodiumPlay(props: {
 		if (!ground?.offsetHeight) return undefined
 		const steps = blocks(now)
 		const made: Body[] = []
+		const plans = props.standings.map((seat, i) =>
+			(props.starts ?? onTheirStep)(seat, i),
+		)
 		// Those off the podium, either side of it in turn, outwards.
 		let besideAt = 0
-		const beside = Math.max(0, props.standings.length - 3)
+		const beside = plans.filter((plan) => !plan).length
 		const width = props.screen()?.offsetWidth ?? 960
 		for (const [place, seat] of props.standings.entries()) {
 			const runner = props.playableOf(seat)
 			if (!runner) continue
-			const scale = place === 0 ? 3 : 2.5
-			const step = place < 3 ? steps.get(seat.id) : undefined
+			const plan = plans[place]
+			const scale = plan?.scale ?? 2.5
+			const step = plan && steps.get(plan.step)
 			let x: number
 			let feet: number
 			if (step) {
-				x = (step.left + step.right) / 2
+				x = step.left + (step.right - step.left) * plan.along
 				feet = step.top
 			} else {
 				const side = besideAt % 2 === 0 ? -1 : 1
@@ -256,13 +294,13 @@ export function PodiumPlay(props: {
 				runner,
 				controls: props.controlsFor(seat),
 				scale,
-				place: place < 3 ? ((place + 1) as 1 | 2 | 3) : undefined,
+				place: plan?.place,
 				x,
 				feet,
 				vx: 0,
 				vy: 0,
 				grounded: true,
-				on: step ? seat.id : undefined,
+				on: step ? plan.step : undefined,
 				jumping: false,
 				// Held as it starts (the jump that finished the Round): not a jump.
 				wasUp: true,
@@ -282,8 +320,13 @@ export function PodiumPlay(props: {
 	}
 
 	/** A frame of `body`'s, as `stepRunner` in `game/step.ts` has a racer's, on flat ground. */
-	function step(body: Body, steps: Map<string, Block>, width: number) {
-		const { left, right, up, down } = body.controls()
+	function step(
+		body: Body,
+		steps: Map<string, Block>,
+		width: number,
+		still: boolean,
+	) {
+		const { left, right, up, down } = still ? NOTHING_HELD : body.controls()
 		body.tick++
 		if (body.stomped > 0) body.stomped--
 		if (body.dropping > 0) body.dropping--
@@ -483,9 +526,10 @@ export function PodiumPlay(props: {
 			if (carry < 1) return
 			const steps = blocks(now)
 			const width = props.screen()?.offsetWidth ?? 0
+			const still = props.still?.(now) ?? false
 			for (; carry >= 1; carry--) {
 				ticks++
-				for (const body of all) step(body, steps, width)
+				for (const body of all) step(body, steps, width, still)
 				for (const body of all) bounceOffHeads(body, all)
 				for (const body of all) if (body.grounded) body.combo = 0
 			}
@@ -537,7 +581,8 @@ function frameStyle(
 	frame: string | undefined,
 	scale: number,
 ): JSX.CSSProperties {
-	const [src, at] = (frame ?? '').split('#')
+	// In their team's colour, once it's made (see `teamPicture`).
+	const [src, at] = teamPicture(frame ?? '').split('#')
 	const [left] = (at ?? '0').split(',').map(Number)
 	return {
 		background: `url("${src}") ${((left || 0) * scale) / ENGINE_SCALE}px 0 / auto 100% repeat-x`,
@@ -645,7 +690,7 @@ function Runner(props: { body: Body; frame: number; lift: number }) {
 					}
 				>
 					<img
-						src={current().frame}
+						src={teamPicture(current().frame ?? '')}
 						alt=""
 						class="pixelated"
 						style={{

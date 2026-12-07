@@ -53,13 +53,12 @@ import type { FikaItem } from './fika'
  * - `crabHat`: a crab, a claw out to each side: put on everyone playing Mr
  *   Claws, the minigame, just for show, to match the giant crab whose
  *   island it is (see `minigames/mrClaws`), not a pickup
- * - `redTeamHat`, `blueTeamHat`: a top hat in the red team's red, and a tall
- *   bowler in the blue team's blue, put on everyone playing a team
- *   minigame, so it's plain who's on which team (see `game/teams`), not a
- *   pickup: kept by playing on that team
  * - `chefHat`: a chef's tall white toque, a band round it in the wearer's
  *   colour, worked out from them where it's drawn: put on everyone
  *   playing Feed Me, the minigame (see `minigames/feedMe`), not a pickup
+ * - `crown`: a gold crown, its velvet cap purple: brought down by the
+ *   seagull to the last one standing in Sheep Herder (see
+ *   `minigames/sheepHerder`), not a pickup: kept by winning it
  */
 export type HatKind =
 	| 'pumpkin'
@@ -86,11 +85,10 @@ export type HatKind =
 	| 'antennae'
 	| 'swordHat'
 	| 'paintbrush'
-	| 'redTeamHat'
-	| 'blueTeamHat'
 	| 'crabHat'
 	| 'punkCap'
 	| 'chefHat'
+	| 'crown'
 
 /**
  * How a Crab Hat's claws are: out, opening, snapped shut and shooting out
@@ -193,11 +191,10 @@ export const HAT_RULES: Record<HatKind, HatRules> = {
 	antennae: PLAIN,
 	swordHat: PLAIN,
 	paintbrush: PLAIN,
-	redTeamHat: PLAIN,
-	blueTeamHat: PLAIN,
 	crabHat: PLAIN,
 	punkCap: PLAIN,
 	chefHat: PLAIN,
+	crown: PLAIN,
 }
 
 /** Fika that's a hat too, put on as it's had: none, now. */
@@ -232,11 +229,10 @@ const CODED: HatKind[] = [
 	'antennae',
 	'swordHat',
 	'paintbrush',
-	'redTeamHat',
-	'blueTeamHat',
 	'crabHat',
 	'punkCap',
 	'chefHat',
+	'crown',
 ]
 /** How many carvings a Pumpkin can have: its codes. */
 const CARVINGS = 5

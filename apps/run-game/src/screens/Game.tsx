@@ -18,6 +18,7 @@ import { RaceCanvas, createRaceScene } from '../draw/RaceView'
 import { LANE_COLOURS } from '../draw/lollapascoopza'
 import { cheats } from '../game/cheats'
 import { COLLECTABLES } from '../game/collectables'
+import { completionUnlocks } from '../game/completion'
 import { PX_PER_M, VIEW_HEIGHT, VIEW_WIDTH } from '../game/constants'
 import { stillFollowed } from '../game/followers'
 import type { Hat } from '../game/hats'
@@ -524,6 +525,11 @@ export function Game(props: {
 				// And a bonus runner, if it unlocks one: the first time, shown off.
 				const earned = special.unlocks && unlockable(special.unlocks)
 				if (earned && unlockRunner(earned.id)) placing.newRunners.push(earned)
+			}
+			// Everything got so far: gold on every course, Scoopy; 100%, Stick Guy.
+			for (const id of completionUnlocks()) {
+				const runner = unlockable(id)
+				if (runner) placing.newRunners.push(runner)
 			}
 			if (mode.kind === 'endless') {
 				// The run so far, this course too.

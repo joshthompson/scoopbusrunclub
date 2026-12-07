@@ -83,6 +83,16 @@ import {
 	TROLLEY_WIDTH,
 } from '../courses/kit/carParkScenery'
 import {
+	CASTLE_FLAGS,
+	CASTLE_HEIGHT,
+	CASTLE_WIDTH,
+	FLAG_WAVE_TICKS,
+	flagFoot,
+	paintCastle,
+	paintCastleSky,
+	paintFlag,
+} from '../courses/kit/castleScenery'
+import {
 	BALE,
 	BALE_HEIGHT,
 	BALE_WIDTH,
@@ -142,6 +152,7 @@ import {
 	VIEW_WIDTH,
 } from '../game/constants'
 import { DRAWN_FROM } from '../game/groundColumns'
+import { TEAM_COLOURS } from '../game/teams'
 import type { World } from '../game/world'
 import { ARENA_LEFT } from '../minigames/arena'
 import { BRANCH_SPOTS, LADDERS } from '../minigames/bombHat'
@@ -246,6 +257,8 @@ export function createArenaSet(world: World) {
 			return createAutumnForest(world)
 		case 'lollapascoopza':
 			return createRockStage(world)
+		case 'sheep-herder':
+			return createCastle(world)
 		default:
 			return []
 	}
@@ -1280,4 +1293,131 @@ function createAutumnForest(world: World) {
 			NEAR_TRUNKS.right.height,
 		),
 	]
+}
+
+// --- Sheep Herder's castle -------------------------------------------------------------
+
+/** The clouds drifting over the castle: [how far across, how high, how big, how fast]. */
+const CASTLE_CLOUDS: [number, number, number, number][] = [
+	[60, 46, 1, 0.1],
+	[420, 96, 0.8, 0.14],
+	[760, 30, 1.2, 0.08],
+	[1100, 120, 0.7, 0.16],
+]
+/** The sheep grazing on the bank: [across the screen, their feet, how far they wander]. */
+const BANK_SHEEP: [number, number, number][] = [
+	[44, 446, 40],
+	[278, 432, 50],
+	[648, 454, 36],
+	[900, 438, 44],
+]
+
+/**
+ * Sheep Herder's castle, seen from the green outside it (see
+ * `courses/kit/castleScenery`): the sky, painted once, clouds drifting
+ * across it; the mountains, the castle and its bank in front of them,
+ * painted once; its flags waving, the Welsh dragon over the gate and each
+ * team's colour over its corner tower; and sheep grazing on the bank,
+ * occasionally wandering a little way.
+ */
+function createCastle(world: World) {
+	const view = (
+		id: string,
+		draw: (
+			ctx: CanvasRenderingContext2D,
+			image: DrawPainting['image'],
+			now: number,
+		) => void,
+	) =>
+		createController({
+			init: () => ({
+				id,
+				type: 'scenery',
+				...createObjectSignal(ARENA_LEFT, 'x'),
+				...createObjectSignal(0, 'y'),
+				...createObjectSignal({} as JSX.CSSProperties, 'style'),
+				width: () => CASTLE_WIDTH,
+				height: () => CASTLE_HEIGHT,
+			}),
+			draw({ ctx, image }) {
+				draw(ctx, image, world.ticks())
+			},
+		})
+	const sky = view('castle-sky', (ctx) => {
+		ctx.drawImage(
+			cachedArt('castle-sky', CASTLE_WIDTH, CASTLE_HEIGHT, paintCastleSky, 1),
+			0,
+			0,
+		)
+	})
+	const clouds = view('castle-clouds', (ctx, _image, now) => {
+		const cells = cellBatch(ctx)
+		const wide = CASTLE_WIDTH + 400
+		for (const [x0, y, size, speed] of CASTLE_CLOUDS) {
+			const x = -200 + ((((x0 + now * speed) % wide) + wide) % wide)
+			const c = size * 8
+			const snap = (n: number) => Math.round(n / CELL) * CELL
+			const puff = (dx: number, dy: number, w: number, h: number) =>
+				cells.fillRect(
+					snap(x + dx * c),
+					snap(y + dy * c),
+					snap(w * c),
+					snap(h * c),
+				)
+			cells.fillStyle = '#ffffff'
+			puff(0, 2, 12, 3)
+			puff(2, 0.5, 5, 3)
+			puff(6, -0.5, 4, 4)
+			puff(9, 1, 2.5, 2.5)
+			cells.fillStyle = '#dceaf3'
+			cells.fillRect(snap(x), snap(y + 4.4 * c), snap(12 * c), snap(0.6 * c))
+		}
+		cells.flush()
+	})
+	const castle = view('castle', (ctx) => {
+		ctx.drawImage(
+			cachedArt('castle', CASTLE_WIDTH, CASTLE_HEIGHT, paintCastle, 1),
+			0,
+			0,
+		)
+	})
+	const flags = view('castle-flags', (ctx, _image, now) => {
+		const phase = Math.floor(now / FLAG_WAVE_TICKS) % 3
+		for (const { x, top, flag } of CASTLE_FLAGS)
+			paintFlag(
+				ctx,
+				x,
+				top,
+				flagFoot(flag),
+				flag,
+				flag === 'wales' ? '' : TEAM_COLOURS[flag],
+				phase,
+			)
+	})
+	const sheep = view('castle-sheep', (ctx, image, now) => {
+		BANK_SHEEP.forEach(([x0, foot, wander], i) => {
+			// Grazing most of the time; occasionally a few steps, one way, then
+			// the next time, back.
+			const t = (now + i * 211) % GRAZING
+			const round = Math.floor((now + i * 211) / GRAZING)
+			const way = round % 2 ? -1 : 1
+			const walked = Math.min(t, WALKING) / WALKING
+			const from = round % 2 ? wander : 0
+			const x = Math.round((x0 + from + way * walked * wander) / CELL) * CELL
+			const walking = t < WALKING
+			const src = walking ? SHEEP.walk[Math.floor(now / 8) % 2] : SHEEP.graze
+			ctx.save()
+			ctx.translate(x, foot - SHEEP_HEIGHT)
+			// Walking right, turned round: their pictures face left.
+			if (walking ? way > 0 : (round + i) % 2 === 0) {
+				ctx.scale(-1, 1)
+				ctx.translate(-SHEEP_WIDTH, 0)
+			}
+			paintPicture(ctx, image, src, 0, 0, SHEEP_WIDTH, SHEEP_HEIGHT)
+			ctx.restore()
+		})
+	})
+	// Sheep Herder's own sheep are on the green: none on the bank, to be mistaken for them.
+	if (world.minigame?.id === 'sheep-herder') return [sky, clouds, castle, flags]
+	return [sky, clouds, castle, flags, sheep]
 }

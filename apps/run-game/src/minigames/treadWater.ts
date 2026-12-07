@@ -146,6 +146,20 @@ export function treadWater(world: World, racer: Racer, water: Water) {
 	poseInWater(world, racer, water.waterline)
 }
 
+/**
+ * `racer` off something they were riding in the water (Puffy, in Mr Claws),
+ * a hop up off it at `vx`, to come down in the water with a splash, and
+ * tread water from there.
+ */
+export function hopOff(world: World, racer: Racer, vx: number) {
+	const t = treaderOf(world, racer)
+	t.inAir = true
+	t.hopAt = world.ticks()
+	t.wasUp = true
+	racer.body.vy = -HOP
+	racer.body.vx = vx
+}
+
 /** How someone in the water's turned, as drawn on this screen, kept between ticks: how far over, nose up or down, where they were and when. */
 interface Pose {
 	lie: number

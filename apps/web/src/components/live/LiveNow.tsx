@@ -20,7 +20,7 @@ import { createLiveClock } from './liveClock'
 
 /**
  * The home feed's map of whatever event is live right now, if one is, or of
- * one finished in the last day, with its replay. Checks on load and every
+ * one finished in the last 12 hours, with its replay. Checks on load and every
  * minute after, so the map turns up when the event starts.
  */
 export function LiveNow(props: { guests: GuestItem[] }) {
@@ -59,7 +59,7 @@ function LiveNowMap(props: { raceId: string; guests: GuestItem[] }) {
 	return (
 		<Show when={live.state() && clock.model()}>
 			<DirtBlock
-				title={finished() ? 'Just Finished' : 'Live Now'}
+				title={finished() ? 'Recently Finished' : 'Live Now'}
 				signType="purple"
 			>
 				<div class={styles.content}>

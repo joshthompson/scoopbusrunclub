@@ -30,6 +30,7 @@
 	</label>
 	<label>Speed
 		<select id="speed">
+			<option value="0.125">⅛×</option>
 			<option value="0.25">¼×</option>
 			<option value="0.5">½×</option>
 			<option value="1" selected>1×</option>
@@ -37,8 +38,12 @@
 		</select>
 	</label>
 	<label class="check"><input id="mirror" type="checkbox" checked> Facing right, as in the game</label>
-	<label class="check" title="Everyone in Midnattsloppet's blue race T-shirt, as the game dresses them for it">
-		<input id="midnattsloppet" type="checkbox"> 🌙 Midnattsloppet
+	<label title="Everyone in a race's T-shirt, or in their team's colour, as the game dresses them for it">Colours
+		<select id="colours">
+			<option value="base" selected>Base colour</option>
+			<option value="midnattsloppet">Midnattsloppet</option>
+			<!-- A team's, each, from the page's script. -->
+		</select>
 	</label>
 	<button id="play" type="button">❚❚ Pause</button>
 	<span id="done-count" class="done-count"></span>

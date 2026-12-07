@@ -84,6 +84,15 @@ export function fireFrames(shape: FireShape): string[] {
 	/** How far up the noise repeats, in noise cells, scrolled through once a loop. */
 	const period = 4
 	const scale = period / rows
+	/** How many rows up its foot is rounded over. */
+	const round = Math.max(3, rows * 0.2)
+	/** How wide it is, out of its width, `up` rows up off its bottom row: half, curving out to all of it. */
+	const tuck = (up: number) => {
+		const d = Math.min(1, (up + 0.5) / round)
+		return 0.45 + 0.55 * Math.sqrt(1 - (1 - d) ** 2)
+	}
+	/** How much cooler it is down along its bottom edge, so that edge is orange, not white-hot. */
+	const lip = (up: number) => Math.max(0, 1 - up / 2.5) * 0.3
 	return Array.from({ length: FIRE_FRAMES }, (_, frame) => {
 		const t = frame / FIRE_FRAMES
 		const rects: PixelRect[] = []
@@ -97,8 +106,10 @@ export function fireFrames(shape: FireShape): string[] {
 			}
 			for (let x = 0; x < columns; x++) {
 				const middle = columns / 2 + lean * v
-				// Narrower the higher up, as it burns out.
-				const half = (columns / 2) * foot * (1 - v / reach) ** 0.7
+				// Narrower the higher up, as it burns out; and rounded in at its
+				// foot, its sides curling in under it, not cut off flat.
+				const half =
+					(columns / 2) * foot * (1 - v / reach) ** 0.7 * tuck(rows - 1 - row)
 				const across = half > 0 ? Math.abs(x + 0.5 - middle) / half : 9
 				const body = Math.max(0, 1 - across ** 2) * Math.max(0, 1 - v / reach)
 				// Round it, a little way out, flickering out of it: no further.
@@ -117,7 +128,8 @@ export function fireFrames(shape: FireShape): string[] {
 				const heat =
 					body * 0.95 +
 					((coarse - 0.5) * 0.8 + (fine - 0.5) * (0.3 + v * 0.3)) * near -
-					v * 0.1
+					v * 0.1 -
+					lip(rows - 1 - row)
 				const band =
 					BANDS.find(([least]) => heat >= least) ??
 					(v > SMOKE_FROM && across < 0.6

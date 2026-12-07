@@ -15,7 +15,7 @@ import { bossShake } from '../game/space'
 import { onScreen } from '../game/step'
 import type { World } from '../game/world'
 import { playVersion, tuneAlong } from '../music/music'
-import { dressedIn, inRaceShirt } from '../runners/raceShirts'
+import { dressRace, resolvePicture } from '../runners/raceShirts'
 import { FrameMeter, showFrameMeter } from './FrameMeter'
 import { createLongJump } from './LongJump'
 import { createArenaSet } from './arenaSets'
@@ -79,6 +79,7 @@ import { createScoopSlam, slamShake } from './scoopSlam'
 import { ScreenWashes, pictureStyle } from './screenFilters'
 import { createSecret } from './secret'
 import { createToiletSpray } from './sewerUnder'
+import { createSheepHerder } from './sheepHerder'
 import { createSkateJam } from './skateJam'
 import { SlamSmackView } from './slamSmack'
 import { BossBar, createSpaceFx } from './space'
@@ -135,9 +136,10 @@ declare global {
  */
 export function createRaceScene(world: World, step?: (world: World) => void) {
 	const shirt = world.course.raceShirt
-	// Its T-shirt's recolouring started, if it has one: `prepareRace` waits
-	// for it, and a race shown without (a Mirror's) follows once it's done.
-	if (shirt) dressedIn(shirt)
+	// Its T-shirt's recolouring started, if it has one, and each team's:
+	// `prepareRace` waits for it, and a race shown without (a Mirror's)
+	// follows once it's done.
+	void dressRace(world.racers, shirt)
 	const scene = new Scene('run-game', {
 		width: VIEW_WIDTH,
 		height: VIEW_HEIGHT,
@@ -244,9 +246,10 @@ export function createRaceScene(world: World, step?: (world: World) => void) {
 			// The Ground and the Backdrop behind it all.
 			...BEHIND_TYPES,
 		],
-		// In a race's own T-shirt, everyone: the club's own, drawn by hand,
-		// recoloured into it (see `runners/raceShirts.ts`).
-		resolveAsset: shirt ? (url) => inRaceShirt(shirt, url) : undefined,
+		// In a race's own T-shirt, everyone, or in their team's colour: the
+		// club's own, drawn by hand, recoloured into it (see
+		// `runners/raceShirts.ts`).
+		resolveAsset: (url) => resolvePicture(shirt, url),
 		// While developing, a Controller that changes without a signal saying
 		// so is a Canvas Issue on the console: the Canvas Renderer only reads
 		// one again when a signal does. Such a Controller takes `volatile`.
@@ -439,6 +442,8 @@ function createMinigameItself(world: World) {
 			return createFeedMe(world)
 		case 'haunted-house':
 			return createHauntedHouseGame(world)
+		case 'sheep-herder':
+			return createSheepHerder(world)
 		default:
 			return []
 	}

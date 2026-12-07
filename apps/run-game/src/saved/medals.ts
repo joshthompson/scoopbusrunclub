@@ -32,6 +32,12 @@ const [medals, setMedals] = createSignal<Medals>(load())
  */
 export const minigameMedalId = (minigameId: string) => `minigame:${minigameId}`
 
+/** The minigames there's a medal for, by minigame id. */
+export const medalledMinigames = () =>
+	Object.keys(medals()).flatMap((id) =>
+		id.startsWith('minigame:') ? [id.slice('minigame:'.length)] : [],
+	)
+
 /** The best medal got on a course, if any's been got. */
 export const bestMedal = (courseId: string): Medal | undefined =>
 	medals()[courseId]

@@ -16,6 +16,7 @@ import { pogoSticks } from './pogoSticks'
 import { potatoRain } from './potatoRain'
 import { redLightGreenLight } from './redLightGreenLight'
 import { scoopSlam } from './scoopSlam'
+import { sheepHerder } from './sheepHerder'
 import { skateJam } from './skateJam'
 import type { Minigame, MinigameId } from './types'
 
@@ -40,6 +41,7 @@ export const MINIGAMES: Minigame[] = [
 	scoopSlam,
 	feedMe,
 	hauntedHouse,
+	sheepHerder,
 ]
 
 export const minigameById = (id: string | undefined) =>
@@ -59,7 +61,8 @@ export const MOST_BOTS = 7
  * How many bots play a minigame with you, on your own: as many as
  * `wanted`, between the fewest and most, and no more than it's for; and,
  * played in even teams, one more if that's what evens them, and enough to
- * make up the fewest it's played by.
+ * make up the fewest it's played by; and enough, with you, to make up
+ * the fewest it's played by at all (see `Minigame['fewest']`).
  */
 export function botsFor(minigame: Minigame, wanted: number) {
 	let bots = Math.min(
@@ -70,5 +73,6 @@ export function botsFor(minigame: Minigame, wanted: number) {
 		bots = Math.max(bots, minigame.evenTeamsOf - 1)
 		if ((bots + 1) % 2) bots++
 	}
+	if (minigame.fewest !== undefined) bots = Math.max(bots, minigame.fewest - 1)
 	return bots
 }

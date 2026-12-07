@@ -238,7 +238,7 @@ const PACER_GLIDE_FASTEST = 9
 /** How quickly one of the pack steers up or down to the height they're after. */
 const PACER_STEER = 0.04
 /** How high they cruise, with no Ring ahead: their feet, over the sea. */
-const PACER_CRUISE = 300
+export const PACER_CRUISE = 300
 
 /**
  * A tick of one of the pack on a glider: on at their own pace, slower than

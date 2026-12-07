@@ -7,7 +7,7 @@ import {
 	onCleanup,
 } from 'solid-js'
 import { touchScreen } from '../../input'
-import { PLACEHOLDER_UNLOCKS, UNLOCKABLES } from '../../runners/bonus'
+import { UNLOCKABLES } from '../../runners/bonus'
 import { type CustomRunner, customRunners } from '../../runners/customRunners'
 import { CLUB, type Playable, customPlayable } from '../../runners/playable'
 import { runnerUnlocked } from '../../saved/unlocked'
@@ -62,9 +62,6 @@ function runnerSections(): Section[] {
 				? runnerEntry(runner)
 				: { kind: 'locked', id: runner.id, runner },
 	)
-	// Still to come, after them: never unlocked.
-	for (const runner of PLACEHOLDER_UNLOCKS)
-		unlocks.push({ kind: 'locked', id: runner.id, runner })
 	const found = unlocks.filter((entry) => entry.kind === 'runner').length
 	return [
 		{

@@ -1063,7 +1063,15 @@ function stepRunner(world: World, racer: Racer) {
 		// Through a long jump's sand: slowed down in it.
 		sandDrag(world, b)
 
-		if (up && !b.wasUp && !low && !knockedDown && !b.celebrating) {
+		if (
+			up &&
+			!b.wasUp &&
+			!low &&
+			!knockedDown &&
+			!b.celebrating &&
+			// Sat behind a teammate on their Ride: it's theirs to leap.
+			b.passengerOn === undefined
+		) {
 			// Off a rope bridge that breaks: one more jump it's taken.
 			if (b.on !== undefined && world.platforms[b.on].rope?.breaks)
 				b.bridgeJumps = (b.bridgeJumps ?? 0) + 1
@@ -1157,6 +1165,9 @@ function stepRunner(world: World, racer: Racer) {
 	const ticks = world.ticks()
 	if (b.grounded && b.on !== undefined)
 		b.x += platformMove(terrain, world.platforms[b.on], ticks).x
+	// Or an escalator, its steps carrying whoever's stood on them.
+	else if (b.grounded && !b.bed && !b.secret)
+		b.x += escalatorCarry(world.course, b.x)
 	// Or a bed, wheeled along, as far as it's gone since last tick, turned
 	// round with it at the end of its way. Not if they're off it since, up
 	// in the air or put somewhere else.
@@ -2317,6 +2328,10 @@ function burstGerms(world: World, racer: Racer, top: number) {
 }
 
 /** Whether `x` is on one of the course's Slides (see `Course['slides']`). */
+/** How far an escalator's steps carry whoever's stood on them at `x`, a tick: none off one. */
+const escalatorCarry = (course: World['course'], x: number) =>
+	course.escalators?.find((e) => x >= e.from && x < e.to)?.speed ?? 0
+
 export const onSlide = (world: Pick<World, 'course'>, x: number) =>
 	!!world.course.slides?.some((slide) => x >= slide.from && x < slide.to)
 

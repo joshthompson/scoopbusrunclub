@@ -22,9 +22,10 @@ import type { Controls } from '../input'
 import { CLUB } from '../runners/playable'
 import { collect } from '../saved/collected'
 import { play } from '../sfx'
-import { ARENA_LEFT, ARENA_WALLS, arenaCourse, inRandomOrder } from './arena'
+import { ARENA_LEFT, ARENA_WALLS, arenaCourse } from './arena'
 import { TEAM_NAMES } from './beachVolleyball'
 import { reachAsTallest, tallAs } from './reach'
+import { dealTeams, wearTeam } from './teams'
 import {
 	IDLE,
 	type Minigame,
@@ -581,9 +582,16 @@ function startJughead(world: World): MinigameRun {
 	// bots. On a phone, they're there already, sent with everyone else.
 	const players = racers.filter((r) => !teamBot(r))
 	const onYourOwn = racers.filter((r) => !r.bot).length === 1
+	// In Team Mode, the teams they're on (see `dealTeams`): bots enough to
+	// make the shorter as many as the longer.
+	const dealt = dealTeams(players)
+	const longest = Math.max(
+		...[0, 1].map((t) => [...dealt.values()].filter((d) => d === t).length),
+	)
 	const want = Math.max(
 		onYourOwn ? FEWEST_ON_YOUR_OWN : FEWEST,
 		players.length + (players.length % 2),
+		longest * 2,
 	)
 	for (let k = 0; racers.length < want; k++) {
 		const id = `${TEAM_BOT}-${k}`
@@ -621,14 +629,16 @@ function startJughead(world: World): MinigameRun {
 		],
 	}
 	shows.set(world, show)
-	// The Players shuffled and taken in turns; the bots onto whichever's short.
+	// The Players' teams (see `dealTeams`); the bots onto whichever's short.
 	const { teams } = show
-	inRandomOrder(players).forEach((racer, i) => teams.set(racer.id, i % 2))
+	for (const [id, team] of dealt) teams.set(id, team)
 	for (const extra of racers.filter(teamBot)) {
 		const reds = [...teams.values()].filter((t) => t === 0).length
 		teams.set(extra.id, reds * 2 <= teams.size ? 0 : 1)
 	}
 	const teamOf = (racer: Racer) => teams.get(racer.id) ?? 0
+	// Everyone in their team's colours, bots too.
+	for (const racer of racers) wearTeam(world, racer, teamOf(racer))
 	const mates = (team: number) => racers.filter((r) => teamOf(r) === team)
 	// One on one, there's no Red and Blue to learn: each side's the Player
 	// on it, in their own colour, by name.
@@ -1463,7 +1473,9 @@ function startJughead(world: World): MinigameRun {
 			// The Host's teams; the tanks, filling.
 			a.teams?.forEach((team, i) => {
 				const racer = racers[i]
-				if (racer) teams.set(racer.id, team)
+				if (!racer) return
+				teams.set(racer.id, team)
+				wearTeam(world, racer, team)
 			})
 			if (a.teams) colourSides()
 			if (a.tanks) {

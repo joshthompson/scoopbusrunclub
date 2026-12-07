@@ -1328,6 +1328,7 @@ export type CourseId =
 	| 'scoop-slam'
 	| 'feed-me'
 	| 'haunted-house'
+	| 'sheep-herder'
 
 /**
  * A Portal: a machine that shrinks everyone down, or a sneeze that blows
@@ -1513,6 +1514,12 @@ export interface Course {
 	 * sneeze, in Karolinska.
 	 */
 	slides?: { from: number; to: number }[]
+	/**
+	 * Escalators, each `from` to `to` along it: anyone stood on its steps
+	 * is carried `speed` along a tick, right, as its steps go, stood still
+	 * or running, up it or down it. Karolinska's.
+	 */
+	escalators?: { from: number; to: number; speed: number }[]
 	/**
 	 * Where a km sign stands, by its km, if not at it: Karolinska's 2 km,
 	 * which would be up on the giant's tongue, on the bench just short of

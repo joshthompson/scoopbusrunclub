@@ -72,6 +72,13 @@ export interface Racer {
 	/** Played by the game, not a Player: a robot on their name tag. */
 	bot?: boolean
 	/**
+	 * Their team, in a Room played in Team Mode: 0 red, 1 blue (see
+	 * `game/teams.ts`), their T-shirt (or a part of their costume) in its
+	 * colour. Teammates' scores are added up, they don't bonk each other's
+	 * heads, and they can share a Ride. None, playing for themselves.
+	 */
+	team?: number
+	/**
 	 * How far behind the Host's screen their presses are, in ticks, about:
 	 * a phone's, the time its presses take to get here, and playing
 	 * remotely, the race's time to get to it too. For a rhythm game to judge
@@ -93,7 +100,7 @@ export interface Racer {
  */
 export type RacerEntry = Pick<
 	Racer,
-	'id' | 'runner' | 'controls' | 'colour' | 'number' | 'bot' | 'lag'
+	'id' | 'runner' | 'controls' | 'colour' | 'number' | 'bot' | 'lag' | 'team'
 > & { hat?: Hat }
 
 /** The runner, as the physics sees them: `x` is the middle of their feet. */
@@ -150,6 +157,11 @@ export interface Body {
 	combo: number
 	/** Ticks left riding a corgi. */
 	mount: number
+	/**
+	 * Sat behind a teammate on their Ride, in Team Mode: its id (see
+	 * `Corgi['passenger']`). Carried along with it; duck to get off.
+	 */
+	passengerOn?: number
 	/** The mine cart they're riding, by its index, in The Caves (see `carts`). */
 	cart?: number
 	/** In the lifeboat, along the water, out of a Secret's hole (see `lifeboat.ts`). */
@@ -511,6 +523,8 @@ export interface Corgi {
 	spin: number
 	/** Who's on its back, while `ridden`. */
 	rider?: string
+	/** And a teammate sat behind them, in Team Mode, if one's hopped on too. */
+	passenger?: string
 	/** The rarer one of them, if the course's Rides have one: see `RideLook`. */
 	rare?: boolean
 	/** A glider's, flying off with no one on it: how long it's been going. */
@@ -742,8 +756,9 @@ export function createWorld(
 	const terrain: Terrain = course.terrain
 	const racers: Racer[] = entries.map(({ hat, ...entry }, i) => ({
 		...entry,
-		// In the race's own T-shirt, if it has one (see `raceShirts.ts`).
-		runner: dressed(entry.runner, course.raceShirt),
+		// In their team's colour, if they're on one, or the race's own T-shirt,
+		// if it has one (see `raceShirts.ts`).
+		runner: dressed(entry.runner, course.raceShirt, entry.team),
 		body: { ...startingBody(terrain, START_X - i * START_GAP), hat },
 		outAt: 0,
 	}))

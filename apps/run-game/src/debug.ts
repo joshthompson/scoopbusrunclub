@@ -27,7 +27,9 @@ import { unlockRunner } from './saved/unlocked'
  *   to see what comes after one (Endless's next course, a summary)
  * - `testPodium()`: straight to a Podium on Haga, 4 to 8 made-up Players,
  *   you on the arrows (WASD for someone else), the rest running about;
- *   `testPodium(2)`, say, for that many (1 to 8)
+ *   `testPodium(2)`, say, for that many (1 to 8); `testPodium(6, { teams:
+ *   true })` in Team Mode, Red and Blue in turn; `still: true` with nobody
+ *   running about, as a joined computer that isn't the Starter's has it
  * - `testHighScores()`: every high score table filled with made-up scores
  *   (club members, a long name, yours somewhere), and straight to them.
  *   Nothing's sent or saved; a reload brings the real ones back
@@ -46,7 +48,10 @@ declare global {
 		busOff: () => string
 		busOn: () => string
 		toFinish: () => string
-		testPodium: (players?: number) => string
+		testPodium: (
+			players?: number,
+			options?: { teams?: boolean; still?: boolean },
+		) => string
 		testHighScores: () => string
 		testUnlock: (who?: number | string) => string
 		testMedal: (medal?: Medal, course?: string) => string
@@ -57,6 +62,8 @@ declare global {
 export const [podiumTests, setPodiumTests] = createSignal(0)
 /** How many Players the test Podium has, if `testPodium` was told: 4 to 8 if not. */
 export let podiumPlayers: number | undefined
+/** And whether it's in Team Mode, and nobody's running about on it. */
+export let podiumOptions: { teams?: boolean; still?: boolean } = {}
 
 window.unlockAll = () => {
 	unlockUpTo(COURSES.length - 1)
@@ -79,7 +86,8 @@ window.toFinish = () => {
 	cheats.toFinish = true
 	return 'Off to the finish: just short of it, running'
 }
-window.testPodium = (players?: number) => {
+window.testPodium = (players, options = {}) => {
+	podiumOptions = options
 	podiumPlayers =
 		players === undefined
 			? undefined

@@ -415,6 +415,46 @@ export const DANCES = {
 		interval: 150,
 		moves: [{}, {}, { lift: 1 }, {}, { lift: 1 }, {}],
 	},
+	/**
+	 * A sailor's hornpipe: up on one foot, the other kicked out in front, a
+	 * telescope held up high; down; the other kicked out behind; the
+	 * telescope to the eye, and tipped up, looking out; a wing over the
+	 * eyes, looking out to sea; and a jump. Drawn by hand, Puffy's.
+	 */
+	hornpipe: {
+		interval: 160,
+		moves: [{}, { lift: 1 }, { bend: 1 }, { lift: 1 }, {}, {}, {}, { lift: 2 }],
+	},
+	/**
+	 * Shuffling a deck: gloves together on it; apart, the cards springing
+	 * from one hand to the other in an arc, and back; a fan of them held up,
+	 * then on their toes with it; the lot thrown up in the air, arms wide;
+	 * and a bow as they come down. Drawn by hand, the Game Master's, the die
+	 * of her head rolled as they go up.
+	 */
+	shuffle: {
+		interval: 170,
+		moves: [{}, {}, {}, {}, {}, { lift: 1 }, {}, { bend: 1 }],
+	},
+	/**
+	 * Facing you: arms down; scooping, both fists low in front; flung up,
+	 * delighted; a hop, headlights flashed; round on the spot, side on, back
+	 * on and the other side; and a honk, arms wide, lights on. Drawn by
+	 * hand, Scoopy's.
+	 */
+	honk: {
+		interval: 160,
+		moves: [{}, { bend: 1 }, {}, { lift: 2 }, {}, {}, {}, { lift: 1 }],
+	},
+	/**
+	 * The YMCA, facing you: arms down, then Y, M (hands on his head), C and
+	 * A; a knee up, a star jump, and down, arms out. Drawn by hand, Stick
+	 * Guy's.
+	 */
+	ymca: {
+		interval: 200,
+		moves: [{}, {}, {}, {}, {}, {}, { lift: 2 }, {}],
+	},
 	/** Round and round, hopping, chasing its tail. */
 	zoomies: {
 		interval: 110,
@@ -491,6 +531,14 @@ export const RUNNER_DANCES: Record<string, DanceName> = {
 	'man-bear-pig': 'rampage',
 	// A Mexican wave, a flipper at a time: drawn by hand.
 	'el-pinguino': 'mexicanWave',
+	// A hornpipe, his telescope up: drawn by hand.
+	puffy: 'hornpipe',
+	// A deck of cards shuffled and thrown up, the die rolled: drawn by hand.
+	'game-master': 'shuffle',
+	// Scooping, spinning round on his wheels and honking: drawn by hand.
+	scoopy: 'honk',
+	// The YMCA: drawn by hand.
+	'stick-guy': 'ymca',
 }
 
 /** A dance for anyone not in `RUNNER_DANCES`, from something about them that stays the same. */

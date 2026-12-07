@@ -171,7 +171,7 @@ export async function fetchLiveRoute(
 	return res.json()
 }
 
-/** An event on now, or one just finished (whose replay's on the home feed). */
+/** An event on now, or one recently finished (whose replay's on the home feed). */
 export interface CurrentLiveEvent {
 	raceId: string
 	raceName: string
@@ -179,7 +179,7 @@ export interface CurrentLiveEvent {
 	finishedAt?: number
 }
 
-/** The events live now, then any finished in the last day, newest first. */
+/** The events live now, then any finished in the last 12 hours, newest first. */
 export async function fetchCurrentLiveEvents(): Promise<CurrentLiveEvent[]> {
 	try {
 		const res = await fetch(`${CONVEX_URL}/api/live/current`)

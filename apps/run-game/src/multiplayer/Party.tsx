@@ -10,9 +10,13 @@ import {
 	untrack,
 } from 'solid-js'
 import type { Hat } from '../game/hats'
+import { createRaceBot } from '../game/raceBot'
 import type { Racer, RacerEntry, World } from '../game/world'
+import { type Controls, NOTHING_HELD } from '../input'
 import { playableBy } from '../minigames'
+import { playedUnlocks } from '../minigames/unlocks'
 import { playMenu, playTune } from '../music/music'
+import { bonusRunner } from '../runners/bonus'
 import {
 	effectsOn,
 	musicOn,
@@ -47,6 +51,7 @@ import {
 	type RoomMode,
 	type RoundKind,
 	type ShownReaction,
+	type TeamPlay,
 	newRoomCode,
 } from './protocol'
 import {
@@ -59,6 +64,7 @@ import {
 import { type Seat, createRoom, seatName, seatPlayable } from './room'
 import { roomModeInfo } from './roomModes'
 import { type RaceStream, createRaceStream, raceStart } from './stream'
+import { balanced } from './teamBots'
 import { keepScreenAwake } from './wakeLock'
 
 /**
@@ -180,6 +186,37 @@ export default function Party(props: { onLeave: () => void }) {
 	const [gameMode, setGameMode] = createSignal<GameMode>('scoop')
 	/** What its Rounds are: races, minigames, or both by turns. */
 	const [roundKind, setRoundKind] = createSignal<RoundKind>('races')
+	/** Whom they play for: themselves, or their team (see `TeamPlay`). */
+	const [teamPlay, setTeamPlay] = createSignal<TeamPlay>('free')
+	/** Played in teams: each seat's, as they race (see `Racer['team']`). */
+	const teamOf = (seat: Seat) =>
+		teamPlay() === 'teams' ? (seat.team ?? 0) : undefined
+	// Team Mode's bots, kept making up whichever team's short, as Players
+	// join, leave, pick who they'll be and swap teams: the same ones all
+	// through a go (see `balanced`). A Round on keeps those it started with.
+	createEffect(() => {
+		const teams = teamPlay() === 'teams'
+		// Only what it's balanced on: who they are, and their team.
+		const players = room.seats.map(
+			(s) =>
+				({
+					id: s.id,
+					character: s.character,
+					dropped: s.dropped,
+					team: s.team,
+					colour: s.colour,
+				}) as Seat,
+		)
+		untrack(() => {
+			const was = room.bots()
+			const next = balanced(was, players, teams)
+			if (JSON.stringify(next) === JSON.stringify(was)) return
+			room.setBots(next)
+			room.tellPhones()
+		})
+	})
+	/** Team Mode's bots, playing: not benched. */
+	const botsPlaying = () => room.bots().filter((b) => !b.benched)
 	const info = () => roomModeInfo(mode())
 	/** Every course raced, in the order they were, the latest last: for the next shuffle to keep clear of. */
 	const raced: number[] = []
@@ -194,7 +231,15 @@ export default function Party(props: { onLeave: () => void }) {
 	 * random, or every one, shuffled. By their place in `PLAYS`.
 	 */
 	const coursesFor = (mode: RoomMode, recent = raced) =>
-		lineUpFor(roundKind(), mode, Math.max(1, untrack(picked).length), recent)
+		lineUpFor(
+			roundKind(),
+			mode,
+			Math.max(
+				1,
+				untrack(() => picked().length + botsPlaying().length),
+			),
+			recent,
+		)
 	const [courses, setCourses] = createSignal(coursesFor(mode()))
 	/** How far through `courses` the Room's got. */
 	const [courseAt, setCourseAt] = createSignal(0)
@@ -282,6 +327,8 @@ export default function Party(props: { onLeave: () => void }) {
 	const [placings, setPlacings] = createSignal<Placing[]>([])
 	/** The last Round's leaderboard, as it ended, if it was a minigame: for the Results. */
 	const [lastBoard, setLastBoard] = createSignal<Board>()
+	/** Anyone the last Round unlocked here, by name: every minigame played, the Game Master. For the Results. */
+	const [unlockedNow, setUnlockedNow] = createSignal<string[]>([])
 	const [nextIn, setNextIn] = createSignal(RESULTS_SECONDS)
 	/** Pick and Choose: whose turn it is to pick the next course, by their seat's id; how long they've got; and which they're on. */
 	const [chooser, setChooser] = createSignal<string>()
@@ -387,6 +434,7 @@ export default function Party(props: { onLeave: () => void }) {
 		roomMode: mode(),
 		gameMode: gameMode(),
 		roundKind: roundKind(),
+		teamPlay: teamPlay(),
 		canStart: canStart(),
 		why: waitingFor(),
 	}))
@@ -529,6 +577,10 @@ export default function Party(props: { onLeave: () => void }) {
 			if (choosable()) chooseRoundKind(next)
 			room.tellPhones()
 		},
+		teamPlay: (next) => {
+			if (choosable()) setTeamPlay(next)
+			room.tellPhones()
+		},
 		finish: () => {
 			if (room.stage() === 'results' && info().repeats) toPodium()
 		},
@@ -630,7 +682,7 @@ export default function Party(props: { onLeave: () => void }) {
 	 */
 	function fitPlayers() {
 		const { minigame } = current()
-		const players = room.seats.filter(racesNext).length
+		const players = room.seats.filter(racesNext).length + botsPlaying().length
 		if (!minigame || playableBy(minigame, players)) return
 		const instead = minigamesFor(players)
 		const from = instead.length ? instead : RACES
@@ -655,8 +707,8 @@ export default function Party(props: { onLeave: () => void }) {
 		const front = racers.length ? (firstAt + roundNumber()) % racers.length : 0
 		return [...racers.slice(front), ...racers.slice(0, front)]
 	}
-	const lineUpInSeatOrder = () =>
-		room.seats.flatMap((seat, i): RacerEntry[] => {
+	const lineUpInSeatOrder = () => [
+		...room.seats.flatMap((seat, i): RacerEntry[] => {
 			const runner = seatPlayable(seat)
 			if (!runner || seat.waiting) return []
 			return [
@@ -668,10 +720,45 @@ export default function Party(props: { onLeave: () => void }) {
 					lag: room.lagFor(seat),
 					colour: seat.colour,
 					number: i + 1,
+					team: teamOf(seat),
 					hat: hats.get(seat.id),
 				},
 			]
-		})
+		}),
+		// And after them, any bots making up a team.
+		...botsPlaying().flatMap((bot, i): RacerEntry[] => {
+			const runner = seatPlayable(bot)
+			if (!runner) return []
+			return [
+				{
+					id: bot.id,
+					runner,
+					controls: botControls(bot.id),
+					colour: bot.colour,
+					number: room.seats.length + i + 1,
+					bot: true,
+					team: teamOf(bot),
+					hat: hats.get(bot.id),
+				},
+			]
+		}),
+	]
+
+	/**
+	 * What a bot's holding, each tick of a Round: a minigame's own bot's
+	 * say, or, racing, its own (see `createRaceBot`), afresh each Round.
+	 */
+	function botControls(id: string): () => Controls {
+		const race = createRaceBot()
+		let racer: Racer | undefined
+		return () => {
+			if (!world) return NOTHING_HELD
+			if (racer?.id !== id || !world.racers.includes(racer))
+				racer = world.racers.find((r) => r.id === id)
+			if (!racer) return NOTHING_HELD
+			return world.minigame ? world.minigame.bot(racer) : race(world, racer)
+		}
+	}
 
 	/** The Starter, who starts each Round from its start screen: see `Round`. */
 	const starterNow = () => {
@@ -733,9 +820,23 @@ export default function Party(props: { onLeave: () => void }) {
 			room.update(placing.seatId, (s) => {
 				s.points += placing.points
 			})
+		// A bot's, its own, benched since or not.
+		room.setBots((bots) =>
+			bots.map((bot) => {
+				const placing = placed.find((p) => p.seatId === bot.id)
+				return placing ? { ...bot, points: bot.points + placing.points } : bot
+			}),
+		)
 		setPlacings(placed)
 		// Its leaderboard, as it ended, before the world's gone.
 		setLastBoard(game && world ? boardOf(world, game) : undefined)
+		// A minigame played to the end on this big screen: every one, and
+		// the Game Master's unlocked, said over the Standings.
+		const unlocked = game
+			? playedUnlocks(game.id).flatMap((id) => bonusRunner(id)?.name ?? [])
+			: []
+		if (unlocked.length) play('cheer')
+		setUnlockedNow(unlocked)
 		// Between Rounds, by the clock: the Round's own are done with.
 		setReactions([])
 		world = undefined
@@ -868,6 +969,7 @@ export default function Party(props: { onLeave: () => void }) {
 				s.waiting = false
 				s.points = 0
 			})
+		room.setBots((bots) => bots.map((bot) => ({ ...bot, points: 0 })))
 		room.setPaused(false)
 		room.setStage('lobby')
 	}
@@ -983,6 +1085,8 @@ export default function Party(props: { onLeave: () => void }) {
 								seats={room.everyone()}
 								board={current().minigame ? lastBoard() : undefined}
 								baby={gameMode() === 'baby'}
+								teams={teamPlay() === 'teams'}
+								unlocked={unlockedNow()}
 								nextIn={nextIn()}
 								onNext={nextRound}
 								onFinish={info().repeats ? toPodium : undefined}
@@ -1003,6 +1107,7 @@ export default function Party(props: { onLeave: () => void }) {
 						<Match when={room.stage() === 'podium'}>
 							<Podium
 								title={info().label}
+								teams={teamPlay() === 'teams'}
 								rounds={roundNumber()}
 								seats={podium() ?? room.everyone()}
 								placings={placings()}
@@ -1020,6 +1125,8 @@ export default function Party(props: { onLeave: () => void }) {
 								onGameMode={chooseGameMode}
 								roundKind={roundKind()}
 								onRoundKind={chooseRoundKind}
+								teamPlay={teamPlay()}
+								onTeamPlay={setTeamPlay}
 								canStart={canStart()}
 								startingIn={startingIn()}
 								waitingFor={waitingFor()}

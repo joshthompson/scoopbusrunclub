@@ -1,21 +1,33 @@
 import { For, type JSX, Show, createSignal, onCleanup, onMount } from 'solid-js'
+import { TEAM_COLOURS, TEAM_NAMES } from '../game/teams'
 import type { Controls } from '../input'
 import type { Playable } from '../runners/playable'
+import { inTeam, inTeamPictures } from '../runners/raceShirts'
 import { play } from '../sfx'
 import { OUTLINED, OUTLINED_FLAT } from '../ui/Menu'
 import { RunStrip } from '../ui/RunStrip'
 import { Medal, ordinal, pts } from './Medal'
 import { NameTag, hatRise, tagOver } from './NameTag'
-import { PodiumPlay } from './PodiumPlay'
+import { PodiumPlay, type PodiumStart } from './PodiumPlay'
 import { PODIUM_BACK, PodiumScene } from './PodiumScene'
-import { type Placing, standingsOf } from './Results'
+import {
+	type Placing,
+	standingsOf,
+	teamStandingsOf,
+	winningTeam,
+	winningTeamOf,
+} from './Results'
 import { Worn } from './Worn'
 import {
+	BUNTING_ROWS,
 	PODIUM_CELL,
 	STEP_COLUMNS,
 	STEP_ROWS,
 	STEP_STAND,
+	bunting,
 	podiumStep,
+	teamStep,
+	teamStepColumns,
 } from './podiumArt'
 import { COLOURS, type Seat, seatName, seatPlayable } from './room'
 
@@ -56,13 +68,17 @@ const CONFETTI = Array.from({ length: 36 }, (_, i) => ({
 /**
  * The end of a Room's go, out on Haga: the Standings' top three on the
  * Podium, put up on its path, their medals round their necks, everyone
- * else beside it, and the Standings up in the corner, points and all.
+ * else beside it, and the Standings up in the corner, points and all. In
+ * Team Mode, won by a team: the whole of it up on one big step, gold
+ * medals all round, and the other team down on the ground beside it.
  * Up as long as everyone likes, running about on it: back to the lobby
  * only when the Host, or the Starter, says so.
  */
 export function Podium(props: {
 	/** How the Room went: Marathon, Backyard Ultra… */
 	title: string
+	/** Played in Team Mode: the team that won it, said over everything, if one did. */
+	teams?: boolean
 	rounds: number
 	seats: Seat[]
 	/** The last Round's, for anyone level on points. */
@@ -81,6 +97,29 @@ export function Podium(props: {
 }) {
 	const standings = () => standingsOf(props.seats, props.placings)
 	const top = () => standings().slice(0, 3)
+	/** Team Mode: "Red team wins!", or level, nothing. */
+	const winningTeamName = () => {
+		const team = winningTeam(props.seats, props.placings)
+		return team ? `${team} team wins!` : undefined
+	}
+	/** Team Mode, won by a team: its number. Level, or not Team Mode, none: the three steps. */
+	const won = () =>
+		props.teams ? winningTeamOf(props.seats, props.placings) : undefined
+	/** The team that won, all of it, in the order they came; and everyone else. */
+	const winners = () => standings().filter((s) => (s.team ?? 0) === won())
+	const losers = () => standings().filter((s) => (s.team ?? 0) !== won())
+	/** Where each starts, run about: the winning team along its step, gold medals all round. */
+	const teamStarts = (seat: Seat): PodiumStart | undefined => {
+		const at = winners().indexOf(seat)
+		return at < 0
+			? undefined
+			: {
+					step: TEAM_STEP,
+					along: (at + 0.5) / winners().length,
+					place: 1,
+					scale: 3,
+				}
+	}
 	/**
 	 * Who a seat's Player runs as, called what they go by: "Player 2", by
 	 * where they are in the Room, if they've not said (see `seatName`).
@@ -88,7 +127,31 @@ export function Podium(props: {
 	const named = (seat: Seat) => {
 		const runner = seatPlayable(seat)
 		const number = props.seats.findIndex((s) => s.id === seat.id) + 1
-		return runner && { ...runner, name: seatName(seat, number) }
+		// In Team Mode, in their team's colour, as they raced.
+		return (
+			runner &&
+			inTeamPictures(
+				{ ...runner, name: seatName(seat, number) },
+				props.teams ? (seat.team ?? 0) : undefined,
+			)
+		)
+	}
+	/**
+	 * As `named`, for running about (see `PodiumPlay`): their pictures marked
+	 * for their team, each frame shown in its colour as it's drawn, once
+	 * it's made. Its runners are made once, as it starts: off the title, in
+	 * a test, before the pictures are.
+	 */
+	const dressedOf = (seat: Seat) => {
+		const runner = seatPlayable(seat)
+		const number = props.seats.findIndex((s) => s.id === seat.id) + 1
+		return (
+			runner &&
+			inTeam(
+				{ ...runner, name: seatName(seat, number) },
+				props.teams ? (seat.team ?? 0) : undefined,
+			)
+		)
 	}
 	/** Whether the `i`th in the Standings is level on points with the one above or below. */
 	const level = (i: number) => {
@@ -99,7 +162,9 @@ export function Podium(props: {
 	onMount(() => play('cheer'))
 	// A crunch of stone as each step starts up out of the ground.
 	onMount(() => {
-		const rumbles = ([3, 2, 1] as const).map((place) =>
+		// One step, a team's: one crunch.
+		const rising = won() === undefined ? ([3, 2, 1] as const) : ([1] as const)
+		const rumbles = rising.map((place) =>
 			setTimeout(() => play('rubble'), RISE_FROM[place] * TICK_MS),
 		)
 		onCleanup(() => {
@@ -189,37 +254,59 @@ export function Podium(props: {
 				</For>
 			</div>
 
-			<div style={styles.title}>Finished!</div>
+			<div style={styles.title}>
+				{(props.teams && winningTeamName()) || 'Finished!'}
+			</div>
 			<div style={styles.subtitle}>
 				{props.title} · {props.rounds} Round{props.rounds === 1 ? '' : 's'}
 			</div>
 
 			<div style={styles.podium} ref={podium}>
-				{/* All three steps, always: one nobody's on, bare, but still there
-				    to jump on. */}
-				<For each={STEP_ORDER}>
-					{(place) => (
-						<Step
-							seat={top()[place]}
-							named={named}
-							place={(place + 1) as 1 | 2 | 3}
-							loose={!!props.controlsFor}
-							sunk={stepSunk((place + 1) as 1 | 2 | 3, ticks())}
-							onStep={(step) => {
-								const id = top()[place]?.id ?? `empty:${place + 1}`
-								steps.set(id, step)
-								placeOf.set(id, (place + 1) as 1 | 2 | 3)
-							}}
-						/>
-					)}
-				</For>
+				<Show
+					when={won() !== undefined}
+					fallback={
+						// All three steps, always: one nobody's on, bare, but still
+						// there to jump on.
+						<For each={STEP_ORDER}>
+							{(place) => (
+								<Step
+									seat={top()[place]}
+									named={named}
+									place={(place + 1) as 1 | 2 | 3}
+									loose={!!props.controlsFor}
+									sunk={stepSunk((place + 1) as 1 | 2 | 3, ticks())}
+									onStep={(step) => {
+										const id = top()[place]?.id ?? `empty:${place + 1}`
+										steps.set(id, step)
+										placeOf.set(id, (place + 1) as 1 | 2 | 3)
+									}}
+								/>
+							)}
+						</For>
+					}
+				>
+					<TeamStep
+						team={won() ?? 0}
+						winners={winners()}
+						losers={losers()}
+						named={named}
+						loose={!!props.controlsFor}
+						sunk={stepSunk(1, ticks())}
+						onStep={(step) => {
+							steps.set(TEAM_STEP, step)
+							placeOf.set(TEAM_STEP, 1)
+						}}
+					/>
+				</Show>
 			</div>
 
 			<Show when={props.controlsFor}>
 				{(controlsFor) => (
 					<PodiumPlay
 						standings={standings()}
-						playableOf={named}
+						starts={won() === undefined ? undefined : teamStarts}
+						playableOf={dressedOf}
+						still={(now) => ticksAt(now) <= RISE_END}
 						controlsFor={controlsFor()}
 						steps={() => steps}
 						sunk={(id, now) => {
@@ -235,26 +322,65 @@ export function Podium(props: {
 			{/* The Standings, everyone, up in the corner. */}
 			<div style={styles.board}>
 				<div style={styles.boardTitle}>Standings</div>
-				<For each={standings()}>
-					{(seat, i) => (
-						<div style={styles.row}>
-							<span style={styles.rank}>
-								<Show when={i() < 3} fallback={ordinal(i() + 1)}>
-									<Medal place={(i() + 1) as 1 | 2 | 3} size={1.5} />
-								</Show>
-							</span>
-							<span style={{ ...styles.chip, background: seat.colour }} />
-							<span style={styles.rowName}>{named(seat)?.name}</span>
-							<span style={styles.rowPoints}>
-								{pts(seat.points)}
-								<Show when={level(i())}>
-									<span title="Level on points: the last Round decided">*</span>
-								</Show>
-							</span>
-						</div>
-					)}
-				</For>
-				<Show when={standings().some((_, i) => level(i))}>
+				{/* Team Mode: each team, best first, its points, and who's on it
+				    under it, tabbed in, their own (as a team minigame's board). */}
+				<Show
+					when={props.teams}
+					fallback={
+						<For each={standings()}>
+							{(seat, i) => (
+								<div style={styles.row}>
+									<span style={styles.rank}>
+										<Show when={i() < 3} fallback={ordinal(i() + 1)}>
+											<Medal place={(i() + 1) as 1 | 2 | 3} size={1.5} />
+										</Show>
+									</span>
+									<span style={{ ...styles.chip, background: seat.colour }} />
+									<span style={styles.rowName}>{named(seat)?.name}</span>
+									<span style={styles.rowPoints}>
+										{pts(seat.points)}
+										<Show when={level(i())}>
+											<span title="Level on points: the last Round decided">
+												*
+											</span>
+										</Show>
+									</span>
+								</div>
+							)}
+						</For>
+					}
+				>
+					<For each={teamStandingsOf(props.seats, props.placings)}>
+						{(team, i) => (
+							<div style={i() ? styles.teamNext : undefined}>
+								<div style={styles.teamRow}>
+									<span style={styles.rank}>{ordinal(i() + 1)}</span>
+									<span
+										style={{ ...styles.teamChip, background: team.colour }}
+									/>
+									<span style={styles.rowName}>{team.name}</span>
+									<span style={styles.rowPoints}>{pts(team.points)}</span>
+								</div>
+								<For each={team.members}>
+									{(seat) => (
+										<div style={{ ...styles.row, ...styles.member }}>
+											<span
+												style={{
+													...styles.chip,
+													background: seat.colour,
+													'box-shadow': `0 0 0 2px ${team.colour}`,
+												}}
+											/>
+											<span style={styles.rowName}>{named(seat)?.name}</span>
+											<span style={styles.rowPoints}>{pts(seat.points)}</span>
+										</div>
+									)}
+								</For>
+							</div>
+						)}
+					</For>
+				</Show>
+				<Show when={!props.teams && standings().some((_, i) => level(i))}>
 					<div style={styles.footnote}>* Level: the last Round decides</div>
 				</Show>
 			</div>
@@ -265,6 +391,168 @@ export function Podium(props: {
 				</button>
 			</div>
 		</div>
+	)
+}
+
+/** The winning team's step's id, among the steps (see `PodiumPlay`). */
+const TEAM_STEP = 'team'
+
+/**
+ * Team Mode, won by a team: the whole of it, side by side, up on one big
+ * step, a gold medal round each of their necks; and, unless they're all
+ * running about (`loose`, see `PodiumPlay`), the other team stood on the
+ * ground either side of it, half each side.
+ */
+function TeamStep(props: {
+	team: number
+	/** The winning team, in the order they came; and the other team. */
+	winners: Seat[]
+	losers: Seat[]
+	named: (seat: Seat) => Playable | undefined
+	loose?: boolean
+	sunk: number
+	onStep?: (step: HTMLElement) => void
+}) {
+	const columns = () => teamStepColumns(props.winners.length)
+	const width = () => columns() * PODIUM_CELL
+	const points = () => props.winners.reduce((sum, s) => sum + s.points, 0)
+	/** How far up from the step's foot its lit top is, stood on. */
+	const standsAt = () => (STEP_ROWS[0] - STEP_STAND) * PODIUM_CELL
+	const half = () => Math.ceil(props.losers.length / 2)
+	const ground = (seats: Seat[]) => (
+		<Show when={!props.loose && seats.length}>
+			<div style={styles.ground}>
+				<For each={seats}>
+					{(seat) => <Stood seat={seat} named={props.named} scale={2.5} />}
+				</For>
+			</div>
+		</Show>
+	)
+	return (
+		<>
+			{ground(props.losers.slice(0, half()))}
+			<div
+				style={{
+					...styles.column,
+					position: 'relative',
+					width: `${width()}px`,
+					transform: props.sunk ? `translateY(${props.sunk}px)` : undefined,
+				}}
+			>
+				{/* WINNERS, on bunting over them, in their colour: its poles stood
+				    on the step's top, coming up out of the ground ahead of it. */}
+				<img
+					src={bunting(columns(), TEAM_COLOURS[props.team] ?? TEAM_COLOURS[0])}
+					alt="Winners"
+					class="pixelated"
+					style={{
+						position: 'absolute',
+						left: 0,
+						bottom: `${standsAt()}px`,
+						width: `${width()}px`,
+						height: `${BUNTING_ROWS * PODIUM_CELL}px`,
+						'clip-path':
+							props.sunk > standsAt()
+								? `inset(0 0 ${props.sunk - standsAt()}px 0)`
+								: undefined,
+					}}
+				/>
+				<div
+					style={{
+						display: 'flex',
+						'align-items': 'flex-end',
+						width: `${width()}px`,
+						// Stood on its lit top, in front of the step's back edge.
+						'margin-bottom': `${-STEP_STAND * PODIUM_CELL}px`,
+						position: 'relative',
+						'z-index': 1,
+					}}
+				>
+					<Show when={!props.loose}>
+						<For each={props.winners}>
+							{(seat) => (
+								<div
+									style={{
+										width: `${width() / props.winners.length}px`,
+										display: 'flex',
+										'justify-content': 'center',
+									}}
+								>
+									<Stood seat={seat} named={props.named} scale={3} place={1} />
+								</div>
+							)}
+						</For>
+					</Show>
+				</div>
+				<img
+					ref={(step) => props.onStep?.(step)}
+					src={teamStep(
+						props.winners.length,
+						TEAM_COLOURS[props.team] ?? TEAM_COLOURS[0],
+						TEAM_NAMES[props.team] ?? TEAM_NAMES[0],
+						points(),
+					)}
+					alt={`${TEAM_NAMES[props.team]} team`}
+					class="pixelated"
+					style={{
+						display: 'block',
+						width: `${width()}px`,
+						height: `${STEP_ROWS[0] * PODIUM_CELL}px`,
+						'clip-path': props.sunk
+							? `inset(0 0 ${props.sunk}px 0)`
+							: undefined,
+					}}
+				/>
+			</div>
+			{ground(props.losers.slice(half()))}
+		</>
+	)
+}
+
+/** Someone stood still, running on the spot: their hat on, their medal, if they've one, and their name over them. */
+function Stood(props: {
+	seat: Seat
+	named: (seat: Seat) => Playable | undefined
+	scale: number
+	place?: 1 | 2 | 3
+}) {
+	const runner = () => props.named(props.seat)
+	return (
+		<Show when={runner()}>
+			{(r) => (
+				<div
+					style={{
+						position: 'relative',
+						width: `${r().sprite.width * props.scale}px`,
+						height: `${r().sprite.height * props.scale}px`,
+					}}
+				>
+					<RunStrip
+						run={r().sprite.run}
+						width={r().sprite.width}
+						height={r().sprite.height}
+						scale={props.scale}
+						stride={props.place ? 0.4 : 0.6}
+					/>
+					<Worn
+						frame={r().sprite.run[0]}
+						width={r().sprite.width * props.scale}
+						height={r().sprite.height * props.scale}
+						scale={props.scale}
+						hat={props.seat.hat}
+						place={props.place}
+						sprite={r().sprite}
+					/>
+					<NameTag
+						colour={props.seat.colour}
+						size={11}
+						style={tagOver(hatRise(r(), props.seat.hat, props.scale))}
+					>
+						{r().name}
+					</NameTag>
+				</div>
+			)}
+		</Show>
 	)
 }
 
@@ -405,6 +693,13 @@ const styles = {
 		'align-items': 'center',
 		width: '170px',
 	},
+	/** Team Mode: the other team, stood on the ground beside the winners' step. */
+	ground: {
+		display: 'flex',
+		'align-items': 'flex-end',
+		gap: '18px',
+		margin: '0 22px',
+	},
 	chip: {
 		display: 'inline-block',
 		width: '10px',
@@ -454,6 +749,29 @@ const styles = {
 		'text-overflow': 'ellipsis',
 	},
 	rowPoints: { color: '#ffd23f' },
+	/** Team Mode: a team's row, over who's on it. */
+	teamRow: {
+		display: 'flex',
+		'align-items': 'center',
+		gap: '6px',
+		height: '26px',
+		'font-size': '16px',
+		'white-space': 'nowrap',
+	},
+	teamChip: {
+		display: 'inline-block',
+		width: '12px',
+		height: '12px',
+		border: '2px solid white',
+	},
+	/** Someone on a team, under its row: tabbed in, past where the places are. */
+	member: { 'padding-left': '34px' },
+	/** The next team down: a line between it and the one over it. */
+	teamNext: {
+		'border-top': '2px solid rgba(255, 255, 255, 0.25)',
+		'margin-top': '3px',
+		'padding-top': '2px',
+	},
 	/** Under the Standings, if anyone's level on points: what put them in order. */
 	footnote: {
 		'font-size': '11px',

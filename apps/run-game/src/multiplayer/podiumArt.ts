@@ -1,4 +1,10 @@
-import { pixelText, pixelTextWidth, svgUrl } from '../courses/kit/pixelArt'
+import {
+	glyphRows,
+	pixelText,
+	pixelTextWidth,
+	svgUrl,
+} from '../courses/kit/pixelArt'
+import { mixHex } from '../draw/art/hats'
 
 /**
  * The Podium's steps, drawn as pixel art: stone blocks stood on the
@@ -56,27 +62,12 @@ function trophy(x: number, y: number) {
 	].join('')
 }
 
-/** `text` in pixel letters, in the middle of a step, `y` down. */
-const centred = (text: string, y: number, fill: string) =>
-	pixelText(
-		text,
-		Math.floor((STEP_COLUMNS - pixelTextWidth(text, 1)) / 2),
-		y,
-		1,
-		fill,
-	)
+/** `text` in pixel letters, in the middle of a step `w` wide, `y` down. */
+const centred = (text: string, y: number, fill: string, w = STEP_COLUMNS) =>
+	pixelText(text, Math.floor((w - pixelTextWidth(text, 1)) / 2), y, 1, fill)
 
-/**
- * The step for `place`, its top edge in the colour of whoever's `on` it, and
- * their points along its foot: as an image's URL. With nobody on it, bare:
- * no place on it, nor points.
- */
-export function podiumStep(
-	place: 1 | 2 | 3,
-	on: { points: number; colour: string } | undefined,
-) {
-	const rows = STEP_ROWS[place - 1]
-	const w = STEP_COLUMNS
+/** A step's stone, `w` wide and `rows` tall: its front, its top, edged in `colour`, and its foot. */
+function stone(w: number, rows: number, colour: string) {
 	const parts: string[] = []
 	// Its front, stone, lit down its left, in shade down its right, a
 	// course of mortar every so often, the joints staggered.
@@ -91,27 +82,163 @@ export function podiumStep(
 	// Its top, lit, its front edge, and a strip of their colour along it.
 	parts.push(rect(0, 0, w, 3, TOP))
 	parts.push(rect(0, 2, w, 1, TOP_SHADE))
-	parts.push(rect(0, 3, w, 1, on?.colour ?? TOP_SHADE))
+	parts.push(rect(0, 3, w, 1, colour))
 	parts.push(rect(0, 4, w, 1, EDGE))
 	// Its foot, darker.
 	parts.push(rect(0, rows - 4, w, 4, FOOT))
 	parts.push(rect(0, rows - 1, w, 1, FOOT_SHADE))
+	return parts
+}
+
+/** A plaque, `label` on it in `fill`, in the middle of a step `w` wide, its top `y` down. */
+function plaque(label: string, y: number, fill: string, w: number) {
+	const wide = pixelTextWidth(label, 1) + 8
+	const left = Math.floor((w - wide) / 2)
+	return [
+		rect(left - 1, y, wide + 2, 11, PLAQUE_RIM),
+		rect(left, y + 1, wide, 9, PLAQUE),
+		centred(label, y + 2, fill, w),
+	]
+}
+
+/** Their points, on a plaque along the foot of a step `w` wide and `rows` tall. */
+function points(score: number, w: number, rows: number) {
+	const label = `${score} PTS`
+	const wide = pixelTextWidth(label, 1) + 6
+	const left = Math.floor((w - wide) / 2)
+	return [
+		rect(left, rows - 12, wide, 10, PLAQUE_RIM),
+		rect(left + 1, rows - 11, wide - 2, 8, PLAQUE),
+		centred(label, rows - 10, GOLD, w),
+	]
+}
+
+/** How wide the winning team's step is, in cells, for each of them stood on it, and at the least. */
+export const TEAM_STEP_SLOT = 32
+export const teamStepColumns = (count: number) =>
+	Math.max(BUNTING_LEAST, count * TEAM_STEP_SLOT)
+
+/**
+ * The winning team's step, in Team Mode: one, as tall as first place's,
+ * wide enough for all of them, `count`, side by side; its top edged in
+ * their `colour`, their team's `name` on its plaque, the trophy, and their
+ * points, all told, along its foot. As an image's URL.
+ */
+export function teamStep(
+	count: number,
+	colour: string,
+	name: string,
+	score: number,
+) {
+	const rows = STEP_ROWS[0]
+	const w = teamStepColumns(count)
+	const parts = stone(w, rows, colour)
+	parts.push(...plaque(name.toUpperCase(), 6, colour, w))
+	parts.push(trophy(Math.floor((w - 14) / 2), 18))
+	parts.push(...points(score, w, rows))
+	return svgUrl(w, rows, parts.join(''))
+}
+
+/**
+ * The step for `place`, its top edge in the colour of whoever's `on` it, and
+ * their points along its foot: as an image's URL. With nobody on it, bare:
+ * no place on it, nor points.
+ */
+export function podiumStep(
+	place: 1 | 2 | 3,
+	on: { points: number; colour: string } | undefined,
+) {
+	const rows = STEP_ROWS[place - 1]
+	const w = STEP_COLUMNS
+	const parts = stone(w, rows, on?.colour ?? TOP_SHADE)
 	if (!on) return svgUrl(w, rows, parts.join(''))
 	// Its plaque, near the top: its place.
-	const label = `#${place}`
-	const plaqueWide = pixelTextWidth(label, 1) + 8
-	const plaqueLeft = Math.floor((w - plaqueWide) / 2)
-	parts.push(rect(plaqueLeft - 1, 6, plaqueWide + 2, 11, PLAQUE_RIM))
-	parts.push(rect(plaqueLeft, 7, plaqueWide, 9, PLAQUE))
-	parts.push(centred(label, 8, place === 1 ? GOLD : LETTERS))
+	parts.push(...plaque(`#${place}`, 6, place === 1 ? GOLD : LETTERS, w))
 	// The winner's: a trophy, under the plaque.
 	if (place === 1) parts.push(trophy(Math.floor((w - 14) / 2), 18))
 	// The points, on a plaque along its foot.
-	const score = `${on.points} PTS`
-	const scoreWide = pixelTextWidth(score, 1) + 6
-	const scoreLeft = Math.floor((w - scoreWide) / 2)
-	parts.push(rect(scoreLeft, rows - 12, scoreWide, 10, PLAQUE_RIM))
-	parts.push(rect(scoreLeft + 1, rows - 11, scoreWide - 2, 8, PLAQUE))
-	parts.push(centred(score, rows - 10, GOLD))
+	parts.push(...points(on.points, w, rows))
+	return svgUrl(w, rows, parts.join(''))
+}
+
+/** The word the winning team's bunting spells, a pennant a letter. */
+const BUNTING_WORD = 'WINNERS'
+/** A pennant's size, in cells: as small as still takes a letter, down to its 7th row. */
+const PENNANT_WIDE = 9
+const PENNANT_TALL = 13
+/** From one pennant's left to the next's. */
+const PENNANT_PITCH = 11
+/** How far in from each end of the bunting the pennants start: a pole, and a little rope. */
+const BUNTING_END = 5
+/** How narrow the winning team's step can be: wide enough for the bunting over it. */
+const BUNTING_LEAST = BUNTING_WORD.length * PENNANT_PITCH + BUNTING_END * 2
+/**
+ * How tall the bunting's poles are, in cells, from the step's lit top:
+ * its rope up under the Podium's title, clear of the winners' name tags.
+ */
+export const BUNTING_ROWS = 67
+/** How far down the rope hangs, in the middle. */
+const BUNTING_SAG = 2
+
+const POLE = '#8a5a33'
+const POLE_LIT = '#b07a45'
+const POLE_SHADE = '#6a4325'
+const ROPE = '#4e3b2e'
+const LETTER = '#ffffff'
+
+/**
+ * Bunting, over the winning team's step, in Team Mode: a pole stood on each
+ * end of its top, a rope hung between them, and on it a pennant in their
+ * `colour` for each letter of WINNERS, each hung straight down from it.
+ * `columns` wide, as the step, `BUNTING_ROWS` tall. As an image's URL.
+ */
+export function bunting(columns: number, colour: string) {
+	const w = columns
+	const rows = BUNTING_ROWS
+	const parts: string[] = []
+	const lit = mixHex(colour, '#ffffff', 0.3)
+	const shade = mixHex(colour, '#000000', 0.35)
+	// The poles, lit down their left, a gold knob on each.
+	for (const left of [1, w - 3]) {
+		parts.push(rect(left, 2, 2, rows - 2, POLE))
+		parts.push(rect(left, 2, 1, rows - 2, POLE_LIT))
+		parts.push(rect(left + 1, rows - 3, 1, 3, POLE_SHADE))
+		parts.push(rect(left - 1, 0, 4, 2, GOLD))
+		parts.push(rect(left - 1, 0, 1, 1, GOLD_LIT))
+		parts.push(rect(left + 2, 1, 1, 1, GOLD_SHADE))
+	}
+	// The rope, from the top of one to the other, hanging a little.
+	const from = 3
+	const to = w - 4
+	const ropeAt = (x: number) => {
+		const t = (x - from) / (to - from)
+		return 3 + Math.round(BUNTING_SAG * 4 * t * (1 - t))
+	}
+	for (let x = from; x <= to; x++) parts.push(rect(x, ropeAt(x), 1, 1, ROPE))
+	// The pennants, a letter each, spread along it, each hung straight down
+	// from where it is.
+	const spread = (w - BUNTING_END * 2 - PENNANT_PITCH * BUNTING_WORD.length) / 2
+	;[...BUNTING_WORD].forEach((letter, i) => {
+		const left = Math.round(BUNTING_END + spread + i * PENNANT_PITCH + 1)
+		const top = ropeAt(left + Math.floor(PENNANT_WIDE / 2)) + 1
+		const half = Math.floor(PENNANT_WIDE / 2)
+		for (let r = 0; r < PENNANT_TALL; r++) {
+			// Narrowing to a point, an odd width each row, so it's even about
+			// its middle.
+			const reach = Math.floor((half + 0.5) * (1 - r / PENNANT_TALL))
+			const x = left + half - reach
+			const wide = reach * 2 + 1
+			parts.push(rect(x, top + r, wide, 1, r === 0 ? lit : colour))
+			// Its edges, in shade.
+			parts.push(rect(x, top + r, 1, 1, shade))
+			parts.push(rect(x + wide - 1, top + r, 1, 1, shade))
+		}
+		// Its letter, in the wide part of it.
+		glyphRows(letter).forEach((row, r) => {
+			for (let c = 0; c < row.length; c++)
+				if (row[c] === '#')
+					parts.push(rect(left + 2 + c, top + 1 + r, 1, 1, LETTER))
+		})
+	})
 	return svgUrl(w, rows, parts.join(''))
 }

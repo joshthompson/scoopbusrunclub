@@ -1,3 +1,4 @@
+import { PATH_BACK, PATH_FRONT } from '../../game/constants'
 import type { CaveTiles } from '../types'
 import {
 	type PixelRect,
@@ -262,6 +263,160 @@ export const HOSPITAL_TILES: CaveTiles = {
 	wall: wallTile(),
 }
 
+/**
+ * The atrium's walls, where it's open two floors up, over the escalators:
+ * 120 by 480, the pale green panels going on up past where the floor
+ * upstairs would be, with no handrail or skirting there, only down at the
+ * ground floor's. The ground floor's at 490, 10 down a tile, as the
+ * hospital's own walls; upstairs, at 250, there's nothing.
+ */
+function atriumWallTile() {
+	const t = tile(120, 480)
+	t.rect(0, 0, 120, 480, WALL)
+	// Tall panels, a seam between each, and across them now and then.
+	t.rect(0, 10, 2, 434, WALL_PANEL)
+	t.rect(60, 10, 2, 434, WALL_PANEL)
+	for (const y of [120, 250, 360]) t.rect(0, y, 120, 2, WALL_PANEL)
+	// The ground floor's wainscot, handrail and skirting.
+	t.rect(0, 448, 120, 32, WAINSCOT)
+	t.rect(0, 478, 120, 2, WAINSCOT_DARK)
+	t.rect(0, 0, 120, 8, WAINSCOT)
+	t.rect(0, 6, 120, 4, SKIRTING)
+	t.rect(0, 444, 120, 4, RAIL)
+	t.rect(0, 444, 120, 2, RAIL_LIT)
+	for (const x of [20, 80]) t.rect(x, 448, 4, 4, STEEL_DARK)
+	return { asset: t.url(), width: 120, height: 480 }
+}
+
+/** The hospital's tiles where its atrium's open two floors up: over the lobby, the gallery along its back, and the escalator. */
+export const ATRIUM_TILES: CaveTiles = {
+	...HOSPITAL_TILES,
+	wall: atriumWallTile(),
+}
+
+/** The floor upstairs: its far edge, its vinyl, and its near edge, as the corridor's. */
+const UPSTAIRS_BACK = '#b1c2ab'
+const UPSTAIRS = '#d3dece'
+const UPSTAIRS_EDGE = '#f2f5f0'
+const VINYL_JOINT = 'rgba(70, 92, 100, 0.16)'
+const VINYL_SHINE = 'rgba(255, 255, 255, 0.45)'
+/** Its slab, concrete, its edge, as the floor's front everywhere. */
+const SLAB = '#8f969c'
+const SLAB_LIT = '#9ba2a7'
+const SLAB_SEAM = '#80878d'
+const SLAB_GRIT = '#838a91'
+const CEILING_SHADOW = 'rgba(40, 10, 20, 0.28)'
+/** A balustrade's glass. */
+const BALUSTRADE_GLASS = 'rgba(196, 226, 240, 0.4)'
+
+/**
+ * A gallery: a corridor upstairs, along the back of the atrium, looking
+ * down over the lobby; set back behind it, out of everyone's way, nobody's
+ * to get up there. Its wall, with the handrail and wainscot along it as
+ * upstairs, its floor, and the edge of its slab, the lobby's wall going on
+ * down under it. Its glass balustrade, along its front, is a picture of
+ * its own (see `balustrade`), over whoever's stood at it. `width` world
+ * pixels along, from its wall's handrail down to the shadow under its
+ * slab: `floor` down from its top is the back of its floor, against the
+ * wall, and `under` its slab's underside.
+ */
+export function gallery(width: number) {
+	const W = width / 2
+	const RAIL_AT = 1
+	const WAINSCOT_AT = 3
+	const SKIRTING_AT = 22
+	const FLOOR = 24
+	const DEEP = 12
+	const SLAB_DEEP = 9
+	const H = FLOOR + DEEP + SLAB_DEEP + 1
+	const random = seeded(48161)
+	const rects: PixelRect[] = [
+		// The wall behind it, as the corridor's: the handrail, the wainscot
+		// under it, and the skirting.
+		[0, RAIL_AT, W, 2, RAIL],
+		[0, RAIL_AT, W, 1, RAIL_LIT],
+		[0, WAINSCOT_AT, W, SKIRTING_AT - WAINSCOT_AT, WAINSCOT],
+		[0, SKIRTING_AT - 4, W, 1, WAINSCOT_DARK],
+		[0, SKIRTING_AT, W, 2, SKIRTING],
+		// Its floor: the far edge, the vinyl, the near edge.
+		[0, FLOOR, W, 1, UPSTAIRS_BACK],
+		[0, FLOOR + 1, W, DEEP - 2, UPSTAIRS],
+		[0, FLOOR + DEEP - 1, W, 1, UPSTAIRS_EDGE],
+		// The edge of its slab, lit along its top, a seam along its bottom.
+		[0, FLOOR + DEEP, W, SLAB_DEEP, SLAB],
+		[0, FLOOR + DEEP, W, 1, SLAB_LIT],
+		[0, FLOOR + DEEP + SLAB_DEEP - 1, W, 1, SLAB_SEAM],
+		// The shadow it casts on the wall under it.
+		[0, H - 1, W, 1, CEILING_SHADOW],
+	]
+	for (let x = 10; x < W; x += 30)
+		rects.push([x, WAINSCOT_AT, 2, 2, STEEL_DARK])
+	// The vinyl's joints, each with a sheen along it, as the corridor's.
+	for (let x = 0; x < W; x += 30)
+		rects.push(
+			[x, FLOOR + 1, 1, DEEP - 2, VINYL_JOINT],
+			[x + 1, FLOOR + 1, 1, DEEP - 2, VINYL_SHINE],
+		)
+	// Grit in the slab, a few at a time.
+	for (let n = 0; n * 12 < W; n++)
+		rects.push([
+			Math.floor(random() * W),
+			FLOOR + DEEP + 2 + Math.floor(random() * (SLAB_DEEP - 4)),
+			1,
+			1,
+			SLAB_GRIT,
+		])
+	return {
+		asset: pixelArt(W, H, rects),
+		width,
+		height: H * 2,
+		floor: FLOOR * 2,
+		/** Its slab's underside, down from its top. */
+		under: (H - 1) * 2,
+	}
+}
+
+/**
+ * A gallery's balustrade, along the front of its floor: glass, a steel
+ * handrail along its top, a post every so often, and a glass panel across
+ * its end over the escalator, `end`, up to a person's shoulder. Drawn over
+ * whoever's leaning on it. `width` world pixels along, and `height` from
+ * the end panel's top down to the floor's front edge, its handrail
+ * `rail` down from its top.
+ */
+export function balustrade(width: number, end: 'left' | 'right') {
+	const W = width / 2
+	const RAIL_AT = 12
+	const H = 34
+	const rects: PixelRect[] = [
+		[0, RAIL_AT + 2, W, H - RAIL_AT - 3, BALUSTRADE_GLASS],
+		[0, H - 1, W, 1, STEEL],
+		[0, RAIL_AT, W, 2, STEEL],
+		[0, RAIL_AT, W, 1, STEEL_LIT],
+	]
+	for (let x = 20; x < W - 4; x += 40)
+		rects.push([x, RAIL_AT + 2, 1, H - RAIL_AT - 3, STEEL_DARK])
+	for (let x = 6; x < W - 6; x += 60)
+		rects.push(
+			[x, RAIL_AT + 5, 1, 2, 'rgba(255, 255, 255, 0.7)'],
+			[x + 1, RAIL_AT + 4, 1, 2, 'rgba(255, 255, 255, 0.7)'],
+		)
+	const e = end === 'right' ? W - 3 : 0
+	rects.push(
+		[e, 2, 3, H - 3, BALUSTRADE_GLASS],
+		[e, 0, 3, 2, STEEL],
+		[e, 0, 3, 1, STEEL_LIT],
+		[end === 'right' ? W - 1 : 0, 2, 1, H - 2, STEEL_DARK],
+		[e + 1, 4, 1, 3, 'rgba(255, 255, 255, 0.7)'],
+	)
+	return {
+		asset: pixelArt(W, H, rects),
+		width,
+		height: H * 2,
+		rail: RAIL_AT * 2,
+	}
+}
+
 // --- Solna, behind the plaza ------------------------------------------------
 
 const rect = (x: number, y: number, w: number, h: number, fill: string) =>
@@ -315,6 +470,57 @@ export const SOLNA_FAR = (() => {
 	out += rect(740, 30, 70, 2, '#9fb0c0')
 	out += rect(806, 32, 2, 10, '#9fb0c0')
 	return svgUrl(W, 160, out)
+})()
+
+/**
+ * Norra Tornen, the two towers in Hagastaden, over the road from the
+ * hospital: Innovationen, the taller, and Helix. Each a stack of pale
+ * concrete boxes, a window in each, jutting out a little this way and
+ * that, floor on floor, so their sides are jagged; stepping in towards
+ * their tops. Rising out of the far band's roofs, for its `spires`: a
+ * strip 2400 wide, so they're there once, ahead, on the way to the doors,
+ * and 300 tall, their feet at its bottom, behind the roofs.
+ */
+export const NORRA_TORNEN = (() => {
+	const W = 2400
+	const H = 300
+	const random = seeded(17107)
+	const CONCRETE = '#d9d3c4'
+	const CONCRETE_LIT = '#e8e3d6'
+	const CONCRETE_SHADE = '#c2bdb2'
+	const GLASS = '#8ea4ba'
+	const GLASS_LIT = '#a8bccd'
+	const FLOOR = 12
+	let out = ''
+	/** A tower, its middle at `middle`, `width` at its foot, `floors` high, stepping in from `steps` of the way up. */
+	const tower = (
+		middle: number,
+		width: number,
+		floors: number,
+		steps: number,
+	) => {
+		for (let f = 0; f < floors; f++) {
+			const y = H - (f + 1) * FLOOR
+			// Narrower, the higher it gets past where it starts stepping in.
+			const inBy = Math.max(0, Math.ceil((f - floors * steps) / 2)) * 6
+			const half = width / 2 - inBy
+			// Its boxes jutting out, or in, a little, floor by floor.
+			const left = middle - half + even((random() - 0.5) * 10)
+			const right = middle + half + even((random() - 0.5) * 10)
+			out += rect(left, y, right - left, FLOOR, CONCRETE)
+			out += rect(left, y, right - left, 2, CONCRETE_LIT)
+			out += rect(right - 6, y + 2, 6, FLOOR - 2, CONCRETE_SHADE)
+			// A window to each box, the boxes staggered floor to floor.
+			for (let x = left + 4 + (f % 2) * 6; x + 8 <= right - 4; x += 12) {
+				out += rect(x, y + 4, 8, 6, GLASS)
+				out += rect(x, y + 4, 2, 6, GLASS_LIT)
+			}
+		}
+	}
+	// Innovationen, the taller, and Helix, to its right, sky between them.
+	tower(736, 72, 17, 0.55)
+	tower(620, 90, 20, 0.6)
+	return svgUrl(W, H, out)
 })()
 
 /**
@@ -1096,62 +1302,168 @@ export const exitSign = svgUrl(
 // --- The escalators ---------------------------------------------------------
 
 /**
- * An escalator's far side, along its steps: a glass balustrade, its black
- * handrail running along the top, the steel skirt along the steps, and
- * its ends curling down to the floor. 250 by 150 cells, from the floor at
- * its foot in the bottom left (bottom right, going down) to its handrail's
- * top at its head in the top right, 30 cells over the steps. World pixels
- * twice that.
+ * An escalator, in world pixels: how far it goes along, and up; how far
+ * it's level at each end, where its steps come up out of the floor and
+ * go back into it; and how long a step is, along.
  */
-function escalator(down: boolean) {
-	const W = 250
-	const H = 150
-	const RISE = 120
+const ESC_LENGTH = 500
+const ESC_RISE = 240
+const ESC_FLAT = 10
+const ESC_TREAD = 16
+/** How far over the floor at its foot its picture goes, to its handrail's top at its head; and on down under it, to its steps' near edge. */
+const ESC_OVER = ESC_RISE + PATH_BACK + 62
+const ESC_UNDER = PATH_FRONT + 4
+
+/** Its steps: each one's far edge, its tread, the grooves along it, its near edge, lit, and the yellow along its nose. */
+const STEP_BACK = '#6d767c'
+const STEP_TREAD = '#a2abb1'
+const STEP_GROOVE = '#959ea4'
+const STEP_EDGE = '#c9d0d4'
+const STEP_YELLOW = '#e8c23a'
+/** Its works, dark, under and behind the steps; and the steps' sides, down to the floor's front. */
+const STEP_WORKS = '#4a5258'
+const STEP_SIDE = '#596167'
+/** Its handrail, black rubber, lit along its top, a seam in it every so often going round with it. */
+const HANDRAIL = '#1f2326'
+const HANDRAIL_LIT = '#4a5056'
+const HANDRAIL_SEAM = '#6a7178'
+/** The comb plates at its ends, chequered steel. */
+const COMB = '#b4bcc1'
+
+/**
+ * An escalator going, a frame for each cell its steps have gone along,
+ * till they're back where they started, a step on: its glass balustrade
+ * along the far side of its steps, the black handrail along its top going
+ * round with them, the steel skirt along the steps, and the steps
+ * themselves, each with a yellow nose, coming up out of the floor at its
+ * foot, rising, and going back in at its head, a comb plate at either end.
+ * From the floor at its foot in the bottom left (bottom right, going down)
+ * to its handrail's top at its head in the top right. Up, the steps go
+ * right, up it; down, mirrored, they go right too, down it.
+ */
+function escalatorFrames(down: boolean) {
+	const W = ESC_LENGTH / 2
+	const H = (ESC_OVER + ESC_UNDER) / 2
+	/** A step's length, in cells: as many frames as there are. */
+	const STEP = ESC_TREAD / 2
+	const BACK = PATH_BACK / 2
+	const FRONT = PATH_FRONT / 2
 	const RAIL = 30
-	/** Where the steps are, `x` along, a y. */
-	const steps = (x: number) => H - (RISE * Math.max(0, Math.min(W, x))) / W
-	const rects: PixelRect[] = []
-	for (let x = 0; x < W; x += 2) {
-		const top = Math.round(steps(x + 1))
-		// Its ends: the handrail curling down to the floor at its foot, and
-		// to the landing at its head.
-		const end = Math.min(x, W - x)
-		const curl =
-			end < 16
-				? Math.round(RAIL * (1 - Math.sqrt(1 - ((16 - end) / 16) ** 2)))
-				: 0
-		const rail = top - RAIL + curl
-		rects.push(
-			// The glass, a pale tint.
-			[x, rail + 3, 2, top - rail - 7, 'rgba(196, 226, 240, 0.4)'],
-			// The handrail, black rubber, lit along its top.
-			[x, rail, 2, 3, '#1f2326'],
-			[x, rail, 2, 1, '#4a5056'],
-			// The skirt, steel, along the steps.
-			[x, top - 4, 2, 4, STEEL],
-			[x, top - 4, 2, 1, STEEL_LIT],
+	const SKIRT = 4
+	/** The floor, as it is under anyone on it, `x` cells along: a y, in cells. */
+	const floor = (x: number) => {
+		const along = Math.max(
+			0,
+			Math.min(ESC_LENGTH - 2 * ESC_FLAT, 2 * x + 1 - ESC_FLAT),
 		)
-		// The glass's posts, occasionally.
-		if (x % 40 === 20) rects.push([x, rail + 3, 2, top - rail - 7, STEEL_DARK])
-		// A glint across the glass.
-		if (x % 60 < 6)
-			rects.push([x, rail + 8 + (x % 60), 2, 4, 'rgba(255,255,255,0.7)'])
+		const slope = ESC_RISE / (ESC_LENGTH - 2 * ESC_FLAT)
+		return Math.round((ESC_OVER - along * slope) / 2)
 	}
-	return {
-		asset: pixelArt(W, H, down ? flipped(W, rects) : rects),
-		width: W * 2,
-		height: H * 2,
+	const frame = (phase: number) => {
+		const rects: PixelRect[] = []
+		for (let x = 0; x < W; x++) {
+			const ground = floor(x)
+			// The step it's on: where that starts, and its tread, level, as
+			// high as the floor is under its middle.
+			const start = x - ((((x - ESC_FLAT / 2 - phase) % STEP) + STEP) % STEP)
+			const tread = floor(start + STEP / 2)
+			const top = tread - BACK
+			// The balustrade: its handrail curling down to the floor at
+			// either end, the glass under it, a post every so often, and a
+			// glint across it.
+			const end = Math.min(x, W - 1 - x)
+			const curl =
+				end < 16
+					? Math.round(RAIL * (1 - Math.sqrt(1 - ((16 - end) / 16) ** 2)))
+					: 0
+			const skirt = ground - BACK - SKIRT
+			const rail = ground - BACK - RAIL + curl
+			if (skirt - rail - 3 > 0) {
+				rects.push([
+					x,
+					rail + 3,
+					1,
+					skirt - rail - 3,
+					'rgba(196, 226, 240, 0.4)',
+				])
+				if (x % 40 === 20)
+					rects.push([x, rail + 3, 1, skirt - rail - 3, STEEL_DARK])
+				if (x % 60 < 3)
+					rects.push([
+						x,
+						rail + 4 + ((x % 60) >> 1),
+						1,
+						2,
+						'rgba(255,255,255,0.7)',
+					])
+			}
+			rects.push([x, rail, 1, 3, HANDRAIL], [x, rail, 1, 1, HANDRAIL_LIT])
+			if ((((x - phase) % STEP) + STEP) % STEP === 0)
+				rects.push([x, rail + 1, 1, 1, HANDRAIL_SEAM])
+			if (x < 7 || x >= W - 7) {
+				// A comb plate, level with the floor, its teeth yellow where
+				// the steps go under it.
+				rects.push(
+					[x, ground - BACK, 1, BACK + FRONT, COMB],
+					[x, ground - BACK, 1, 2, STEEL_DARK],
+					[x, ground + FRONT, 1, 1, STEEL_LIT],
+				)
+				for (
+					let y = ground - BACK + 4 + (x % 2) * 2;
+					y < ground + FRONT;
+					y += 4
+				)
+					rects.push([x, y, 1, 1, STEEL])
+				if (x === 6 || x === W - 7)
+					rects.push([x, ground - BACK + 2, 1, BACK + FRONT - 2, STEP_YELLOW])
+			} else {
+				// Its works, dark, where the step's down below the skirt.
+				if (top > ground - BACK)
+					rects.push([x, ground - BACK, 1, top - ground + BACK, STEP_WORKS])
+				// The step: its far edge, its tread, grooved along, its nose
+				// yellow, and its near edge lit; and its side, under it, down
+				// to the floor's front.
+				rects.push(
+					[x, top, 1, 2, STEP_BACK],
+					[x, top + 2, 1, BACK + FRONT - 2, STEP_TREAD],
+				)
+				for (let y = top + 5; y < tread + FRONT - 1; y += 4)
+					rects.push([x, y, 1, 1, STEP_GROOVE])
+				if (x === start)
+					rects.push([x, top + 2, 1, BACK + FRONT - 2, STEP_YELLOW])
+				rects.push([x, tread + FRONT, 1, 1, STEP_EDGE])
+				if (ground > tread)
+					rects.push([x, tread + FRONT + 1, 1, ground - tread, STEP_SIDE])
+			}
+			// The skirt, steel, along the steps' far side, over their edges.
+			rects.push([x, skirt, 1, SKIRT, STEEL], [x, skirt, 1, 1, STEEL_LIT])
+		}
+		return pixelArt(W, H, down ? flipped(W, rects) : rects)
 	}
+	const frames = Array.from({ length: STEP }, (_, phase) => frame(phase))
+	// Down, mirrored: played backwards, so its steps go right, down it.
+	return down ? frames.map((_, i) => frames[(STEP - i) % STEP]) : frames
 }
 
 /**
- * The escalator's side, up from the ground floor to the next, along the
- * far side of its steps: a balustrade of glass, its handrail along the top.
- * World pixels, `width` along and `height` from its handrail's top at the
- * top end down to the floor at the bottom end. And the one back down.
+ * The escalators, up from the ground floor and back down to it, going:
+ * frames for a piece of scenery, drawn twice their size, a frame a tick.
+ * World pixels: `width` along and `height` from its handrail's top at its
+ * head down to its steps' near edge at its foot, the floor there `foot`
+ * down from its top; `rise` up it, level `flat` at either end. Its steps
+ * go `speed` along a tick, carrying whoever's on them.
  */
-export const ESCALATOR_UP = escalator(false)
-export const ESCALATOR_DOWN = escalator(true)
+export const ESCALATOR = {
+	width: ESC_LENGTH,
+	height: ESC_OVER + ESC_UNDER,
+	foot: ESC_OVER,
+	rise: ESC_RISE,
+	flat: ESC_FLAT,
+	speed: 2,
+	frameTicks: 1,
+	up: escalatorFrames(false),
+	down: escalatorFrames(true),
+}
 
 // --- The lab ---------------------------------------------------------------
 
@@ -1923,3 +2235,354 @@ export const balloons = paintedArt(16, 44, (x, y) => {
 	)
 	return strings ? '#8a8f94' : undefined
 })
+
+// --- Upstairs, on the gallery over the lobby -------------------------------
+
+/**
+ * Some doctors off the telly, upstairs on the gallery over the lobby,
+ * leaning on its balustrade, looking down at everyone coming in: an easter
+ * egg, for whoever looks up. Square on, as the staff are. A strip of four
+ * frames, 20 by 34 cells each: looking down, looking down, turned to
+ * whoever's beside them saying something, a hand up, and looking down
+ * again. Drawn turned right; `facing` left, mirrored. The balustrade's
+ * handrail comes 18 cells down, just under their forearms on it.
+ */
+interface Cameo {
+	skin: string
+	skinShade: string
+	/** Their hair, and anything else on their head or face: glasses, a moustache. */
+	head: PixelRect[]
+	/** What's seen of what they've on under a coat, or all of it, if no coat. */
+	top: string
+	topShade: string
+	/** A coat or jacket, open, over it: and its shade. */
+	coat?: [string, string]
+	tie?: string
+	legs: string
+	shoes: string
+	/** Held, or leant on the balustrade, on their far side: a cane, a shotgun. */
+	held?: PixelRect[]
+	/** Over the rest: a studded belt, a T-shirt's neck. */
+	extra?: PixelRect[]
+}
+const CAMEO_W = 20
+const CAMEO_H = 34
+function cameoFrame(who: Cameo, talking: boolean): PixelRect[] {
+	const { skin, skinShade, top, topShade, legs, shoes } = who
+	const [sleeve, sleeveShade] = who.coat ?? [top, topShade]
+	return [
+		// Shoes, and legs: behind the glass.
+		[5, 32, 4, 2, shoes],
+		[11, 32, 4, 2, shoes],
+		[6, 25, 3, 7, legs],
+		[11, 25, 3, 7, legs],
+		// Their body, and a coat over it, open.
+		[5, 14, 10, 11, top],
+		[13, 14, 2, 11, topShade],
+		...(who.coat
+			? ([
+					[4, 14, 4, 13, who.coat[0]],
+					[12, 14, 4, 13, who.coat[1]],
+					[7, 14, 1, 4, who.coat[1]],
+				] as PixelRect[])
+			: []),
+		...(who.tie
+			? ([
+					[9, 14, 2, 1, who.tie],
+					[9, 15, 2, 8, who.tie],
+				] as PixelRect[])
+			: []),
+		...(who.extra ?? []),
+		...(who.held ?? []),
+		// Leaning on the handrail, the far forearm along it; and the near
+		// one too, or up, saying something to whoever's beside them.
+		[3, 15, 2, 3, sleeve],
+		[4, 16, 4, 2, sleeve],
+		[8, 16, 2, 2, skin],
+		...(talking
+			? ([
+					[15, 14, 2, 3, sleeveShade],
+					[16, 10, 2, 5, sleeveShade],
+					[16, 8, 2, 2, skin],
+				] as PixelRect[])
+			: ([
+					[15, 15, 2, 3, sleeveShade],
+					[12, 16, 4, 2, sleeveShade],
+					[10, 16, 2, 2, skin],
+				] as PixelRect[])),
+		// The neck, and the head, the far side of it in shade.
+		[9, 13, 2, 1, skinShade],
+		[7, 5, 6, 8, skin],
+		[7, 6, 1, 6, skinShade],
+		// Their hair, glasses, and the rest; their eyes, looking down at
+		// everyone, or turned to whoever's beside them; and a mouth, open
+		// or shut.
+		...who.head,
+		...((talking
+			? [
+					[9, 8, 1, 1, INK],
+					[12, 8, 1, 1, INK],
+					[10, 11, 2, 2, '#5a2a22'],
+				]
+			: [
+					[8, 9, 1, 1, INK],
+					[11, 9, 1, 1, INK],
+					[9, 11, 2, 1, '#9a4a3a'],
+				]) as PixelRect[]),
+	]
+}
+/** Looking down, mostly; and now and then, a word with whoever's beside them. */
+const CAMEO_FRAMES = [false, false, true, false]
+function cameoStrip(who: Cameo, facing: 1 | -1) {
+	const turned = (rects: PixelRect[]) =>
+		facing > 0 ? rects : flipped(CAMEO_W, rects)
+	return pixelArt(
+		CAMEO_W * CAMEO_FRAMES.length,
+		CAMEO_H,
+		CAMEO_FRAMES.flatMap((talking, i) =>
+			turned(cameoFrame(who, talking)).map(
+				([x, y, w, h, fill]): PixelRect => [x + i * CAMEO_W, y, w, h, fill],
+			),
+		),
+	)
+}
+/** How many frames a cameo's strip is. */
+export const CAMEO_FRAME_COUNT = CAMEO_FRAMES.length
+
+/**
+ * Dr Rick Dagless, M.D. (Garth Marenghi's Darkplace): his hair swept over,
+ * big glasses, a white coat over a black shirt and a purple tie, and a
+ * studded belt. Thornton Reed beside him, on his right.
+ */
+const RICK_HAIR = '#3a2418'
+const RICK: Cameo = {
+	skin: SKIN,
+	skinShade: SKIN_SHADE,
+	head: [
+		[6, 3, 7, 3, RICK_HAIR],
+		[7, 2, 5, 1, RICK_HAIR],
+		[6, 6, 1, 3, RICK_HAIR],
+		[12, 5, 1, 1, RICK_HAIR],
+		[8, 5, 4, 1, RICK_HAIR],
+		[8, 3, 3, 1, '#5a3a28'],
+		// The glasses: big, gold-rimmed, tinted.
+		[7, 7, 6, 1, '#c8a050'],
+		[7, 8, 3, 2, LENS],
+		[10, 8, 3, 2, LENS],
+	],
+	top: '#1d1d1d',
+	topShade: '#1d1d1d',
+	coat: [COAT, COAT_SHADE],
+	tie: '#6a3a8a',
+	legs: '#232326',
+	shoes: SHOE,
+	extra: [
+		[8, 24, 4, 1, INK],
+		[8, 24, 1, 1, STEEL_LIT],
+		[10, 24, 1, 1, STEEL_LIT],
+	],
+}
+
+/**
+ * Thornton Reed, the hospital's administrator (Darkplace): big curly hair,
+ * a moustache, a blue-grey suit and tie, his shotgun up over his shoulder.
+ * Rick beside him, on his left.
+ */
+const THORNTON_HAIR = '#1d1612'
+const SHOTGUN = '#2b2b2b'
+const THORNTON: Cameo = {
+	skin: '#b8845c',
+	skinShade: '#946646',
+	head: [
+		[6, 1, 8, 5, THORNTON_HAIR],
+		[7, 0, 2, 1, THORNTON_HAIR],
+		[11, 0, 2, 1, THORNTON_HAIR],
+		[5, 2, 1, 6, THORNTON_HAIR],
+		[6, 6, 1, 3, THORNTON_HAIR],
+		[13, 2, 1, 4, THORNTON_HAIR],
+		[8, 10, 4, 1, THORNTON_HAIR],
+	],
+	top: '#dfe4ea',
+	topShade: '#c3cad2',
+	coat: ['#5a6a8a', '#46546e'],
+	tie: '#26304a',
+	legs: '#4e5c7a',
+	shoes: INK,
+	held: [
+		[2, 2, 1, 15, SHOTGUN],
+		[2, 2, 1, 1, '#5a5a5a'],
+		[1, 17, 2, 6, '#6a4a32'],
+		[2, 14, 2, 2, '#b8845c'],
+	],
+}
+
+/**
+ * Dr Gregory House (House): his hair short and messy, going grey, dark
+ * brows down over his eyes, heavy stubble, a dark blazer over an open blue
+ * shirt and a T-shirt, jeans, trainers, his cane hooked over the handrail
+ * beside him. Wilson beside him, on his right.
+ */
+const HOUSE_HAIR = '#5e4e40'
+const HOUSE_GREY = '#9a9088'
+const STUBBLE = '#b8927a'
+const CANE = '#6a4426'
+const HOUSE: Cameo = {
+	skin: SKIN,
+	skinShade: SKIN_SHADE,
+	head: [
+		[7, 3, 6, 2, HOUSE_HAIR],
+		[6, 4, 1, 3, HOUSE_HAIR],
+		[13, 4, 1, 1, HOUSE_HAIR],
+		[7, 2, 1, 1, HOUSE_HAIR],
+		[10, 2, 2, 1, HOUSE_HAIR],
+		[8, 3, 1, 1, HOUSE_GREY],
+		[11, 3, 1, 1, HOUSE_GREY],
+		[6, 5, 1, 1, HOUSE_GREY],
+		// His brows, down; and stubble, all round his jaw.
+		[8, 7, 2, 1, HOUSE_HAIR],
+		[11, 7, 2, 1, HOUSE_HAIR],
+		[7, 10, 6, 3, STUBBLE],
+		[7, 9, 1, 1, STUBBLE],
+		[12, 9, 1, 1, STUBBLE],
+	],
+	top: '#4a4e58',
+	topShade: '#3a3e46',
+	coat: ['#3a3d46', '#2a2c33'],
+	legs: '#41608e',
+	shoes: '#e0ddd4',
+	// The open shirt's edges, either side of the T-shirt, and its collar.
+	extra: [
+		[8, 14, 1, 9, '#a8bcd4'],
+		[11, 14, 1, 9, '#a8bcd4'],
+		[8, 14, 4, 1, '#a8bcd4'],
+		[9, 18, 2, 1, '#c8a050'],
+	],
+	// His cane, hooked over the handrail, hanging down behind the glass.
+	held: [
+		[0, 16, 3, 1, CANE],
+		[0, 17, 1, 1, CANE],
+		[2, 17, 1, 16, CANE],
+	],
+}
+
+/**
+ * Dr James Wilson (House): neat brown hair, parted, a white coat over a
+ * pale blue shirt and a tie, grey trousers. House beside him, on his left.
+ */
+const WILSON_HAIR = '#5a3a22'
+const WILSON: Cameo = {
+	skin: SKIN,
+	skinShade: SKIN_SHADE,
+	head: [
+		[7, 3, 6, 2, WILSON_HAIR],
+		[6, 4, 1, 3, WILSON_HAIR],
+		[12, 5, 1, 1, WILSON_HAIR],
+		[8, 2, 4, 1, WILSON_HAIR],
+		[9, 3, 1, 1, '#7a5638'],
+	],
+	top: '#c8d8ea',
+	topShade: '#a8bcd4',
+	coat: [COAT, COAT_SHADE],
+	tie: '#8a3a3a',
+	legs: '#4a4e58',
+	shoes: INK,
+}
+
+/**
+ * JD and Turk (Scrubs): JD, his brown hair spiked up, in blue scrubs, a
+ * white T-shirt under; Turk, the surgeon, in green, his head shaved. Side by side, Elliot and Carla beside them.
+ */
+const SCRUBS_BLUE = '#86b4de'
+const SCRUBS_BLUE_SHADE = '#6a98c4'
+const JD_HAIR = '#6a4426'
+const JD_HAIR_LIT = '#8a5c36'
+const JD: Cameo = {
+	skin: SKIN,
+	skinShade: SKIN_SHADE,
+	head: [
+		// Short, tousled, pushed up at the front.
+		[7, 3, 6, 2, JD_HAIR],
+		[6, 4, 1, 3, JD_HAIR],
+		[12, 5, 1, 1, JD_HAIR],
+		[8, 2, 5, 1, JD_HAIR],
+		[11, 1, 2, 1, JD_HAIR],
+		[9, 3, 3, 1, JD_HAIR_LIT],
+	],
+	top: SCRUBS_BLUE,
+	topShade: SCRUBS_BLUE_SHADE,
+	legs: SCRUBS_BLUE,
+	shoes: '#e0ddd4',
+	extra: [[9, 14, 2, 1, WHITE]],
+}
+const TURK_SKIN = '#a06c48'
+const TURK: Cameo = {
+	skin: TURK_SKIN,
+	skinShade: '#82543a',
+	head: [
+		// Bald: his head round over the top, the light on it.
+		[8, 4, 4, 1, TURK_SKIN],
+		[9, 5, 2, 1, '#b07852'],
+		[7, 5, 1, 1, '#82543a'],
+	],
+	top: '#5f9e86',
+	topShade: '#4a8470',
+	legs: '#5f9e86',
+	shoes: SHOE,
+	extra: [[9, 14, 2, 2, TURK_SKIN]],
+}
+
+/**
+ * Elliot and Carla (Scrubs): Elliot, her blonde hair long, a white coat over blue
+ * scrubs; Carla, the nurse, her dark hair down, in plum scrubs. Side by
+ * side, JD and Turk beside them.
+ */
+const ELLIOT_HAIR = '#e8c870'
+const ELLIOT: Cameo = {
+	skin: SKIN,
+	skinShade: SKIN_SHADE,
+	head: [
+		// Long, down past her shoulders, a fringe swept to one side.
+		[6, 3, 8, 3, ELLIOT_HAIR],
+		[7, 2, 6, 1, ELLIOT_HAIR],
+		[8, 2, 4, 1, '#f6e0a0'],
+		[5, 4, 2, 13, ELLIOT_HAIR],
+		[13, 4, 1, 13, ELLIOT_HAIR],
+		[12, 5, 1, 2, ELLIOT_HAIR],
+		[8, 5, 2, 1, ELLIOT_HAIR],
+		[5, 16, 1, 1, '#d4b058'],
+		[13, 16, 1, 1, '#d4b058'],
+	],
+	top: SCRUBS_BLUE,
+	topShade: SCRUBS_BLUE_SHADE,
+	coat: [COAT, COAT_SHADE],
+	legs: SCRUBS_BLUE,
+	shoes: '#e0ddd4',
+}
+const CARLA_HAIR = '#2d1a12'
+const CARLA: Cameo = {
+	skin: '#c99470',
+	skinShade: '#a87656',
+	head: [
+		[6, 3, 8, 3, CARLA_HAIR],
+		[6, 6, 1, 8, CARLA_HAIR],
+		[5, 5, 1, 8, CARLA_HAIR],
+		[13, 5, 1, 7, CARLA_HAIR],
+	],
+	top: '#8e3a5c',
+	topShade: '#742c4a',
+	legs: '#8e3a5c',
+	shoes: WHITE_SHADE,
+	extra: [[9, 14, 2, 2, '#c99470']],
+}
+
+/** The cameos, each a strip of `CAMEO_FRAME_COUNT` frames: looking down, and now and then talking. */
+export const CAMEOS = {
+	rick: cameoStrip(RICK, 1),
+	thornton: cameoStrip(THORNTON, -1),
+	house: cameoStrip(HOUSE, 1),
+	wilson: cameoStrip(WILSON, -1),
+	jd: cameoStrip(JD, 1),
+	turk: cameoStrip(TURK, -1),
+	elliot: cameoStrip(ELLIOT, 1),
+	carla: cameoStrip(CARLA, -1),
+}

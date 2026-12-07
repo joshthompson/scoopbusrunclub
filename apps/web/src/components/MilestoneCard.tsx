@@ -44,8 +44,8 @@ export function MilestoneCard(props: { milestone: MajorMilestone }) {
 					<MilestoneBalloons
 						milestone={props.milestone.milestone}
 						side={props.milestone.side}
-						inset={BALLOON_INSET}
-						top={BALLOON_KNOT_DROP}
+						inset="var(--balloon-inset)"
+						top="var(--balloon-knot-drop)"
 					/>
 					<Show when={runner()} keyed>
 						{({ key, data }) => (
@@ -80,9 +80,20 @@ export function MilestoneCard(props: { milestone: MajorMilestone }) {
  * How the bunch is placed: clear of the card's side by this much at its widest,
  * and tied on this far down from the card's top. Measured from the top so the
  * overhang above the card is the same whatever height the card ends up.
+ *
+ * A wide card ties it lower, level with the dancer beside it, so less of the
+ * bunch hangs over the block above. A narrow card has no room beside the
+ * dancer, so the bunch floats up behind them, clear of the date above.
  */
 const BALLOON_INSET = 6
-const BALLOON_KNOT_DROP = 24
+const BALLOON_KNOT_DROP = 54
+/**
+ * A narrow card's bunch goes out over the block's 1rem margin, onto the edge
+ * of the dirt, to keep as much of the number out from behind the dancer as it
+ * can.
+ */
+const BALLOON_INSET_NARROW = -12
+const BALLOON_KNOT_DROP_WIDE = 104
 
 const styles = {
 	/**
@@ -113,11 +124,21 @@ const styles = {
 		},
 	}),
 	card: css({
+		'--balloon-knot-drop': `${BALLOON_KNOT_DROP}px`,
+		'--balloon-inset': `${BALLOON_INSET_NARROW}px`,
+		'@container milestoneCard (min-width: 610px)': {
+			'--balloon-knot-drop': `${BALLOON_KNOT_DROP_WIDE}px`,
+			'--balloon-inset': `${BALLOON_INSET}px`,
+		},
 		display: 'flex',
 		flexDirection: 'column',
 		gap: '0.25rem',
 	}),
 	figure: css({
+		// In front of the balloons (the bunch is at 25), which on a narrow card
+		// float up behind the dancer.
+		position: 'relative',
+		zIndex: 26,
 		display: 'flex',
 		justifyContent: 'center',
 		// The runner (like a sitting `CharacterImage`) is drawn to tuck up under

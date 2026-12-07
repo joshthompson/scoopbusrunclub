@@ -1,4 +1,4 @@
-import type { GameMode, RoomMode, RoundKind } from './protocol'
+import type { GameMode, RoomMode, RoundKind, TeamPlay } from './protocol'
 
 /** One way a Room can go, as the lobby and the Starter's phone offer it. */
 export interface RoomModeInfo {
@@ -115,6 +115,32 @@ export const GAME_MODES: GameModeInfo[] = [
 
 export const gameModeInfo = (mode: GameMode) =>
 	GAME_MODES.find((m) => m.mode === mode) ?? GAME_MODES[0]
+
+/** Whom a Room's Players play for, as the lobby and the Starter's phone offer it. */
+export interface TeamPlayInfo {
+	mode: TeamPlay
+	label: string
+	/** What it's like, in a few words, on the big screen. */
+	note: string
+	/** What it's like, for the Starter choosing on their phone. */
+	about: string
+}
+
+export const TEAM_PLAYS: TeamPlayInfo[] = [
+	{
+		mode: 'free',
+		label: 'Free For All',
+		note: 'All on your own',
+		about: 'No teams (except for a few special cases), all on your own',
+	},
+	{
+		mode: 'teams',
+		label: 'Team Mode',
+		note: 'Red against Blue',
+		about:
+			'Red against Blue: your team’s points added up, no bonking teammates, and share a Ride',
+	},
+]
 
 /**
  * Pick and Choose: what's said of a course, by how many times each has been

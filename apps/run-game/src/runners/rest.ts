@@ -313,6 +313,96 @@ const EL_PINGUINO: RestRecipe = {
 	]),
 }
 
+/**
+ * Puffy: his lookout now and then, the telescope brought up from under his
+ * wing to his eye, looking out through it, and tipped up, looking further
+ * off; then back under his wing. His frames are drawn by hand, in his
+ * strip (`scripts/draw-puffy.ts`), not over his stand pose: here, only how
+ * many there are, and his timeline. The first three after his stand are
+ * the template's (a breath out, a blink, a toe up), so `timeline` fits.
+ */
+const PUFFY: RestRecipe = {
+	frames: Array.from({ length: 6 }, () => () => {}),
+	timeline: timeline([
+		[4, 2],
+		[5, 14],
+		[6, 10],
+		[5, 6],
+		[4, 2],
+	]),
+}
+
+/**
+ * The Game Master: now and then a card out of her cloak in her glove, its
+ * red back to you, turned over a while, the ace of spades, and turned back
+ * and away. Her blink's the die's pips rolled over to a three. Her frames
+ * are drawn by hand, in her strip (`scripts/draw-game-master.ts`), not over
+ * her stand pose: here, only how many there are, and her timeline. The
+ * first three after her stand are the template's (a breath out, a blink, a
+ * toe up), so `timeline` fits.
+ */
+const GAME_MASTER: RestRecipe = {
+	frames: Array.from({ length: 5 }, () => () => {}),
+	timeline: timeline([
+		[4, 6],
+		[5, 14],
+		[4, 4],
+	]),
+}
+
+/**
+ * Scoopy: idling, down a row on his suspension for his breath, his eye
+ * shut for a blink, rolled forward a notch for his tap; and now and then
+ * a fist up to polish his scoop, and a gleam on it. Drawn by hand, in his
+ * strip (`scripts/draw-scoopy.ts`): here, only how many frames there are
+ * and his timeline.
+ */
+const SCOOPY: RestRecipe = {
+	frames: Array.from({ length: 5 }, () => () => {}),
+	timeline: timeline([
+		[4, 3],
+		[5, 3],
+		[4, 3],
+		[5, 6],
+	]),
+}
+
+/**
+ * Stick Guy: a breath out, a nod for a blink (there's nothing in his head
+ * to shut), a toe tapping; and now and then a scratch of his head. Drawn
+ * by hand, in his strip (`scripts/draw-stick-guy.ts`): here, only how many
+ * frames there are and his timeline.
+ */
+const STICK_GUY: RestRecipe = {
+	frames: Array.from({ length: 5 }, () => () => {}),
+	timeline: timeline([
+		[4, 2],
+		[5, 2],
+		[4, 2],
+		[5, 2],
+		[4, 2],
+	]),
+}
+
+/**
+ * Everyone else's, drawn by hand in `scripts/draw-rests.ts` (their frames
+ * are cells changed over their own stand pose, one character at a time, and
+ * baked to their strip): a breath out (1), a blink (2), a toe tapping (3),
+ * and two frames of something of their own (4, 5): the first its start and
+ * end, the second its middle, held. Here, only how many there are, and
+ * the timeline.
+ */
+const drawn = (
+	fidget: Timeline = [
+		[4, 3],
+		[5, 10],
+		[4, 3],
+	],
+): RestRecipe => ({
+	frames: Array.from({ length: 5 }, () => () => {}),
+	timeline: timeline(fidget),
+})
+
 // --- Everyone's own -----------------------------------------------------------
 
 export const RESTS: Record<string, RestRecipe> = {
@@ -383,6 +473,69 @@ export const RESTS: Record<string, RestRecipe> = {
 	 * gone. Its big front toes wiggle for its tap.
 	 */
 	'el-pinguino': EL_PINGUINO,
+	adam: drawn(),
+	alisa: drawn(),
+	anna: drawn(),
+	august: drawn(),
+	claire: drawn(),
+	keith: drawn([
+		[4, 5],
+		[5, 3],
+		[0, 3],
+		[4, 3],
+		[5, 3],
+		[4, 5],
+	]),
+	link: drawn(),
+	lyra: drawn(),
+	mikael: drawn([
+		[4, 3],
+		[5, 3],
+		[4, 3],
+		[5, 3],
+		[4, 3],
+	]),
+	mike: drawn(),
+	otherJosh: drawn([
+		[4, 3],
+		[5, 3],
+		[4, 3],
+		[5, 3],
+		[4, 3],
+	]),
+	rick: drawn(),
+	sophie: drawn([
+		[4, 5],
+		[5, 3],
+		[0, 3],
+		[4, 3],
+		[5, 3],
+		[4, 5],
+	]),
+	'banana-girl': drawn(),
+	'bat-person': drawn(),
+	'bonnie-bottle': drawn(),
+	bushy: drawn(),
+	captain: drawn(),
+	coney: drawn(),
+	'det-munch': drawn(),
+	eddie: drawn(),
+	'fish-beard': drawn(),
+	'furby-queen': drawn(),
+	hatchling: drawn(),
+	'inca-kola': drawn(),
+	'man-bear-pig': drawn(),
+	'ms-crocodile': drawn(),
+	panda: drawn(),
+	skeleton: drawn(),
+	'spirit-of-jazz': drawn(),
+	'the-miner': drawn(),
+	tina: drawn(),
+	viking: drawn(),
+	puffy: PUFFY,
+	'game-master': GAME_MASTER,
+	scoopy: SCOOPY,
+	'stick-guy': STICK_GUY,
 	yeti: {
 		frames: [
 			// Breathing out: its hump of shoulders and its head, down a row.

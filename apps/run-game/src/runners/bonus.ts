@@ -3,6 +3,7 @@ import skeletonSit from '@/assets/halloween/skeleton-sit.png'
 import type { CharacterSpriteProps } from '@/utils/createRunnerFrames'
 import bananaGirlDance from '../assets/runners/banana-girl/dance.png'
 import bananaGirlFace from '../assets/runners/banana-girl/face.png'
+import bananaGirlRest from '../assets/runners/banana-girl/rest.png'
 import bananaGirlRun from '../assets/runners/banana-girl/run.png'
 import bananaGirlSit from '../assets/runners/banana-girl/sit.png'
 import bananaGirlSkiTuck from '../assets/runners/banana-girl/ski-tuck.png'
@@ -11,6 +12,7 @@ import bananaGirlSnowboard from '../assets/runners/banana-girl/snowboard.png'
 import bananaGirlStand from '../assets/runners/banana-girl/stand.png'
 import batPersonDance from '../assets/runners/bat-person/dance.png'
 import batPersonFace from '../assets/runners/bat-person/face.png'
+import batPersonRest from '../assets/runners/bat-person/rest.png'
 import batPersonRun from '../assets/runners/bat-person/run.png'
 import batPersonSit from '../assets/runners/bat-person/sit.png'
 import batPersonSkiTuck from '../assets/runners/bat-person/ski-tuck.png'
@@ -18,6 +20,7 @@ import batPersonSki from '../assets/runners/bat-person/ski.png'
 import batPersonStand from '../assets/runners/bat-person/stand.png'
 import bonnieBottleDance from '../assets/runners/bonnie-bottle/dance.png'
 import bonnieBottleFace from '../assets/runners/bonnie-bottle/face.png'
+import bonnieBottleRest from '../assets/runners/bonnie-bottle/rest.png'
 import bonnieBottleRun from '../assets/runners/bonnie-bottle/run.png'
 import bonnieBottleSit from '../assets/runners/bonnie-bottle/sit.png'
 import bonnieBottleSkiTuck from '../assets/runners/bonnie-bottle/ski-tuck.png'
@@ -26,6 +29,7 @@ import bonnieBottleSnowboard from '../assets/runners/bonnie-bottle/snowboard.png
 import bonnieBottleStand from '../assets/runners/bonnie-bottle/stand.png'
 import bushyDance from '../assets/runners/bushy/dance.png'
 import bushyFace from '../assets/runners/bushy/face.png'
+import bushyRest from '../assets/runners/bushy/rest.png'
 import bushyRun from '../assets/runners/bushy/run.png'
 import bushySit from '../assets/runners/bushy/sit.png'
 import bushySkiTuck from '../assets/runners/bushy/ski-tuck.png'
@@ -35,6 +39,7 @@ import bushyStand from '../assets/runners/bushy/stand.png'
 import captainDance from '../assets/runners/captain/dance.png'
 import captainFace from '../assets/runners/captain/face.png'
 import captainPanic from '../assets/runners/captain/panic.png'
+import captainRest from '../assets/runners/captain/rest.png'
 import captainRun from '../assets/runners/captain/run.png'
 import captainSit from '../assets/runners/captain/sit.png'
 import captainSkiTuck from '../assets/runners/captain/ski-tuck.png'
@@ -43,6 +48,7 @@ import captainSnowboard from '../assets/runners/captain/snowboard.png'
 import captainStand from '../assets/runners/captain/stand.png'
 import coneyDance from '../assets/runners/coney/dance.png'
 import coneyFace from '../assets/runners/coney/face.png'
+import coneyRest from '../assets/runners/coney/rest.png'
 import coneyRun from '../assets/runners/coney/run.png'
 import coneySit from '../assets/runners/coney/sit.png'
 import coneySkiTuck from '../assets/runners/coney/ski-tuck.png'
@@ -51,6 +57,7 @@ import coneySnowboard from '../assets/runners/coney/snowboard.png'
 import coneyStand from '../assets/runners/coney/stand.png'
 import detMunchDance from '../assets/runners/det-munch/dance.png'
 import detMunchFace from '../assets/runners/det-munch/face.png'
+import detMunchRest from '../assets/runners/det-munch/rest.png'
 import detMunchRun from '../assets/runners/det-munch/run.png'
 import detMunchSit from '../assets/runners/det-munch/sit.png'
 import detMunchSkiTuck from '../assets/runners/det-munch/ski-tuck.png'
@@ -61,6 +68,7 @@ import eddieDance from '../assets/runners/eddie/dance.png'
 import eddieFace from '../assets/runners/eddie/face.png'
 import eddieJumpBoard from '../assets/runners/eddie/jump-board.png'
 import eddieJumpSki from '../assets/runners/eddie/jump-ski.png'
+import eddieRest from '../assets/runners/eddie/rest.png'
 import eddieRun from '../assets/runners/eddie/run.png'
 import eddieSit from '../assets/runners/eddie/sit.png'
 import eddieSkiTuck from '../assets/runners/eddie/ski-tuck.png'
@@ -78,6 +86,7 @@ import elPinguinoSnowboard from '../assets/runners/el-pinguino/snowboard.png'
 import elPinguinoStand from '../assets/runners/el-pinguino/stand.png'
 import fishBeardDance from '../assets/runners/fish-beard/dance.png'
 import fishBeardFace from '../assets/runners/fish-beard/face.png'
+import fishBeardRest from '../assets/runners/fish-beard/rest.png'
 import fishBeardRun from '../assets/runners/fish-beard/run.png'
 import fishBeardSit from '../assets/runners/fish-beard/sit.png'
 import fishBeardSkiTuck from '../assets/runners/fish-beard/ski-tuck.png'
@@ -87,14 +96,25 @@ import fishBeardStand from '../assets/runners/fish-beard/stand.png'
 import fishBeardThrow from '../assets/runners/fish-beard/throw.png'
 import furbyQueenDance from '../assets/runners/furby-queen/dance.png'
 import furbyQueenFace from '../assets/runners/furby-queen/face.png'
+import furbyQueenRest from '../assets/runners/furby-queen/rest.png'
 import furbyQueenRun from '../assets/runners/furby-queen/run.png'
 import furbyQueenSit from '../assets/runners/furby-queen/sit.png'
 import furbyQueenSkiTuck from '../assets/runners/furby-queen/ski-tuck.png'
 import furbyQueenSki from '../assets/runners/furby-queen/ski.png'
 import furbyQueenSnowboard from '../assets/runners/furby-queen/snowboard.png'
 import furbyQueenStand from '../assets/runners/furby-queen/stand.png'
+import gameMasterDance from '../assets/runners/game-master/dance.png'
+import gameMasterFace from '../assets/runners/game-master/face.png'
+import gameMasterRest from '../assets/runners/game-master/rest.png'
+import gameMasterRun from '../assets/runners/game-master/run.png'
+import gameMasterSit from '../assets/runners/game-master/sit.png'
+import gameMasterSkiTuck from '../assets/runners/game-master/ski-tuck.png'
+import gameMasterSki from '../assets/runners/game-master/ski.png'
+import gameMasterSnowboard from '../assets/runners/game-master/snowboard.png'
+import gameMasterStand from '../assets/runners/game-master/stand.png'
 import hatchlingDance from '../assets/runners/hatchling/dance.png'
 import hatchlingFace from '../assets/runners/hatchling/face.png'
+import hatchlingRest from '../assets/runners/hatchling/rest.png'
 import hatchlingRun from '../assets/runners/hatchling/run.png'
 import hatchlingSit from '../assets/runners/hatchling/sit.png'
 import hatchlingSkiTuck from '../assets/runners/hatchling/ski-tuck.png'
@@ -103,6 +123,7 @@ import hatchlingSnowboard from '../assets/runners/hatchling/snowboard.png'
 import hatchlingStand from '../assets/runners/hatchling/stand.png'
 import incaKolaDance from '../assets/runners/inca-kola/dance.png'
 import incaKolaFace from '../assets/runners/inca-kola/face.png'
+import incaKolaRest from '../assets/runners/inca-kola/rest.png'
 import incaKolaRun from '../assets/runners/inca-kola/run.png'
 import incaKolaSit from '../assets/runners/inca-kola/sit.png'
 import incaKolaSkiTuck from '../assets/runners/inca-kola/ski-tuck.png'
@@ -111,6 +132,7 @@ import incaKolaSnowboard from '../assets/runners/inca-kola/snowboard.png'
 import incaKolaStand from '../assets/runners/inca-kola/stand.png'
 import manBearPigDance from '../assets/runners/man-bear-pig/dance.png'
 import manBearPigFace from '../assets/runners/man-bear-pig/face.png'
+import manBearPigRest from '../assets/runners/man-bear-pig/rest.png'
 import manBearPigRun from '../assets/runners/man-bear-pig/run.png'
 import manBearPigSit from '../assets/runners/man-bear-pig/sit.png'
 import manBearPigSkiTuck from '../assets/runners/man-bear-pig/ski-tuck.png'
@@ -119,32 +141,64 @@ import manBearPigSnowboard from '../assets/runners/man-bear-pig/snowboard.png'
 import manBearPigStand from '../assets/runners/man-bear-pig/stand.png'
 import msCrocodileDance from '../assets/runners/ms-crocodile/dance.png'
 import msCrocodileFace from '../assets/runners/ms-crocodile/face.png'
+import msCrocodileRest from '../assets/runners/ms-crocodile/rest.png'
 import msCrocodileRun from '../assets/runners/ms-crocodile/run.png'
 import msCrocodileSit from '../assets/runners/ms-crocodile/sit.png'
 import msCrocodileStand from '../assets/runners/ms-crocodile/stand.png'
 import pandaDance from '../assets/runners/panda/dance.png'
 import pandaFace from '../assets/runners/panda/face.png'
+import pandaRest from '../assets/runners/panda/rest.png'
 import pandaRun from '../assets/runners/panda/run.png'
 import pandaSit from '../assets/runners/panda/sit.png'
 import pandaSkiTuck from '../assets/runners/panda/ski-tuck.png'
 import pandaSki from '../assets/runners/panda/ski.png'
 import pandaSnowboard from '../assets/runners/panda/snowboard.png'
 import pandaStand from '../assets/runners/panda/stand.png'
+import puffyDance from '../assets/runners/puffy/dance.png'
+import puffyFace from '../assets/runners/puffy/face.png'
+import puffyRest from '../assets/runners/puffy/rest.png'
+import puffyRun from '../assets/runners/puffy/run.png'
+import puffySit from '../assets/runners/puffy/sit.png'
+import puffySkiTuck from '../assets/runners/puffy/ski-tuck.png'
+import puffySki from '../assets/runners/puffy/ski.png'
+import puffySnowboard from '../assets/runners/puffy/snowboard.png'
+import puffyStand from '../assets/runners/puffy/stand.png'
+import scoopyDance from '../assets/runners/scoopy/dance.png'
+import scoopyFace from '../assets/runners/scoopy/face.png'
+import scoopyRest from '../assets/runners/scoopy/rest.png'
+import scoopyRun from '../assets/runners/scoopy/run.png'
+import scoopySit from '../assets/runners/scoopy/sit.png'
+import scoopySkiTuck from '../assets/runners/scoopy/ski-tuck.png'
+import scoopySki from '../assets/runners/scoopy/ski.png'
+import scoopySnowboard from '../assets/runners/scoopy/snowboard.png'
+import scoopyStand from '../assets/runners/scoopy/stand.png'
 import skeletonDance from '../assets/runners/skeleton/dance.png'
+import skeletonRest from '../assets/runners/skeleton/rest.png'
 import skeletonSkiTuck from '../assets/runners/skeleton/ski-tuck.png'
 import skeletonSki from '../assets/runners/skeleton/ski.png'
 import skeletonSnowboard from '../assets/runners/skeleton/snowboard.png'
 import skeletonStand from '../assets/runners/skeleton/stand.png'
 import spiritOfJazzDance from '../assets/runners/spirit-of-jazz/dance.png'
 import spiritOfJazzFace from '../assets/runners/spirit-of-jazz/face.png'
+import spiritOfJazzRest from '../assets/runners/spirit-of-jazz/rest.png'
 import spiritOfJazzRun from '../assets/runners/spirit-of-jazz/run.png'
 import spiritOfJazzSit from '../assets/runners/spirit-of-jazz/sit.png'
 import spiritOfJazzSkiTuck from '../assets/runners/spirit-of-jazz/ski-tuck.png'
 import spiritOfJazzSki from '../assets/runners/spirit-of-jazz/ski.png'
 import spiritOfJazzSnowboard from '../assets/runners/spirit-of-jazz/snowboard.png'
 import spiritOfJazzStand from '../assets/runners/spirit-of-jazz/stand.png'
+import stickGuyDance from '../assets/runners/stick-guy/dance.png'
+import stickGuyFace from '../assets/runners/stick-guy/face.png'
+import stickGuyRest from '../assets/runners/stick-guy/rest.png'
+import stickGuyRun from '../assets/runners/stick-guy/run.png'
+import stickGuySit from '../assets/runners/stick-guy/sit.png'
+import stickGuySkiTuck from '../assets/runners/stick-guy/ski-tuck.png'
+import stickGuySki from '../assets/runners/stick-guy/ski.png'
+import stickGuySnowboard from '../assets/runners/stick-guy/snowboard.png'
+import stickGuyStand from '../assets/runners/stick-guy/stand.png'
 import theMinerDance from '../assets/runners/the-miner/dance.png'
 import theMinerFace from '../assets/runners/the-miner/face.png'
+import theMinerRest from '../assets/runners/the-miner/rest.png'
 import theMinerRun from '../assets/runners/the-miner/run.png'
 import theMinerSit from '../assets/runners/the-miner/sit.png'
 import theMinerSkiTuck from '../assets/runners/the-miner/ski-tuck.png'
@@ -153,6 +207,7 @@ import theMinerSnowboard from '../assets/runners/the-miner/snowboard.png'
 import theMinerStand from '../assets/runners/the-miner/stand.png'
 import tinaDance from '../assets/runners/tina/dance.png'
 import tinaFace from '../assets/runners/tina/face.png'
+import tinaRest from '../assets/runners/tina/rest.png'
 import tinaRun from '../assets/runners/tina/run.png'
 import tinaSit from '../assets/runners/tina/sit.png'
 import tinaSkiTuck from '../assets/runners/tina/ski-tuck.png'
@@ -161,6 +216,7 @@ import tinaSnowboard from '../assets/runners/tina/snowboard.png'
 import tinaStand from '../assets/runners/tina/stand.png'
 import vikingDance from '../assets/runners/viking/dance.png'
 import vikingFace from '../assets/runners/viking/face.png'
+import vikingRest from '../assets/runners/viking/rest.png'
 import vikingRun from '../assets/runners/viking/run.png'
 import vikingSit from '../assets/runners/viking/sit.png'
 import vikingSkiTuck from '../assets/runners/viking/ski-tuck.png'
@@ -289,6 +345,7 @@ export const BAT_PERSON: Playable = {
 		run: runFrames(batPersonRun, 6),
 		sit: batPersonSit,
 		stand: batPersonStand,
+		rest: stripRest(batPersonRest, 'bat-person', WIDTH, HEIGHT),
 		ski: batPersonSki,
 		skiTuck: batPersonSkiTuck,
 		face: batPersonFace,
@@ -317,6 +374,7 @@ export const VIKING: Playable = {
 		run: runFrames(vikingRun, 6),
 		sit: vikingSit,
 		stand: vikingStand,
+		rest: stripRest(vikingRest, 'viking', WIDTH, HEIGHT),
 		ski: vikingSki,
 		skiTuck: vikingSkiTuck,
 		snowboard: vikingSnowboard,
@@ -347,6 +405,7 @@ export const SKELETON: Playable = {
 		neck: { x: 10.5, y: 7 },
 		sit: skeletonSit,
 		stand: skeletonStand,
+		rest: stripRest(skeletonRest, 'skeleton', WIDTH, HEIGHT),
 		ski: skeletonSki,
 		skiTuck: skeletonSkiTuck,
 		snowboard: skeletonSnowboard,
@@ -374,6 +433,7 @@ export const MS_CROCODILE: Playable = {
 		run: runFrames(msCrocodileRun, 6),
 		sit: msCrocodileSit,
 		stand: msCrocodileStand,
+		rest: stripRest(msCrocodileRest, 'ms-crocodile', WIDTH, HEIGHT),
 		face: msCrocodileFace,
 		dance: dance(msCrocodileDance, 'ms-crocodile'),
 		neck: { x: 9.5, y: 7 },
@@ -401,6 +461,7 @@ export const BANANA_GIRL: Playable = {
 		run: runFrames(bananaGirlRun, 6, WIDTH, RUN_HEIGHT),
 		sit: bananaGirlSit,
 		stand: bananaGirlStand,
+		rest: stripRest(bananaGirlRest, 'banana-girl', WIDTH, HEIGHT),
 		ski: bananaGirlSki,
 		skiTuck: bananaGirlSkiTuck,
 		snowboard: bananaGirlSnowboard,
@@ -432,6 +493,7 @@ export const FURBY_QUEEN: Playable = {
 		run: runFrames(furbyQueenRun, 6),
 		sit: furbyQueenSit,
 		stand: furbyQueenStand,
+		rest: stripRest(furbyQueenRest, 'furby-queen', WIDTH, HEIGHT),
 		ski: furbyQueenSki,
 		skiTuck: furbyQueenSkiTuck,
 		snowboard: furbyQueenSnowboard,
@@ -492,6 +554,7 @@ export const MINER: Playable = {
 		run: runFrames(theMinerRun, 6, MINER_WIDTH),
 		sit: theMinerSit,
 		stand: theMinerStand,
+		rest: stripRest(theMinerRest, 'the-miner', MINER_WIDTH, HEIGHT),
 		ski: theMinerSki,
 		skiTuck: theMinerSkiTuck,
 		snowboard: theMinerSnowboard,
@@ -545,6 +608,7 @@ export const SPIRIT_OF_JAZZ: Playable = {
 		run: runFrames(spiritOfJazzRun, 6),
 		sit: spiritOfJazzSit,
 		stand: spiritOfJazzStand,
+		rest: stripRest(spiritOfJazzRest, 'spirit-of-jazz', WIDTH, HEIGHT),
 		ski: spiritOfJazzSki,
 		skiTuck: spiritOfJazzSkiTuck,
 		snowboard: spiritOfJazzSnowboard,
@@ -613,6 +677,7 @@ export const HATCHLING: Playable = {
 		run: runFrames(hatchlingRun, 6),
 		sit: hatchlingSit,
 		stand: hatchlingStand,
+		rest: stripRest(hatchlingRest, 'hatchling', WIDTH, HEIGHT),
 		ski: hatchlingSki,
 		skiTuck: hatchlingSkiTuck,
 		snowboard: hatchlingSnowboard,
@@ -647,6 +712,7 @@ export const BONNIE_BOTTLE: Playable = {
 		run: runFrames(bonnieBottleRun, 6),
 		sit: bonnieBottleSit,
 		stand: bonnieBottleStand,
+		rest: stripRest(bonnieBottleRest, 'bonnie-bottle', WIDTH, HEIGHT),
 		ski: bonnieBottleSki,
 		skiTuck: bonnieBottleSkiTuck,
 		snowboard: bonnieBottleSnowboard,
@@ -709,6 +775,7 @@ export const DET_MUNCH: Playable = {
 		run: runFrames(detMunchRun, 8, MUNCH_WIDTH),
 		sit: detMunchSit,
 		stand: detMunchStand,
+		rest: stripRest(detMunchRest, 'det-munch', MUNCH_WIDTH, HEIGHT),
 		ski: detMunchSki,
 		skiTuck: detMunchSkiTuck,
 		snowboard: detMunchSnowboard,
@@ -774,6 +841,7 @@ export const BUSHY: Playable = {
 		run: runFrames(bushyRun, 6, BUSHY_WIDTH),
 		sit: bushySit,
 		stand: bushyStand,
+		rest: stripRest(bushyRest, 'bushy', BUSHY_WIDTH, HEIGHT),
 		ski: bushySki,
 		skiTuck: bushySkiTuck,
 		snowboard: bushySnowboard,
@@ -825,6 +893,7 @@ export const TINA: Playable = {
 		run: runFrames(tinaRun, 6),
 		sit: tinaSit,
 		stand: tinaStand,
+		rest: stripRest(tinaRest, 'tina', WIDTH, HEIGHT),
 		ski: tinaSki,
 		skiTuck: tinaSkiTuck,
 		snowboard: tinaSnowboard,
@@ -865,6 +934,7 @@ export const MAN_BEAR_PIG: Playable = {
 		run: runFrames(manBearPigRun, 6, MAN_BEAR_PIG_WIDTH, RUN_HEIGHT),
 		sit: manBearPigSit,
 		stand: manBearPigStand,
+		rest: stripRest(manBearPigRest, 'man-bear-pig', MAN_BEAR_PIG_WIDTH, HEIGHT),
 		ski: manBearPigSki,
 		skiTuck: manBearPigSkiTuck,
 		snowboard: manBearPigSnowboard,
@@ -913,6 +983,7 @@ export const PANDA: Playable = {
 		run: runFrames(pandaRun, 8, WIDTH, RUN_HEIGHT),
 		sit: pandaSit,
 		stand: pandaStand,
+		rest: stripRest(pandaRest, 'panda', WIDTH, HEIGHT),
 		ski: pandaSki,
 		skiTuck: pandaSkiTuck,
 		snowboard: pandaSnowboard,
@@ -945,6 +1016,7 @@ export const INCA_KOLA: Playable = {
 		run: runFrames(incaKolaRun, 8, WIDTH, RUN_HEIGHT),
 		sit: incaKolaSit,
 		stand: incaKolaStand,
+		rest: stripRest(incaKolaRest, 'inca-kola', WIDTH, HEIGHT),
 		ski: incaKolaSki,
 		skiTuck: incaKolaSkiTuck,
 		snowboard: incaKolaSnowboard,
@@ -978,6 +1050,7 @@ export const CAPTAIN: Playable = {
 		run: runFrames(captainRun, 8, WIDTH, RUN_HEIGHT),
 		sit: captainSit,
 		stand: captainStand,
+		rest: stripRest(captainRest, 'captain', WIDTH, HEIGHT),
 		ski: captainSki,
 		skiTuck: captainSkiTuck,
 		snowboard: captainSnowboard,
@@ -1019,6 +1092,7 @@ export const EDDIE: Playable = {
 		run: runFrames(eddieRun, 8, WIDTH, RUN_HEIGHT),
 		sit: eddieSit,
 		stand: eddieStand,
+		rest: stripRest(eddieRest, 'eddie', WIDTH, HEIGHT),
 		ski: eddieSki,
 		skiTuck: eddieSkiTuck,
 		snowboard: eddieSnowboard,
@@ -1058,6 +1132,7 @@ export const CONEY: Playable = {
 		run: runFrames(coneyRun, 8, WIDTH, RUN_HEIGHT),
 		sit: coneySit,
 		stand: coneyStand,
+		rest: stripRest(coneyRest, 'coney', WIDTH, HEIGHT),
 		ski: coneySki,
 		skiTuck: coneySkiTuck,
 		snowboard: coneySnowboard,
@@ -1090,6 +1165,7 @@ export const FISH_BEARD: Playable = {
 		run: runFrames(fishBeardRun, 6, WIDTH, RUN_HEIGHT),
 		sit: fishBeardSit,
 		stand: fishBeardStand,
+		rest: stripRest(fishBeardRest, 'fish-beard', WIDTH, HEIGHT),
 		ski: fishBeardSki,
 		skiTuck: fishBeardSkiTuck,
 		snowboard: fishBeardSnowboard,
@@ -1135,6 +1211,212 @@ export const EL_PINGUINO: Playable = {
 	},
 }
 
+/**
+ * Puffy: an Atlantic puffin, stood up to run, the big one bobbing about in
+ * the Sea round Mr Claws' island. A black crown, back and collar, a pale
+ * grey face, his eye a dark one with a line back from it, the big striped
+ * beak (blue-grey at its base, a yellow ridge, orange and red to its
+ * tip), a plump white front and orange legs and feet. And his brass
+ * telescope, a leather grip round it, always with him: tucked under his
+ * wing, sticking out behind him. Eight frames to his run, a puffin's
+ * hurried waddle, his far wing flapping up over his back. At rest, now and
+ * then he brings the telescope up to his eye and looks out through it,
+ * tipping it up to look further off. Ducking, he hunkers down on his belly;
+ * on skis, a wing on his pole; on a snowboard, wings out, the telescope
+ * held out behind. He swims as puffins do, flying along under the water,
+ * and dives in with the telescope held up over his head. His dance is a
+ * sailor's hornpipe, drawn by hand (`hornpipe`). Drawn by
+ * `scripts/draw-puffy.ts`. Knocked off Mr Claws' island into the Sea, hop
+ * up onto Puffy's back and ride him about (see `minigames/mrClaws.ts`):
+ * and he's yours to run as.
+ */
+export const PUFFY: Playable = {
+	id: 'bonus:puffy',
+	name: 'Puffy',
+	bonus: true,
+	unlock: "Found in Mr Claws' sea",
+	tagline: 'Keeps a lookout',
+	sprite: {
+		run: runFrames(puffyRun, 8, WIDTH, RUN_HEIGHT),
+		sit: puffySit,
+		stand: puffyStand,
+		rest: stripRest(puffyRest, 'puffy', WIDTH, HEIGHT),
+		ski: puffySki,
+		skiTuck: puffySkiTuck,
+		snowboard: puffySnowboard,
+		face: puffyFace,
+		dance: dance(puffyDance, 'puffy'),
+		neck: { x: 9, y: 12 },
+		width: WIDTH,
+		height: RUN_HEIGHT,
+	},
+}
+
+/**
+ * The Game Master: who runs the games. A long midnight-purple cloak, gold
+ * along its front edges and its hem, its hood up over her head, which is a
+ * die, white, five pips on the side towards you, in the shadow of the
+ * hood's brim. Where the cloak falls open down her front, a glimpse of what
+ * she is underneath: a playing card, the ace of spades. Her feet are just
+ * out under its hem, in long dark pointed shoes; her gloves, as dark, come
+ * out of it when she needs them. Eight frames to her run, her legs lost
+ * under the cloak, her shoes stepping out from under it point first, its
+ * back streaming out behind her and the red lining flicking up. Ducking,
+ * she crouches right down inside it. Stood still, now and then a card out
+ * of it, turned over: the ace of spades. Her dance is her own, drawn by
+ * hand: shuffling a deck between her hands and throwing it up, and the die
+ * rolled (`shuffle`). All drawn by `scripts/draw-game-master.ts`. For
+ * playing every minigame (see `minigames/unlocks.ts`).
+ */
+export const GAME_MASTER: Playable = {
+	id: 'bonus:game-master',
+	name: 'Game Master',
+	bonus: true,
+	unlock: 'For playing every minigame',
+	tagline: 'The house always wins',
+	sprite: {
+		run: runFrames(gameMasterRun, 8, WIDTH, RUN_HEIGHT),
+		sit: gameMasterSit,
+		stand: gameMasterStand,
+		rest: stripRest(gameMasterRest, 'game-master', WIDTH, HEIGHT),
+		ski: gameMasterSki,
+		skiTuck: gameMasterSkiTuck,
+		snowboard: gameMasterSnowboard,
+		face: gameMasterFace,
+		dance: dance(gameMasterDance, 'game-master'),
+		neck: { x: 11, y: 13 },
+		width: WIDTH,
+		height: RUN_HEIGHT,
+	},
+}
+
+/**
+ * A hat goes on her hood, not on her gloves or her cards held up over it:
+ * her head's found from her hood's lit purple, a hair off the cloak's.
+ */
+const GAME_MASTER_HOOD = ['#7e4cac']
+headShowsIn(
+	[
+		gameMasterRun,
+		gameMasterSit,
+		gameMasterStand,
+		gameMasterSki,
+		gameMasterSkiTuck,
+		gameMasterSnowboard,
+		gameMasterDance,
+	],
+	GAME_MASTER_HOOD,
+)
+
+/**
+ * Scoopy: the Scoop Bus as a person, stood up, in its own colours
+ * (`draw/art/bus.ts`). His head is its blue scoop, side on, the hollow of
+ * the blade to the front, its top lip curling over and its steel edge along
+ * the bottom, an eye and a grin on its end plate; the scoop's two arms are
+ * his neck. His body is the yellow bus stood on its back end: its chrome
+ * bumper across his shoulders, its folding door down his front, a black
+ * rubrail round him, an amber marker lamp and a red tail lamp. Black arms,
+ * chrome fists, and for legs its back wheels. Eight frames to his run, the
+ * wheels turning, over a bump now and then, his arms pumping and his
+ * exhaust puffing out behind. Ducking, his scoop's lowered in front of him
+ * like a plough. Stood still, he polishes it. His dance is his own, drawn
+ * by hand, facing you: the scoop's front with a face on it, the bus's
+ * windscreen, headlights and grille under it; scooping, a hop with his
+ * lights flashed, round on his wheels, and a honk (`honk`). Swimming, he's a
+ * bus afloat, wheels paddling. All drawn by `scripts/draw-scoopy.ts`. For
+ * a gold medal on every course.
+ */
+export const SCOOPY: Playable = {
+	id: 'bonus:scoopy',
+	name: 'Scoopy',
+	bonus: true,
+	unlock: 'For gold on every course',
+	tagline: 'Never late for the start',
+	sprite: {
+		run: runFrames(scoopyRun, 8, WIDTH, RUN_HEIGHT),
+		sit: scoopySit,
+		stand: scoopyStand,
+		rest: stripRest(scoopyRest, 'scoopy', WIDTH, HEIGHT),
+		ski: scoopySki,
+		skiTuck: scoopySkiTuck,
+		snowboard: scoopySnowboard,
+		face: scoopyFace,
+		dance: dance(scoopyDance, 'scoopy'),
+		neck: { x: 10, y: 12 },
+		width: WIDTH,
+		height: RUN_HEIGHT,
+	},
+}
+
+/**
+ * A hat goes on his scoop, not on a fist held up over it: his head's found
+ * from the blade's blues.
+ */
+const SCOOPY_SCOOP = ['#5cb8e6', '#2a93cf', '#1d6fa3', '#144f78']
+headShowsIn(
+	[
+		scoopyRun,
+		scoopySit,
+		scoopyStand,
+		scoopySki,
+		scoopySkiTuck,
+		scoopySnowboard,
+		scoopyDance,
+	],
+	SCOOPY_SCOOP,
+)
+
+/**
+ * Stick Guy: a stick man, as basic as they come. A circle for a head,
+ * nothing in it, and a line a cell thick for his body and each arm and leg,
+ * bent at the elbows and knees, a cell of foot on each; ink, his far arm and
+ * leg grey behind. Eight frames to his run, arms bent and pumping. Stood
+ * still, he scratches his head. His dance is his own, drawn by hand, facing
+ * you: the YMCA, a knee up and a star jump (`ymca`). All drawn by
+ * `scripts/draw-stick-guy.ts`. For everything: gold on every course and on
+ * Endless, every special goal, gold in every minigame and every collectable
+ * (see `game/completion.ts`).
+ */
+export const STICK_GUY: Playable = {
+	id: 'bonus:stick-guy',
+	name: 'Stick Guy',
+	bonus: true,
+	unlock: 'For 100%: every gold, goal and collectable',
+	tagline: 'Drawn in a hurry',
+	sprite: {
+		run: runFrames(stickGuyRun, 8, WIDTH, RUN_HEIGHT),
+		sit: stickGuySit,
+		stand: stickGuyStand,
+		rest: stripRest(stickGuyRest, 'stick-guy', WIDTH, HEIGHT),
+		ski: stickGuySki,
+		skiTuck: stickGuySkiTuck,
+		snowboard: stickGuySnowboard,
+		face: stickGuyFace,
+		dance: dance(stickGuyDance, 'stick-guy'),
+		neck: { x: 10, y: 10 },
+		width: WIDTH,
+		height: RUN_HEIGHT,
+	},
+}
+
+/**
+ * A hat goes on his head, not on his hands up over it: his head's drawn a
+ * hair off his limbs' ink, to be found by.
+ */
+const STICK_GUY_HEAD = ['#1e1e1e']
+headShowsIn(
+	[
+		stickGuyRun,
+		stickGuySit,
+		stickGuyStand,
+		stickGuySki,
+		stickGuySkiTuck,
+		stickGuySnowboard,
+		stickGuyDance,
+	],
+	STICK_GUY_HEAD,
+)
+
 /** Fish Beard grabbing, arms up, and throwing, arms flung up high: each as his run's frames are. */
 export const FISH_BEARD_THROW = runFrames(fishBeardThrow, 2)
 
@@ -1164,6 +1446,10 @@ export const BONUS_RUNNERS: Playable[] = [
 	CONEY,
 	FISH_BEARD,
 	EL_PINGUINO,
+	PUFFY,
+	GAME_MASTER,
+	SCOOPY,
+	STICK_GUY,
 ]
 
 /**
@@ -1214,22 +1500,6 @@ export const bonusRunner = (id: string) =>
  * a corgi, then the bonus runners.
  */
 export const UNLOCKABLES: Playable[] = [...LOCKED_MEMBERS, ...BONUS_RUNNERS]
-
-/**
- * Runners still to come: a "?" each on the runner select, after everyone
- * there is to unlock, to see how it fits more of them. Nothing unlocks
- * them, not even `unlockAll()`: they're not in `UNLOCKABLES`, and have no
- * art to be shown with. Each is replaced by a real one as they're made.
- */
-export const PLACEHOLDER_UNLOCKS: Playable[] = Array.from(
-	{ length: 4 },
-	(_, i) => ({
-		id: `placeholder:${i + 1}`,
-		name: 'Coming soon',
-		unlock: 'Coming soon',
-		sprite: { run: [], width: 20, height: 29 },
-	}),
-)
 
 /** Anyone to unlock, by runner id: to show off when they are. */
 export const unlockable = (id: string) => UNLOCKABLES.find((r) => r.id === id)

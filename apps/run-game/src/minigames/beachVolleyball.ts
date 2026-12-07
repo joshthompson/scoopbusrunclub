@@ -16,13 +16,13 @@ import {
 	TICK_MS,
 } from '../game/constants'
 import { roundOver } from '../game/step'
-import { TEAM_COLOURS, teamHat } from '../game/teams'
+import { TEAM_COLOURS } from '../game/teams'
 import { type Racer, type World, startingBody } from '../game/world'
 import type { Controls } from '../input'
 import { CLUB } from '../runners/playable'
 import { play } from '../sfx'
-import { ARENA_WALLS, arenaCourse, inRandomOrder } from './arena'
-import { collectTeamHats, isBot } from './teams'
+import { ARENA_WALLS, arenaCourse } from './arena'
+import { dealTeams, isBot, wearTeam } from './teams'
 import {
 	IDLE,
 	type Minigame,
@@ -140,7 +140,9 @@ export const beachVolleyball: Minigame = {
 	],
 	// The ferry's dansband: a summer party on the beach, even one in the snow.
 	tune: 'scoop-line',
-	collectables: ['hat:redTeamHat', 'hat:blueTeamHat'],
+	// On your own, you and a bot will do, one on one; more go up two at a time.
+	evenTeamsOf: 2,
+	collectables: [],
 	course: arenaCourse(
 		'beach-volleyball',
 		'Beach Volleyball',
@@ -239,24 +241,14 @@ function startBeachVolleyball(world: World): MinigameRun {
 		racers.push(teamBot)
 	}
 
-	/** Which team each's on, 0 the left, 1 the right: shuffled, then taken in turns. */
-	const teams = new Map<string, number>()
-	inRandomOrder(racers.filter((r) => r !== teamBot)).forEach((racer, i) =>
-		teams.set(racer.id, i % 2),
-	)
+	/** Which team each's on, 0 the left, 1 the right: in Team Mode, the teams they're on; otherwise shuffled, then taken in turns (see `dealTeams`). */
+	const teams = dealTeams(racers.filter((r) => r !== teamBot))
 	// The bot on whichever's short.
 	if (teamBot) {
 		const reds = [...teams.values()].filter((t) => t === 0).length
 		teams.set(teamBot.id, reds * 2 < racers.length ? 0 : 1)
 	}
 	const teamOf = (racer: Racer) => teams.get(racer.id) ?? 0
-	/** Each team's hat kept, once teams are known: on the Host, on the first tick; on a phone, once it's told. */
-	let hatsKept = false
-	const keepHats = () => {
-		if (hatsKept) return
-		hatsKept = true
-		collectTeamHats(world, teamOf, (r) => isBot(r, TEAM_BOT))
-	}
 	const teamMates = (team: number) => racers.filter((r) => teamOf(r) === team)
 	/** Which way's over the net for `team`: right for the left team. */
 	const over = (team: number) => (team === 0 ? 1 : -1)
@@ -273,7 +265,7 @@ function startBeachVolleyball(world: World): MinigameRun {
 	}
 
 	// Each on their own side, spread out, facing the net, in their team's
-	// hat.
+	// colours.
 	for (const racer of racers) {
 		const b = racer.body
 		const team = teamOf(racer)
@@ -282,7 +274,7 @@ function startBeachVolleyball(world: World): MinigameRun {
 		b.floor = ground
 		b.grounded = true
 		b.facing = over(team) as 1 | -1
-		b.hat = teamHat(team)
+		wearTeam(world, racer, team)
 	}
 
 	const points: [number, number] = [0, 0]
@@ -589,7 +581,6 @@ function startBeachVolleyball(world: World): MinigameRun {
 		done: (racer) => won(racer),
 		out: () => false,
 		step() {
-			keepHats()
 			if (world.phase() !== 'running') return
 			const now = world.ticks()
 
@@ -723,14 +714,13 @@ function startBeachVolleyball(world: World): MinigameRun {
 				ball.spin = mixed(3)
 			}
 			if (a.points) [points[0], points[1]] = a.points
-			// The Host's teams, and their hats to go with them.
+			// The Host's teams, and their colours to go with them.
 			a.teams?.forEach((team, i) => {
 				const racer = racers[i]
 				if (!racer) return
 				teams.set(racer.id, team)
-				racer.body.hat = teamHat(team)
+				wearTeam(world, racer, team)
 			})
-			if (a.teams) keepHats()
 			if (a.pointAt !== undefined) show.pointAt = a.pointAt
 			show.scored =
 				a.scored && a.scored[0] >= 0

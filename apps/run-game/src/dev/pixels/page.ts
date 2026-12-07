@@ -889,6 +889,9 @@ function drawCompare(n: number) {
 		if (n < size.frames)
 			g.drawImage(from, n * w, 0, w, size.height, 0, 0, cw, ch)
 		g.restore()
+		// Which frame it is, counted from 1, in its corner on hover.
+		$(id === 'compare-old' ? 'frame-no-old' : 'frame-no-new').textContent =
+			n < size.frames && size.frames > 1 ? `Frame ${n + 1}/${size.frames}` : ''
 	}
 }
 
@@ -1272,6 +1275,7 @@ function showBeside() {
 	$<HTMLSelectElement>('other-pose').value = other ? besidePose : ''
 	const box = $('other-poses')
 	box.hidden = !other
+	$('frame-no-other').textContent = ''
 	if (!other) return box.replaceChildren()
 	other.canvas.className = 'bg'
 	$('other-poses-box').title =
@@ -1308,6 +1312,8 @@ function drawOthers(all = false) {
 	const n = steps[Math.floor(clock / stepMs) % steps.length]
 	if (n === other.drawn && !all) return
 	other.drawn = n
+	$('frame-no-other').textContent =
+		other.regions.length > 1 ? `Frame ${n + 1}/${other.regions.length}` : ''
 	const region = other.regions[n]
 	const c = other.canvas
 	const g = c.getContext('2d')

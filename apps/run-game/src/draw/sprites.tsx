@@ -279,7 +279,7 @@ import { frontParapet, frontParapetCaps } from './battlements'
 import { atSea, onJets, rideBus, startRide } from './busRide'
 import { cachedArt, svgArt } from './canvasArt'
 import { flyerLook } from './flyerLook'
-import { headTop, headTops } from './heads'
+import { headTop, headTops, scaledFrame, scaledHead } from './heads'
 import { filtered, paletteOf } from './paint/css'
 import { cssColour } from './paint/cssBackground'
 import { flungReach, paintFlung } from './paint/dirtFly'
@@ -712,7 +712,14 @@ export function createPlayer(world: World, racer: Racer = world.racers[0]) {
 				...createObjectSignal(0, 'y'),
 				width: () => size().width,
 				height: () => size().height,
-				frames: () => (superdude() ? [dive ?? stand ?? run[0]] : posedFrames()),
+				frames: () => {
+					const shown = superdude() ? [dive ?? stand ?? run[0]] : posedFrames()
+					// Drawn smaller: each frame's place along its strip with them.
+					const scale = body.scale ?? 1
+					return scale === 1
+						? shown
+						: shown.map((frame) => scaledFrame(frame, scale))
+				},
 				...createObjectSignal(undefined as number | undefined, 'frame'),
 				// Run sprites face left, the way the header's runners run.
 				...createObjectSignal(-1, 'xScale'),
@@ -860,7 +867,9 @@ export function createPlayer(world: World, racer: Racer = world.racers[0]) {
 				// first, so the hat's on the front of their head, turned a
 				// quarter round with them, its crown ahead.
 				const lying = !!swim && (swimming() || (diving() && !dive))
-				const head = frame ? headTop(frame, width, height, lying) : undefined
+				const head = frame
+					? scaledHead(headTop, frame, width, height, body.scale ?? 1, lying)
+					: undefined
 				/** Paints a hat `middle` across and `crown` down, on their head. */
 				const onHead = (
 					middle: number,
@@ -911,7 +920,7 @@ export function createPlayer(world: World, racer: Racer = world.racers[0]) {
 				// Two heads: a hat on each, the same.
 				const both =
 					sprite.twoHeads && frame
-						? headTops(frame, width, height, lying)
+						? scaledHead(headTops, frame, width, height, body.scale ?? 1, lying)
 						: undefined
 				if (both && both.length > 1) {
 					// The sword hat: the one sword, always on the same twin's head,
@@ -1263,7 +1272,9 @@ export function createPlayer(world: World, racer: Racer = world.racers[0]) {
 			// to fly off from.
 			const height = $.height()
 			const frame = shown()
-			const head = frame ? headTop(frame, width, height) : undefined
+			const head = frame
+				? scaledHead(headTop, frame, width, height, body.scale ?? 1)
+				: undefined
 			const across = ((head?.x ?? width / 2) - width / 2) * $.xScale()
 			const down = (head?.y ?? 0) - height / 2
 			const turned = ($.rotation() * Math.PI) / 180

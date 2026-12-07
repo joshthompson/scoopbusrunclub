@@ -38,6 +38,8 @@ import {
 	WATERLINE,
 	clawsAt,
 	clawsOf,
+	puffyBob,
+	puffyUnder,
 	restX,
 	sliceSpan,
 	stageAt,
@@ -92,6 +94,14 @@ import {
 	PUFFIN_SWIM_HEIGHT,
 	PUFFIN_SWIM_WIDTH,
 } from './art/puffin'
+import {
+	PUFFY_AFLOAT_HEIGHT,
+	PUFFY_AFLOAT_WATERLINE,
+	PUFFY_AFLOAT_WIDTH,
+	PUFFY_LOOK,
+	PUFFY_MIDDLE,
+	PUFFY_PADDLE,
+} from './art/puffy'
 import { cellBatch, seeThrough } from './paint/cellBatch'
 import { paintPicture } from './paint/picture'
 
@@ -160,6 +170,15 @@ const OPEN_SEA = [
 	[24, 150],
 	[810, 936],
 ]
+/** A claw at rest, out of Puffy's way: how much lower it sinks, at most, and over how far he comes up to it, in px. */
+const CLAW_MAKES_WAY = 44
+const CLAW_MAKES_WAY_RAMP = 40
+/** Puffy, going under to swim round to the other side: how far down he goes, at most, in px. */
+const PUFFY_SINK = 72
+/** How many ticks each of his paddling frames shows: paddling along, and bobbing about. */
+const PUFFY_STROKE = 10
+const PUFFY_IDLE_STROKE = 26
+
 /** Gulls, far off, crossing the sky: how many. */
 const GULLS = 5
 
@@ -567,6 +586,40 @@ export function createMrClaws(world: World) {
 		}
 	})
 
+	/**
+	 * Puffy, out in the Sea, behind anyone in it and whoever's on his back:
+	 * paddling, quicker going along; stopped, looking through his
+	 * telescope; or going down under it and coming up the other side.
+	 */
+	let puffyWasX = show.puffy.x
+	const puffyAfloat = layer('puffy-afloat', 'corgi', (ctx, image, now) => {
+		const p = show.puffy
+		const going = Math.abs(p.x - puffyWasX) > 0.3 || p.rider >= 0
+		puffyWasX = p.x
+		const under =
+			p.underSince >= 0 ? puffyUnder(world.raceTicks() - p.underSince) : 0
+		if (under >= 1) return
+		const picture =
+			p.lookingSince >= 0
+				? PUFFY_LOOK
+				: PUFFY_PADDLE[
+						Math.floor(now / (going ? PUFFY_STROKE : PUFFY_IDLE_STROKE)) % 2
+					]
+		paintBird(
+			ctx,
+			image,
+			picture,
+			p.x - ARENA_LEFT - PUFFY_MIDDLE,
+			WATERLINE -
+				PUFFY_AFLOAT_WATERLINE +
+				puffyBob(now) +
+				Math.round(under * PUFFY_SINK),
+			PUFFY_AFLOAT_WIDTH,
+			PUFFY_AFLOAT_HEIGHT,
+			p.facing > 0,
+		)
+	})
+
 	/** A splash as each puffin comes down into the sea, and a little one as it dives. */
 	const birdSplashes = layer(
 		'puffin-splashes',
@@ -598,6 +651,19 @@ export function createMrClaws(world: World) {
 			y: snap(WATERLINE + 8 - BOSS_HEIGHT + sunk) + bob,
 		}
 	}
+	/**
+	 * How much lower a claw at rest sits in the Sea, `side`'s, out of
+	 * Puffy's way: sunk right down while he's under it, for him and whoever's
+	 * riding him to be seen, and back up as he goes.
+	 */
+	function clawMakesWay(side: number) {
+		const p = show.puffy
+		const up =
+			1 - (p.underSince >= 0 ? puffyUnder(world.raceTicks() - p.underSince) : 0)
+		const off = Math.abs(p.x - restX(side)) - CLAW_SIDE_WIDTH / 2 - PUFFY_MIDDLE
+		const near = Math.max(0, Math.min(1, 1 - off / CLAW_MAKES_WAY_RAMP))
+		return Math.round((near * up * CLAW_MAKES_WAY) / CELL) * CELL
+	}
 	/** Every claw, as it's drawn just now: those in his Moves, and either not in one, at rest, half sunk at the screen's edge. */
 	function allClaws(now: number): ClawAt[] {
 		const race = world.raceTicks()
@@ -618,6 +684,7 @@ export function createMrClaws(world: World) {
 				y:
 					REST_Y +
 					rising * 140 +
+					clawMakesWay(side) +
 					(Math.floor((now + (side > 0 ? 30 : 0)) / 36) % 2 ? BOSS_CELL : 0) +
 					// Under the Sea till he's up out of it.
 					(1 - Math.min(1, race / BOSS_RISES)) * 140,
@@ -979,6 +1046,7 @@ export function createMrClaws(world: World) {
 		boss,
 		stack,
 		puffins,
+		puffyAfloat,
 		warnings,
 		crabs,
 		claws,

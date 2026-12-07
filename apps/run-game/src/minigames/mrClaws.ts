@@ -23,7 +23,7 @@ import { collect } from '../saved/collected'
 import { play } from '../sfx'
 import { ARENA_LEFT, arenaCourse, inRandomOrder } from './arena'
 import { clock } from './clock'
-import { poseInWater, treadWater, waterBot } from './treadWater'
+import { hopOff, poseInWater, treadWater, waterBot } from './treadWater'
 import {
 	IDLE,
 	type Minigame,
@@ -60,6 +60,11 @@ import {
  * quicker, with less warning, and later on more than one at once. Head
  * bouncing's as on any course. The last one on top wins; or after a
  * minute, everyone still on top, by how many crabs they've knocked off.
+ *
+ * Out in the Sea, Puffy, a big puffin, paddles about. Knocked in, he comes
+ * over to you: hop up onto his back, and ride him about, faster than you
+ * can swim, till you hop off again. Riding him unlocks him (see
+ * `minigames/unlocks.ts`).
  */
 
 /** How long it goes on, at most: a minute. */
@@ -597,6 +602,90 @@ const FIRST_MOVES: MoveKind[] = [
 /** He slams at least this often, while there's rock to knock off: at first, and by the end. */
 const SLAM_EVERY = [Math.round(11_000 / TICK_MS), Math.round(8_000 / TICK_MS)]
 
+// --- Puffy ----------------------------------------------------------------------
+
+/**
+ * Puffy, out in the Sea: where he is (`x`, his middle), how fast he's
+ * going and which way he's facing; which side of the stack he's on; who's
+ * riding him (their place in the racers, -1 nobody); since when he's been
+ * looking through his telescope, and under the water, swimming round to the
+ * other side (by the race's ticks, -1 not); and where he's paddling to.
+ */
+export interface Puffy {
+	x: number
+	vx: number
+	facing: -1 | 1
+	side: -1 | 1
+	rider: number
+	lookingSince: number
+	underSince: number
+	to: number
+}
+
+/** How high his back is over the Sea's surface, where a rider sits: in px. */
+export const PUFFY_BACK = 14
+/** Where on his back a rider sits, from his middle, towards his tail. */
+export const PUFFY_SEAT_BACK = 12
+/** How far either side of his seat a hop coming down lands on him. */
+const PUFFY_REACH = 26
+/**
+ * How near the screen's edge his middle comes, about half his length; and
+ * the stack's foot, less (his tail's in front of the rock there).
+ */
+const PUFFY_ROOM = 40
+const PUFFY_FOOT_ROOM = 24
+/** How fast he paddles, on his own and ridden (swimming's 1.7); how quickly he gets going. */
+const PUFFY_PADDLE = 1.1
+const PUFFY_RIDDEN = 2.6
+const PUFFY_GRIP = 0.08
+/** How long he looks through his telescope, and how often, about, on his own with nobody to go to. */
+export const PUFFY_LOOK_TICKS = 150
+const PUFFY_LOOK_EVERY = 500
+/**
+ * Swimming round under the stack to the other side: going down, under,
+ * and coming up again, in ticks. He's moved round while he's out of sight.
+ */
+export const PUFFY_SINKS = 24
+export const PUFFY_UNDER_TICKS = 110
+export const PUFFY_RISES = 24
+/** How long after hopping off him before the same one can land on him again. */
+const PUFFY_REMOUNT = 40
+
+/** Bobbing on the waves, in px down: his rider with him. */
+export const puffyBob = (ticks: number) => (Math.floor(ticks / 26) % 2 ? 2 : 0)
+/** Where his rider sits, across. */
+export const puffySeatX = (p: Puffy) => p.x - p.facing * PUFFY_SEAT_BACK
+/**
+ * How far under he is, swimming round to the other side: 0 on top, 1 right
+ * under, out of sight, `t` ticks after he went.
+ */
+export function puffyUnder(t: number) {
+	if (t < 0) return 0
+	if (t < PUFFY_SINKS) return t / PUFFY_SINKS
+	if (t < PUFFY_UNDER_TICKS - PUFFY_RISES) return 1
+	return Math.max(0, (PUFFY_UNDER_TICKS - t) / PUFFY_RISES)
+}
+
+/**
+ * `racer` sat on Puffy's back, riding him: where his seat is, bobbing with
+ * him, facing his way, in their sit pose (as on a corgi's back). On every
+ * screen.
+ */
+export function seatRider(world: World, racer: Racer, p: Puffy) {
+	const b = racer.body
+	b.x = puffySeatX(p)
+	b.feetY = WATERLINE - PUFFY_BACK + puffyBob(world.ticks())
+	b.vx = p.vx
+	b.vy = 0
+	b.grounded = false
+	b.ducking = true
+	b.facing = p.facing
+	b.paddling = false
+	b.lie = undefined
+	b.standStill = undefined
+	b.tilt = undefined
+}
+
 /** Where someone is in a game of Mr Claws, besides where they are. */
 export interface Claw {
 	/** When they went into the Sea (-1 not). */
@@ -624,11 +713,18 @@ export interface ClawsShow {
 	/** When each claw, his left and his right, came back to rest, by the race's ticks. */
 	restFrom: [number, number]
 	splashes: { x: number; at: number; big?: number }[]
+	puffy: Puffy
+	/** Everyone who's ridden Puffy, by racer id: on the Host only. */
+	rode: Set<string>
 }
 const shows = new WeakMap<World, ClawsShow>()
 
 /** `world`'s game of Mr Claws, for drawing, if it's one. */
 export const clawsOf = (world: World) => shows.get(world)
+
+/** Whether `id` rode Puffy in `world`'s game of Mr Claws: for unlocking him. */
+export const rodePuffy = (world: World, id: string) =>
+	!!shows.get(world)?.rode.has(id)
 
 export const mrClaws: Minigame = {
 	id: 'mr-claws',
@@ -689,6 +785,21 @@ function startMrClaws(world: World): MinigameRun {
 		fell: Array(SLICES).fill(-1),
 		restFrom: [-999, -999],
 		splashes: [],
+		puffy: (() => {
+			const side: -1 | 1 = Math.random() < 0.5 ? -1 : 1
+			const x = STACK_MIDDLE + side * (STACK_HALF + 140)
+			return {
+				x,
+				vx: 0,
+				facing: (side < 0 ? 1 : -1) as -1 | 1,
+				side,
+				rider: -1,
+				lookingSince: -1,
+				underSince: -1,
+				to: x,
+			}
+		})(),
+		rode: new Set(),
 	}
 	shows.set(world, show)
 	const clawOf = (racer: Racer) => claws.get(racer.id) as Claw
@@ -797,6 +908,180 @@ function startMrClaws(world: World): MinigameRun {
 			// Diving: no deeper than still shows, at the bottom of the screen.
 			bottom: VIEW_HEIGHT,
 		})
+	}
+
+	// --- Puffy ---------------------------------------------------------------------
+
+	const puffy = show.puffy
+	/** Who's been told to hop on, by racer id: once each. */
+	const hinted = new Set<string>()
+	/** When each last hopped off him, by racer id, by the race's ticks. */
+	const hoppedOff = new Map<string, number>()
+	/** Up held last tick, by whoever's riding him: hopping off's a fresh press. */
+	let riderUp = true
+	/** When he next looks through his telescope, on his own. */
+	let nextLook = PUFFY_LOOK_EVERY
+	const riderOf = () => racers[puffy.rider]
+	/** How far he can go, either way, on his side: the stack's foot, as far out as it still goes, and the screen's edge. */
+	function puffyRange(side: number) {
+		const foot = STACK_MIDDLE + side * (stack.half + 16 + PUFFY_FOOT_ROOM)
+		const edge =
+			side < 0 ? ARENA_LEFT + PUFFY_ROOM : ARENA_LEFT + VIEW_WIDTH - PUFFY_ROOM
+		return side < 0 ? [edge, foot] : [foot, edge]
+	}
+	/**
+	 * Where he stops for someone in the Sea at `x`, and which way he faces
+	 * there: his seat as near under them as he can get it, between `from`
+	 * and `to`. Facing as he is, if that's as near.
+	 */
+	function parkFor(x: number, from: number, to: number) {
+		let best = { to: x, facing: puffy.facing, miss: Number.POSITIVE_INFINITY }
+		for (const facing of [puffy.facing, -puffy.facing as -1 | 1]) {
+			const middle = Math.max(from, Math.min(to, x + facing * PUFFY_SEAT_BACK))
+			const miss = Math.abs(middle - facing * PUFFY_SEAT_BACK - x)
+			if (miss < best.miss - 0.5) best = { to: middle, facing, miss }
+		}
+		return best
+	}
+	/** Anyone in the Sea he'd go to: not a bot, not riding, not long off him. */
+	const wanting = () =>
+		racers.filter(
+			(r, i) =>
+				!r.bot &&
+				inSea(r) &&
+				i !== puffy.rider &&
+				!clawOf(r).grabbedBy &&
+				now() - (hoppedOff.get(r.id) ?? -999) > PUFFY_REMOUNT * 3,
+		)
+	/** A tick of Puffy: ridden, steered; or on his own, off to whoever's in the Sea, or about. */
+	function stepPuffy() {
+		const t = now()
+		if (puffy.underSince >= 0) {
+			// Swimming round under the stack: moved round, out of sight, and up.
+			const under = t - puffy.underSince
+			if (under === PUFFY_UNDER_TICKS - PUFFY_RISES) {
+				const side = -puffy.side as -1 | 1
+				const [from, to] = puffyRange(side)
+				const near = wanting().find(
+					(r) => Math.sign(r.body.x - STACK_MIDDLE) === side,
+				)
+				puffy.side = side
+				puffy.facing = side < 0 ? 1 : -1
+				const park = near && parkFor(near.body.x, from, to)
+				puffy.x = park ? park.to : (from + to) / 2
+				if (park) puffy.facing = park.facing
+				puffy.to = puffy.x
+				puffy.vx = 0
+			}
+			if (under >= PUFFY_UNDER_TICKS) {
+				puffy.underSince = -1
+				splash(puffy.x, 0.6)
+			}
+			return
+		}
+		const [from, to] = puffyRange(puffy.side)
+		const rider = riderOf()
+		let target = 0
+		if (rider) {
+			// Ridden: as they steer him.
+			const held = rider.controls()
+			const way = Number(held.right) - Number(held.left)
+			target = way * PUFFY_RIDDEN
+			if (way) puffy.facing = way > 0 ? 1 : -1
+			puffy.lookingSince = -1
+		} else if (puffy.lookingSince >= 0) {
+			// Looking through his telescope, stopped.
+			if (t - puffy.lookingSince >= PUFFY_LOOK_TICKS) {
+				puffy.lookingSince = -1
+				nextLook = t + PUFFY_LOOK_EVERY + Math.floor(Math.random() * 300)
+			}
+		} else {
+			const want = wanting()
+			const near = want
+				.filter((r) => Math.sign(r.body.x - STACK_MIDDLE) === puffy.side)
+				.sort(
+					(a, b) => Math.abs(a.body.x - puffy.x) - Math.abs(b.body.x - puffy.x),
+				)[0]
+			if (near) {
+				// Off to them, stopping with his seat under them, turned round
+				// for it if need be: a hop up, and they're on.
+				const park = parkFor(near.body.x, from, to)
+				puffy.to = park.to
+				if (Math.abs(puffy.to - puffy.x) < 3) {
+					puffy.facing = park.facing
+					if (!hinted.has(near.id)) {
+						hinted.add(near.id)
+						say('Hop on!', near.body.x, WATERLINE - 80)
+					}
+				}
+			} else if (want.length && !world.order()) {
+				// Nobody this side, but somebody the other: under, and round.
+				puffy.underSince = t
+				splash(puffy.x, 0.6)
+				return
+			} else if (t >= nextLook) {
+				puffy.lookingSince = t
+			} else if (Math.abs(puffy.to - puffy.x) < 4)
+				puffy.to = from + Math.random() * (to - from)
+			const off = puffy.to - puffy.x
+			target =
+				Math.abs(off) < 3
+					? 0
+					: Math.sign(off) * Math.min(PUFFY_PADDLE, Math.abs(off) / 12)
+			if (Math.abs(off) >= 3) puffy.facing = off > 0 ? 1 : -1
+		}
+		puffy.vx += (target - puffy.vx) * PUFFY_GRIP
+		puffy.x = Math.max(from, Math.min(to, puffy.x + puffy.vx))
+		if (puffy.x <= from || puffy.x >= to) puffy.vx = 0
+	}
+	/** Whether `racer`, coming down, lands on his back this tick. */
+	function landsOnPuffy(racer: Racer, i: number) {
+		const b = racer.body
+		if (
+			racer.bot ||
+			puffy.rider >= 0 ||
+			puffy.underSince >= 0 ||
+			b.grounded ||
+			b.vy <= 0 ||
+			clawOf(racer).grabbedBy ||
+			now() - (hoppedOff.get(racer.id) ?? -999) < PUFFY_REMOUNT
+		)
+			return false
+		const seat = WATERLINE - PUFFY_BACK + puffyBob(world.ticks())
+		return (
+			lastFeet[i] <= seat + 2 &&
+			b.feetY >= seat - 2 &&
+			Math.abs(b.x - puffySeatX(puffy)) <= PUFFY_REACH
+		)
+	}
+	/** Up on his back: out, if they weren't already, and riding. */
+	function mount(racer: Racer, i: number) {
+		const c = clawOf(racer)
+		if (!inSea(racer)) {
+			c.inSeaAt = now()
+			racer.out ??= 'fallen'
+		}
+		puffy.rider = i
+		puffy.lookingSince = -1
+		riderUp = true
+		show.rode.add(racer.id)
+		say('Puffy!', racer.body.x, WATERLINE - 90)
+		play('cheer')
+		ride(racer)
+	}
+	/** On his back, a tick: sat there, going where he goes; up, a fresh press, and off. */
+	function ride(racer: Racer) {
+		const b = racer.body
+		const up = racer.controls().up
+		if (up && !riderUp) {
+			puffy.rider = -1
+			hoppedOff.set(racer.id, now())
+			b.ducking = false
+			hopOff(world, racer, -puffy.facing * 1.4 + puffy.vx)
+			return
+		}
+		riderUp = up
+		seatRider(world, racer, puffy)
 	}
 
 	/** Where places are shared: on top, by how many crabs they've knocked off; in the Sea, by how long they lasted. */
@@ -1435,7 +1720,11 @@ function startMrClaws(world: World): MinigameRun {
 		// swimming, a lot lower than stood up (or treading water, or
 		// hopping): the name comes down to just over them.
 		tagRise: (racer) =>
-			inSea(racer) ? 16 - Math.round((racer.body.lie ?? 0) * 120) : -32,
+			racers[puffy.rider] === racer
+				? -12
+				: inSea(racer)
+					? 16 - Math.round((racer.body.lie ?? 0) * 120)
+					: -32,
 		// While it's played, crabs knocked off, or Out; once it's over, how long each lasted on top.
 		chip: (racer) => {
 			const c = clawOf(racer)
@@ -1504,7 +1793,15 @@ function startMrClaws(world: World): MinigameRun {
 				hit.delete(m.id)
 			}
 			stepCrabs(decided)
-			for (const racer of racers) {
+			stepPuffy()
+			for (const [i, racer] of racers.entries()) {
+				if (puffy.rider === i) {
+					ride(racer)
+					if (puffy.rider === i) continue
+				} else if (landsOnPuffy(racer, i)) {
+					mount(racer, i)
+					continue
+				}
 				const b = racer.body
 				const under = b.feetY > WATERLINE + 8 && !b.grounded
 				if (inSea(racer) || racer.out || under) {
@@ -1559,6 +1856,14 @@ function startMrClaws(world: World): MinigameRun {
 					s.at,
 					Math.round((s.big ?? 1) * 10),
 				]),
+				clawPuffy: [
+					Math.round(puffy.x),
+					puffy.facing,
+					puffy.side,
+					puffy.rider,
+					puffy.lookingSince,
+					puffy.underSince,
+				],
 			}
 		},
 		apply(a, b, share) {
@@ -1628,6 +1933,17 @@ function startMrClaws(world: World): MinigameRun {
 				at,
 				big: big / 10,
 			}))
+			const [x, facing, side, rider, lookingSince, underSince] =
+				a.clawPuffy ?? []
+			if (x !== undefined) {
+				const next = b?.clawPuffy?.[0]
+				puffy.x = next !== undefined ? lerp(x, next, share) : x
+				puffy.facing = facing < 0 ? -1 : 1
+				puffy.side = side < 0 ? -1 : 1
+				puffy.rider = rider
+				puffy.lookingSince = lookingSince
+				puffy.underSince = underSince
+			}
 			racers.forEach((racer, i) => {
 				const c = clawOf(racer)
 				const [inSeaAt, bonks, grabbedBy] = a.claws?.[i] ?? []
@@ -1636,7 +1952,8 @@ function startMrClaws(world: World): MinigameRun {
 				c.grabbedBy = show.moves.find((m) => m.id === grabbedBy)
 				racer.body.celebrating = !!world.order() && !inSea(racer)
 				racer.body.hat = { kind: 'crabHat' }
-				if (inSea(racer)) poseInWater(world, racer, WATERLINE)
+				if (puffy.rider === i) seatRider(world, racer, puffy)
+				else if (inSea(racer)) poseInWater(world, racer, WATERLINE)
 				else racer.body.standStill = c.grabbedBy ? true : undefined
 			})
 		},

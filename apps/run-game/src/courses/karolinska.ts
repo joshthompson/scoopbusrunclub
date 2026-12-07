@@ -41,16 +41,19 @@ import { JAW_DROP, LIPS_FRONT } from './kit/giantMouth'
 import { withHat } from './kit/hats'
 import {
 	AMBULANCE_FLASHING,
+	ATRIUM_TILES,
 	BENCH_FRONT,
+	CAMEOS,
+	CAMEO_FRAME_COUNT,
 	CLAPPING_STAFF,
 	ENTRANCE as ENTRANCE_ART,
-	ESCALATOR_DOWN,
-	ESCALATOR_UP,
+	ESCALATOR as ESCALATOR_ART,
 	GET_WELL_BANNER,
 	GURNEY,
 	HOSPITAL_FLOOR,
 	HOSPITAL_TILES,
 	IV_STAND,
+	NORRA_TORNEN,
 	PARAMEDICS,
 	SHRINK_RAY_BACK,
 	SHRINK_RAY_FRONT,
@@ -61,6 +64,7 @@ import {
 	WET_FLOOR,
 	ambulance,
 	balloons,
+	balustrade,
 	bench,
 	bikeRack,
 	birch,
@@ -70,6 +74,7 @@ import {
 	exitSign,
 	fireExtinguisher,
 	fumeHood,
+	gallery,
 	hedge,
 	karolinskaSign,
 	labBench,
@@ -139,6 +144,13 @@ const VESTIBULE = 1880
 /** The escalator up, from the ground floor to the next. */
 const ESCALATOR = { from: 2900, to: 3400 }
 const CORRIDOR = 3400
+/**
+ * The gallery: a corridor upstairs along the back of the atrium, looking
+ * down over the lobby, set back behind the way through, nobody's to get up
+ * there; from the vestibule to a little way along over the escalator. And
+ * the one over the lobby on the way out.
+ */
+const GALLERY = { from: VESTIBULE, to: ESCALATOR.from + 180 }
 const LAB = 4600
 /** The shrink ray's way in, and the middle of its plate, where everyone's shrunk to. */
 const SHRINK_IN = 5300
@@ -189,6 +201,7 @@ const GROW_OUT = 16900
 const CORRIDOR_2 = 17500
 const ESCALATOR_2 = { from: 18000, to: 18500 }
 const EXIT = 19300
+const GALLERY_2 = { from: ESCALATOR_2.to - 200, to: EXIT }
 
 /** The heart's ridges, between its chambers: too high to jump, but not to be fired over off a valve. */
 const RIDGE = 150
@@ -207,15 +220,21 @@ const ease = (t: number) => {
 	return c * c * (3 - 2 * c)
 }
 
-/** Steps, `STEP` up each, up the escalator: low enough to run up. */
-const STEP = 8
+/**
+ * How far up an escalator, `span`, its steps are at `x`: level for a
+ * little at either end, where they come up out of the floor, and straight
+ * up between. Smooth, under anyone on it: its steps are drawn going up it
+ * (see `ESCALATOR_ART`), and carry whoever's stood on one along with it.
+ */
+function escalatorRise(x: number, span: { from: number; to: number }) {
+	const { flat, rise } = ESCALATOR_ART
+	const incline = span.to - span.from - 2 * flat
+	return (rise * Math.max(0, Math.min(incline, x - span.from - flat))) / incline
+}
 
 function groundY(x: number) {
 	if (x < ESCALATOR.from) return G0
-	if (x < ESCALATOR.to) {
-		const t = (x - ESCALATOR.from) / (ESCALATOR.to - ESCALATOR.from)
-		return G0 - Math.round(((G0 - G1) * t) / STEP) * STEP
-	}
+	if (x < ESCALATOR.to) return G0 - escalatorRise(x, ESCALATOR)
 	if (x < TONGUE_TIP) return G1
 	// Up the tongue, out over the bench's edge, and into the mouth.
 	if (x < LIPS_X)
@@ -249,10 +268,7 @@ function groundY(x: number) {
 			SLIDE_DROP * ease((x - SLIDE_UP.from) / (SLIDE_UP.to - SLIDE_UP.from))
 		)
 	if (x < ESCALATOR_2.from) return G1
-	if (x < ESCALATOR_2.to) {
-		const t = (x - ESCALATOR_2.from) / (ESCALATOR_2.to - ESCALATOR_2.from)
-		return G1 + Math.round(((G0 - G1) * t) / STEP) * STEP
-	}
+	if (x < ESCALATOR_2.to) return G1 + escalatorRise(x, ESCALATOR_2)
 	return G0
 }
 
@@ -267,17 +283,15 @@ const terrain: Terrain = withGaps(
 		length: FINISH - START_X,
 		finishX: FINISH,
 		groundY,
-		// Up the escalator, carried, not climbing: a little push on, rather
-		// than its steps' pull back. Down it, faster still. Up the artery,
-		// carried along with the blood.
+		// Up and down the escalators, carried, not climbing: no pull back
+		// up it, nor down it (see `escalators`). Up the artery, carried
+		// along with the blood.
 		slope: (x) =>
-			within(x, ESCALATOR)
-				? 0.06
-				: within(x, ESCALATOR_2)
-					? 0.1
-					: within(x, ARTERY)
-						? 0.03
-						: steepness(x),
+			within(x, ESCALATOR) || within(x, ESCALATOR_2)
+				? 0
+				: within(x, ARTERY)
+					? 0.03
+					: steepness(x),
 		// Stood up straight on an escalator's step.
 		tilt: (x) =>
 			within(x, ESCALATOR) || within(x, ESCALATOR_2) ? 0 : steepness(x),
@@ -369,6 +383,21 @@ const behind = (x: number, height: number, top: number) =>
 
 const FACE_X = FACE_LEFT + GIANT_FACE.width / 2
 
+/**
+ * The galleries' pictures; and the back of their floors, a y, against the
+ * wall, as far back of the path's back edge upstairs as the grass is
+ * behind it outside.
+ */
+const GALLERY_ART = gallery(GALLERY.to - GALLERY.from)
+const GALLERY_2_ART = gallery(GALLERY_2.to - GALLERY_2.from)
+const GALLERY_FLOOR = G1 - PATH_BACK - VERGE
+/** How far forward of its back anyone stands on it, at the balustrade. */
+const GALLERY_STAND = 12
+/** The underside of the gallery's slab on the way out, a y. */
+const GALLERY_UNDER = GALLERY_FLOOR - GALLERY_2_ART.floor + GALLERY_2_ART.under
+/** How tall the banner over the lobby on the way out is, its strings and all. */
+const GET_WELL_HEIGHT = pixels(GET_WELL_BANNER).height * 2
+
 const building: Cave = {
 	from: ENTRANCE,
 	to: EXIT,
@@ -396,31 +425,23 @@ const building: Cave = {
 			),
 			outside,
 		})),
-		// The escalators' sides, up, and back down.
-		{
-			asset: ESCALATOR_UP.asset,
-			x: (ESCALATOR.from + ESCALATOR.to) / 2,
-			width: ESCALATOR_UP.width,
-			height: ESCALATOR_UP.height,
-			on: 'behind',
-			sink: behind(
-				(ESCALATOR.from + ESCALATOR.to) / 2,
-				ESCALATOR_UP.height,
-				G0 - PATH_BACK - ESCALATOR_UP.height,
-			),
-		},
-		{
-			asset: ESCALATOR_DOWN.asset,
-			x: (ESCALATOR_2.from + ESCALATOR_2.to) / 2,
-			width: ESCALATOR_DOWN.width,
-			height: ESCALATOR_DOWN.height,
-			on: 'behind',
-			sink: behind(
-				(ESCALATOR_2.from + ESCALATOR_2.to) / 2,
-				ESCALATOR_DOWN.height,
-				G0 - PATH_BACK - ESCALATOR_DOWN.height,
-			),
-		},
+		// The galleries, upstairs, along the back of the atrium: their floors
+		// level with the floor at the top of the escalator, set back behind
+		// it, the back of each against the wall.
+		...[
+			{ span: GALLERY, art: GALLERY_ART },
+			{ span: GALLERY_2, art: GALLERY_2_ART },
+		].map(({ span, art }) => {
+			const x = (span.from + span.to) / 2
+			return {
+				asset: art.asset,
+				x,
+				width: art.width,
+				height: art.height,
+				on: 'behind' as const,
+				sink: behind(x, art.height, GALLERY_FLOOR - art.floor),
+			}
+		}),
 		// The heart's ridges: columns of muscle.
 		...RIDGES.map((r) => ({
 			asset: heartPillar(PILLAR.width, PILLAR.height),
@@ -719,6 +740,58 @@ function scenery(): Scenery[] {
 	inside(2450, waitingChairs)
 	inside(2620, vendingMachine)
 	inside(2760, wayfindingSign)
+	// The escalators, going: up from the lobby, and back down to it.
+	for (const [span, frames] of [
+		[ESCALATOR, ESCALATOR_ART.up],
+		[ESCALATOR_2, ESCALATOR_ART.down],
+	] as const)
+		pieces.push({
+			x: (span.from + span.to) / 2,
+			asset: frames[0],
+			frames,
+			frameTicks: ESCALATOR_ART.frameTicks,
+			scale: 2,
+			// Its foot's floor on the lobby's.
+			setBack:
+				G1 - PATH_BACK - (G0 - ESCALATOR_ART.foot + ESCALATOR_ART.height),
+		})
+	// Up on the gallery, leaning on its balustrade, looking down at
+	// everyone coming in, doctors off the telly: Rick Dagless and Thornton
+	// Reed; House and Wilson; and JD and Turk, Elliot and Carla, together.
+	// Now and then a word with whoever's beside them, in turn.
+	for (const [x, asset, from, ticks] of [
+		[2130, CAMEOS.rick, 0, 70],
+		[2172, CAMEOS.thornton, 1, 70],
+		[2440, CAMEOS.house, 0, 84],
+		[2482, CAMEOS.wilson, 1, 84],
+		[2740, CAMEOS.jd, 0, 76],
+		[2780, CAMEOS.turk, 1, 76],
+		[2824, CAMEOS.elliot, 2, 76],
+		[2864, CAMEOS.carla, 3, 76],
+	] as const)
+		pieces.push({
+			x,
+			asset,
+			scale: 2,
+			// Stood on the gallery's floor, up against the glass.
+			setBack: G0 - PATH_BACK - GALLERY_FLOOR - GALLERY_STAND,
+			strip: { count: CAMEO_FRAME_COUNT, from },
+			frameTicks: ticks,
+		})
+	// The galleries' balustrades, along the front of their floors: over
+	// whoever's leaning on them.
+	for (const [span, end] of [
+		[GALLERY, 'right'],
+		[GALLERY_2, 'left'],
+	] as const)
+		pieces.push({
+			x: (span.from + span.to) / 2,
+			asset: balustrade(span.to - span.from, end).asset,
+			scale: 2,
+			setBack: G0 - G1,
+			// By the lobby's floor, not the escalator's top, under its end.
+			onFloor: true,
+		})
 	// The corridor.
 	for (const [x, asset] of [
 		[3520, wardDoor('12')],
@@ -802,10 +875,11 @@ function scenery(): Scenery[] {
 	// the way out, clapping everyone out; and outside, the ambulance's
 	// lights going, its crew cheering, and balloons at the finish.
 	pieces.push({
-		x: 18940,
+		x: 18975,
 		asset: GET_WELL_BANNER,
 		scale: 2,
-		setBack: 250,
+		// Hung from under the gallery, its strings round its slab.
+		setBack: G0 - PATH_BACK - GALLERY_UNDER - GET_WELL_HEIGHT,
 	})
 	for (const x of [18700, 18990, 19250]) inside(x, balloons)
 	GUARD_OF_HONOUR.forEach((x, i) =>
@@ -952,6 +1026,10 @@ export const karolinska: CourseDefinition = {
 	platforms: PLATFORMS,
 	portals: PORTALS,
 	slides: [SLIDE],
+	escalators: [ESCALATOR, ESCALATOR_2].map((span) => ({
+		...span,
+		speed: ESCALATOR_ART.speed,
+	})),
 	// 2 km would be on the tongue, floating: on the bench just short of it.
 	kmSignsAt: { 2: TONGUE_TIP - 90 },
 	ride: 'bloodCell',
@@ -968,7 +1046,13 @@ export const karolinska: CourseDefinition = {
 				'2px 0 #3a1820, -2px 0 #3a1820, 0 2px #3a1820, 0 -2px #3a1820',
 		},
 		groundDefs: HOSPITAL_FLOOR + BENCH_FRONT,
-		horizon: { far: SOLNA_FAR, near: SOLNA_NEAR, fill: SOLNA_FILL },
+		horizon: {
+			far: SOLNA_FAR,
+			near: SOLNA_NEAR,
+			fill: SOLNA_FILL,
+			// Norra Tornen, over the road, on the way in.
+			spires: NORRA_TORNEN,
+		},
 		voyage: [
 			{ from: MICRO_FROM - 400, horizon: GIANT_LAB },
 			{
@@ -1014,6 +1098,9 @@ export const karolinska: CourseDefinition = {
 			grass: '#b9b5ad',
 			tiles: HOSPITAL_TILES,
 			zones: [
+				// Open two floors up, over the lobby and the escalator.
+				{ from: VESTIBULE, tiles: ATRIUM_TILES },
+				{ from: ESCALATOR.to, tiles: HOSPITAL_TILES },
 				{ from: MICRO_FROM, tiles: NOSE_TILES },
 				{ from: TRACHEA.from, tiles: TRACHEA_TILES },
 				{ from: LUNGS.from, tiles: LUNG_TILES },
@@ -1021,6 +1108,7 @@ export const karolinska: CourseDefinition = {
 				{ from: ARTERY.from, tiles: ARTERY_TILES },
 				{ from: ARTERY.to, tiles: NOSE_TILES },
 				{ from: MACRO_FROM, tiles: HOSPITAL_TILES },
+				{ from: ESCALATOR_2.from, tiles: ATRIUM_TILES },
 			],
 			bore: false,
 		},

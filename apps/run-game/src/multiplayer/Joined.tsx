@@ -31,6 +31,7 @@ import {
 	nextGameMode,
 	nextMode,
 	nextRoundKind,
+	nextTeamPlay,
 } from './Lobby'
 import Mirror from './Mirror'
 import { typing } from './NameDialog'
@@ -257,6 +258,10 @@ function InRoom(props: {
 		const next = room()?.seats
 		if (next) setSeats(reconcile(next, { key: 'id' }))
 	})
+	/** Team Mode's bots, as the Host has them: playing, and benched with points to their name. */
+	const bots = () => room()?.bots ?? []
+	/** Everyone for the Standings: the Players, and the bots. */
+	const standing = () => [...seats, ...bots()]
 	const me = (): Seat | undefined => {
 		const v = view()
 		return v ? seats[v.number - 1] : undefined
@@ -427,9 +432,20 @@ function InRoom(props: {
 			play('move')
 			send({ type: 'roundKind', kind: nextRoundKind(v.roundKind) })
 		}
+		if ((event.key === 't' || event.key === 'T') && v.isStarter && !starting) {
+			play('move')
+			send({ type: 'teamPlay', play: nextTeamPlay(v.teamPlay ?? 'free') })
+		}
 		const action = actionOfKey(event.key)
 		if (action === 'left' || action === 'right') {
-			if (!seat.ready && !(v.isStarter && starting))
+			// Ready, in Team Mode: left for Red, right for Blue.
+			if (seat.ready && v.teamPlay === 'teams' && !starting) {
+				const team = action === 'right' ? 1 : 0
+				if (seat.team !== team) {
+					play('move')
+					send({ type: 'team', team })
+				}
+			} else if (!seat.ready && !(v.isStarter && starting))
 				cycle(action === 'right' ? 1 : -1)
 		}
 		if (action === 'up') {
@@ -709,7 +725,8 @@ function InRoom(props: {
 										next={r().next}
 										nextIn={r().nextIn}
 										placings={r().placings}
-										seats={seats}
+										seats={standing()}
+										teams={v().teamPlay === 'teams'}
 										onNext={
 											v().isStarter ? () => send({ type: 'next' }) : undefined
 										}
@@ -750,8 +767,9 @@ function InRoom(props: {
 								return (
 									<Podium
 										title={roomModeInfo(v().roomMode).label}
+										teams={v().teamPlay === 'teams'}
 										rounds={v().round}
-										seats={r().podium ?? seats}
+										seats={r().podium ?? standing()}
 										placings={r().placings}
 										onLobby={
 											v().isStarter ? () => send({ type: 'lobby' }) : undefined
@@ -768,6 +786,7 @@ function InRoom(props: {
 								return (
 									<LobbyView
 										seats={seats}
+										bots={bots().filter((b) => !b.benched)}
 										starter={r().starter}
 										mode={v().roomMode}
 										choosesHere={v().isStarter}
@@ -781,6 +800,14 @@ function InRoom(props: {
 										onRoundKind={(next) =>
 											send({ type: 'roundKind', kind: next })
 										}
+										teamPlay={v().teamPlay ?? 'free'}
+										onTeamPlay={(next) =>
+											send({ type: 'teamPlay', play: next })
+										}
+										onTeam={(_, team) => {
+											play('move')
+											send({ type: 'team', team })
+										}}
 										canStart={r().canStart}
 										startingIn={r().startingIn}
 										waitingFor={r().waitingFor}

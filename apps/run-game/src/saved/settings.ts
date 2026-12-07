@@ -6,6 +6,7 @@ import { forgetSpecialGoals } from './goals'
 import { forgetHighScores } from './highScores'
 import { forgetIdentity } from './identity'
 import { forgetMedals } from './medals'
+import { forgetPlayedMinigames } from './minigamesPlayed'
 import { forgetProgress } from './progress'
 import { forgetUnlockedRunners } from './unlocked'
 
@@ -136,6 +137,7 @@ export function clearLocalData() {
 	forgetFinished()
 	forgetHighScores()
 	forgetMedals()
+	forgetPlayedMinigames()
 	forgetSpecialGoals()
 	forgetCollected()
 	forgetIdentity()

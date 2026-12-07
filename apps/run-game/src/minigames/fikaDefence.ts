@@ -21,15 +21,15 @@ import {
 	VIEW_WIDTH,
 } from '../game/constants'
 import type { FikaItem } from '../game/fika'
-import { TEAM_COLOURS, teamHat } from '../game/teams'
+import { TEAM_COLOURS } from '../game/teams'
 import { type Racer, type World, bodyHeight, startingBody } from '../game/world'
 import type { Controls } from '../input'
 import { CLUB } from '../runners/playable'
 import { collect } from '../saved/collected'
 import { play } from '../sfx'
-import { ARENA_LEFT, ARENA_WALLS, arenaCourse, inRandomOrder } from './arena'
+import { ARENA_LEFT, ARENA_WALLS, arenaCourse } from './arena'
 import { TEAM_NAMES } from './beachVolleyball'
-import { collectTeamHats, isBot } from './teams'
+import { dealTeams, isBot, wearTeam } from './teams'
 import {
 	IDLE,
 	type Minigame,
@@ -365,7 +365,9 @@ export const fikaDefence: Minigame = {
 	],
 	// Haga's sunny Saturday morning, the club's own: fika on a Swedish summer's day.
 	tune: 'haga',
-	collectables: ['hat:redTeamHat', 'hat:blueTeamHat', 'ride:seagull'],
+	// On your own, you and a bot will do, one on one; more go up two at a time.
+	evenTeamsOf: 2,
+	collectables: ['ride:seagull'],
 	course: {
 		...arenaCourse(
 			'fika-defence',
@@ -432,28 +434,19 @@ function startFikaDefence(world: World): MinigameRun {
 		}
 		racers.push(teamBot)
 	}
-	/** Which team each's on, 0 Red, the left, 1 Blue, the right: shuffled, then taken in turns. */
-	const teams = new Map<string, number>()
-	inRandomOrder(racers.filter((r) => r !== teamBot)).forEach((racer, i) =>
-		teams.set(racer.id, i % 2),
-	)
+	/** Which team each's on, 0 Red, the left, 1 Blue, the right: in Team Mode, the teams they're on; otherwise shuffled, then taken in turns (see `dealTeams`). */
+	const teams = dealTeams(racers.filter((r) => r !== teamBot))
 	if (teamBot) {
 		const reds = [...teams.values()].filter((t) => t === 0).length
 		teams.set(teamBot.id, reds * 2 < racers.length ? 0 : 1)
 	}
 	const teamOf = (racer: Racer) => teams.get(racer.id) ?? 0
-	let hatsKept = false
-	const keepHats = () => {
-		if (hatsKept) return
-		hatsKept = true
-		collectTeamHats(world, teamOf, (r) => isBot(r, TEAM_BOT))
-	}
 	const teamMates = (team: number) => racers.filter((r) => teamOf(r) === team)
 	const players = racers.filter((r) => !isBot(r, TEAM_BOT))
 	const solo = players.length === 1
 
 	// Each by their own table, spread out round it, facing in, in their
-	// team's hat.
+	// team's colours.
 	for (const racer of racers) {
 		const team = teamOf(racer)
 		const mates = teamMates(team)
@@ -472,7 +465,7 @@ function startFikaDefence(world: World): MinigameRun {
 		b.grounded = true
 		b.on = undefined
 		b.facing = team === 0 ? 1 : -1
-		b.hat = teamHat(team)
+		wearTeam(world, racer, team)
 		b.celebrating = false
 	}
 
@@ -1565,7 +1558,6 @@ function startFikaDefence(world: World): MinigameRun {
 		},
 		bot,
 		step() {
-			keepHats()
 			if (world.phase() !== 'running') return
 			// Nobody past the walls; anyone carrying, slowed by it.
 			racers.forEach((racer, i) => {
@@ -1792,14 +1784,13 @@ function startFikaDefence(world: World): MinigameRun {
 				poached[i] = poaches
 				snatched[i] = snatches
 			})
-			// The Host's teams, and their hats to go with them.
+			// The Host's teams, and their colours to go with them.
 			a.teams?.forEach((team, i) => {
 				const racer = racers[i]
 				if (!racer) return
 				teams.set(racer.id, team)
-				racer.body.hat = teamHat(team)
+				wearTeam(world, racer, team)
 			})
-			if (a.teams) keepHats()
 			winner = a.winner === undefined || a.winner < -1 ? undefined : a.winner
 			for (const racer of racers) racer.body.celebrating = won(racer)
 		},

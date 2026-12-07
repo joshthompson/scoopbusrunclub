@@ -1,5 +1,6 @@
 import { midnattsloppet } from '../../courses/midnattsloppet'
 import { RUNNER_SCALE } from '../../game/constants'
+import { TEAM_COLOURS, TEAM_NAMES } from '../../game/teams'
 import { BONUS_RUNNERS } from '../../runners/bonus'
 import { customRunners } from '../../runners/customRunners'
 import { guests, loadGuests } from '../../runners/guests'
@@ -270,7 +271,7 @@ const settings = {
 	playing: true,
 	/** Facing right, as the game draws them; the art itself faces left. */
 	mirror: true,
-	/** Everyone in a race's T-shirt, this colour: Midnattsloppet's. */
+	/** Everyone in this colour: a race's T-shirt (Midnattsloppet's), or a team's. */
 	shirt: undefined as string | undefined,
 }
 
@@ -594,7 +595,7 @@ const VIEW = [
 	{ id: 'lineup-pose', param: 'lineup' },
 	{ id: 'search', param: 'q' },
 	{ id: 'mirror', param: 'mirror' },
-	{ id: 'midnattsloppet', param: 'midnattsloppet' },
+	{ id: 'colours', param: 'colours' },
 ] as const
 /** Each control as it starts, before any's changed. */
 const startingView = new Map(VIEW.map(({ id }) => [id, controlValue(id)]))
@@ -636,9 +637,25 @@ function restoreView() {
 	settings.zoom = Number($<HTMLSelectElement>('zoom').value)
 	settings.speed = Number($<HTMLSelectElement>('speed').value)
 	settings.mirror = $<HTMLInputElement>('mirror').checked
-	settings.shirt = $<HTMLInputElement>('midnattsloppet').checked
-		? midnattsloppet.raceShirt
-		: undefined
+	// The old tick box's `?midnattsloppet=1`, from a link kept before it was a list.
+	if (query.get('midnattsloppet') === '1' && !query.has('colours'))
+		$<HTMLSelectElement>('colours').value = 'midnattsloppet'
+	settings.shirt = shirtOf($<HTMLSelectElement>('colours').value)
+}
+
+// A team's colour each, in the Colours list.
+for (const [team, name] of TEAM_NAMES.entries()) {
+	const option = document.createElement('option')
+	option.value = `team-${team}`
+	option.textContent = `${name} team`
+	$<HTMLSelectElement>('colours').append(option)
+}
+
+/** The colour everyone's dressed in for a Colours choice: none, as drawn. */
+function shirtOf(choice: string): string | undefined {
+	if (choice === 'midnattsloppet') return midnattsloppet.raceShirt
+	const team = choice.startsWith('team-') ? Number(choice.slice(5)) : -1
+	return TEAM_COLOURS[team]
 }
 
 // --- Controls ----------------------------------------------------------------------
@@ -661,10 +678,8 @@ $<HTMLInputElement>('mirror').addEventListener('change', (e) => {
 	saveView()
 	void build()
 })
-$<HTMLInputElement>('midnattsloppet').addEventListener('change', (e) => {
-	settings.shirt = (e.target as HTMLInputElement).checked
-		? midnattsloppet.raceShirt
-		: undefined
+$<HTMLSelectElement>('colours').addEventListener('change', (e) => {
+	settings.shirt = shirtOf((e.target as HTMLSelectElement).value)
 	saveView()
 	void build()
 })
@@ -700,7 +715,10 @@ for (const event of ['mousedown', 'click'])
 				'back',
 				`${location.pathname}${location.search}#${link.dataset.anchor}`,
 			)
-			url.searchParams.set('midnattsloppet', settings.shirt ? '1' : '0')
+			url.searchParams.set(
+				'midnattsloppet',
+				$<HTMLSelectElement>('colours').value === 'midnattsloppet' ? '1' : '0',
+			)
 			link.href = url.toString()
 		},
 		true,

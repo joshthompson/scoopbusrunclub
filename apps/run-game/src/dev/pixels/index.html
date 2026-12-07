@@ -92,6 +92,7 @@
 				</div>
 				<select id="compare-frame" title="Which frame" aria-label="Frame"></select>
 				<select id="compare-speed" title="How fast it plays" aria-label="Speed">
+					<option value="0.125">⅛× speed</option>
 					<option value="0.25">¼× speed</option>
 					<option value="0.5">½× speed</option>
 					<option value="1" selected>1× speed</option>
@@ -108,7 +109,10 @@
 			</header>
 			<div class="pair">
 				<figure>
-					<canvas id="compare-old" class="bg"></canvas>
+					<div class="preview">
+						<canvas id="compare-old" class="bg"></canvas>
+						<span id="frame-no-old" class="frame-no"></span>
+					</div>
 					<figcaption>
 						<select id="compare-against" title="What New is compared with">
 							<option value="opened" selected>Old, as opened</option>
@@ -117,14 +121,20 @@
 					</figcaption>
 				</figure>
 				<figure>
-					<canvas id="compare-new" class="bg"></canvas>
+					<div class="preview">
+						<canvas id="compare-new" class="bg"></canvas>
+						<span id="frame-no-new" class="frame-no"></span>
+					</div>
 					<figcaption>
 						<span id="new-caption">New</span>
 						<select id="dress-as" title="A custom runner template: shown on someone, recoloured and with their head on, as the game makes their poses from it" hidden></select>
 					</figcaption>
 				</figure>
 				<figure id="other-poses-box" class="others" title="One of this runner's other poses, as saved, to match this one to" hidden>
-					<div id="other-poses"></div>
+					<div class="preview">
+						<div id="other-poses"></div>
+						<span id="frame-no-other" class="frame-no"></span>
+					</div>
 					<figcaption><select id="other-pose" aria-label="Another of their poses"></select></figcaption>
 				</figure>
 			</div>

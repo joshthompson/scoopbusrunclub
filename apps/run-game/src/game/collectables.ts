@@ -31,6 +31,11 @@ export type RideKind =
 	| 'pogoStick'
 	/** Fika Defence's sneaky seagull: it rides you, rather, carrying you off. */
 	| 'seagull'
+	/** Sheep Herder's sheep; its rare black sheep; and its pigs and cows, ridden by mistake. */
+	| 'sheep'
+	| 'blackSheep'
+	| 'pig'
+	| 'cow'
 
 /**
  * Bomb Hat's bombs, one for each papier-mache creature, in `BOMB_KINDS`'
@@ -208,6 +213,10 @@ export const COLLECTABLE_NAMES = {
 	'ride:toilet': 'Toilet on wheels',
 	'ride:pogoStick': 'Pogo stick',
 	'ride:seagull': 'Sneaky seagull',
+	'ride:sheep': 'Mountain sheep',
+	'ride:blackSheep': 'Black sheep',
+	'ride:pig': 'Welsh pig',
+	'ride:cow': 'Welsh Black cow',
 	pumpkin: 'Pumpkin',
 	'hat:miner': "Miner's helmet",
 	'hat:captain': "Captain's hat",
@@ -234,6 +243,7 @@ export const COLLECTABLE_NAMES = {
 	'hat:crabHat': 'Crab Hat',
 	'hat:punkCap': 'Punk cap',
 	'hat:chefHat': 'Chef’s hat',
+	'hat:crown': 'Crown',
 	'hat:frogBomb': 'Frog bomb',
 	'hat:owlBomb': 'Owl bomb',
 	'hat:pigBomb': 'Pig bomb',
@@ -250,8 +260,6 @@ export const COLLECTABLE_NAMES = {
 	'hat:slamBucket': 'Bucket',
 	'hat:slamSword': 'Short sword hat',
 	'hat:jug': 'Glass jug',
-	'hat:redTeamHat': 'Red Team Hat',
-	'hat:blueTeamHat': 'Blue Team Hat',
 	barcode: 'parkrun barcode',
 } satisfies Record<Collectable, string>
 
@@ -357,6 +365,10 @@ export const PICKUP_WORD = {
 	'ride:toilet': 'Flush!',
 	'ride:pogoStick': 'Boing!',
 	'ride:seagull': 'Squawk!',
+	'ride:sheep': 'Baa!',
+	'ride:blackSheep': 'Baa baa black sheep!',
+	'ride:pig': 'Oink!',
+	'ride:cow': 'Moo!',
 	'ride:goat': 'G.O.A.T.!',
 	'ride:skis': 'Skis on!',
 	'ride:snowboard': 'Shred!',
@@ -386,6 +398,7 @@ export const PICKUP_WORD = {
 	'hat:crabHat': 'Snip snip!',
 	'hat:punkCap': 'Oi oi!',
 	'hat:chefHat': 'Feed me!',
+	'hat:crown': 'Long live the king!',
 	'hat:frogBomb': 'Frog bomb!',
 	'hat:owlBomb': 'Owl bomb!',
 	'hat:pigBomb': 'Pig bomb!',
@@ -402,8 +415,6 @@ export const PICKUP_WORD = {
 	'hat:slamBucket': 'Bucket head!',
 	'hat:slamSword': 'En garde!',
 	'hat:jug': 'Fill it up!',
-	'hat:redTeamHat': 'Go Red!',
-	'hat:blueTeamHat': 'Go Blue!',
 	barcode: 'Scanned!',
 } satisfies Record<Collectable, string>
 
@@ -541,6 +552,12 @@ export const COLLECTABLE_ABOUT = {
 	pumpkin: 'A carved pumpkin, worn on your head.',
 	'ride:pogoStick': 'A red pogo stick, harder to stay on than it looks.',
 	'ride:seagull': 'A big herring gull. It wants you, not your fika.',
+	'ride:sheep':
+		'A Welsh Mountain sheep, on the green under the castle. Catch it if you can.',
+	'ride:blackSheep':
+		'The black sheep of the flock. One in ten, and just as hard to catch.',
+	'ride:pig': 'A Welsh pig, lop ears over its eyes. Not a sheep.',
+	'ride:cow': 'A Welsh Black, big and horned, and in the way. Not a sheep.',
 	'hat:miner': 'Its lamp lit, in a secret gallery reached by mine cart.',
 	'hat:captain': "Up on the ferry's roof. Put it on: you're the captain now.",
 	'hat:skiHelmet': 'Safety first, on the slopes.',
@@ -572,6 +589,8 @@ export const COLLECTABLE_ABOUT = {
 		'The top of a paintbrush, loaded with paint in your own colour, for painting a warehouse wall.',
 	'hat:crabHat': 'A crab on your head, a claw out each side, for Mr Claws.',
 	'hat:punkCap': "A punk's spiked leather cap, for playing the Anthem.",
+	'hat:crown':
+		'A gold crown, brought down by the seagull to the last one left in Sheep Herder.',
 	'hat:chefHat':
 		'A tall white chef’s toque, a band round it in your own colour, for cooking for a hungry mountain.',
 	'hat:frogBomb':
@@ -600,8 +619,6 @@ export const COLLECTABLE_ABOUT = {
 		'Fruit Kebab’s sword hat, cut down to size. Look, but don’t land.',
 	'hat:jug':
 		'A big glass jug, on your head, mouth up, strapped on in your team’s colour.',
-	'hat:redTeamHat': 'A tall red top hat, for the red team.',
-	'hat:blueTeamHat': 'A big blue bowler, for the blue team.',
 	barcode: "Floating just before every parkrun's finish. Don't forget it!",
 } satisfies Record<Collectable, string>
 
@@ -638,6 +655,10 @@ const RIDE_BEHAVIOUR = {
 	pogoStick: 'Lean to stay on; hold jump on landing to go high.',
 	seagull:
 		'Carries you off. Jump into it to send it after someone else. Jump to get out.',
+	sheep: 'Jump onto its back and ride. Run and jump on it.',
+	blackSheep: 'Jump onto its back and ride. Run and jump on it.',
+	pig: 'Jump onto its back and ride. Run and jump on it; duck to get off.',
+	cow: 'Jump onto its back and ride. Run and jump on it; duck to get off.',
 } satisfies Record<RideKind, string>
 
 /** What each of the minigames' own hats and things does, for a while, once had: see `collectableBehaviour`. */
@@ -695,8 +716,7 @@ export function collectableBehaviour(id: Collectable): string[] {
 		return ['Catch water in it.', 'Jump into someone else’s to steal theirs!']
 	if (isMinigameHat(id) || id.startsWith('item:'))
 		return [MINIGAME_BEHAVIOUR[id as keyof typeof MINIGAME_BEHAVIOUR]]
-	if (id === 'hat:redTeamHat' || id === 'hat:blueTeamHat')
-		return ['Shows which team you’re on.']
+	if (id === 'hat:crown') return ['Just for show: long may you reign.']
 	if (id.startsWith('hat:'))
 		return hatPowers(id.slice('hat:'.length) as HatKind)
 	if (id === 'pumpkin') return hatPowers('pumpkin')

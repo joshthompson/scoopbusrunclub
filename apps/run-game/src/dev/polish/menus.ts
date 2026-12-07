@@ -987,7 +987,7 @@ export const MENUS: Menu[] = [
 			await d.shot('collectables-moved', 'Moved about it')
 			// Some finds saved: a found card, the headings mid-scroll, and the Back button.
 			await d.run(
-				`localStorage.setItem('scoopbus-run:collected', JSON.stringify({'fika:koshary':120,'barcode':2,'hat:pharaoh':1,'hat:redTeamHat':1,'pumpkin':1,'ride:goat':2,'ride:lifeboat':1,'ride:toilet':1}))`,
+				`localStorage.setItem('scoopbus-run:collected', JSON.stringify({'fika:koshary':120,'barcode':2,'hat:pharaoh':1,'pumpkin':1,'ride:goat':2,'ride:lifeboat':1,'ride:toilet':1}))`,
 			)
 			await d.goto('')
 			await d.click('Collectables')

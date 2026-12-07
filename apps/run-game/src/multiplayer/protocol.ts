@@ -113,6 +113,15 @@ export type GameMode = 'scoop' | 'baby'
  */
 export type RoundKind = 'races' | 'minigames' | 'mixup'
 
+/**
+ * Whom its Players play for, as its Starter chooses in the lobby too:
+ * - `free`: Free For All, everyone for themselves
+ * - `teams`: Team Mode, red against blue (see `game/teams.ts`). Each
+ *   team's points are added up; teammates don't bonk each other's heads,
+ *   and can share a Ride; a minigame in teams keeps them together.
+ */
+export type TeamPlay = 'free' | 'teams'
+
 /** Phone → Host, on the `pad` action. Its controls go on `input`, as packed bits. */
 export type PadMessage =
 	/**
@@ -142,6 +151,10 @@ export type PadMessage =
 	| { type: 'gameMode'; mode: GameMode }
 	/** The Starter, choosing what its Rounds are: races, minigames, or both. */
 	| { type: 'roundKind'; kind: RoundKind }
+	/** The Starter, choosing Free For All or Team Mode. */
+	| { type: 'teamPlay'; play: TeamPlay }
+	/** Over to the other team, in Team Mode, in the lobby. */
+	| { type: 'team'; team: number }
 	/**
 	 * Playing remotely, and there's a Round on that this phone's not been
 	 * sent the start of, or has lost: sent again, please.
@@ -339,6 +352,9 @@ export interface PadView {
 	roomMode: RoomMode
 	gameMode: GameMode
 	roundKind: RoundKind
+	/** Free For All or Team Mode; and in Team Mode, their team (see `Seat['team']`). */
+	teamPlay?: TeamPlay
+	team?: number
 	/** Whether they're the Starter, whatever the stage. */
 	isStarter: boolean
 	/** Which Round the Room's on, or just had, and out of how many, unless it's a Backyard Ultra. */
@@ -352,6 +368,7 @@ export interface PadView {
 		roomMode: RoomMode
 		gameMode: GameMode
 		roundKind: RoundKind
+		teamPlay?: TeamPlay
 		canStart: boolean
 		why: string
 	}
@@ -380,6 +397,8 @@ export interface PadView {
 export interface RoomView {
 	/** Everyone in the Room, in seat order: all but which device and peer they are. */
 	seats: Seat[]
+	/** Team Mode's bots, making up a team a Player short (see `createRoom`'s `bots`): any benched with their points. */
+	bots?: Seat[]
 	/** The Starter's seat. */
 	starter?: string
 	canStart: boolean
@@ -415,6 +434,8 @@ export interface RacerIntro {
 	number: number
 	/** Played by the game, not a Player: a robot on their name tag. */
 	bot?: true
+	/** In Team Mode, their team: in its colour (see `Racer['team']`). */
+	team?: number
 }
 
 /** Someone in the pack: a club member, one of its guests, or anyone with a look. */

@@ -18,15 +18,15 @@ import {
 	VIEW_HEIGHT,
 	VIEW_WIDTH,
 } from '../game/constants'
-import { TEAM_COLOURS, teamHat } from '../game/teams'
+import { TEAM_COLOURS } from '../game/teams'
 import type { Terrain } from '../game/terrain'
 import { type Racer, type World, bodyHeight, startingBody } from '../game/world'
 import type { Controls } from '../input'
 import { CLUB } from '../runners/playable'
 import { play } from '../sfx'
-import { type Arena, arenaCourse, inRandomOrder } from './arena'
+import { type Arena, arenaCourse } from './arena'
 import { TEAM_NAMES } from './beachVolleyball'
-import { collectTeamHats, isBot } from './teams'
+import { dealTeams, isBot, wearTeam } from './teams'
 import {
 	IDLE,
 	type Minigame,
@@ -221,7 +221,9 @@ export const hungryGoose: Minigame = {
 	],
 	// Dino Island's jungle: a goose as big as a dinosaur, laying eggs.
 	tune: 'dino-island',
-	collectables: ['hat:redTeamHat', 'hat:blueTeamHat'],
+	// On your own, you and a bot will do, one on one; more go up two at a time.
+	evenTeamsOf: 2,
+	collectables: [],
 	course: {
 		...arenaCourse(
 			'hungry-goose',
@@ -368,23 +370,13 @@ function startHungryGoose(world: World): MinigameRun {
 		}
 		racers.push(teamBot)
 	}
-	/** Which team each's on, 0 Red, the left, 1 Blue, the right: shuffled, then taken in turns. */
-	const teams = new Map<string, number>()
-	inRandomOrder(racers.filter((r) => r !== teamBot)).forEach((racer, i) =>
-		teams.set(racer.id, i % 2),
-	)
+	/** Which team each's on, 0 Red, the left, 1 Blue, the right: in Team Mode, the teams they're on; otherwise shuffled, then taken in turns (see `dealTeams`). */
+	const teams = dealTeams(racers.filter((r) => r !== teamBot))
 	if (teamBot) {
 		const reds = [...teams.values()].filter((t) => t === 0).length
 		teams.set(teamBot.id, reds * 2 < racers.length ? 0 : 1)
 	}
 	const teamOf = (racer: Racer) => teams.get(racer.id) ?? 0
-	/** Each team's hat kept, once teams are known: on the Host, on the first tick; on a phone, once it's told. */
-	let hatsKept = false
-	const keepHats = () => {
-		if (hatsKept) return
-		hatsKept = true
-		collectTeamHats(world, teamOf, (r) => isBot(r, TEAM_BOT))
-	}
 	const teamMates = (team: number) => racers.filter((r) => teamOf(r) === team)
 	/** The middle of `team`'s nest. */
 	const nestMiddle = (team: number) => {
@@ -393,7 +385,7 @@ function startHungryGoose(world: World): MinigameRun {
 	}
 
 	// Each by their own nest, spread out, facing the goose, in their team's
-	// hat.
+	// colours.
 	for (const racer of racers) {
 		const team = teamOf(racer)
 		const mates = teamMates(team)
@@ -405,7 +397,7 @@ function startHungryGoose(world: World): MinigameRun {
 		b.floor = b.feetY
 		b.grounded = true
 		b.facing = team === 0 ? 1 : -1
-		b.hat = teamHat(team)
+		wearTeam(world, racer, team)
 		b.celebrating = false
 	}
 
@@ -692,7 +684,6 @@ function startHungryGoose(world: World): MinigameRun {
 		},
 		bot,
 		step() {
-			keepHats()
 			if (world.phase() !== 'running') return
 			// Nobody past the walls; anyone carrying an egg, slowed by it.
 			racers.forEach((racer, i) => {
@@ -835,14 +826,13 @@ function startHungryGoose(world: World): MinigameRun {
 				show.laidAt = a.laidAt[0]
 				show.facing = a.laidAt[1] < 0 ? -1 : 1
 			}
-			// The Host's teams, and their hats to go with them.
+			// The Host's teams, and their colours to go with them.
 			a.teams?.forEach((team, i) => {
 				const racer = racers[i]
 				if (!racer) return
 				teams.set(racer.id, team)
-				racer.body.hat = teamHat(team)
+				wearTeam(world, racer, team)
 			})
-			if (a.teams) keepHats()
 			winner = a.winner === undefined || a.winner < -1 ? undefined : a.winner
 			show.stealing = new Map(a.stealing ?? [])
 			for (const racer of racers) racer.body.celebrating = won(racer)

@@ -46,9 +46,10 @@ function networkAddress() {
 const network = phones ? networkAddress() : undefined
 
 /**
- * The website's icons, for the dev server. Built, the game sits at /run/ on the
- * website, so index.html's root-relative icon links find the website's own
- * files. In dev nothing's at the root, so this serves them from its `public`,
+ * The website's icons, for the dev server (index.html links its favicon; the
+ * home-screen icons are the game's own, in `public`). Built, the game sits at
+ * /run/ on the website, so index.html's root-relative icon links find the
+ * website's own files. In dev nothing's at the root, so this serves them from its `public`,
  * under /run/ too: the dev server puts the base in front of index.html's links.
  */
 const webPublic = path.resolve(__dirname, '../web/public')

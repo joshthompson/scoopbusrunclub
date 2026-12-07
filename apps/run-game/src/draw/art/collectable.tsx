@@ -2,6 +2,18 @@ import { type JSX, Show, createSignal, onMount } from 'solid-js'
 import barcodeAsset from '../../assets/boosts/barcode.png'
 import { COFFIN } from '../../courses/kit/halloweenCrypt'
 import {
+	HERD_BLACK_SHEEP,
+	HERD_COW,
+	HERD_COW_HEIGHT,
+	HERD_COW_WIDTH,
+	HERD_PIG,
+	HERD_PIG_HEIGHT,
+	HERD_PIG_WIDTH,
+	HERD_SHEEP,
+	HERD_SHEEP_HEIGHT,
+	HERD_SHEEP_WIDTH,
+} from '../../courses/kit/sheepHerderArt'
+import {
 	BOMB_HATS,
 	type BombHat,
 	type Collectable,
@@ -205,6 +217,31 @@ export function CollectableArt(props: { id: Collectable }): JSX.Element {
 					}}
 				/>
 			)
+		case 'ride:sheep':
+		case 'ride:blackSheep':
+		case 'ride:pig':
+		case 'ride:cow': {
+			const [src, width, height] =
+				id === 'ride:sheep'
+					? [HERD_SHEEP.stand, HERD_SHEEP_WIDTH, HERD_SHEEP_HEIGHT]
+					: id === 'ride:blackSheep'
+						? [HERD_BLACK_SHEEP.stand, HERD_SHEEP_WIDTH, HERD_SHEEP_HEIGHT]
+						: id === 'ride:pig'
+							? [HERD_PIG.stand, HERD_PIG_WIDTH, HERD_PIG_HEIGHT]
+							: [HERD_COW.stand, HERD_COW_WIDTH, HERD_COW_HEIGHT]
+			return (
+				<img
+					src={src}
+					alt=""
+					class="pixelated"
+					style={{
+						display: 'block',
+						width: `${width}px`,
+						height: `${height}px`,
+					}}
+				/>
+			)
+		}
 		case 'barcode':
 			return (
 				<img

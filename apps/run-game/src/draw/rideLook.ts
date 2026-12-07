@@ -467,3 +467,8 @@ const RIDES = {
 
 export const rideLook = (course: Pick<Course, 'ride'>) =>
 	RIDES[course.ride ?? 'corgi']
+
+/** Every ride with a look, by its kind. */
+export type RideName = keyof typeof RIDES
+/** Any ride's look, not just a course's: Sheep Herder's strays, say. */
+export const rideLookOf = (kind: RideName) => RIDES[kind]

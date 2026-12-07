@@ -1,5 +1,5 @@
 import { createSignal, onCleanup, onMount } from 'solid-js'
-import { podiumPlayers } from '../debug'
+import { podiumOptions, podiumPlayers } from '../debug'
 import { HAT_RULES, type HatKind } from '../game/hats'
 import { type Controls, NOTHING_HELD, keyboardControls } from '../input'
 import { UNLOCKABLES } from '../runners/bonus'
@@ -47,6 +47,8 @@ function made(): Seat[] {
 			ready: true,
 			points,
 			waiting: false,
+			// In Team Mode, Red and Blue in turn.
+			team: podiumOptions.teams ? i % 2 : undefined,
 			// About half of them in a hat.
 			hat:
 				Math.random() < 0.5
@@ -112,16 +114,20 @@ export default function TestPodium(props: { onLeave: () => void }) {
 	return (
 		<Podium
 			title="Test Room"
+			teams={podiumOptions.teams}
 			rounds={3 + Math.floor(Math.random() * 6)}
 			seats={seats}
 			placings={[]}
 			onLobby={props.onLeave}
 			onEnd={props.onLeave}
 			endLabel="Back to the title"
-			controlsFor={(seat) =>
-				seat.kind === 'arrows' || seat.kind === 'wasd'
-					? keyboardControls(seat.kind)
-					: (bots.get(seat.id) ?? (() => NOTHING_HELD))
+			controlsFor={
+				podiumOptions.still
+					? undefined
+					: (seat) =>
+							seat.kind === 'arrows' || seat.kind === 'wasd'
+								? keyboardControls(seat.kind)
+								: (bots.get(seat.id) ?? (() => NOTHING_HELD))
 			}
 		/>
 	)

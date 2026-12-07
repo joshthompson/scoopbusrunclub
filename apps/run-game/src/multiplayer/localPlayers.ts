@@ -21,7 +21,8 @@ const ALL_HELD: Controls = { left: true, right: true, up: true, down: true }
  * Local Players in the lobby: anyone at the Host's keyboard or gamepads
  * taking a seat by pressing jump on theirs, then picking who they'll be with
  * left and right, jump to say they're ready, and duck to change their mind
- * (or, not ready, to give their seat up). The Starter's jump starts the
+ * (or, not ready, to give their seat up). Ready, in Team Mode, left and
+ * right put them on Red or Blue. The Starter's jump starts the
  * Room instead, and their duck stops its countdown; on a gamepad, Start
  * starts it too, and Select goes through how it can go.
  */
@@ -29,6 +30,8 @@ export function createLocalPlayers(
 	room: HostRoom,
 	/** How the Room's set to go, for Select to go on from. */
 	mode: () => RoomMode,
+	/** Whether it's Team Mode: a ready Player's left and right are for their team. */
+	teams: () => boolean = () => false,
 ) {
 	/** What each source held last frame, for telling a press from a hold. */
 	const before = new Map<string, Controls>()
@@ -70,6 +73,13 @@ export function createLocalPlayers(
 	function steer(seat: Seat, press: Controls) {
 		if (room.starter()?.id === seat.id) return steerAsStarter(seat, press)
 		if (press.left || press.right) {
+			// Ready, in Team Mode: left for Red, right for Blue.
+			if (seat.ready && teams()) {
+				const team = press.right ? 1 : 0
+				if (seat.team === team) return
+				room.switchTeam(seat.id, team)
+				return play('move')
+			}
 			if (seat.ready) return
 			const next = cycle(seat, press.right ? 1 : -1)
 			if (next && next !== seat.character) {

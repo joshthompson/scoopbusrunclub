@@ -58,6 +58,7 @@ import { skiPacer } from './skis'
 import { steamFires } from './steam'
 import { boost } from './step'
 import { inDeepWater, pacerDivesIn, surfaceFloor, swimPacer } from './swim'
+import { teammates } from './teams'
 import type { Terrain } from './terrain'
 import { type Pacer, type Racer, START_GAP, type World } from './world'
 import { zombieAt } from './zombies'
@@ -653,7 +654,7 @@ function hopOnTheWay(world: World, p: Pacer, upTo = Number.POSITIVE_INFINITY) {
  * Ground just past it no higher than they are, and nothing past that too
  * high to get up.
  */
-function canStepOff(world: World, right: number, top: number) {
+export function canStepOff(world: World, right: number, top: number) {
 	const { terrain } = world
 	/** The highest they'd come down on, going off it. */
 	let landing: number | undefined
@@ -728,7 +729,7 @@ const PACER_CRAWL = 1.6
  * just behind; or one behind and the next one ahead close after it:
  * something to slide under, as anyone does, rather than run through.
  */
-function duckUnder(world: World, x: number) {
+export function duckUnder(world: World, x: number) {
 	let behind = Number.NEGATIVE_INFINITY
 	let ahead = Number.POSITIVE_INFINITY
 	for (const { obstacle: o, used, scooped } of world.obstacles) {
@@ -783,11 +784,16 @@ const CONE_LEVEL = 20
 const CONE_PAST = -4
 
 /**
- * A rock, a hurdle, a puddle or a pothole just ahead of `x`, for someone
- * whose feet are at `feetY`. Branches and tall hurdles they duck under
- * instead (see `duckUnder`).
+ * A rock, a hurdle, a puddle or a pothole just ahead of `x`, within
+ * `reach`, for someone whose feet are at `feetY`. Branches and tall hurdles
+ * they duck under instead (see `duckUnder`).
  */
-function hopAhead(world: World, x: number, feetY: number) {
+export function hopAhead(
+	world: World,
+	x: number,
+	feetY: number,
+	reach = HOP_LOOKAHEAD,
+) {
 	return world.obstacles.some((state) => {
 		const { obstacle: o, used } = state
 		// A cone, or a wet floor sign, still stood up, where they're running:
@@ -799,7 +805,7 @@ function hopAhead(world: World, x: number, feetY: number) {
 			return (
 				Math.abs(base - feetY) < CONE_LEVEL &&
 				o.x + CONE_PAST > x &&
-				o.x - 20 - x < HOP_LOOKAHEAD
+				o.x - 20 - x < reach
 			)
 		}
 		const edge =
@@ -829,7 +835,7 @@ function hopAhead(world: World, x: number, feetY: number) {
 														swampManAt(o.x, world.ticks()).rise > 0
 													? o.x - 20
 													: undefined
-		return edge !== undefined && edge > x && edge - x < HOP_LOOKAHEAD
+		return edge !== undefined && edge > x && edge - x < reach
 	})
 }
 
@@ -884,6 +890,8 @@ function bounceOffHeads(world: World, racer: Racer) {
 			!!world.minigame?.out(other) ||
 			// Not theirs to bounce on, the minigame says: a teammate.
 			world.minigame?.bounces?.(racer, other) === false ||
+			// Nor in Team Mode: teammates don't bonk each other.
+			teammates(racer, other) ||
 			o.stomped > 0 ||
 			o.mount > 0 ||
 			o.carried > 0 ||

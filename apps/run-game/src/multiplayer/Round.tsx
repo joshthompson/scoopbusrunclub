@@ -911,6 +911,8 @@ const styles = {
 			'5px 0 var(--ink), -5px 0 var(--ink), 0 5px var(--ink), 0 -5px var(--ink), 6px 8px 0 rgba(15, 31, 41, 0.45)',
 		'pointer-events': 'none',
 		animation: 'panel-in 0.4s cubic-bezier(0.2, 1.4, 0.4, 1) both',
+		// Over the name tags and their arrows (`z-index: 1`).
+		'z-index': 2,
 	},
 	/** A minigame's countdown, big in the middle of the screen. */
 	countdown: {
@@ -921,7 +923,8 @@ const styles = {
 		color: '#ffd23f',
 		'text-shadow':
 			'5px 0 var(--ink), -5px 0 var(--ink), 0 5px var(--ink), 0 -5px var(--ink), 6px 8px 0 rgba(15, 31, 41, 0.45)',
-		'pointer-events': 'none',
+		'pointer-events': 'none', // Over the name tags and their arrows, as the news is.
+		'z-index': 2,
 	},
 	/** How to join, over the pause menu, where it is in the HUD (see `RoundHud`'s `corner`). */
 	pausedCorner: {

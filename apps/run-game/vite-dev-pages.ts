@@ -46,6 +46,15 @@ const PAGES = [
 		back: false,
 	},
 	{
+		slug: 'share',
+		title: 'Share image',
+		description:
+			'The picture a link to the game shows, 1200 × 630, live: scripts/draw-share-image.ts screenshots it into public/og-image.png.',
+		file: 'src/dev/share/index.html',
+		// Just the picture, nothing over it, for the screenshot.
+		back: false,
+	},
+	{
 		slug: 'splash',
 		title: 'Splash audition',
 		description:

@@ -2,6 +2,7 @@ import { createSignal, onCleanup } from 'solid-js'
 import { createStore, produce } from 'solid-js/store'
 import { TICK_MS } from '../game/constants'
 import type { Hat } from '../game/hats'
+import { TEAM_COLOURS } from '../game/teams'
 import {
 	type Action,
 	type Controls,
@@ -37,6 +38,7 @@ import {
 	type RoomStage,
 	type RoomView,
 	type RoundKind,
+	type TeamPlay,
 	cleanPlayerName,
 } from './protocol'
 
@@ -59,7 +61,12 @@ export const COLOURS = [
  * How a Player plays: half of the Host's keyboard, one of its gamepads, its
  * touch screen (a phone hosting), or a phone of their own.
  */
-export type SeatKind = 'wasd' | 'arrows' | 'gamepad' | 'touch' | 'phone'
+/**
+ * How a seat's played: on the big screen's keyboard (either half), a
+ * gamepad, its touch screen, or a phone; or by the game, a bot making up a
+ * team a Player short, in Team Mode (see `createRoom`'s `bots`).
+ */
+export type SeatKind = 'wasd' | 'arrows' | 'gamepad' | 'touch' | 'phone' | 'bot'
 
 /** A Player's place in the Room, kept from Round to Round. */
 export interface Seat {
@@ -96,8 +103,20 @@ export interface Seat {
 	dropped?: boolean
 	/** Their Standings: a point for each Player they've outlasted. */
 	points: number
+	/**
+	 * Their team, played in Team Mode: 0 red, 1 blue (see `game/teams.ts`).
+	 * Given as they join, to whichever has fewer, whether it's Team Mode
+	 * or not, so they're in teams as soon as it is; theirs to swap.
+	 */
+	team?: number
 	/** Joined while a Round was on: in from the next. */
 	waiting: boolean
+	/**
+	 * A bot, no longer needed, a team that was a Player short not short any
+	 * more: sat out from now on, but kept, its points still its team's, and
+	 * back, if its team's short again.
+	 */
+	benched?: boolean
 	/** On the Podium: the hat they finished the last Round in, still on. */
 	hat?: Hat
 }
@@ -169,11 +188,13 @@ export const seatLabel = (seat: Seat) =>
 				? `Pad ${(seat.gamepad ?? 0) + 1}`
 				: seat.kind === 'touch'
 					? 'Touch'
-					: seat.mode === 'remote'
-						? 'Remote'
-						: seat.screen
-							? 'Keyboard'
-							: 'Phone'
+					: seat.kind === 'bot'
+						? 'Bot'
+						: seat.mode === 'remote'
+							? 'Remote'
+							: seat.screen
+								? 'Keyboard'
+								: 'Phone'
 
 /**
  * A Room, run by this device as its Host: who's in it, how they're playing,
@@ -209,12 +230,14 @@ export function createRoom(code: string) {
 		roomMode: RoomMode
 		gameMode: GameMode
 		roundKind: RoundKind
+		teamPlay: TeamPlay
 		canStart: boolean
 		why: string
 	} = () => ({
 		roomMode: 'backyard',
 		gameMode: 'scoop',
 		roundKind: 'races',
+		teamPlay: 'free',
 		canStart: false,
 		why: '',
 	})
@@ -225,6 +248,7 @@ export function createRoom(code: string) {
 		roomMode: (mode: RoomMode) => void
 		gameMode: (mode: GameMode) => void
 		roundKind: (kind: RoundKind) => void
+		teamPlay: (play: TeamPlay) => void
 		/** Calling a Backyard Ultra, between Rounds. */
 		finish: () => void
 		/** Leaving the Podium for the lobby. */
@@ -241,6 +265,7 @@ export function createRoom(code: string) {
 		roomMode: () => {},
 		gameMode: () => {},
 		roundKind: () => {},
+		teamPlay: () => {},
 		finish: () => {},
 		lobby: () => {},
 		next: () => {},
@@ -282,6 +307,15 @@ export function createRoom(code: string) {
 	 * who they were running as too.
 	 */
 	const departed = new Map<string, Seat>()
+	/**
+	 * Team Mode's bots: each making up a team a Player short, the Party says
+	 * which (see `Party`), the same one all through a go. Not in the Room's
+	 * seats: nobody's playing them, so they're nobody's to ready, or start,
+	 * or count towards how many can join. Benched ones too, for their points.
+	 */
+	const [bots, setBots] = createSignal<Seat[]>([])
+	/** Those that count for the Standings: playing, or with points to their name. */
+	const scoringBots = () => bots().filter((b) => !b.benched || b.points > 0)
 
 	const room = openRoom(code)
 	const view = room.action<PadView>('view')
@@ -316,6 +350,15 @@ export function createRoom(code: string) {
 		COLOURS.find((c) => !seats.some((s) => s !== seat && s.colour === c)) ??
 		COLOURS[0]
 
+	/** The team with fewer on it, but `seat`: red, if they're level. */
+	const freeTeam = (seat?: Seat) => {
+		const on = TEAM_COLOURS.map(
+			(_, team) =>
+				seats.filter((s) => s !== seat && !s.dropped && s.team === team).length,
+		)
+		return on.indexOf(Math.min(...on))
+	}
+
 	/** Picked by anyone but `seat`: not by anyone dropped, whose runner's free. */
 	const taken = (seat?: Seat) =>
 		seats
@@ -349,6 +392,8 @@ export function createRoom(code: string) {
 					? was.colour
 					: freeColour(given),
 			points: was?.points ?? 0,
+			// Back again: on the team they were on. New: on whichever has fewer.
+			team: was?.team ?? freeTeam(given),
 			name: seat.name ?? was?.name,
 			ready: false,
 			waiting: stage() !== 'lobby' && stage() !== 'starting',
@@ -394,6 +439,7 @@ export function createRoom(code: string) {
 		...[...departed.values()].filter(
 			(gone) => gone.points > 0 && !seats.some((s) => s.id === gone.id),
 		),
+		...scoringBots(),
 	]
 
 	/**
@@ -441,6 +487,20 @@ export function createRoom(code: string) {
 	/** `id` choosing what its Rounds are: only the Starter can. */
 	const chooseRoundKindAs = (id: string, kind: RoundKind) => {
 		if (isStarter(id)) onStarter.roundKind(kind)
+	}
+	/** `id` choosing Free For All or Team Mode: only the Starter can. */
+	const chooseTeamPlayAs = (id: string, play: TeamPlay) => {
+		if (isStarter(id)) onStarter.teamPlay(play)
+	}
+	/**
+	 * `id` over to `team`, in the lobby: anyone can, for themselves, any
+	 * time before it's counting down to the first Round.
+	 */
+	const switchTeam = (id: string, team: number) => {
+		if (stage() !== 'lobby' || !TEAM_COLOURS[team]) return
+		update(id, (s) => {
+			s.team = team
+		})
 	}
 	/** `id` calling a Backyard Ultra between Rounds: only the Starter can. */
 	const finishAs = (id: string) => {
@@ -531,6 +591,8 @@ export function createRoom(code: string) {
 		if (message.type === 'roomMode') chooseModeAs(seat.id, message.mode)
 		if (message.type === 'gameMode') chooseGameModeAs(seat.id, message.mode)
 		if (message.type === 'roundKind') chooseRoundKindAs(seat.id, message.kind)
+		if (message.type === 'teamPlay') chooseTeamPlayAs(seat.id, message.play)
+		if (message.type === 'team') switchTeam(seat.id, message.team)
 		// Missed the start of the Round: sent it again, and caught up.
 		if (message.type === 'resync') onWatch(peer)
 		if (message.type === 'finish') finishAs(seat.id)
@@ -589,6 +651,7 @@ export function createRoom(code: string) {
 		roomMode: lobby().roomMode,
 		gameMode: lobby().gameMode,
 		roundKind: lobby().roundKind,
+		teamPlay: lobby().teamPlay,
 		isStarter: false,
 		...progress(),
 	})
@@ -633,6 +696,8 @@ export function createRoom(code: string) {
 			roomMode: lobby().roomMode,
 			gameMode: lobby().gameMode,
 			roundKind: lobby().roundKind,
+			teamPlay: lobby().teamPlay,
+			...(seat.team !== undefined ? { team: seat.team } : {}),
 			...(minigame()
 				? {
 						minigame: minigame()?.name,
@@ -673,6 +738,7 @@ export function createRoom(code: string) {
 	/** The whole Room, for a computer that's joined it. */
 	const roomView = (): RoomView => ({
 		seats: seats.map(({ peer, device, ...seat }) => seat),
+		...(scoringBots().length ? { bots: scoringBots() } : {}),
 		starter: starter()?.id,
 		...screenView(),
 		...(choosing() ? { choosing: choosing()?.choosing } : {}),
@@ -743,6 +809,9 @@ export function createRoom(code: string) {
 				return touchControls
 			case 'phone':
 				return () => held.get(seat.id) ?? NOTHING_HELD
+			// Played by the game, in a Round (see `Party`): on the Podium, stood still.
+			case 'bot':
+				return () => NOTHING_HELD
 		}
 	}
 
@@ -796,6 +865,8 @@ export function createRoom(code: string) {
 		addSeat,
 		removeSeat,
 		everyone,
+		bots,
+		setBots,
 		/** A fresh go: nobody who's left has points to come back to any more. */
 		resetDeparted() {
 			for (const [id, gone] of departed)
@@ -826,6 +897,8 @@ export function createRoom(code: string) {
 		chooseModeAs,
 		chooseGameModeAs,
 		chooseRoundKindAs,
+		chooseTeamPlayAs,
+		switchTeam,
 		finishAs,
 		lobbyAs,
 		nextAs,

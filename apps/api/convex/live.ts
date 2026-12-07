@@ -117,9 +117,8 @@ export const getRoute = query({
 	},
 })
 
-/** The public events live right now, for the home feed to show. */
 /** How long a finished event stays on the home feed, with its replay. */
-export const RECENTLY_FINISHED_MS = 24 * 60 * 60 * 1000
+export const RECENTLY_FINISHED_MS = 12 * 60 * 60 * 1000
 
 /**
  * The public events live right now, then any finished since `since` (for the

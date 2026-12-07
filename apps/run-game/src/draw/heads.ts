@@ -1,4 +1,5 @@
 import { createSignal } from 'solid-js'
+import { plainPicture } from '../runners/teamMark'
 
 /**
  * Where the top of someone's head is in a frame of theirs, as it's drawn:
@@ -40,7 +41,63 @@ const costumed = new Map<string, Set<number>>()
 /** `pictures` (a strip's or a picture of its own) with their head drawn in `colours`, in a costume. */
 export function headShowsIn(pictures: string[], colours: string[]) {
 	const keys = new Set(colours.map((c) => Number.parseInt(c.slice(1), 16)))
-	for (const picture of pictures) costumed.set(picture.split('#')[0], keys)
+	for (const picture of pictures)
+		costumed.set(plainPicture(picture.split('#')[0]), keys)
+}
+
+/** A strip's `frame` (`url#left,top,width,height`) with its offset along the strip times `by`. */
+function offsetBy(frame: string, by: number, whole: boolean) {
+	const cut = frame.indexOf('#')
+	if (by === 1 || cut < 0) return frame
+	const [left = 0, top = 0, ...size] = frame
+		.slice(cut + 1)
+		.split(',')
+		.map(Number)
+	const at = (n: number) => (whole ? Math.round(n * by) : n * by)
+	return `${frame.slice(0, cut)}#${at(left)},${at(top)},${size.join(',')}`
+}
+
+/**
+ * A strip's frame for drawing at `scale` of its size: its offset along the
+ * strip shrinks with it, so a frame part way smaller still starts at its
+ * own left edge, not part way into the one before it. A picture of its
+ * own is stretched to fit, so it's as it is.
+ */
+export const scaledFrame = (frame: string, scale: number) =>
+	offsetBy(frame, scale, false)
+
+/**
+ * Where the head is (`headTop`'s or `headTops`') in `frame`, drawn at
+ * `scale` of its size (see `scaledFrame`): found at full size, once, and
+ * shrunk with them, rather than found again at every size on the way down.
+ */
+export function scaledHead<T extends HeadTop | HeadTop[]>(
+	find: (
+		frame: string,
+		width: number,
+		height: number,
+		lying?: boolean,
+	) => T | undefined,
+	frame: string,
+	width: number,
+	height: number,
+	scale: number,
+	lying = false,
+): T | undefined {
+	if (scale === 1) return find(frame, width, height, lying)
+	const full = find(
+		offsetBy(frame, 1 / scale, true),
+		Math.round(width / scale),
+		Math.round(height / scale),
+		lying,
+	)
+	const shrink = (h: HeadTop) => ({
+		x: h.x * scale,
+		y: h.y * scale,
+		width: h.width * scale,
+	})
+	if (!full) return undefined
+	return (Array.isArray(full) ? full.map(shrink) : shrink(full)) as T
 }
 
 /** Each frame at each size it's drawn: undefined while it's being found, null if it can't be. */
@@ -168,7 +225,9 @@ type Solid = (x: number, y: number) => boolean
 
 /** A frame drawn as the engine draws it, and whether each of its pixels is solid. */
 async function pixels(frame: string, width: number, height: number) {
-	const [url, crop] = frame.split('#')
+	const [marked, crop] = frame.split('#')
+	// Their team's mark off: it's the picture as it's drawn that's measured.
+	const url = plainPicture(marked)
 	const image = new Image()
 	image.src = url
 	await image.decode()
@@ -200,7 +259,9 @@ async function measure(
 	height: number,
 	lying: boolean,
 ) {
-	const [url, crop] = frame.split('#')
+	const [marked, crop] = frame.split('#')
+	// Their team's mark off: it's the picture as it's drawn that's measured.
+	const url = plainPicture(marked)
 	const image = new Image()
 	image.src = url
 	await image.decode()

@@ -20,7 +20,8 @@ import { sagOf } from './ropeBridge'
 import { floorUnder } from './secret'
 import { grabBoard, grabPacerBoard } from './skis'
 import { scored } from './step'
-import type { Racer, World } from './world'
+import { teammates } from './teams'
+import type { Corgi, Racer, World } from './world'
 
 /**
  * Kristineberg's corgis: sat on the track, barking for someone to hop on. Land
@@ -45,6 +46,9 @@ const GLIDER_BAR_DOWN = 14
 const ADRIFT_SPEED = 6
 const ADRIFT_CLIMB = 1.2
 const ADRIFT_TICKS = 400
+/** A teammate sharing a Ride, in Team Mode: sat this far behind whoever's riding it. */
+const PASSENGER_BEHIND = 16
+
 /** A spent Ride stays on a Platform whose top it's no more than this far under: a rope bridge springs back up past its feet. */
 const PERCH_GIVE = 40
 
@@ -98,6 +102,8 @@ export function stepCorgis(world: World) {
 			const rider = riderOf(world, c.rider)
 			// Off: worn out, jumped off, or scooped; a glider, come down.
 			if (!rider || !rider.on || (!gliders && !running) || rider.out) {
+				// Whoever was sat behind them, off it too.
+				dropPassenger(world, c)
 				c.rider = undefined
 				c.vy = 0
 				c.adrift = 0
@@ -124,6 +130,7 @@ export function stepCorgis(world: World) {
 					c.x += GLIDER_AHEAD
 					c.feetY = rider.feetY - rider.height / 2 + GLIDER_BAR_DOWN
 				} else c.feetY = rider.feetY
+				carryPassenger(world, c)
 				continue
 			}
 		}
@@ -233,8 +240,49 @@ function riderOf(world: World, id: string | undefined) {
 }
 
 /**
+ * A teammate sat behind whoever's riding `c`, in Team Mode: carried along
+ * with it, as its rider is, on its back, a little behind them; off, once
+ * they've ducked off it, or they're out.
+ */
+function carryPassenger(world: World, c: Corgi) {
+	if (c.passenger === undefined) return
+	const passenger = world.racers.find((r) => r.id === c.passenger)
+	const rider = world.racers.find((r) => r.id === c.rider)
+	const p = passenger?.body
+	if (!passenger || !p || !rider || passenger.out || p.mount === 0)
+		return dropPassenger(world, c)
+	const r = rider.body
+	p.x = r.x - PASSENGER_BEHIND
+	p.feetY = r.feetY
+	p.vx = r.vx
+	p.vy = r.vy
+	p.grounded = r.grounded
+	p.on = r.on
+	p.floor = r.floor
+	p.facing = 1
+	p.jumping = false
+	p.ducking = false
+	// On it as long as they are: worn out together.
+	p.mount = Math.max(1, r.mount)
+}
+
+/** Whoever's sat behind `c`'s rider, off it: from its saddle, falling, if it's in the air. */
+function dropPassenger(world: World, c: Corgi) {
+	if (c.passenger === undefined) return
+	const passenger = world.racers.find((r) => r.id === c.passenger)
+	c.passenger = undefined
+	const p = passenger?.body
+	if (!p || p.passengerOn !== c.id) return
+	p.passengerOn = undefined
+	if (p.mount > 0 && !p.grounded) p.feetY -= rideLook(world.course).saddle
+	p.mount = 0
+}
+
+/**
  * Coming down on a waiting corgi's back: on it, and off you go. A mole,
- * down in a tunnel with no room to jump onto it, you just run into.
+ * down in a tunnel with no room to jump onto it, you just run into. In
+ * Team Mode, onto one a teammate's riding, behind them, if nobody else is:
+ * a Ride shared.
  */
 function mount(world: World, racer: Racer) {
 	const b = racer.body
@@ -245,6 +293,8 @@ function mount(world: World, racer: Racer) {
 	const was = b.feetY - b.vy
 
 	for (const c of world.corgis) {
+		if (c.state === 'ridden' && !runInto && shareRide(world, racer, c, was))
+			return
 		if (c.state !== 'waiting') continue
 		if (Math.abs(b.x - c.x) > backReach(ride.width)) continue
 		const back = c.feetY - ride.back + BACK_GIVE
@@ -283,6 +333,34 @@ function mount(world: World, racer: Racer) {
 		if (kind === 'corgi') rodeCorgi(world, racer)
 		return
 	}
+}
+
+/**
+ * Coming down on the back of a Ride `c` a teammate's riding, with nobody
+ * behind them yet: sat behind them, and carried along (see
+ * `carryPassenger`). Whether they are.
+ */
+function shareRide(world: World, racer: Racer, c: Corgi, was: number) {
+	if (c.passenger !== undefined) return false
+	const rider = world.racers.find((r) => r.id === c.rider)
+	if (!rider || rider === racer || !teammates(racer, rider)) return false
+	const ride = rideLook(world.course)
+	const b = racer.body
+	if (Math.abs(b.x - c.x) > backReach(ride.width) + PASSENGER_BEHIND)
+		return false
+	const back = c.feetY - ride.back + BACK_GIVE
+	if (was > back || b.feetY < back) return false
+	c.passenger = racer.id
+	b.passengerOn = c.id
+	b.mount = Math.max(1, rider.body.mount)
+	b.combo = 0
+	b.stumble = 0
+	if (b.hat) b.rodeWearing = [...(b.rodeWearing ?? []), b.hat.kind]
+	// Only ever in a Round: no points to say.
+	world.popup('Ride shared!', b.x, back - 40)
+	play(ride.sound)
+	carryPassenger(world, c)
+	return true
 }
 
 /** The first corgi ever ridden: Link, the club's dog, is theirs to run as. */

@@ -1,5 +1,6 @@
 import { For, type JSX, Show, createSignal, onCleanup, onMount } from 'solid-js'
 import { paintedArt } from '../courses/kit/pixelArt'
+import { TEAM_COLOURS, TEAM_NAMES } from '../game/teams'
 import { touchScreen } from '../input'
 import { play } from '../sfx'
 import { ConfirmDialog } from '../ui/ConfirmDialog'
@@ -14,6 +15,7 @@ import {
 	type GameMode,
 	type RoomMode,
 	type RoundKind,
+	type TeamPlay,
 	padLink,
 } from './protocol'
 import {
@@ -28,6 +30,7 @@ import {
 	GAME_MODES,
 	ROOM_MODES,
 	ROUND_KINDS,
+	TEAM_PLAYS,
 	roomModeAbout,
 	roomModeNote,
 } from './roomModes'
@@ -78,6 +81,9 @@ export function Lobby(props: {
 	/** What its Rounds are, and choosing it here before anyone's joined. */
 	roundKind: RoundKind
 	onRoundKind: (kind: RoundKind) => void
+	/** Free For All or Team Mode, and choosing it here before anyone's joined. */
+	teamPlay: TeamPlay
+	onTeamPlay: (play: TeamPlay) => void
 	/** Whether the Starter can start it: everyone else who's picked is ready. */
 	canStart: boolean
 	/** Seconds until the first Round, once the Starter's started it. */
@@ -87,7 +93,11 @@ export function Lobby(props: {
 	onLeave: () => void
 }) {
 	const { room } = props
-	const local = createLocalPlayers(room, () => props.mode)
+	const local = createLocalPlayers(
+		room,
+		() => props.mode,
+		() => props.teamPlay === 'teams',
+	)
 	/**
 	 * Whether how it goes can be chosen here: the Starter's at the big screen,
 	 * or nobody's joined yet. A Starter on a phone chooses on theirs.
@@ -107,6 +117,11 @@ export function Lobby(props: {
 		const starter = room.starter()
 		if (!starter) return props.onRoundKind(kind)
 		room.chooseRoundKindAs(starter.id, kind)
+	}
+	const chooseTeamPlay = (play: TeamPlay) => {
+		const starter = room.starter()
+		if (!starter) return props.onTeamPlay(play)
+		room.chooseTeamPlayAs(starter.id, play)
 	}
 	const coarse = touchScreen()
 	const link = padLink(room.code)
@@ -151,6 +166,11 @@ export function Lobby(props: {
 			play('move')
 			chooseRoundKind(nextRoundKind(props.roundKind))
 		}
+		// T, for teams: Free For All or Team Mode.
+		if ((event.key === 't' || event.key === 'T') && choosable()) {
+			play('move')
+			chooseTeamPlay(nextTeamPlay(props.teamPlay))
+		}
 	}
 	window.addEventListener('keydown', onKey)
 	onCleanup(() => window.removeEventListener('keydown', onKey))
@@ -160,6 +180,7 @@ export function Lobby(props: {
 			<LobbyView
 				canJoinHere
 				seats={room.seats}
+				bots={room.bots().filter((b) => !b.benched)}
 				starter={room.starter()?.id}
 				mode={props.mode}
 				choosesHere={choosesHere()}
@@ -168,6 +189,12 @@ export function Lobby(props: {
 				onGameMode={chooseGameMode}
 				roundKind={props.roundKind}
 				onRoundKind={chooseRoundKind}
+				teamPlay={props.teamPlay}
+				onTeamPlay={chooseTeamPlay}
+				onTeam={(seat, team) => {
+					play('move')
+					room.switchTeam(seat.id, team)
+				}}
 				canStart={props.canStart}
 				startingIn={props.startingIn}
 				waitingFor={props.waitingFor}
@@ -201,9 +228,9 @@ export function Lobby(props: {
 						<div style={styles.joinLabel}>Room</div>
 						<div style={styles.code}>{room.code}</div>
 						<div style={styles.qr}>
-							<QrCode text={link} size={150} />
+							<QrCode text={link} size={104} />
 						</div>
-						<div style={styles.joinHint}>Scan to play on your phone</div>
+						<div style={styles.joinHint}>Scan to join</div>
 						<div style={styles.keysHint}>
 							Another computer:
 							<br />
@@ -249,13 +276,19 @@ export function Lobby(props: {
 	)
 }
 
-/** The panel down the lobby's left, for whatever's put there. */
+/**
+ * The panel down the lobby's left, for whatever's put there: over Teams,
+ * as tall as there's room for, and flat, its outline only (a Panel's drop
+ * shadow, so big beside the cards, is left off).
+ */
 export const SIDE_PANEL: JSX.CSSProperties = {
-	width: '210px',
-	'flex-shrink': 0,
+	flex: 1,
+	'min-height': 0,
 	'align-items': 'center',
-	gap: '6px',
-	padding: '14px 12px',
+	'justify-content': 'center',
+	gap: '4px',
+	padding: '10px 10px',
+	'box-shadow': '0 0 0 4px var(--ink)',
 }
 
 /** The other way of racing, for G to switch between them. */
@@ -270,6 +303,12 @@ export const nextRoundKind = (kind: RoundKind) =>
 		(ROUND_KINDS.findIndex((k) => k.mode === kind) + 1) % ROUND_KINDS.length
 	].mode
 
+/** Free For All, or Team Mode, after `play`: for T to switch between them. */
+export const nextTeamPlay = (play: TeamPlay) =>
+	TEAM_PLAYS[
+		(TEAM_PLAYS.findIndex((t) => t.mode === play) + 1) % TEAM_PLAYS.length
+	].mode
+
 /** The way a Room can go after `mode`, for M to go through them. */
 export const nextMode = (mode: RoomMode) =>
 	MODES[(MODES.findIndex((m) => m.mode === mode) + 1) % MODES.length].mode
@@ -282,6 +321,8 @@ export const nextMode = (mode: RoomMode) =>
  */
 export function LobbyView(props: {
 	seats: Seat[]
+	/** Team Mode's bots, making up a team a Player short: in the boxes after the Players'. */
+	bots?: Seat[]
 	/** Whether someone can join from this screen's keyboard: the Host, not a computer that's already joined. */
 	canJoinHere?: boolean
 	/** The Starter's seat. */
@@ -294,6 +335,10 @@ export function LobbyView(props: {
 	onGameMode: (mode: GameMode) => void
 	roundKind: RoundKind
 	onRoundKind: (kind: RoundKind) => void
+	teamPlay: TeamPlay
+	onTeamPlay: (play: TeamPlay) => void
+	/** A Player here over to `team`, in Team Mode: none, if nobody can be from this screen. */
+	onTeam?: (seat: Seat, team: number) => void
 	canStart: boolean
 	startingIn: number | undefined
 	waitingFor: string
@@ -355,7 +400,19 @@ export function LobbyView(props: {
 			</div>
 
 			<div style={styles.body}>
-				{props.side}
+				{/* How to join, or how you're playing; and under it, whom everyone plays for. */}
+				<div style={styles.left}>
+					{props.side}
+					<OptionPicker
+						caption="Teams"
+						keyName={touch ? undefined : 'T'}
+						options={TEAM_PLAYS}
+						value={props.teamPlay}
+						onPick={props.onTeamPlay}
+						chosenBy={chosenBy()}
+						locked={props.startingIn !== undefined}
+					/>
+				</div>
 
 				<div style={styles.right}>
 					<div style={styles.slots}>
@@ -365,25 +422,32 @@ export function LobbyView(props: {
 									// Dropped: an empty box, as far as anyone can see.
 									when={!props.seats[i]?.dropped && props.seats[i]}
 									fallback={
-										<div style={styles.emptySlot}>
-											P{i + 1}
-											{/* The next free box: how to get into it, by whichever keys are still free. */}
-											<Show
-												when={
-													props.canJoinHere &&
-													!touch &&
-													i === props.seats.length
-												}
-											>
-												<Show when={joinKeys()}>
-													{(keys) => (
-														<div style={styles.joinSlotHint}>
-															Press {keys()} to join
-														</div>
-													)}
-												</Show>
-											</Show>
-										</div>
+										<Show
+											when={props.bots?.[i - props.seats.length]}
+											fallback={
+												<div style={styles.emptySlot}>
+													P{i + 1}
+													{/* The next free box: how to get into it, by whichever keys are still free. */}
+													<Show
+														when={
+															props.canJoinHere &&
+															!touch &&
+															i === props.seats.length
+														}
+													>
+														<Show when={joinKeys()}>
+															{(keys) => (
+																<div style={styles.joinSlotHint}>
+																	Press {keys()} to join
+																</div>
+															)}
+														</Show>
+													</Show>
+												</div>
+											}
+										>
+											{(bot) => <BotCard bot={bot()} number={i + 1} />}
+										</Show>
 									}
 								>
 									{(seat) => (
@@ -395,6 +459,22 @@ export function LobbyView(props: {
 											starter={props.starter === seat().id}
 											canStart={props.canStart}
 											starting={props.startingIn !== undefined}
+											team={
+												props.teamPlay === 'teams'
+													? (seat().team ?? 0)
+													: undefined
+											}
+											onTeam={
+												props.onTeam &&
+												props.here(seat()) &&
+												props.startingIn === undefined
+													? () =>
+															props.onTeam?.(
+																seat(),
+																(seat().team ?? 0) === 0 ? 1 : 0,
+															)
+													: undefined
+											}
 											onStart={props.onStart}
 											onCycle={(by) => props.onCycle(seat(), by)}
 											onReady={() => props.onReady(seat())}
@@ -736,6 +816,78 @@ function OptionDialog<M extends string>(props: {
 	)
 }
 
+/**
+ * A Player's team, in Team Mode, on their card, in its colour: a button,
+ * over to the other, if they can change it here.
+ */
+function TeamTag(props: { team: number; onSwitch?: () => void }) {
+	const style = () => ({
+		...styles.teamTag,
+		background: TEAM_COLOURS[props.team] ?? TEAM_COLOURS[0],
+	})
+	const name = () => TEAM_NAMES[props.team] ?? TEAM_NAMES[0]
+	return (
+		<Show
+			when={props.onSwitch}
+			fallback={<span style={style()}>{name()}</span>}
+		>
+			{(onSwitch) => (
+				<button
+					type="button"
+					class="seat-arrow"
+					title={`Over to ${TEAM_NAMES[props.team === 0 ? 1 : 0]}`}
+					aria-label={`Team ${name()}: over to ${TEAM_NAMES[props.team === 0 ? 1 : 0]}`}
+					style={{ ...style(), cursor: 'pointer' }}
+					onClick={() => onSwitch()()}
+				>
+					{name()} ⇄
+				</button>
+			)}
+		</Show>
+	)
+}
+
+/**
+ * A bot, in Team Mode, making up a team a Player short: who it's playing
+ * as, and its team, in a Player's box. Nothing to pick or ready: it's
+ * ready, and gone again when a Player joins its team in its place.
+ */
+function BotCard(props: { bot: Seat; number: number }) {
+	const runner = () => seatPlayable(props.bot)
+	const name = () => seatName(props.bot, props.number)
+	return (
+		<div style={{ ...styles.card, 'border-color': '#ffd23f' }}>
+			<div style={{ ...styles.cardTop, background: props.bot.colour }}>
+				<span>P{props.number}</span>
+				<span style={{ 'font-size': '13px' }}>{seatLabel(props.bot)}</span>
+			</div>
+			<div style={styles.cardRunner}>
+				<TeamTag team={props.bot.team ?? 0} />
+				<Show when={runner()}>
+					{(runner) => (
+						<RunStrip
+							run={runner().sprite.run}
+							width={runner().sprite.width}
+							height={runner().sprite.height}
+							scale={2}
+							stride={0.4}
+						/>
+					)}
+				</Show>
+			</div>
+			<div
+				style={{
+					...styles.cardName,
+					'font-size': `${nameSize(name(), [20, 16, 13])}px`,
+				}}
+			>
+				<span style={styles.cardNameText}>{name()}</span>
+			</div>
+			<div style={styles.cardState}>Evening the teams</div>
+		</div>
+	)
+}
+
 /** A Player: who they are, how they're playing, and whether they're ready. */
 function SeatCard(props: {
 	seat: Seat
@@ -749,6 +901,9 @@ function SeatCard(props: {
 	canStart: boolean
 	/** Counting down to the first Round. */
 	starting: boolean
+	/** Their team, in Team Mode; and, if they can change it here, over to the other. */
+	team?: number
+	onTeam?: () => void
 	onStart: () => void
 	onCycle: (by: number) => void
 	onReady: () => void
@@ -806,6 +961,10 @@ function SeatCard(props: {
 							</button>
 						)}
 					</For>
+				</Show>
+				{/* Their team, in Team Mode: clicked, over to the other, if they're here. */}
+				<Show when={props.team !== undefined}>
+					<TeamTag team={props.team ?? 0} onSwitch={props.onTeam} />
 				</Show>
 				<Show
 					when={runner()}
@@ -1119,9 +1278,37 @@ const styles = {
 		flex: 1,
 		'min-height': 0,
 	},
+	/** Down the left: how to join (or how you're playing), and Teams under it. */
+	left: {
+		width: '210px',
+		'flex-shrink': 0,
+		display: 'flex',
+		'flex-direction': 'column',
+		// Teams' caption sits up off its top edge, clear of the panel.
+		gap: '24px',
+		'min-height': 0,
+		// Teams level with the options beside it: the status line's under them.
+		'padding-bottom': '36px',
+	},
+	/** A Player's team, in Team Mode, in the bottom corner of their card's runner, clear of them. */
+	teamTag: {
+		position: 'absolute',
+		bottom: '4px',
+		left: '4px',
+		'z-index': 1,
+		padding: '1px 6px 2px',
+		color: 'white',
+		border: '2px solid white',
+		'box-shadow': '0 0 0 2px var(--ink)',
+		'font-family': 'var(--font-pixel)',
+		'font-size': '12px',
+		'line-height': 1.2,
+		'white-space': 'nowrap',
+		'text-shadow': '1px 1px 0 var(--ink)',
+	},
 	joinLabel: { 'font-size': '16px', opacity: 0.75 },
 	code: {
-		'font-size': '48px',
+		'font-size': '40px',
 		'letter-spacing': '6px',
 		color: '#ffd23f',
 		'text-shadow': '3px 3px 0 #b33a2a',
@@ -1135,7 +1322,7 @@ const styles = {
 		'font-size': '13px',
 		'text-align': 'center',
 		opacity: 0.9,
-		'line-height': 1.7,
+		'line-height': 1.45,
 	},
 	touchJoin: {
 		'margin-top': '4px',

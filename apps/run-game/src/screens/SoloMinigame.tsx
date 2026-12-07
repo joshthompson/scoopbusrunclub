@@ -6,6 +6,7 @@ import {
 	createSignal,
 	onCleanup,
 } from 'solid-js'
+import { completionUnlocks } from '../game/completion'
 import { type Medal as MedalKind, placeMedal } from '../game/medals'
 import type { World } from '../game/world'
 import {
@@ -17,7 +18,7 @@ import {
 } from '../input'
 import { type Minigame, botsFor } from '../minigames'
 import { IDLE } from '../minigames/types'
-import { minigameUnlocks } from '../minigames/unlocks'
+import { minigameUnlocks, playedUnlocks } from '../minigames/unlocks'
 import { Medal, ordinal } from '../multiplayer/Medal'
 import {
 	type Board,
@@ -242,12 +243,19 @@ export function SoloMinigame(props: {
 						: undefined
 				const teams = board?.teams
 				// Anyone it's unlocked, to show off before the result.
+				// And played to the end: every minigame played, the Game Master;
+				// and, with its medal, everything got, Stick Guy.
 				setNewRunners(
-					world
-						? minigameUnlocks(world, props.minigame.id, bots.length, 'solo')
-								.map(unlockable)
-								.filter((runner): runner is Playable => !!runner)
-						: [],
+					[
+						...(world
+							? minigameUnlocks(world, props.minigame.id, bots.length, 'solo')
+							: []),
+						...playedUnlocks(props.minigame.id),
+						// Its medal, gold: maybe the last there was to get.
+						...completionUnlocks(),
+					]
+						.map(unlockable)
+						.filter((runner): runner is Playable => !!runner),
 				)
 				setRevealed(0)
 				// Everyone first: a draw, though it counts as a win.

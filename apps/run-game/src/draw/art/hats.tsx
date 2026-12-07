@@ -417,83 +417,6 @@ const BOBBLE_HAT = cells(
 )
 
 /**
- * A team's hat in its colour, from rows of letters: `L` its colour lit,
- * `B` its colour, `S` shaded, `D` deep (its band), `U` under its brim, and
- * `P` pale, for a detail; all shades of the one colour.
- */
-function teamHatArt(
-	rows: string[],
-	colour: string,
-	crown: number,
-	middle: number,
-): HatArt {
-	return {
-		src: letterArt(rows, {
-			L: mixHex(colour, '#ffffff', 0.3),
-			B: colour,
-			S: mixHex(colour, '#000000', 0.25),
-			D: mixHex(colour, '#000000', 0.5),
-			U: mixHex(colour, '#000000', 0.4),
-			P: mixHex(colour, '#ffffff', 0.55),
-		}),
-		width: rows[0].length * CELL,
-		height: rows.length * CELL,
-		crown: crown * CELL,
-		middle: middle * CELL,
-	}
-}
-
-/**
- * The red team's hat: a tall top hat, all in the team's red, lit down its
- * front and shaded down its back, a deep red band round it with a pale
- * pin on the front, and its brim curling up at either end.
- */
-const RED_TEAM_HAT = teamHatArt(
-	[
-		'..LLLLLLL..',
-		'..LBBBBBS..',
-		'..LBBBBBS..',
-		'..LBBBBBS..',
-		'..LBBBBBS..',
-		'..LBBBBBS..',
-		'..LBBBBBS..',
-		'..DPDDDDD..',
-		'..DDDDDDD..',
-		'L.BBBBBBS.S',
-		'BBBBBBBBBBS',
-		'.UUUUUUUUU.',
-	],
-	TEAM_COLOURS[0],
-	// Down over the head a cell and a half more than its brim: it sits low.
-	10.5,
-	5.5,
-)
-
-/**
- * The blue team's hat: a tall bowler, all in the team's blue, its crown
- * domed and lit on top, a deep blue band round it tied in a pale bow on
- * the front, and its brim curled up at both ends.
- */
-const BLUE_TEAM_HAT = teamHatArt(
-	[
-		'....LLLL....',
-		'...LLBBBS...',
-		'..LLBBBBBS..',
-		'..LBBBBBBS..',
-		'..LBBBBBBS..',
-		'..LBBBBBBS..',
-		'..DPDDDDDD..',
-		'..DDDDDDDD..',
-		'S.BBBBBBBS.S',
-		'SBBBBBBBBBBS',
-		'.UUUUUUUUUU.',
-	],
-	TEAM_COLOURS[1],
-	9.5,
-	6,
-)
-
-/**
  * A doctor's head mirror, as an ear, nose and throat doctor wears: a white
  * band round the brow, and on the front of it, up over the forehead, the
  * round mirror, its rim steel, its face catching the light, the hole in
@@ -1210,8 +1133,58 @@ function chefHat(colour = CHEF_BAND_PLAIN): HatArt {
 	return art
 }
 
+/**
+ * Sheep Herder's crown (see `minigames/sheepHerder`), the last one
+ * standing's, a royal one: gold arches meeting in a little orb over a
+ * purple velvet cap, lit down its left; a gold band set with an emerald
+ * between two rubies; and a deep band of ermine under it all, white with
+ * its black tails, pulled down snug over the brow.
+ */
+const CROWN_ROWS = [
+	'....L....',
+	'...LGS...',
+	'..LGGGS..',
+	'.LvvGVVS.',
+	'LGvvGVVDS',
+	'LLGGGGGSS',
+	'GRGGEGGRS',
+	'WWKWWWKWw',
+	'wWWKWWWWw',
+]
+/** Its velvet on nobody's head: royal purple. */
+export const CROWN_VELVET_PLAIN = '#6a3a8a'
+const crowns = new Map<string, HatArt>()
+/** The crown, its velvet in `colour`. */
+function crownHat(colour = CROWN_VELVET_PLAIN): HatArt {
+	let art = crowns.get(colour)
+	if (!art) {
+		art = {
+			src: letterArt(CROWN_ROWS, {
+				L: '#ffe27a',
+				G: '#e8b830',
+				S: '#b8861c',
+				V: colour,
+				v: mixHex(colour, '#ffffff', 0.3),
+				D: mixHex(colour, '#000000', 0.35),
+				R: '#c8283a',
+				E: '#2fae6e',
+				W: '#f6f3ec',
+				w: '#d6d0c3',
+				K: '#1d1c1f',
+			}),
+			width: CROWN_ROWS[0].length * CELL,
+			height: CROWN_ROWS.length * CELL,
+			// Its ermine down on the brow, as the team hats' brims are.
+			crown: 7 * CELL,
+			middle: 4.5 * CELL,
+		}
+		crowns.set(colour, art)
+	}
+	return art
+}
+
 const ART: Record<
-	Exclude<HatKind, 'pumpkin' | 'paintbrush' | 'crabHat' | 'chefHat'>,
+	Exclude<HatKind, 'pumpkin' | 'paintbrush' | 'crabHat' | 'chefHat' | 'crown'>,
 	HatArt
 > = {
 	miner: MINER,
@@ -1235,8 +1208,6 @@ const ART: Record<
 	spaceHelmet: SPACE_HELMET,
 	antennae: ANTENNAE,
 	swordHat: SWORD_HAT,
-	redTeamHat: RED_TEAM_HAT,
-	blueTeamHat: BLUE_TEAM_HAT,
 	punkCap: PUNK_CAP,
 	// Its flames still, as a picture: on a head, they flicker (see `paintHat`).
 	jazzHat: {
@@ -1279,9 +1250,11 @@ export const hatArt = (hat: Hat): HatArt =>
 			? paintbrush(hat.colour)
 			: hat.kind === 'chefHat'
 				? chefHat(hat.colour)
-				: hat.kind === 'crabHat'
-					? CRAB_HATS[hat.pose ?? 'rest'][hat.tired ?? 0]
-					: ART[hat.kind]
+				: hat.kind === 'crown'
+					? crownHat(hat.colour)
+					: hat.kind === 'crabHat'
+						? CRAB_HATS[hat.pose ?? 'rest'][hat.tired ?? 0]
+						: ART[hat.kind]
 
 /** How far ahead the miner's lamp shines, and how wide its beam gets, in cells. */
 const BEAM_CELLS = 75
@@ -1339,6 +1312,7 @@ export const WORN_HAT_REACH = {
 			pumpkin(),
 			paintbrush(),
 			chefHat(),
+			crownHat(),
 		].map((art) => art.crown + (art === PROPELLER ? 3 * CELL : 0)),
 	),
 }

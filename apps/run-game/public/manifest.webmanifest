@@ -1,0 +1,14 @@
+{
+	"name": "Scoop Bus Run",
+	"short_name": "SB Run!",
+	"start_url": "/run/",
+	"scope": "/run/",
+	"display": "standalone",
+	"theme_color": "#5ae2ff",
+	"background_color": "#0f1f29",
+	"icons": [
+		{ "src": "/run/icon-192.png", "sizes": "192x192", "type": "image/png" },
+		{ "src": "/run/icon-512.png", "sizes": "512x512", "type": "image/png" },
+		{ "src": "/run/icon-180.png", "sizes": "180x180", "type": "image/png" }
+	]
+}

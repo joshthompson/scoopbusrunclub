@@ -32,11 +32,13 @@ import { paintPicture } from './paint/picture'
 /**
  * The rocket's windows, square, one in its capsule over its porthole and
  * one down its body, clear of its door: their middles, by its picture's
- * cells, and how big, across and down.
+ * cells, and how big, across and down. The lower one's smaller, to fit,
+ * frame and all, between the door (to cell 27) and the hull's right edge
+ * (cell 52), rather than out over it.
  */
 const WINDOWS = [
 	{ x: 32, y: 64, size: 22 },
-	{ x: 40, y: 134, size: 22 },
+	{ x: 40, y: 134, size: 18 },
 ]
 /** A window's frame, how thick, in px, and how far below its top whoever's in it has the top of their head. */
 const WINDOW_FRAME = 4
@@ -222,7 +224,10 @@ function paintWindows(
 		// Them, stood behind it, coming up into it from below.
 		const runner = who[i]?.runner
 		const src = runner && (runner.sprite.stand ?? runner.sprite.run[0])
-		const picture = src ? image(src) : undefined
+		// A frame of a strip (`url#left,…`): only that frame, `left` along it.
+		const [url, at] = (src ?? '').split('#')
+		const offset = Number((at ?? '0').split(',')[0]) || 0
+		const picture = url ? image(url) : undefined
 		const rise = ease(((t ?? 0) - i * RISE_APART) / RISE_TICKS)
 		if (runner && src && picture && rise > 0) {
 			const own = headTop(src, runner.sprite.width, runner.sprite.height)
@@ -241,8 +246,16 @@ function paintWindows(
 			ctx.rect(left, top, size, size)
 			ctx.clip()
 			ctx.imageSmoothingEnabled = false
+			// The strip, `auto 100%`, repeating along: its frame `offset` along.
+			const tile = (picture.width * height) / picture.height
+			let from = offset % tile
+			if (from > 0) from -= tile
 			ctx.drawImage(
 				picture.image,
+				(-from / tile) * picture.width,
+				0,
+				(width / tile) * picture.width,
+				picture.height,
 				Math.round(left + size / 2 - (head?.x ?? width / 2)),
 				Math.round(top + HEAD_ROOM + below - (head?.y ?? 2)),
 				width,

@@ -13,6 +13,7 @@ import {
 	onMount,
 	untrack,
 } from 'solid-js'
+import { TEAM_COLOURS, TEAM_NAMES } from '../game/teams'
 import { type Action, anyControls } from '../input'
 import { unlockedRunners } from '../runners/bonus'
 import { type CustomRunner, customRunners } from '../runners/customRunners'
@@ -47,6 +48,7 @@ import {
 	type Reaction,
 	type RoomMode,
 	type RoundKind,
+	type TeamPlay,
 	cleanCode,
 	cleanPlayerName,
 } from './protocol'
@@ -55,6 +57,7 @@ import {
 	GAME_MODES,
 	ROOM_MODES,
 	ROUND_KINDS,
+	TEAM_PLAYS,
 	playedNote,
 	roomModeAbout,
 	roomModeInfo,
@@ -752,6 +755,14 @@ function Controller(props: {
 												navigator.vibrate?.(8)
 												send({ type: 'roundKind', kind })
 											}}
+											onTeamPlay={(play) => {
+												navigator.vibrate?.(8)
+												send({ type: 'teamPlay', play })
+											}}
+											onTeam={(team) => {
+												navigator.vibrate?.(8)
+												send({ type: 'team', team })
+											}}
 											onStart={() => {
 												navigator.vibrate?.(15)
 												send({ type: 'start' })
@@ -1050,6 +1061,9 @@ function LobbyScreen(props: {
 	onRoomMode: (mode: RoomMode) => void
 	onGameMode: (mode: GameMode) => void
 	onRoundKind: (kind: RoundKind) => void
+	onTeamPlay: (play: TeamPlay) => void
+	/** Over to `team`, in Team Mode. */
+	onTeam: (team: number) => void
 	onStart: () => void
 	onLeave: () => void
 	/** A short screen (a phone on its side): the footer slimmed, its note left out, for more of the lobby. */
@@ -1137,6 +1151,11 @@ function LobbyScreen(props: {
 							disabled={locked()}
 						/>
 
+						{/* Team Mode: theirs, Red or Blue, to swap any time in the lobby. */}
+						<Show when={props.view.teamPlay === 'teams'}>
+							<TeamChoice team={props.view.team ?? 0} onTeam={props.onTeam} />
+						</Show>
+
 						<Show when={props.view.starter}>
 							{(starter) => (
 								<Starter
@@ -1144,6 +1163,7 @@ function LobbyScreen(props: {
 									onMode={props.onRoomMode}
 									onGameMode={props.onGameMode}
 									onRoundKind={props.onRoundKind}
+									onTeamPlay={props.onTeamPlay}
 								/>
 							)}
 						</Show>
@@ -1343,6 +1363,37 @@ function NameSheet(props: {
 	)
 }
 
+/** Team Mode: which team they're on, Red or Blue, a button each, in its colour. */
+function TeamChoice(props: { team: number; onTeam: (team: number) => void }) {
+	return (
+		<>
+			<div style={styles.sectionTitle}>Your team</div>
+			<div style={styles.teamRow}>
+				<For each={[...TEAM_NAMES]}>
+					{(name, team) => {
+						const on = () => props.team === team()
+						return (
+							<button
+								type="button"
+								aria-pressed={on()}
+								style={{
+									...styles.teamButton,
+									background: TEAM_COLOURS[team()],
+									opacity: on() ? 1 : 0.45,
+									'border-color': on() ? '#ffd23f' : 'white',
+								}}
+								onClick={() => !on() && props.onTeam(team())}
+							>
+								{name}
+							</button>
+						)
+					}}
+				</For>
+			</div>
+		</>
+	)
+}
+
 /**
  * The Starter's own: how its Rounds are raced and how far the Room goes,
  * one big button each. Start's at the bottom (see `LobbyScreen`).
@@ -1352,9 +1403,36 @@ function Starter(props: {
 	onMode: (mode: RoomMode) => void
 	onGameMode: (mode: GameMode) => void
 	onRoundKind: (kind: RoundKind) => void
+	onTeamPlay: (play: TeamPlay) => void
 }) {
 	return (
 		<>
+			<div style={styles.sectionTitle}>Teams?</div>
+			<div style={styles.modeList}>
+				<For each={TEAM_PLAYS}>
+					{(t) => {
+						const on = () => (props.starter.teamPlay ?? 'free') === t.mode
+						return (
+							<button
+								type="button"
+								aria-pressed={on()}
+								style={{ ...styles.modeCard, ...(on() ? styles.readyOn : {}) }}
+								onClick={() => !on() && props.onTeamPlay(t.mode)}
+							>
+								<span style={styles.modeMark}>
+									<Show when={on()}>
+										<span style={styles.modeDot} />
+									</Show>
+								</span>
+								<span style={styles.modeWords}>
+									<span style={styles.modeLabel}>{t.label}</span>
+									<span style={styles.modeAbout}>{t.about}</span>
+								</span>
+							</button>
+						)
+					}}
+				</For>
+			</div>
 			<div style={styles.sectionTitle}>What to play?</div>
 			<div style={styles.modeList}>
 				<For each={ROUND_KINDS}>
@@ -1938,6 +2016,22 @@ const styles = {
 		gap: '8px',
 	},
 	runsAs: { 'font-size': '14px', opacity: 0.75 },
+	/** Team Mode: Red and Blue, side by side. */
+	teamRow: {
+		display: 'flex',
+		gap: '12px',
+		width: 'min(100%, 560px)',
+	},
+	teamButton: {
+		flex: 1,
+		'min-height': '48px',
+		color: 'white',
+		border: '3px solid white',
+		'box-shadow': '0 0 0 3px var(--ink)',
+		'font-family': 'var(--font-pixel)',
+		'font-size': '20px',
+		'text-shadow': '2px 2px 0 var(--ink)',
+	},
 	outlineButton: {
 		'min-height': '40px',
 		padding: '4px 12px 5px',
