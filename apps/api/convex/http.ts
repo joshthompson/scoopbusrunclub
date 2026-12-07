@@ -2056,6 +2056,25 @@ http.route({
 	}),
 })
 
+// --- POST /api/scoopies (public, rate limited by IP) ---
+// A Scoopies ballot: { votes: [{ category, member, reason? }] }.
+
+http.route({
+	path: '/api/scoopies',
+	method: 'POST',
+	handler: httpAction(async (ctx, request) => {
+		const body = await jsonBody(request)
+		const result = await ctx.runMutation(internal.scoopies.submit, {
+			votes: Array.isArray(body.votes) ? body.votes : [],
+			ip: clientIp(request),
+		})
+		if ('error' in result) {
+			return jsonResponse(result, result.error === 'limit' ? 429 : 400)
+		}
+		return jsonResponse(result)
+	}),
+})
+
 // --- The run game's high scores (public, rate limited by IP) ---
 // Posted as plain text, as the pumpkins are, so the browser sends them
 // without asking first (no CORS preflight).
@@ -2379,6 +2398,7 @@ for (const path of [
 	'/api/admin/custom-racers/approval',
 	'/api/pumpkins',
 	'/api/pumpkins/all',
+	'/api/scoopies',
 	'/api/notifications/vapid-public-key',
 	'/api/notifications/subscribe',
 	'/api/notifications/unsubscribe',

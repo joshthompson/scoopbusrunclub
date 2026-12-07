@@ -418,7 +418,9 @@ const FALLBACK_AVATAR: CharacterSpriteProps = {
 }
 
 /** A guest's stored kit, or the neutral one when they have none yet. */
-function guestAvatar(guest: GuestItem | undefined): CharacterSpriteProps {
+export function guestAvatar(
+	guest: GuestItem | undefined,
+): CharacterSpriteProps {
 	return guest?.avatar && 'head' in guest.avatar
 		? (guest.avatar as unknown as CharacterSpriteProps)
 		: FALLBACK_AVATAR

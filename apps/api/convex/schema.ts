@@ -426,6 +426,35 @@ export default defineSchema({
 		.index('by_ip', ['ip'])
 		.index('by_status', ['status', 'createdAt']),
 
+	// --- The Scoopies (the club's awards, voted for on /scoopies) ---
+
+	/** One visitor's ballot: a member for each category they voted in. */
+	scoopieBallots: defineTable({
+		/** Which year's Scoopies, `SCOOPIES_YEAR` when it was cast. */
+		year: v.number(),
+		votes: v.array(
+			v.object({
+				/** A `SCOOPIE_CATEGORIES` id. */
+				category: v.string(),
+				/**
+				 * A member's key, as `@shared/members` names them, or for a
+				 * guests' award a `guests` id.
+				 */
+				nominee: v.string(),
+				/** Why, in the voter's words. Never shown publicly. */
+				reason: v.optional(v.string()),
+			}),
+		),
+		ip: v.string(),
+		/**
+		 * `hidden` if a reason matched a blocked term: its votes still count,
+		 * but its reasons are left out of the results.
+		 */
+		status: v.union(v.literal('active'), v.literal('hidden')),
+		flagReason: v.optional(v.string()),
+		createdAt: v.number(),
+	}).index('by_ip', ['ip']),
+
 	// --- Web push notifications ---
 
 	/**

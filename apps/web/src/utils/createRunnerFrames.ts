@@ -394,7 +394,7 @@ function generateHeadImageData(character: CharacterSpriteProps): ImageData {
 	return data
 }
 
-function generateFaceFrame(character: CharacterSpriteProps): string[] {
+export function generateFaceFrame(character: CharacterSpriteProps): string[] {
 	const grid = headGrid(character)
 
 	// Find the last row that isn't all neck/connection/transparent

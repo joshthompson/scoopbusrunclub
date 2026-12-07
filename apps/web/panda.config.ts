@@ -46,6 +46,28 @@ export default defineConfig({
 			lg: '800px',
 		},
 		keyframes: {
+			/** Gold confetti falling over a sealed Scoopies ballot */
+			scoopiesConfetti: {
+				'0%': { top: '-5%', transform: 'rotate(0deg)' },
+				'100%': { top: '105%', transform: 'rotate(720deg)' },
+			},
+			/** The sealed Scoopies envelope dropping into place */
+			scoopiesSealIn: {
+				'0%': { transform: 'translateY(-40px) scale(0.6)', opacity: 0 },
+				'60%': { transform: 'translateY(4px) scale(1.05)', opacity: 1 },
+				'100%': { transform: 'none', opacity: 1 },
+			},
+			/** A picked Scoopies nominee's star popping on */
+			scoopiesPick: {
+				'0%': { transform: 'scale(0) rotate(-30deg)' },
+				'70%': { transform: 'scale(1.3) rotate(8deg)' },
+				'100%': { transform: 'scale(1) rotate(0deg)' },
+			},
+			/** Help Haga's Swish button, glowing to be pressed */
+			hagaGlow: {
+				'0%, 100%': { boxShadow: '0 0 0 0 rgba(255, 214, 64, 0.7)' },
+				'50%': { boxShadow: '0 0 0 8px rgba(255, 214, 64, 0)' },
+			},
 			/** The live map's group position, ringing outwards */
 			livePulse: {
 				'0%': { boxShadow: '0 0 0 0 rgba(245, 158, 11, 0.6)' },

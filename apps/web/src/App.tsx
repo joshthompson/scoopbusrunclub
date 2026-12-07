@@ -50,6 +50,7 @@ import { EventPage } from './pages/EventPage'
 import { EveryonePage } from './pages/EveryonePage'
 import { FaqPage } from './pages/FaqPage'
 import { GuestPage } from './pages/GuestPage'
+import { HelpHagaPage } from './pages/HelpHagaPage'
 import { HomePage } from './pages/HomePage'
 import { LargestClubsPage } from './pages/LargestClubsPage'
 import { LiveNowPage } from './pages/LiveNowPage'
@@ -63,6 +64,7 @@ import { PositionBingoPage } from './pages/PositionBingoPage'
 import { PumpkinPage } from './pages/PumpkinPage'
 import { PumpkinPatchPage } from './pages/PumpkinPatchPage'
 import { ReplayPage } from './pages/ReplayPage'
+import { ScoopiesPage } from './pages/ScoopiesPage'
 import { StopwatchBingoPage } from './pages/StopwatchBingoPage'
 import { SwedenPage } from './pages/SwedenPage'
 import { WrappedExplorePage } from './pages/WrappedExplorePage'
@@ -422,6 +424,8 @@ const App: Component = () => {
 				/>
 				<Route path="/pumpkins" component={PumpkinPatchPage} />
 				<Route path="/pumpkins/carve" component={PumpkinPage} />
+				<Route path="/scoopies" component={ScoopiesPage} />
+				<Route path="/help-haga" component={HelpHagaPage} />
 				<Route path="/admin" component={AdminPage} />
 				<Route path="/admin/scan" component={AdminScanPage} />
 				<Route path="/admin/users" component={AdminUsersPage} />
