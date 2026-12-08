@@ -1,6 +1,7 @@
 import type { Scene } from 'scoopjs'
 import { LEFT_EDGE, VIEW_HEIGHT, VIEW_WIDTH } from '../game/constants'
 import type { World } from '../game/world'
+import { prepareLooks } from '../runners/packLooks'
 import { dressRace } from '../runners/raceShirts'
 import { syncCamera } from './RaceView'
 
@@ -24,6 +25,8 @@ export async function prepareRace(
 	// Everyone in the race's own T-shirt, if it has one, and their team's
 	// colour, before they're seen.
 	await dressRace(world.racers, world.course.raceShirt)
+	// And looks for those to join the Pack, so none's drawn as they join.
+	prepareLooks(world.course.raceShirt)
 	await until(() => !scene.loading.get())
 	await document.fonts?.ready
 	const was = {

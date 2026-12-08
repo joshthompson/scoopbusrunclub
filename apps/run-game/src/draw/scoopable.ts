@@ -50,6 +50,8 @@ export function createScoopable(options: {
 	 * spinning round `spin`.
 	 */
 	const flight = () => {
+		// Not a signal: the World's count of them is. Then, flying, the tick.
+		world.scoops()
 		const { scooped } = state
 		if (!scooped) return undefined
 		const { x, y, spin: turn } = scoopFlight(scooped, world.ticks())
@@ -58,9 +60,6 @@ export function createScoopable(options: {
 		return `translate(${x + dx}px, ${y + dy}px) rotate(${turn}deg) translate(${-dx}px, ${-dy}px)`
 	}
 	return createController({
-		// Scooped, and flying, by its obstacle's state, which isn't a signal:
-		// read afresh every paint.
-		volatile: true,
 		draw: options.draw,
 		drawReach: options.drawReach,
 		init: () => ({
@@ -70,7 +69,6 @@ export function createScoopable(options: {
 			y: () => top,
 			width: () => width,
 			height: () => height,
-			// `scooped` isn't a signal: reading the tick keeps it up to date.
 			style: () => {
 				const own = options.style?.() ?? {}
 				const transform = [lie?.transform, flight()].filter(Boolean).join(' ')

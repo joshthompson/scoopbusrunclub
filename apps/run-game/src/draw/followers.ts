@@ -85,6 +85,8 @@ export function createFollowers(world: World) {
 				)
 				ctx.restore()
 			},
+			// Moved by the World wherever it is: awake however far off (see `SLEEP_BEYOND`)
+			sleeps: false,
 			onEnterFrame: () => {
 				const f = world.followers[i]
 				if (!f) return

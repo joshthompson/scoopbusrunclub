@@ -238,6 +238,8 @@ export function createMineCarts(world: World) {
 				const picture = image(mineCartPicture(loaded()))
 				if (picture) ctx.drawImage(picture.image, 0, 0, CART_WIDTH, CART_HEIGHT)
 			},
+			// Moved by the World wherever it is: awake however far off (see `SLEEP_BEYOND`)
+			sleeps: false,
 			onEnterFrame({ $ }) {
 				$.setX(cart.x - CART_WIDTH / 2)
 				$.setY(cart.feetY - CART_HEIGHT)
@@ -375,6 +377,8 @@ export function createMoleTrails(world: World) {
 				ctx.fillStyle = look.wall
 				ctx.fill(drawn.hole)
 			},
+			// Moved by the World wherever it is: awake however far off (see `SLEEP_BEYOND`)
+			sleeps: false,
 			onEnterFrame() {
 				world.racers.forEach((racer, i) => {
 					const b = racer.body

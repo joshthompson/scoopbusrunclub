@@ -399,21 +399,46 @@ const posed = new Map<string, SkiPoses | undefined>()
 const danced = new Map<string, DanceSprite | undefined>()
 const rested = new Map<string, RestSprite | undefined>()
 
+/**
+ * Each of a look's sprites not drawn yet, drawn, one a step: for
+ * `lookSprite` to find them drawn, or to draw a look a bit at a time, while
+ * the page is quiet (some 15 ms in all, four times that at a phone's speed;
+ * see `packLooks.ts`).
+ */
+export function* drawLook(
+	avatar: CharacterSpriteProps,
+	look = JSON.stringify(avatar),
+) {
+	if (!drawn.has(look)) {
+		drawn.set(look, createRunnerFrames(avatar))
+		yield
+	}
+	// Ski poses, made from their stand pose, as the members' are: once each.
+	if (!posed.has(look)) {
+		posed.set(look, skiPosesFor(avatar))
+		yield
+	}
+	// A dance, made from it the same way: which, picked by the look.
+	if (!danced.has(look)) {
+		danced.set(look, lookDance(avatar, look))
+		yield
+	}
+	// And a rest: the template's.
+	if (!rested.has(look)) rested.set(look, lookRest(avatar))
+}
+
+/** Whether `avatar`'s sprites are all drawn: `lookSprite` has nothing to draw. */
+export function isDrawn(avatar: CharacterSpriteProps) {
+	return rested.has(JSON.stringify(avatar))
+}
+
 /** A look's sprites, the way a `Playable` has them. */
 export function lookSprite(avatar: CharacterSpriteProps): Playable['sprite'] {
 	const look = JSON.stringify(avatar)
-	let frames = drawn.get(look)
-	if (!frames) {
-		frames = createRunnerFrames(avatar)
-		drawn.set(look, frames)
-	}
-	// Ski poses, made from their stand pose, as the members' are: once each.
-	if (!posed.has(look)) posed.set(look, skiPosesFor(avatar))
+	const steps = drawLook(avatar, look)
+	while (!steps.next().done) {}
+	const frames = drawn.get(look) as ReturnType<typeof createRunnerFrames>
 	const poses = posed.get(look)
-	// A dance, made from it the same way: which, picked by the look.
-	if (!danced.has(look)) danced.set(look, lookDance(avatar, look))
-	// And a rest: the template's.
-	if (!rested.has(look)) rested.set(look, lookRest(avatar))
 	return {
 		run: frames.frames.run ?? [],
 		sit: frames.frames.sit?.[0],

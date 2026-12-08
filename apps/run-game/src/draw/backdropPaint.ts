@@ -227,7 +227,7 @@ export function createBackdropPainter(world: World, resolve: Resolve) {
 					seconds,
 				)
 			if (shown >= 1) bands(ctx)
-			else inLayer(ctx, shown, bands)
+			else inLayer(ctx, shown, bands, undefined, horizonTop(leg.horizon))
 		})
 		if (look.horizon)
 			for (const { bridge, ripples } of bridges)
@@ -252,6 +252,22 @@ export function createBackdropPainter(world: World, resolve: Resolve) {
 			paintScattered(ctx, image, hills.near, camera, width, height)
 		}
 	}
+}
+
+/**
+ * The highest `paintHorizon` paints anything of `horizon`'s: its furthest
+ * band's top, unless it has a sky of its own, or northern lights, over it.
+ */
+function horizonTop(horizon: NonNullable<CourseLook['horizon']>) {
+	if (horizon.sky || horizon.aurora) return undefined
+	return Math.min(
+		HORIZON - 100,
+		...(horizon.spires ? [HORIZON - 100 + SKYLINE_HEIGHT - SPIRES_HEIGHT] : []),
+		...(horizon.farther ?? []).map((b) => b.top),
+		...(horizon.nearer ?? []).flatMap((n) =>
+			n.top === undefined ? [] : [n.top],
+		),
+	)
 }
 
 /** A horizon's bands, far to near, each its colour on down below it. */

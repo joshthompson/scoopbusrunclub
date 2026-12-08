@@ -117,6 +117,24 @@ import { createStairs } from './stairs'
 import { createStarTrails } from './starTrail'
 import { createWreck } from './wreck'
 
+/**
+ * How far off the screen, in the course's pixels, a Controller has to be to
+ * sleep (ScoopJS's `sleepBeyond`): its `onEnterFrame` doesn't run, its Frames
+ * don't step, and the canvas doesn't read or paint it, until the camera
+ * comes this near. Most of a course is scenery, hazards and tiles, which
+ * then cost nothing off the screen.
+ *
+ * It's as far as anything's drawn past its own box: an obstacle the bus
+ * scoops flies on ahead of where it stood, up to about 800 px before it
+ * lands (`scoopFlight`), and the camera moves a few Ticks' worth, at up to
+ * `MAX_SPEED`, between working out who's asleep and painting. A Controller
+ * moved by the World, copying where something is in its `onEnterFrame`
+ * (a runner, a pacer, the bus, a cyclist), says `sleeps: false`: asleep, it
+ * wouldn't move, so it wouldn't wake as that came near. The game's own
+ * Controller, running the World, draws nothing, so never sleeps.
+ */
+export const SLEEP_BEYOND = 1200
+
 /** The debug menu (see `DebugMenu`), on the dev server only: left out of a build altogether. */
 const DebugMenu = import.meta.env.DEV
 	? lazy(() => import('./DebugMenu').then((m) => ({ default: m.DebugMenu })))
@@ -144,6 +162,9 @@ export function createRaceScene(world: World, step?: (world: World) => void) {
 		width: VIEW_WIDTH,
 		height: VIEW_HEIGHT,
 		frameRate: TICK_MS,
+		// Everything further than this off the screen sleeps: no Ticks, and
+		// not read or painted (see `SLEEP_BEYOND`).
+		sleepBeyond: SLEEP_BEYOND,
 		// Tick on the screen's refresh, not a timer: Chrome runs a timer to
 		// the whole millisecond (62.5 Ticks a second for TICK_MS), so the game
 		// ran 4% fast and a Tick was drawn over unseen a few times a second.
@@ -467,6 +488,14 @@ function cameraTop(world: World) {
 	return Math.round(world.cameraY()) + VIEW_HEIGHT * (1 - world.zoom())
 }
 
+/** Whether two styles say the same: each of the same properties, the same. */
+function sameStyle(a: JSX.CSSProperties, b: JSX.CSSProperties) {
+	const keys = Object.keys(a) as (keyof JSX.CSSProperties)[]
+	return (
+		keys.length === Object.keys(b).length && keys.every((k) => a[k] === b[k])
+	)
+}
+
 /**
  * The race on the screen, and `overlay` over it. Zoomed out (see the world's
  * `zoom`), the whole course shrinks towards the bottom left of the screen,
@@ -492,10 +521,10 @@ export function RaceCanvas(props: {
 		}
 	}
 	/** ManBearPig's cut scene's black bars: in while it's on. */
-	const cutsceneBar = () => {
+	const cutsceneBar = createMemo(() => {
 		props.world.ticks()
 		return beastHolding(props.world) ? '11%' : '0%'
-	}
+	})
 	/**
 	 * A Portal going off (see `portals`): diving in after everyone as they
 	 * shrink, or pulling back from the nose they're sneezed out of, zoomed
@@ -505,18 +534,33 @@ export function RaceCanvas(props: {
 	const portal = createMemo(() =>
 		props.world.ticks() >= 0 ? portalView(props.world) : undefined,
 	)
-	const portalStyle = (): JSX.CSSProperties => {
-		const view = portal()
-		if (!view) return { position: 'relative', ...pictureStyle(props.world) }
-		const at = onScreen(props.world, view.focus.x, view.focus.y)
-		return {
-			position: 'relative',
-			// The Screen Filters' colours, but not their swaying: the Portal's zoom.
-			...pictureStyle(props.world, true),
-			transform: `translateX(${view.shake}px) scale(${view.zoom})`,
-			'transform-origin': `${at.x}px ${at.y}px`,
-		}
-	}
+	// Each Tick worked out again, but only set when it's changed: so not
+	// gone through, and set, every Tick (see `sameStyle`).
+	const portalStyle = createMemo(
+		(): JSX.CSSProperties => {
+			const view = portal()
+			if (!view) return { position: 'relative', ...pictureStyle(props.world) }
+			const at = onScreen(props.world, view.focus.x, view.focus.y)
+			return {
+				position: 'relative',
+				// The Screen Filters' colours, but not their swaying: the Portal's zoom.
+				...pictureStyle(props.world, true),
+				transform: `translateX(${view.shake}px) scale(${view.zoom})`,
+				'transform-origin': `${at.x}px ${at.y}px`,
+			}
+		},
+		undefined,
+		{ equals: sameStyle },
+	)
+	/**
+	 * The canvas's shaking, punched in, and shrunk back zoomed out; and its
+	 * silhouette: worked out each Tick, but set only when changed.
+	 */
+	const canvasTransform = createMemo(
+		() =>
+			`translate(${eruptionShake(props.world) + bossShake(props.world) + beastShake(props.world).x + bombShake(props.world) + slamShake(props.world) - punchIn().x}px, ${beastShake(props.world).y - punchIn().y}px) scale(${punchIn().scale / zoom()})`,
+	)
+	const canvasFilter = createMemo(() => silhouetteFilter(props.world))
 	return (
 		// The course's own colours, for the sky, the grass and the path.
 		<div style={{ ...props.world.course.look?.palette, display: 'contents' }}>
@@ -536,11 +580,11 @@ export function RaceCanvas(props: {
 					style={{
 						// Its size is the camera's, which takes in more zoomed out
 						// (to fit a Round's Players in): shrunk back to fill the screen.
-						transform: `translate(${eruptionShake(props.world) + bossShake(props.world) + beastShake(props.world).x + bombShake(props.world) + slamShake(props.world) - punchIn().x}px, ${beastShake(props.world).y - punchIn().y}px) scale(${punchIn().scale / zoom()})`,
+						transform: canvasTransform(),
 						'transform-origin': '0 0',
 						background: 'transparent',
 						// Black against a burning sky, in its silhouetted stretch.
-						filter: silhouetteFilter(props.world),
+						filter: canvasFilter(),
 					}}
 					loading={() => (
 						<div style={styles.loading}>Loading {props.world.course.name}…</div>

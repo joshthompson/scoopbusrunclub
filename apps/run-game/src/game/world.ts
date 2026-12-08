@@ -782,6 +782,7 @@ export function createWorld(
 	const [playerX, setPlayerX] = createSignal(START_X)
 	const [busX, setBusX] = createSignal(BUS_START_X)
 	const [popups, setPopups] = createSignal<Popup[]>([])
+	const [scoops, setScoops] = createSignal(0)
 	const [result, setResult] = createSignal<Result>()
 	/** How far round they've got, in whole metres: a point each. */
 	const [metres, setMetres] = createSignal(0)
@@ -943,6 +944,12 @@ export function createWorld(
 		busX,
 		setBusX,
 		popups,
+		/**
+		 * How many Obstacles the bus has scooped: a signal, as an Obstacle's
+		 * `scooped` isn't, for what draws them to know (see `scoopObstacle`).
+		 */
+		scoops,
+		setScoops,
 		setPopups,
 		popup,
 		result,
@@ -1077,3 +1084,16 @@ export function createWorld(
 }
 
 export type World = ReturnType<typeof createWorld>
+
+/**
+ * `state`'s Obstacle scooped up by the bus, `scooped`: and the World's
+ * `scoops` counted up, for what draws it to know.
+ */
+export function scoopObstacle(
+	world: Pick<World, 'setScoops'>,
+	state: ObstacleState,
+	scooped: NonNullable<ObstacleState['scooped']>,
+) {
+	state.scooped = scooped
+	world.setScoops((n) => n + 1)
+}

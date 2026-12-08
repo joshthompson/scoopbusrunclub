@@ -310,6 +310,8 @@ export function createSpaceFx(world: World) {
 				width: () => world.viewWidth(),
 				height: () => VIEW_HEIGHT * world.zoom() + BOLT_ROOM * 2,
 			}),
+			// Moved by the World wherever it is: awake however far off (see `SLEEP_BEYOND`)
+			sleeps: false,
 			onEnterFrame({ $ }) {
 				$.setX(Math.round(world.camera()))
 				$.setY(Math.round(world.cameraY()) - BOLT_ROOM)

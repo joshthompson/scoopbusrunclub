@@ -1000,6 +1000,8 @@ export function createPlayer(world: World, racer: Racer = world.racers[0]) {
 				ctx.restore()
 			}
 		},
+		// Moved by the World wherever it is: awake however far off (see `SLEEP_BEYOND`)
+		sleeps: false,
 		onEnterFrame({ $, $currentFrame }) {
 			const { body } = racer
 			const width = $.width()
@@ -1628,6 +1630,8 @@ function createPacer(world: World, p: Pacer) {
 					sparks: sparking,
 				})
 		},
+		// Moved by the World wherever it is: awake however far off (see `SLEEP_BEYOND`)
+		sleeps: false,
 		onEnterFrame({ $ }) {
 			$.setX(p.x - $.width() / 2)
 			$.setY(p.feetY - $.height() - (p.board ? UNDER_LIFT : 0))
@@ -1827,6 +1831,8 @@ function createFlyer(world: World, goose: Flyer) {
 			if (turned) mirrored(ctx, FLYING_GOOSE_WIDTH, paint)
 			else paint()
 		},
+		// Moved by the World wherever it is: awake however far off (see `SLEEP_BEYOND`)
+		sleeps: false,
 		onEnterFrame({ $ }) {
 			const at = carriedBy(world, goose) ?? goose
 			$.setX(at.x - FLYING_GOOSE_WIDTH / 2)
@@ -2058,6 +2064,8 @@ function createGlider(world: World, c: Corgi) {
 				look.shadow,
 			)
 		},
+		// Moved by the World wherever it is: awake however far off (see `SLEEP_BEYOND`)
+		sleeps: false,
 		onEnterFrame({ $ }) {
 			$.setX(c.x - width / 2)
 			$.setY(c.feetY - height)
@@ -2101,6 +2109,8 @@ function createStoodBoard(world: World, c: Corgi) {
 				STOOD_HEIGHT,
 			)
 		},
+		// Moved by the World wherever it is: awake however far off (see `SLEEP_BEYOND`)
+		sleeps: false,
 		onEnterFrame({ $ }) {
 			$.setX(c.x - STOOD_WIDTH / 2)
 			$.setY(c.feetY - STOOD_HEIGHT + 4)
@@ -2182,6 +2192,8 @@ function createCorgi(world: World, c: Corgi) {
 					mirrored: facing() === -1,
 				})
 		},
+		// Moved by the World wherever it is: awake however far off (see `SLEEP_BEYOND`)
+		sleeps: false,
 		onEnterFrame({ $ }) {
 			$.setX(c.x - CORGI_WIDTH / 2)
 			$.setY(c.feetY - CORGI_HEIGHT)
@@ -2354,6 +2366,8 @@ function createFurby(world: World, f: Furby) {
 			ctx.scale(1 + squash() * 0.6, 1 - squash())
 			ctx.drawImage(art.image, -FURBY_WIDTH / 2, -height, FURBY_WIDTH, height)
 		},
+		// Moved by the World wherever it is: awake however far off (see `SLEEP_BEYOND`)
+		sleeps: false,
 		onEnterFrame({ $ }) {
 			$.setX(f.x - FURBY_WIDTH / 2)
 			$.setY(f.feetY - FURBY_HEIGHT)
@@ -2422,6 +2436,8 @@ export function createBusDirt(world: World) {
 				height: () => 0,
 				...createObjectSignal({} as JSX.CSSProperties, 'style'),
 			}),
+			// Moved by the World wherever it is: awake however far off (see `SLEEP_BEYOND`)
+			sleeps: false,
 			onEnterFrame({ $ }) {
 				const ride = world.bus.ride
 				const front = world.bus.frontX
@@ -2511,6 +2527,8 @@ export function createBus(world: World) {
 			...createObjectSignal(0, 'y'),
 			...createObjectSignal(0, 'rotation'),
 		}),
+		// Moved by the World wherever it is: awake however far off (see `SLEEP_BEYOND`)
+		sleeps: false,
 		onEnterFrame({ $, $age }) {
 			const flicked = world.ticks() >= 0 && world.bus.scooping > 0 ? 1 : 0
 			setFlick((f) =>
@@ -2938,6 +2956,8 @@ export function createBusBore(world: World) {
 				ctx.clip()
 				paint(ctx, image, from, to)
 			},
+			// Moved by the World wherever it is: awake however far off (see `SLEEP_BEYOND`)
+			sleeps: false,
 			onEnterFrame() {
 				setShown(Math.max(0, Math.min(width, world.bus.frontX - 40 - start)))
 			},
@@ -3008,6 +3028,8 @@ export function createScoopArm(world: World) {
 			}
 			ctx.drawImage(art.image, 0, top, SCOOP_WIDTH, SCOOP_HEIGHT)
 		},
+		// Moved by the World wherever it is: awake however far off (see `SLEEP_BEYOND`)
+		sleeps: false,
 		onEnterFrame({ $ }) {
 			setReach(world.bus.reach)
 			setScooping(world.bus.scooping > 0)
@@ -3379,6 +3401,8 @@ function createCyclist(
 			// Drawn riding left: turned round, riding the other way.
 			...createObjectSignal(1, 'xScale'),
 		}),
+		// Moved by the World wherever it is: awake however far off (see `SLEEP_BEYOND`)
+		sleeps: false,
 		onEnterFrame({ $ }) {
 			const cyclist = cyclistAt(world, { ...state, obstacle: o })
 			$.setXScale(-(cyclist.facing ?? -1))
@@ -3572,6 +3596,8 @@ export function createFound(world: World) {
 				},
 			}),
 			// Caged, in the cage, hanging or falling, till it's smashed open.
+			// Moved by the World wherever it is: awake however far off (see `SLEEP_BEYOND`)
+			sleeps: false,
 			onEnterFrame: ({ $ }) =>
 				$.setY?.((cagedFeet(world) ?? found.y) - size.height),
 		}),
@@ -4547,6 +4573,8 @@ function createShark(
 			...createObjectSignal(0 as number | undefined, 'frame'),
 			...createObjectSignal('pause' as 'play' | 'pause', 'state'),
 		}),
+		// Moved by the World wherever it is: awake however far off (see `SLEEP_BEYOND`)
+		sleeps: false,
 		onEnterFrame({ $ }) {
 			// `sharkSwim` keeps it on the state, made the first time it's asked.
 			const shark = state.swim ?? swim()
@@ -5001,6 +5029,8 @@ export function createHats(world: World) {
 				const hat = flying()
 				if (hat) paintHat(ctx, image, hat, 0, 0, { now: world.ticks() })
 			},
+			// Moved by the World wherever it is: awake however far off (see `SLEEP_BEYOND`)
+			sleeps: false,
 			onEnterFrame({ $ }) {
 				const { body } = racer
 				const lost = body.lostHat
@@ -5067,6 +5097,8 @@ function createZombie(
 			...createObjectSignal('play' as 'play' | 'pause', 'state'),
 			...createObjectSignal({} as JSX.CSSProperties, 'style'),
 		}),
+		// Moved by the World wherever it is: awake however far off (see `SLEEP_BEYOND`)
+		sleeps: false,
 		onEnterFrame({ $ }) {
 			const zombie = zombieAt(world, { ...state, obstacle: o })
 			const ground = world.terrain.groundY(zombie.x)
@@ -5128,6 +5160,8 @@ function createSpider(
 			...createObjectSignal(0 as number | undefined, 'frame'),
 			...createObjectSignal('pause' as 'play' | 'pause', 'state'),
 		}),
+		// Moved by the World wherever it is: awake however far off (see `SLEEP_BEYOND`)
+		sleeps: false,
 		onEnterFrame({ $ }) {
 			const spider = spiderAt(world, { ...state, obstacle: o })
 			const ground = world.terrain.groundY(spider.x)
@@ -5273,6 +5307,8 @@ function createMummy(
 				MUMMY_DRAWN,
 			)
 		},
+		// Moved by the World wherever it is: awake however far off (see `SLEEP_BEYOND`)
+		sleeps: false,
 		onEnterFrame({ $ }) {
 			const mummy = mummyAt(world, { ...state, obstacle: o })
 			const floor = world.terrain.groundY(mummy.x)
