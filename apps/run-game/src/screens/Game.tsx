@@ -122,8 +122,14 @@ export interface EndlessCourse {
 	bestBefore: number
 }
 
+/**
+ * Thousands, as points are shown: made once, as `toLocaleString` makes one
+ * each time, and the HUD's score is shown again each metre run.
+ */
+const thousands = new Intl.NumberFormat('en')
+
 /** What's shown off at the end, before the summary: a new medal, or a new runner. */
-const points = (score: number) => `${score.toLocaleString('en')} pts`
+const points = (score: number) => `${thousands.format(score)} pts`
 
 /** A course's medal, got for the first time scoring `score`, to show off. */
 const courseWon = (
@@ -1066,8 +1072,7 @@ function Hud(props: {
 							style={{
 								...styles.popup,
 								// Pushed in off the edges, so a word by one is whole.
-								left: `clamp(70px, ${at().x}px, calc(100% - 70px))`,
-								top: `${at().y - 24 - (world.ticks() - popup.born) * POPUP_RISE}px`,
+								transform: `translate(clamp(70px, ${at().x}px, calc(100cqw - 70px)), ${at().y - 24 - (world.ticks() - popup.born) * POPUP_RISE}px) translateX(-50%)`,
 								opacity: 1 - (world.ticks() - popup.born) / POPUP_TICKS,
 							}}
 						>
@@ -1316,9 +1321,15 @@ const styles = {
 		'text-shadow':
 			'2px 0 var(--ink), -2px 0 var(--ink), 0 2px var(--ink), 0 -2px var(--ink)',
 	},
+	/**
+	 * Its size the screen's, whatever's in it: so what changes in it, each
+	 * Tick, is laid out again on its own, not with the page (and `cqw` is
+	 * its width, for a popup's place).
+	 */
 	hud: {
 		position: 'absolute',
 		inset: 0,
+		'container-type': 'size',
 		'pointer-events': 'none',
 		color: 'var(--ink)',
 		'font-family': 'var(--font-pixel)',
@@ -1329,6 +1340,8 @@ const styles = {
 		position: 'absolute',
 		top: '16px',
 		left: '20px',
+		// The score, a metre at a time: laid out again on its own.
+		contain: 'layout',
 		color: 'var(--hud-ink, var(--ink))',
 		'text-shadow': 'var(--hud-shadow, none)',
 	},
@@ -1360,13 +1373,18 @@ const styles = {
 		position: 'absolute',
 		left: '12px',
 		top: '230px',
+		// How far back, a metre at a time: laid out again on its own.
+		contain: 'layout',
 		color: 'white',
 		padding: '6px 10px',
 		'font-size': '20px',
 	},
+	/** Moved by its `transform`, not laid out again as it rises. */
 	popup: {
 		position: 'absolute',
-		transform: 'translateX(-50%)',
+		left: 0,
+		top: 0,
+		contain: 'layout',
 		color: 'white',
 		'font-size': '22px',
 		'text-shadow':

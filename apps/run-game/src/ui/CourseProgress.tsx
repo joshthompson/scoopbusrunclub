@@ -1,4 +1,4 @@
-import { For, type JSX, Show, createSignal } from 'solid-js'
+import { For, type JSX, Show, createMemo, createSignal } from 'solid-js'
 import { START_X } from '../game/constants'
 import { BABY_BUS_PARKED, type Racer, type World } from '../game/world'
 
@@ -18,27 +18,39 @@ export function CourseProgress(props: {
 }) {
 	const { world } = props
 	const px = (n: number) => `${n * (props.scale ?? 1)}px`
-	/** An x, as how far along the course it is: 0 to 1. */
+	/**
+	 * An x, as how far along the bar it is, in whole pixels from its start:
+	 * moved only as it moves a pixel, not every Tick, and by a transform,
+	 * so the page isn't laid out again for it.
+	 */
 	const along = (x: number) =>
-		Math.max(0, Math.min(1, (x - START_X) / (world.terrain.finishX - START_X)))
+		Math.round(
+			Math.max(
+				0,
+				Math.min(1, (x - START_X) / (world.terrain.finishX - START_X)),
+			) *
+				WIDTH *
+				(props.scale ?? 1),
+		)
 	// Read the tick, so they keep moving: bodies aren't signals.
-	const left = (racer: Racer) => {
-		world.ticks()
-		return `${along(racer.body.x) * 100}%`
-	}
+	const at = (racer: Racer) =>
+		createMemo(() => {
+			world.ticks()
+			return along(racer.body.x)
+		})
 	/** Where the bus's front is along it, its scoop: none in Baby Mode, a minigame, or parked out of the way. */
-	const bus = () => {
+	const bus = createMemo(() => {
 		world.ticks()
 		const x = world.busX()
 		if (world.baby || world.minigame || x <= BABY_BUS_PARKED) return undefined
-		return `${along(x) * 100}%`
-	}
+		return along(x)
+	})
 
 	return (
 		<div
 			style={{
 				...styles.track,
-				width: px(170),
+				width: px(WIDTH),
 				height: px(6),
 				'margin-top': px(14),
 				'margin-bottom': px(8),
@@ -46,22 +58,23 @@ export function CourseProgress(props: {
 		>
 			<div style={{ ...styles.finish, height: px(14) }} />
 			{/* Behind the faces, so whoever it's catching still shows. */}
-			<Show when={bus()}>
-				{(at) => (
-					<svg
-						viewBox={`0 0 ${BUS[0].length} ${BUS.length}`}
-						width={px(BUS[0].length * CELL)}
-						height={px(BUS.length * CELL)}
-						shape-rendering="crispEdges"
-						style={{ ...styles.bus, left: at() }}
-						role="img"
-						aria-label="Scoop Bus"
-					>
-						<For each={BUS_PATHS}>
-							{([fill, d]) => <path d={d} style={{ fill }} />}
-						</For>
-					</svg>
-				)}
+			<Show when={bus() !== undefined}>
+				<svg
+					viewBox={`0 0 ${BUS[0].length} ${BUS.length}`}
+					width={px(BUS[0].length * CELL)}
+					height={px(BUS.length * CELL)}
+					shape-rendering="crispEdges"
+					style={{
+						...styles.bus,
+						transform: `translate(calc(${bus()}px - 100%), -50%)`,
+					}}
+					role="img"
+					aria-label="Scoop Bus"
+				>
+					<For each={BUS_PATHS}>
+						{([fill, d]) => <path d={d} style={{ fill }} />}
+					</For>
+				</svg>
 			</Show>
 			<For each={world.racers}>
 				{(racer) => {
@@ -71,11 +84,12 @@ export function CourseProgress(props: {
 						const c = cells()
 						return c && { width: px(c.w * CELL), height: px(c.h * CELL) }
 					}
+					const x = at(racer)
 					return (
 						<div
 							style={{
 								...styles.head,
-								left: left(racer),
+								transform: `translate(calc(${x()}px - 50%), -50%)`,
 								// Out of it, scooped or fallen: faded where they stopped.
 								opacity: racer.out && racer.out !== 'finished' ? 0.45 : 1,
 							}}
@@ -119,6 +133,9 @@ export function CourseProgress(props: {
 		</div>
 	)
 }
+
+/** How long the bar is, in px. */
+const WIDTH = 170
 
 /** Screen pixels to a cell of a face: the game's grid. */
 const CELL = 2
@@ -179,8 +196,8 @@ const styles = {
 	 */
 	bus: {
 		position: 'absolute',
+		left: 0,
 		top: '50%',
-		transform: 'translate(-100%, -50%)',
 		display: 'block',
 		overflow: 'visible',
 	},
@@ -191,9 +208,9 @@ const styles = {
 	 */
 	head: {
 		position: 'absolute',
+		left: 0,
 		top: '50%',
 		width: 'max-content',
-		transform: 'translate(-50%, -50%)',
 	},
 	/** Turned to face the finish, the way they're running: faces are drawn facing left. */
 	face: { display: 'block', 'max-width': 'none', transform: 'scaleX(-1)' },

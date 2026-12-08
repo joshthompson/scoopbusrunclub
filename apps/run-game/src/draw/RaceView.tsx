@@ -488,6 +488,14 @@ function cameraTop(world: World) {
 	return Math.round(world.cameraY()) + VIEW_HEIGHT * (1 - world.zoom())
 }
 
+/** Whether two styles say the same: each of the same properties, the same. */
+function sameStyle(a: JSX.CSSProperties, b: JSX.CSSProperties) {
+	const keys = Object.keys(a) as (keyof JSX.CSSProperties)[]
+	return (
+		keys.length === Object.keys(b).length && keys.every((k) => a[k] === b[k])
+	)
+}
+
 /**
  * The race on the screen, and `overlay` over it. Zoomed out (see the world's
  * `zoom`), the whole course shrinks towards the bottom left of the screen,
@@ -513,10 +521,10 @@ export function RaceCanvas(props: {
 		}
 	}
 	/** ManBearPig's cut scene's black bars: in while it's on. */
-	const cutsceneBar = () => {
+	const cutsceneBar = createMemo(() => {
 		props.world.ticks()
 		return beastHolding(props.world) ? '11%' : '0%'
-	}
+	})
 	/**
 	 * A Portal going off (see `portals`): diving in after everyone as they
 	 * shrink, or pulling back from the nose they're sneezed out of, zoomed
@@ -526,18 +534,33 @@ export function RaceCanvas(props: {
 	const portal = createMemo(() =>
 		props.world.ticks() >= 0 ? portalView(props.world) : undefined,
 	)
-	const portalStyle = (): JSX.CSSProperties => {
-		const view = portal()
-		if (!view) return { position: 'relative', ...pictureStyle(props.world) }
-		const at = onScreen(props.world, view.focus.x, view.focus.y)
-		return {
-			position: 'relative',
-			// The Screen Filters' colours, but not their swaying: the Portal's zoom.
-			...pictureStyle(props.world, true),
-			transform: `translateX(${view.shake}px) scale(${view.zoom})`,
-			'transform-origin': `${at.x}px ${at.y}px`,
-		}
-	}
+	// Each Tick worked out again, but only set when it's changed: so not
+	// gone through, and set, every Tick (see `sameStyle`).
+	const portalStyle = createMemo(
+		(): JSX.CSSProperties => {
+			const view = portal()
+			if (!view) return { position: 'relative', ...pictureStyle(props.world) }
+			const at = onScreen(props.world, view.focus.x, view.focus.y)
+			return {
+				position: 'relative',
+				// The Screen Filters' colours, but not their swaying: the Portal's zoom.
+				...pictureStyle(props.world, true),
+				transform: `translateX(${view.shake}px) scale(${view.zoom})`,
+				'transform-origin': `${at.x}px ${at.y}px`,
+			}
+		},
+		undefined,
+		{ equals: sameStyle },
+	)
+	/**
+	 * The canvas's shaking, punched in, and shrunk back zoomed out; and its
+	 * silhouette: worked out each Tick, but set only when changed.
+	 */
+	const canvasTransform = createMemo(
+		() =>
+			`translate(${eruptionShake(props.world) + bossShake(props.world) + beastShake(props.world).x + bombShake(props.world) + slamShake(props.world) - punchIn().x}px, ${beastShake(props.world).y - punchIn().y}px) scale(${punchIn().scale / zoom()})`,
+	)
+	const canvasFilter = createMemo(() => silhouetteFilter(props.world))
 	return (
 		// The course's own colours, for the sky, the grass and the path.
 		<div style={{ ...props.world.course.look?.palette, display: 'contents' }}>
@@ -557,11 +580,11 @@ export function RaceCanvas(props: {
 					style={{
 						// Its size is the camera's, which takes in more zoomed out
 						// (to fit a Round's Players in): shrunk back to fill the screen.
-						transform: `translate(${eruptionShake(props.world) + bossShake(props.world) + beastShake(props.world).x + bombShake(props.world) + slamShake(props.world) - punchIn().x}px, ${beastShake(props.world).y - punchIn().y}px) scale(${punchIn().scale / zoom()})`,
+						transform: canvasTransform(),
 						'transform-origin': '0 0',
 						background: 'transparent',
 						// Black against a burning sky, in its silhouetted stretch.
-						filter: silhouetteFilter(props.world),
+						filter: canvasFilter(),
 					}}
 					loading={() => (
 						<div style={styles.loading}>Loading {props.world.course.name}…</div>
