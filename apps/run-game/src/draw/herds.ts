@@ -150,6 +150,8 @@ function createHerd(world: World, herd: Herd, h: number) {
 				if (loaded)
 					ctx.drawImage(loaded.image, 0, 0, member.width, member.height)
 			},
+			// Moved by the World wherever it is: awake however far off (see `SLEEP_BEYOND`)
+			sleeps: false,
 			onEnterFrame: step,
 		}),
 	)

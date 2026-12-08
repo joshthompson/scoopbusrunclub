@@ -1139,6 +1139,8 @@ function createDuct(world: World, secret: Secret, art: SecretLook) {
 							height: () => cage.height,
 							...createObjectSignal({} as JSX.CSSProperties, 'style'),
 						}),
+						// Moved by the World wherever it is: awake however far off (see `SLEEP_BEYOND`)
+						sleeps: false,
 						onEnterFrame({ $ }) {
 							$.setX(Math.round(body.x - cage.width / 2))
 							$.setY(Math.round(body.feetY - cage.height + CAGE_FLOOR))

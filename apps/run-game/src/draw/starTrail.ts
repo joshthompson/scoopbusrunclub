@@ -107,6 +107,8 @@ function createTrail(world: World, racer: Racer) {
 			}
 			ctx.restore()
 		},
+		// Moved by the World wherever it is: awake however far off (see `SLEEP_BEYOND`)
+		sleeps: false,
 		onEnterFrame({ $ }) {
 			$.setX(Math.round(body.x - BOX))
 			$.setY(Math.round(body.feetY - BOX))

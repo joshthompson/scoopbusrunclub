@@ -144,6 +144,8 @@ export function createBoars(world: World) {
 				const loaded = image(boar.frames[boar.frame()])
 				if (loaded) ctx.drawImage(loaded.image, 0, 0, boar.width, boar.height)
 			},
+			// Moved by the World wherever it is: awake however far off (see `SLEEP_BEYOND`)
+			sleeps: false,
 			onEnterFrame: step,
 		}),
 	)

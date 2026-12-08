@@ -628,6 +628,8 @@ export function createLifeboatRide(world: World) {
 					LIFEBOAT_RIDE_HEIGHT,
 				)
 		},
+		// Moved by the World wherever it is: awake however far off (see `SLEEP_BEYOND`)
+		sleeps: false,
 		onEnterFrame({ $ }) {
 			$.setX(Math.round(boat.x - LIFEBOAT_RIDE_WIDTH / 2))
 			$.setY(Math.round(boat.y + LIFEBOAT_DRAUGHT - LIFEBOAT_RIDE_HEIGHT))
@@ -702,6 +704,8 @@ function createCaptain(world: World) {
 				...createObjectSignal('pause' as 'play' | 'pause', 'state'),
 				...createObjectSignal({} as JSX.CSSProperties, 'style'),
 			}),
+			// Moved by the World wherever it is: awake however far off (see `SLEEP_BEYOND`)
+			sleeps: false,
 			onEnterFrame({ $ }) {
 				const here =
 					captain.state !== 'overboard' &&

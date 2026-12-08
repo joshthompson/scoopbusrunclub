@@ -122,6 +122,8 @@ function createRocketSprite(
 		}),
 		// Its flame, out of its foot, and smoke and sparks, going wrong.
 		drawReach: { left: 120, top: 40, right: 160, bottom: 260 },
+		// Moved by the World wherever it is: awake however far off (see `SLEEP_BEYOND`)
+		sleeps: false,
 		onEnterFrame({ $ }) {
 			const at = rocketFlight(world, portal, since() ?? 0)
 			$.setX(Math.round(at.x - width / 2))

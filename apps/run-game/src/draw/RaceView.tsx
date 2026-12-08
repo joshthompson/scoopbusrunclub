@@ -117,6 +117,24 @@ import { createStairs } from './stairs'
 import { createStarTrails } from './starTrail'
 import { createWreck } from './wreck'
 
+/**
+ * How far off the screen, in the course's pixels, a Controller has to be to
+ * sleep (ScoopJS's `sleepBeyond`): its `onEnterFrame` doesn't run, its Frames
+ * don't step, and the canvas doesn't read or paint it, until the camera
+ * comes this near. Most of a course is scenery, hazards and tiles, which
+ * then cost nothing off the screen.
+ *
+ * It's as far as anything's drawn past its own box: an obstacle the bus
+ * scoops flies on ahead of where it stood, up to about 800 px before it
+ * lands (`scoopFlight`), and the camera moves a few Ticks' worth, at up to
+ * `MAX_SPEED`, between working out who's asleep and painting. A Controller
+ * moved by the World, copying where something is in its `onEnterFrame`
+ * (a runner, a pacer, the bus, a cyclist), says `sleeps: false`: asleep, it
+ * wouldn't move, so it wouldn't wake as that came near. The game's own
+ * Controller, running the World, draws nothing, so never sleeps.
+ */
+export const SLEEP_BEYOND = 1200
+
 /** The debug menu (see `DebugMenu`), on the dev server only: left out of a build altogether. */
 const DebugMenu = import.meta.env.DEV
 	? lazy(() => import('./DebugMenu').then((m) => ({ default: m.DebugMenu })))
@@ -144,6 +162,9 @@ export function createRaceScene(world: World, step?: (world: World) => void) {
 		width: VIEW_WIDTH,
 		height: VIEW_HEIGHT,
 		frameRate: TICK_MS,
+		// Everything further than this off the screen sleeps: no Ticks, and
+		// not read or painted (see `SLEEP_BEYOND`).
+		sleepBeyond: SLEEP_BEYOND,
 		// Tick on the screen's refresh, not a timer: Chrome runs a timer to
 		// the whole millisecond (62.5 Ticks a second for TICK_MS), so the game
 		// ran 4% fast and a Tick was drawn over unseen a few times a second.

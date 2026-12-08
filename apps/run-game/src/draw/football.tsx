@@ -81,6 +81,8 @@ export function createFootballSprite(world: World) {
 				const art = image(picture())
 				if (art) ctx.drawImage(art.image, 0, 0, width, height)
 			},
+			// Moved by the World wherever it is: awake however far off (see `SLEEP_BEYOND`)
+			sleeps: false,
 			onEnterFrame({ $ }) {
 				$.setX(ball.x - width / 2)
 				$.setY(ball.y - sitsAt())
