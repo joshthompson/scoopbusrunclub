@@ -108,8 +108,8 @@ importers:
         specifier: ^1.4.0
         version: 1.4.0
       scoopjs:
-        specifier: npm:@joshthompson/scoopjs@^0.5.0
-        version: '@joshthompson/scoopjs@0.5.0(solid-js@1.9.9)'
+        specifier: npm:@joshthompson/scoopjs@^0.6.0
+        version: '@joshthompson/scoopjs@0.6.0(solid-js@1.9.9)'
       solid-js:
         specifier: ^1.9.5
         version: 1.9.9
@@ -160,8 +160,8 @@ importers:
         specifier: ^1.4.2
         version: 1.4.2
       scoopjs:
-        specifier: npm:@joshthompson/scoopjs@^0.5.0
-        version: '@joshthompson/scoopjs@0.5.0(solid-js@1.9.9)'
+        specifier: npm:@joshthompson/scoopjs@^0.6.0
+        version: '@joshthompson/scoopjs@0.6.0(solid-js@1.9.9)'
       suncalc:
         specifier: ^1.9.0
         version: 1.9.0
@@ -806,8 +806,8 @@ packages:
     resolution: {integrity: sha512-DmdYgtezMkh3cpU8/1uyXakv3tJRcmcXxBOcO0tbaozPwpmh4YMsnWrQm9ZmZMfa5ocbxzbFk6O4bDPEc/iAnA==}
     engines: {node: ^18.14.0 || ^20.0.0 || ^22.0.0 || >=24.0.0}
 
-  '@joshthompson/scoopjs@0.5.0':
-    resolution: {integrity: sha512-7Ig/2eNZJMuzy91u/AgyO8uxSbAP3JhMVrIEBo1km539Vvv1KvpDNIEK43n+nik66AmQQjRiJnRywfoco/gfrA==, tarball: https://npm.pkg.github.com/download/@joshthompson/scoopjs/0.5.0/36053e0d036f7d839156cee7fa152b3b2d281d96}
+  '@joshthompson/scoopjs@0.6.0':
+    resolution: {integrity: sha512-n4GwjbaKBqif38Pq9b/C8brNMZj21oYUn6sqrF1DX/9jzOgAcnHxMJlsplgEjtbbINU/vEQHNXWFKVPyUY/VAw==, tarball: https://npm.pkg.github.com/download/@joshthompson/scoopjs/0.6.0/4ab6839786b583c1ec516dc2c774ee338bea7154}
     peerDependencies:
       solid-js: ^1.9.0
 
@@ -3476,7 +3476,7 @@ snapshots:
     dependencies:
       '@sinclair/typebox': 0.34.48
 
-  '@joshthompson/scoopjs@0.5.0(solid-js@1.9.9)':
+  '@joshthompson/scoopjs@0.6.0(solid-js@1.9.9)':
     dependencies:
       solid-js: 1.9.9
 
