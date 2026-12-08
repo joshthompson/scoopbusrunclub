@@ -240,6 +240,7 @@ import {
 	type World,
 	bodyHeight,
 	isCaught,
+	scoopObstacle,
 } from './world'
 import { heldOnWreck, landOnWreck } from './wreck'
 import { wakeZombies, zombieAt } from './zombies'
@@ -3473,11 +3474,11 @@ function knockOver(world: World) {
 			const cyclist = cyclistAt(world, { ...state, obstacle: o })
 			if (bus.frontX < cyclist.x - 16) continue
 			state.used = true
-			state.scooped = {
+			scoopObstacle(world, state, {
 				at: world.ticks(),
 				vx: Math.max(bus.speed, 2) + 2 + Math.random() * 2,
 				x: cyclist.x,
-			}
+			})
 			bus.scooping = 10
 			continue
 		}
@@ -3486,7 +3487,7 @@ function knockOver(world: World) {
 			if (state.scooped || state.flown === undefined) continue
 			const { half } = sandHeap(world, state)
 			if (bus.frontX < o.x - half) continue
-			state.scooped = { at: world.ticks(), vx: 0 }
+			scoopObstacle(world, state, { at: world.ticks(), vx: 0 })
 			bus.scooping = 10
 			continue
 		}
@@ -3495,11 +3496,11 @@ function knockOver(world: World) {
 			const mummy = mummyAt(world, { ...state, obstacle: o })
 			if (bus.frontX < mummy.x - 12) continue
 			state.used = true
-			state.scooped = {
+			scoopObstacle(world, state, {
 				at: world.ticks(),
 				vx: Math.max(bus.speed, 2) + 2 + Math.random() * 2,
 				x: mummy.x,
-			}
+			})
 			bus.scooping = 10
 			continue
 		}
@@ -3508,11 +3509,11 @@ function knockOver(world: World) {
 			const spider = spiderAt(world, { ...state, obstacle: o })
 			if (bus.frontX < spider.x - spiderLook(world.course).width / 2) continue
 			state.used = true
-			state.scooped = {
+			scoopObstacle(world, state, {
 				at: world.ticks(),
 				vx: Math.max(bus.speed, 2) + 2 + Math.random() * 2,
 				x: spider.x,
-			}
+			})
 			bus.scooping = 10
 			continue
 		}
@@ -3521,11 +3522,11 @@ function knockOver(world: World) {
 			const zombie = zombieAt(world, { ...state, obstacle: o })
 			if (bus.frontX < zombie.x - 12) continue
 			state.used = true
-			state.scooped = {
+			scoopObstacle(world, state, {
 				at: world.ticks(),
 				vx: Math.max(bus.speed, 2) + 2 + Math.random() * 2,
 				x: zombie.x,
-			}
+			})
 			bus.scooping = 10
 			const camera = world.camera()
 			if (zombie.x > camera && zombie.x < camera + world.viewWidth())
@@ -3551,10 +3552,10 @@ function knockOver(world: World) {
 			(o.kind === 'alien' && o.height < ALIEN_SCOOP_REACH)
 		) {
 			state.used = true
-			state.scooped = {
+			scoopObstacle(world, state, {
 				at: world.ticks(),
 				vx: Math.max(bus.speed, 2) + 2 + Math.random() * 2,
-			}
+			})
 			bus.scooping = 10
 			const camera = world.camera()
 			if (

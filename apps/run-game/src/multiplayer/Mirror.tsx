@@ -16,6 +16,7 @@ import {
 	type TrickKind,
 	type World,
 	createWorld,
+	scoopObstacle,
 } from '../game/world'
 import { NOTHING_HELD } from '../input'
 import { minigameById } from '../minigames'
@@ -466,7 +467,11 @@ export default function Mirror(props: {
 			state.used = !!used
 			state.flown = flown >= 0 ? flown : undefined
 			if (scoopedAt >= 0 && !state.scooped)
-				state.scooped = { at: scoopedAt, vx: scoopedVx, x: scoopedX }
+				scoopObstacle(world, state, {
+					at: scoopedAt,
+					vx: scoopedVx,
+					x: scoopedX,
+				})
 		}
 		for (const [i, used, cheering, cheered] of a.boosts) {
 			const state = world.boosts[i]
