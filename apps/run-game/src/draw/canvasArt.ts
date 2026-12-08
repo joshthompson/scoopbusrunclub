@@ -207,7 +207,7 @@ function roomFor(pixels: number, now: number) {
  * (Safari), just after the next frame's painted, the longest till the one
  * after. Never forced: a page never quiet enough paints art as it's seen.
  */
-const whenQuiet = (run: (deadline?: IdleDeadline) => void) =>
+export const whenQuiet = (run: (deadline?: IdleDeadline) => void) =>
 	'requestIdleCallback' in window
 		? requestIdleCallback(run)
 		: requestAnimationFrame(() => setTimeout(run))

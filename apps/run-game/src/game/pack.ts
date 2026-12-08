@@ -2,9 +2,10 @@ import type { Course } from '../courses/types'
 import { kidsWidth } from '../draw/art/kids'
 import { touristsWidth } from '../draw/art/tourists'
 import { guests } from '../runners/guests'
-import { DEFAULT_AVATAR, pickAny, randomAvatar } from '../runners/looks'
+import { pickAny } from '../runners/looks'
+import { isReady, packLook } from '../runners/packLooks'
 import { CLUB, type Playable, lookSprite } from '../runners/playable'
-import { inShirt, shirtLook } from '../runners/raceShirts'
+import { shirtLook } from '../runners/raceShirts'
 import { SKELETON_SPRITE } from '../runners/skeleton'
 import { play } from '../sfx'
 import { BOARDS } from './boards'
@@ -145,17 +146,23 @@ function newcomer(
 	if (Math.random() < (world.course.skeletons ?? 0))
 		return { name: 'Skeleton', skeleton: true, sprite: SKELETON_SPRITE }
 	const shirt = world.course.raceShirt
+	// In the race's own T-shirt, if it has one: drawn again from their look,
+	// or, drawn by hand, recoloured as they're drawn (see `raceShirts.ts`).
+	// Only once drawn in it: not to hold the race up while they are.
+	const dressedAs = (m: Playable) =>
+		shirt ? shirtLook({ look: m.look, member: m.member }, shirt) : undefined
 	const members = [...CLUB, ...guests()].filter(
 		(m) =>
 			!world.racers.some(
 				(r) => r.runner.id === m.id || r.runner.name === m.name,
-			) && !world.pack.some((p) => p.name === m.name),
+			) &&
+			!world.pack.some((p) => p.name === m.name) &&
+			isReady(dressedAs(m)),
 	)
 	if (members.length && Math.random() < MEMBER_SHARE) {
-		const { id, name, member, sprite, look } = pickAny(members)
-		// In the race's own T-shirt, if it has one: drawn again from their look,
-		// or, drawn by hand, recoloured as they're drawn (see `raceShirts.ts`).
-		const dressed = shirt ? shirtLook({ look, member }, shirt) : undefined
+		const runner = pickAny(members)
+		const { id, name, member, sprite } = runner
+		const dressed = dressedAs(runner)
 		return {
 			name,
 			member,
@@ -164,8 +171,8 @@ function newcomer(
 			sprite: dressed ? lookSprite(dressed) : sprite,
 		}
 	}
-	const random = randomAvatar(DEFAULT_AVATAR)
-	const look = shirt ? inShirt(random, shirt) : random
+	// Drawn ahead (see `packLooks.ts`).
+	const look = packLook(shirt)
 	return { name: pickAny(NAMES), look, sprite: lookSprite(look) }
 }
 
