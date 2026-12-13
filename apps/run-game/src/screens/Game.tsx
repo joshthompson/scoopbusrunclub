@@ -66,7 +66,12 @@ import {
 } from '../ui/RaceStart'
 import { Stage } from '../ui/Stage'
 import { IdentityEditor } from './IdentityEditor'
-import { MEDAL_NAMES, MedalReveal, type MedalWon } from './MedalReveal'
+import {
+	MEDAL_NAMES,
+	MedalReveal,
+	type MedalSlot,
+	type MedalWon,
+} from './MedalReveal'
 import { PauseMenu, SOUND_ITEMS } from './PauseMenu'
 import {
 	type OnlineOffer,
@@ -349,10 +354,31 @@ export function Game(props: {
 	 */
 	const [medalsShown, setMedalsShown] = createSignal(0)
 	const [medalLeaving, setMedalLeaving] = createSignal(false)
-	const medalOut = () => {
+	/** A medal tapped in the summary once the new ones have been: out again, to spin about. */
+	const [againMedal, setAgainMedal] = createSignal<MedalWon>()
+	const newMedalOut = () => {
 		const medals = world.result() && !unlock() ? placing()?.newMedals : []
 		const won = medals?.[medalsShown()]
 		return won && { won, more: medalsShown() + 1 < (medals?.length ?? 0) }
+	}
+	const medalOut = () => {
+		const again = world.result() && !unlock() ? againMedal() : undefined
+		return newMedalOut() ?? (again && { won: again, more: false })
+	}
+	/**
+	 * The summary's medal in `slot`, tapped or clicked: out of its place
+	 * again, as it was shown off, had before or not. Not while another's out.
+	 */
+	const showMedal = (slot: MedalSlot) => {
+		const p = placing()
+		if (!p || medalOut() || unlock()) return
+		const won =
+			slot === 'course'
+				? p.medal && courseWon(props.course, p.medal, world.courseScore())
+				: p.endless?.medal && endlessWon(p.endless.medal, p.endless.cleared)
+		if (!won) return
+		play('select')
+		setAgainMedal({ ...won, again: true })
 	}
 	/**
 	 * When the card or medal now up appeared, so a jump tap still going as
@@ -375,7 +401,8 @@ export function Game(props: {
 	}
 	const medalBack = () => {
 		setMedalLeaving(false)
-		setMedalsShown((n) => n + 1)
+		if (newMedalOut()) setMedalsShown((n) => n + 1)
+		else setAgainMedal(undefined)
 	}
 	// `testMedal()`: straight to the finish, for its medal (see `debug.ts`).
 	if (cheats.testMedal) cheats.toFinish = true
@@ -769,6 +796,7 @@ export function Game(props: {
 								medalLeaving={medalLeaving()}
 								onMedalContinue={putMedalBack}
 								onMedalBack={medalBack}
+								onMedal={showMedal}
 								online={offer()}
 								checkingOnline={checkingOnline()}
 								onPause={() => canPause() && setPaused(true)}
@@ -973,6 +1001,8 @@ function Hud(props: {
 	/** Back to its place with it; and there. */
 	onMedalContinue: () => void
 	onMedalBack: () => void
+	/** A medal tapped in the summary: shown off again. */
+	onMedal: (slot: MedalSlot) => void
 	online: OnlineOffer | undefined
 	/** Still finding out whether there's anything to send online. */
 	checkingOnline?: boolean
@@ -1137,6 +1167,7 @@ function Hud(props: {
 									onPick={props.onPick}
 									breakdown={props.breakdown}
 									medalOut={props.medal?.won.slot}
+									onMedal={props.onMedal}
 								/>
 								{/* Keyed: each its own, flying out afresh. */}
 								<Show when={props.medal?.won} keyed>

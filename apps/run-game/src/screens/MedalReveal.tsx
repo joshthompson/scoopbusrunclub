@@ -22,6 +22,8 @@ export interface MedalWon {
 	medal: Medal
 	where: string
 	before?: Medal
+	/** Shown off again, tapped in the summary: had already, not new. */
+	again?: boolean
 	/** What got it: "9,250 pts", "12 courses". */
 	got: string
 	/** What it takes: "Gold at 9,000 pts". */
@@ -494,9 +496,11 @@ export function MedalReveal(props: {
 			</div>
 			<div style={{ ...styles.under, ...going() }}>
 				<div style={{ ...styles.line, animation: rise(0.25) }}>
-					{props.won.before
-						? `${props.won.where}: up from ${MEDAL_NAMES[props.won.before].toLowerCase()}`
-						: `Your first ${word().toLowerCase()} on ${props.won.where}`}
+					{props.won.again
+						? `Your ${word().toLowerCase()} on ${props.won.where}`
+						: props.won.before
+							? `${props.won.where}: up from ${MEDAL_NAMES[props.won.before].toLowerCase()}`
+							: `Your first ${word().toLowerCase()} on ${props.won.where}`}
 				</div>
 				<div style={{ ...styles.got, animation: rise(0.4) }}>
 					{props.won.got}

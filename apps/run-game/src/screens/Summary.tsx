@@ -143,6 +143,8 @@ export function Summary(props: {
 	breakdown?: boolean
 	/** A medal flown out of its place, to be shown off (see `MedalReveal`): not there meanwhile. */
 	medalOut?: MedalSlot
+	/** A medal tapped or clicked: shown off again, had before or not, to spin about. */
+	onMedal?: (slot: MedalSlot) => void
 }) {
 	const { world } = props
 	const finished = () => props.result.kind === 'finished'
@@ -150,11 +152,26 @@ export function Summary(props: {
 	const targets = medalScores(world.course)
 	const endless = props.mode.kind === 'endless' ? props.mode : undefined
 	/** Where a medal goes: empty while it's out being shown off. */
-	const slotStyle = (slot: MedalSlot) => ({
+	const slotStyle = (slot: MedalSlot, got: boolean) => ({
 		display: 'inline-block',
 		'line-height': 0,
 		visibility: props.medalOut === slot ? ('hidden' as const) : undefined,
+		cursor: got ? 'pointer' : 'default',
+		background: 'none',
+		border: 'none',
+		padding: '0',
+		font: 'inherit',
 	})
+	/**
+	 * A medal tapped or clicked, if there's one there: shown off again. Not
+	 * left focused, so Enter's still the summary's.
+	 */
+	const tapMedal =
+		(slot: MedalSlot, got: () => boolean) =>
+		(event: MouseEvent & { currentTarget: HTMLButtonElement }) => {
+			event.currentTarget.blur()
+			if (got()) props.onMedal?.(slot)
+		}
 
 	/**
 	 * Each line of the points: the distance, then each bonus had. Not in
@@ -298,9 +315,15 @@ export function Summary(props: {
 					    Not in Endless, the run over: its own, under. */}
 					<Show when={!endless}>
 						<div style={styles.medal}>
-							<span data-medal-slot="course" style={slotStyle('course')}>
+							<button
+								type="button"
+								tabIndex={-1}
+								data-medal-slot="course"
+								style={slotStyle('course', !!props.placing?.medal)}
+								onClick={tapMedal('course', () => !!props.placing?.medal)}
+							>
 								<MedalArt medal={props.placing?.medal} scale={3} />
-							</span>
+							</button>
 							<div style={styles.medalText}>
 								<span style={styles.medalName}>
 									{props.placing?.medal
@@ -324,9 +347,15 @@ export function Summary(props: {
 					<Show when={!props.breakdown && props.placing?.endless}>
 						{(run) => (
 							<div style={styles.medal}>
-								<span data-medal-slot="endless" style={slotStyle('endless')}>
+								<button
+									type="button"
+									tabIndex={-1}
+									data-medal-slot="endless"
+									style={slotStyle('endless', !!run().medal)}
+									onClick={tapMedal('endless', () => !!run().medal)}
+								>
 									<MedalArt medal={run().medal} scale={3} />
-								</span>
+								</button>
 								<div style={styles.medalText}>
 									<span style={styles.medalName}>
 										{run().medal
