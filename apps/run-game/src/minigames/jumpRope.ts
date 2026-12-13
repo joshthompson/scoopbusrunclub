@@ -23,6 +23,12 @@ import {
  * knocked off the bridge, down into the crater, and sunk without trace in
  * its lava: out. Each turn's quicker than the last. The last one
  * still jumping wins; or after a minute, whoever still is.
+ *
+ * Everyone's judged by what they saw: a phone's, playing remotely or as a
+ * controller, as far back as it's behind the big screen (`Racer['lag']`),
+ * so a little lag doesn't trip anyone. Their feet are looked at that much
+ * after the rope's come round, where they'd be had they jumped when they
+ * saw it.
  */
 
 /** How long it goes on, at most: a minute. */
@@ -54,6 +60,13 @@ const KNOCKED_UP = 7
 const KNOCKED_BACK = 1.2
 /** How quickly they sink into the lava, once they're in it: slowly, a little at a time. */
 const LAVA_SINK = 0.35
+/**
+ * The most anyone's jumps are taken to be behind the big screen, in ticks
+ * (see `Racer['lag']`); and never so far that they're still to be judged
+ * when the rope's round again, a turn this much short of over.
+ */
+const MOST_LAG = 30
+const LAG_ROOM = 2
 /** How far over the rope someone's feet have to be, as it comes under them, to clear it. */
 const CLEARANCE = 6
 /** How high the holders' hands are, over their feet. */
@@ -612,9 +625,10 @@ function startJumpRope(world: World): MinigameRun {
 		}
 	}
 
-	function trip(racer: Racer) {
+	/** Tripped by the rope as it came round under them, at `at` (by the race's ticks), when they're judged. */
+	function trip(racer: Racer, at = world.raceTicks()) {
 		const b = racer.body
-		b.trippedAt = world.raceTicks()
+		b.trippedAt = at
 		// Knocked up and back off the bridge, to fall down into the crater:
 		// out, and falling, as anyone down a Gap is, nothing to stop them
 		// but the lava (see `step`). Phones are sent it with everyone else.
@@ -663,6 +677,67 @@ function startJumpRope(world: World): MinigameRun {
 	}
 
 	const done = (racer: Racer) => !!world.order() && !tripped(racer)
+
+	/**
+	 * How far behind the big screen `racer`'s jumps are, in ticks (see
+	 * `Racer['lag']`), never more than `MOST_LAG` nor so much they're still
+	 * to be judged when it's round again. A bot's, or a keyboard's, none.
+	 */
+	const lagOf = (racer: Racer) =>
+		Math.round(
+			Math.max(0, Math.min(MOST_LAG, turnTicks - LAG_ROOM, racer.lag?.() ?? 0)),
+		)
+	/**
+	 * The rope's last time round under everyone, still being judged: when it
+	 * came round (by the race's ticks), when each of them is to be, by id,
+	 * their lag after it, and how it's gone so far.
+	 */
+	let judging:
+		| {
+				at: number
+				due: Map<string, number>
+				fell: Racer[]
+				close?: Racer
+				milestone?: Racer
+		  }
+		| undefined
+	/**
+	 * Everyone due to be judged by now, as they saw the rope come round:
+	 * anyone whose feet aren't up over it, where they are, tripped; anyone's
+	 * that are has jumped it. Lowest in the middle, so out towards the ends
+	 * it takes less of a jump. Once they all have been, it's said how it went.
+	 */
+	function judge() {
+		const j = judging
+		if (!j) return
+		const now = world.raceTicks()
+		for (const racer of racers) {
+			const due = j.due.get(racer.id)
+			if (due === undefined || due > now) continue
+			j.due.delete(racer.id)
+			// Out some other way meanwhile: nothing to judge.
+			if (tripped(racer)) continue
+			// At the bottom, a turn on: taut.
+			const under = HANDS_Y + ropeDrop(racer.body.x, Math.PI * 2)
+			// How far over it their feet are, to clear it.
+			const clear = under - CLEARANCE - racer.body.feetY
+			if (clear < 0) {
+				trip(racer, j.at)
+				j.fell.push(racer)
+			} else {
+				const n = jumped(racer) + 1
+				jumps.set(racer.id, n)
+				if (clear < CLOSE_CALL && n > 1) j.close = racer
+				if (n % MILESTONE === 0) j.milestone = racer
+			}
+		}
+		if (j.due.size) return
+		judging = undefined
+		remark(j.fell, j.close, j.milestone)
+		// Everyone over it: a little chime, once, however many are in.
+		if (!j.fell.length && jumping().length) play('ropeClear')
+	}
+
 	/** How early each bot jumps this turn, before the rope comes round under them: never, a blunder. */
 	const leads = new Map<string, { turn: number; by: number }>()
 	/** How good each bot is, this game, 0 to 1: some hopeless, some hard to beat. */
@@ -766,14 +841,20 @@ function startJumpRope(world: World): MinigameRun {
 			const windUp = Math.min(1, (world.raceTicks() + 1) / WIND_UP)
 			const speed = ((Math.PI * 2) / turnTicks) * windUp
 			if (world.order()) {
-				// Decided: it finishes the turn it's on, slowing, and lies still
-				// along the bottom, not through the winner. Decided as it came
-				// round under them (someone's tripped), it's there already.
-				const rest = Math.ceil((was - speed) / (Math.PI * 2)) * Math.PI * 2
-				show.turn = Math.min(
-					was + speed * Math.max(0.3, Math.min(1, (rest - was) / Math.PI)),
-					rest,
-				)
+				// Decided: it lies still along the bottom, not through the
+				// winner. Decided as it came round under them (someone's
+				// tripped), or just after, judged by what they saw, it settles
+				// back down there; otherwise it finishes the turn it's on,
+				// slowing.
+				const back = Math.floor(was / (Math.PI * 2)) * Math.PI * 2
+				if (was - back < Math.PI) show.turn = Math.max(back, was - speed)
+				else {
+					const rest = back + Math.PI * 2
+					show.turn = Math.min(
+						was + speed * Math.max(0.3, Math.min(1, (rest - was) / Math.PI)),
+						rest,
+					)
+				}
 			} else show.turn += speed
 			const turns = Math.floor(show.turn / (Math.PI * 2))
 			/** How many times it's been up over the top, by `turn`: half a turn before each time it's down. */
@@ -781,37 +862,23 @@ function startJumpRope(world: World): MinigameRun {
 				Math.floor((turn - Math.PI) / (Math.PI * 2))
 			if (tops(show.turn) > tops(was) && !world.order()) play('ropeSwish')
 			if (turns > Math.floor(was / (Math.PI * 2)) && !world.order()) {
-				// Under everyone: anyone whose feet aren't up over it, where they
-				// are, is tripped; anyone's that are has jumped it. Lowest in the
-				// middle, so out towards the ends it takes less of a jump.
+				// Under everyone: each of them judged as they see it come round,
+				// their lag from now (see `judge`).
 				play('ropeSlap')
 				turnTicks = Math.max(TURN_QUICKEST, turnTicks * TURN_SPEEDUP)
-				const fell: Racer[] = []
-				let close: Racer | undefined
-				let milestone: Racer | undefined
-				for (const racer of jumping()) {
-					// At the bottom, a turn on: taut.
-					const under = HANDS_Y + ropeDrop(racer.body.x, Math.PI * 2)
-					// How far over it their feet are, to clear it.
-					const clear = under - CLEARANCE - racer.body.feetY
-					if (clear < 0) {
-						trip(racer)
-						fell.push(racer)
-					} else {
-						const n = jumped(racer) + 1
-						jumps.set(racer.id, n)
-						if (clear < CLOSE_CALL && n > 1) close = racer
-						if (n % MILESTONE === 0) milestone = racer
-					}
+				const at = world.raceTicks()
+				judging = {
+					at,
+					due: new Map(jumping().map((r) => [r.id, at + lagOf(r)])),
+					fell: [],
 				}
-				remark(fell, close, milestone)
-				// Everyone over it: a little chime, once, however many are in.
-				if (!fell.length && jumping().length) play('ropeClear')
 			}
+			judge()
 			// Said and done with: gone.
 			if (show.says && world.raceTicks() - show.says.at > SAY_FOR)
 				show.says = undefined
-			decide()
+			// Not while anyone's still to be judged on the rope's last time round.
+			if (!judging) decide()
 		},
 		frame(): MinigameFrame {
 			return {
