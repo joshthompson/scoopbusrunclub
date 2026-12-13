@@ -369,8 +369,8 @@ export interface MinigameFrame {
 	 * facing, board trick (its place in `SKATE_TRICKS`; -1 none), ticks
 	 * into it, wipeout ticks left, grinding since (-1 not), points banked,
 	 * combo's points, combo's times, last landed at, won and dancing (1),
-	 * grabbing till, manual's balance
-	 * (out of 100; -999 not in one), on its nose (1)], by the world's ticks.
+	 * grabbing till, in a manual (0; -999 not in one), on its nose (1)],
+	 * by the world's ticks.
 	 */
 	skaters?: number[][]
 	/** Skate Jam's park: the rail on the flat, each 15 seconds in turn, by their places in `RAIL_KINDS`. */

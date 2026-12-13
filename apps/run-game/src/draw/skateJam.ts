@@ -175,7 +175,6 @@ export function createSkateJam(world: World) {
 				lift.set(s, near ? (lift.get(near) ?? 0) + 1 : 0)
 			}
 			paintCombo(ctx, image, across(s.x), s, now, lift.get(s) ?? 0, ordered)
-			if (s.manual) paintBalance(ctx, across(s.x), s)
 		}
 		// Over each head, under their name tag: their special meter.
 		if (!world.order())
@@ -468,38 +467,6 @@ function paintHeldBoard(
 		SKATEBOARD_WIDTH,
 		SKATEBOARD_HEIGHT,
 	)
-}
-
-/** A manual's balance meter: how tall, how far out to the side of them, and its needle's colours, steady to all but over. */
-const METER_TALL = 40
-const METER_OUT = 18
-const STEADY = '#7ee07a'
-const WOBBLY = '#ffd23f'
-const TIPPING = '#ff5a4e'
-
-/**
- * Beside `s`, in a manual: its balance, a meter up and down, a line
- * across its middle and the needle where they are on it, going from green
- * to red as it tips towards either end, where they're over.
- */
-function paintBalance(ctx: CanvasRenderingContext2D, x: number, s: Skater) {
-	const m = s.manual
-	if (!m) return
-	const left = Math.round((x + METER_OUT) / CELL) * CELL
-	const top = Math.round((s.y - TALL + 4) / CELL) * CELL
-	ctx.fillStyle = INK
-	ctx.fillRect(left - CELL, top - CELL, CELL * 5, METER_TALL + CELL * 2)
-	ctx.fillStyle = '#4a4356'
-	ctx.fillRect(left + CELL, top, CELL, METER_TALL)
-	// Its middle: level.
-	ctx.fillStyle = BAR
-	ctx.fillRect(left, top + METER_TALL / 2 - CELL / 2, CELL * 3, CELL)
-	const off = Math.min(1, Math.abs(m.balance))
-	const half = METER_TALL / 2 - CELL * 2
-	const needle =
-		Math.round((top + METER_TALL / 2 - m.balance * half) / CELL) * CELL - CELL
-	ctx.fillStyle = off < 0.5 ? STEADY : off < 0.8 ? WOBBLY : TIPPING
-	ctx.fillRect(left - CELL, needle, CELL * 5, CELL * 2)
 }
 
 /** Pixel lettering on a canvas, `cell` px a cell, its top left at `x`, `y`, outlined in ink. */

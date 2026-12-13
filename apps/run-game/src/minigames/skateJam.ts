@@ -52,14 +52,15 @@ import {
  * hanging there. Up's an ollie. In the air, up's a kickflip, the board
  * turning over under your feet, and down a pop shove-it, the board spun
  * round flat under them; left or right, a grab, ducked down onto the
- * board. Tap up or
- * down landing on the flat and you're into a manual, on two wheels, its
- * balance to keep with up and down. On the rail, a way pressed is another
+ * board. Tap up then down, or down then up, as you land, off the coping
+ * or an ollie, and you're into a manual, on two wheels, rolling on till
+ * you're going up a transition or stopped; tap up in it to ollie out, or
+ * down to put the board back down. On the rail, a way pressed is another
  * grind. Landed, it's points, into your combo, more for more of them in
  * the one air. Keep landing tricks, grinds and manuals, and the combo
  * keeps going, each another ×1 on it, till five of them bank it, ×5; go
  * too long without one, and it's banked as it is. Come down with the
- * board upside down, or tip a manual over, or have someone come
+ * board upside down, or have someone come
  * down on your head, and it's a wipeout: the combo not yet banked, gone.
  *
  * The rail changes every 15 seconds: the one it's always been to begin
@@ -182,20 +183,18 @@ const WIPEOUT_KEEP = 0.95
 const LAND_GIVE = 8
 const LATE_TICKS = 6
 /**
- * A manual: up or down tapped landing, or this soon after, on the flat,
- * on the back wheels or the front. Its balance, -1 to 1, tips away from
- * level, a little at random, more the further over it is and the longer
- * it's gone on; up and down push it back. Past either end, a bail.
+ * A manual: up and down both tapped, one then the other, as they land on
+ * the ramp, off the coping or an ollie: each this near their landing,
+ * before it or after. Up first, on the back wheels; down first, the front.
+ * No balance to keep: it rolls on, down a transition too, till they're
+ * going up one or stopped, or up's tapped, an ollie out of it, or down,
+ * the board put back down. Kept, however it ends. Up first, just after
+ * landing, pops an ollie: down this soon after it puts them back down,
+ * into the manual, not a shove-it.
  */
-const MANUAL_WINDOW = 8
-const MANUAL_TIPS = 0.004
-const MANUAL_WOBBLE = 0.006
-const MANUAL_WORSENS = 240
-const MANUAL_PUSH = 0.0045
-const MANUAL_KEEP = 0.94
-/** How far a manual tips the board up, in degrees, and more as it's off balance. */
+const MANUAL_WINDOW = 10
+/** How far a manual tips the board up, in degrees. */
 const MANUAL_LEAN = 12
-const MANUAL_SWAY = 8
 /** How close, across, they have to come down over someone's head, and how high off it they bounce. */
 const HEAD_REACH = 14
 const HEAD_BOUNCE = 8.5
@@ -313,14 +312,16 @@ export interface Skater {
 	offRail?: number
 	/** Ducked down onto the board in a grab, till when, by the world's ticks. */
 	grabUntil: number
-	/** When they last came down onto the ramp, by the world's ticks: for a manual, tapped just after. */
+	/** When they last came down onto the ramp, by the world's ticks: for a manual, tapped around it. */
 	downAt: number
-	/** In a manual: since when, on the nose or the tail, and its balance (-1 to 1) and how fast it's tipping. */
+	/** When they last tapped up, and down, by the world's ticks; and last ollied up off the ramp: for a manual. */
+	upTapAt: number
+	downTapAt: number
+	poppedAt: number
+	/** In a manual: since when, and on the nose or the tail. */
 	manual?: {
 		at: number
 		nose: boolean
-		balance: number
-		tipping: number
 	}
 	/** Ticks left of a wipeout; and after it, of nobody coming down on their head. */
 	wipeout: number
@@ -363,7 +364,7 @@ export const skateJam: Minigame = {
 	name: 'Skate Jam',
 	tagline: 'Kickflips for points',
 	blurb:
-		'Up kickflips, down shove-its, left or right grabs. Up or down as you land to manual. Fly through the hoop for double points.',
+		'Up kickflips, down shove-its, left or right grabs. Up-down or down-up as you land to manual, then up to ollie out or down to stop. Fly through the hoop for double points.',
 	goals: [
 		'Ride the ramps and do tricks in the air',
 		'Land them in a row for score combos and special tricks',
@@ -563,6 +564,9 @@ function startSkateJam(world: World): MinigameRun {
 			grinds: 0,
 			grabUntil: Number.NEGATIVE_INFINITY,
 			downAt: Number.NEGATIVE_INFINITY,
+			upTapAt: Number.NEGATIVE_INFINITY,
+			downTapAt: Number.NEGATIVE_INFINITY,
+			poppedAt: Number.NEGATIVE_INFINITY,
 			wipeout: 0,
 			safe: 0,
 			score: 0,
@@ -700,20 +704,20 @@ function startSkateJam(world: World): MinigameRun {
 
 	/**
 	 * Down from the air onto the ramp or the rail: landed, if the board's
-	 * the right way up, their tricks counted, and a manual begun, if they
-	 * tapped up or down too late for a flip, on the flat. False, if it's a
-	 * bail.
+	 * the right way up, their tricks counted, and onto the ramp, a manual
+	 * begun, if they tapped up and down just before. False, if it's a bail.
 	 */
-	function touchDown(s: Skater, flat: boolean) {
+	function touchDown(s: Skater, ramp: boolean) {
 		const now = world.ticks()
-		// The board: turned all but over, counted; only just begun, caught,
-		// and a manual, if it can be; upside down, a bail.
-		let manual: boolean | undefined
-		if (s.trick) {
+		s.downAt = now
+		// Up and down both just tapped: a manual, the flip the first of them
+		// began not a flip at all, but the board caught on its wheels.
+		const manual = ramp && comboed(s)
+		// The board: turned all but over, counted; only just begun, caught;
+		// upside down, a bail.
+		if (s.trick && !manual) {
 			if (s.trickTicks >= FLIP_TICKS - LAND_GIVE) s.tricks.push(s.trick)
-			else if (s.trickTicks < LATE_TICKS) {
-				if (flat) manual = s.trick === 'shoveit'
-			} else {
+			else if (s.trickTicks >= LATE_TICKS) {
 				wipeout(s, 'Bailed!')
 				return false
 			}
@@ -721,13 +725,21 @@ function startSkateJam(world: World): MinigameRun {
 		s.trick = undefined
 		s.trickTicks = 0
 		s.grabUntil = Number.NEGATIVE_INFINITY
-		s.downAt = now
 		landTricks(s)
 		landSpecial(s)
 		s.hooped = false
-		if (manual !== undefined) startManual(s, manual)
+		if (manual) startManual(s, s.downTapAt < s.upTapAt)
 		return true
 	}
+
+	/**
+	 * Up and down both tapped, one then the other, around their last landing
+	 * (`MANUAL_WINDOW`): a manual. Up first, on the back wheels; down first,
+	 * on its nose.
+	 */
+	const comboed = (s: Skater) =>
+		s.upTapAt >= s.downAt - MANUAL_WINDOW &&
+		s.downTapAt >= s.downAt - MANUAL_WINDOW
 
 	/** Down on the ramp from the air: the tricks landed, or a wipeout. */
 	function land(s: Skater) {
@@ -739,7 +751,7 @@ function startSkateJam(world: World): MinigameRun {
 		// again, as fast as they went up, what the floatiness took put back.
 		s.v = s.vx * Math.cos(a) + (s.vy / LIFT) * Math.sin(a)
 		if (s.wipeout > 0) return
-		touchDown(s, slopeAt(s.x) === 0)
+		touchDown(s, true)
 	}
 
 	/** The tricks done in the air, landed: onto the combo, each more in the one air worth more. */
@@ -760,14 +772,9 @@ function startSkateJam(world: World): MinigameRun {
 		landed(s)
 	}
 
-	/** Into a manual, on the nose or the tail: tipping a little, the way it went down. */
+	/** Into a manual, on the nose or the tail, the way it went down. */
 	function startManual(s: Skater, nose: boolean) {
-		s.manual = {
-			at: world.ticks(),
-			nose,
-			balance: 0,
-			tipping: (Math.random() - 0.5) * 0.02,
-		}
+		s.manual = { at: world.ticks(), nose }
 		s.landedAt = world.ticks()
 		play('scan')
 	}
@@ -785,22 +792,6 @@ function startSkateJam(world: World): MinigameRun {
 		)
 		play('trick')
 		landed(s)
-	}
-
-	/** A tick of a manual: its balance tipping, up and down pushing it back; over, a bail. */
-	function balance(s: Skater, held: Controls) {
-		const m = s.manual
-		if (!m) return
-		const worse = 1 + (world.ticks() - m.at) / MANUAL_WORSENS
-		m.tipping +=
-			(m.balance * MANUAL_TIPS + (Math.random() - 0.5) * MANUAL_WOBBLE) * worse
-		if (held.up) m.tipping += MANUAL_PUSH
-		if (held.down) m.tipping -= MANUAL_PUSH
-		m.tipping *= MANUAL_KEEP
-		m.balance += m.tipping
-		// The combo kept going, as long as they're up on it.
-		s.landedAt = world.ticks()
-		if (Math.abs(m.balance) >= 1) wipeout(s, 'Bailed!')
 	}
 
 	/** Off the ground: their speed along the ramp, and up off it as hard as `pop`. */
@@ -832,6 +823,9 @@ function startSkateJam(world: World): MinigameRun {
 		} else if (s.safe > 0) s.safe--
 		const wiped = s.wipeout > 0
 		const drive = wiped ? 0 : Number(held.right) - Number(held.left)
+		// Up and down tapped, for a manual (see `comboed`).
+		if (!wiped && pressed('up')) s.upTapAt = now
+		if (!wiped && pressed('down')) s.downTapAt = now
 
 		if (s.dancing) return
 		if (s.grind !== undefined) {
@@ -909,19 +903,26 @@ function startSkateJam(world: World): MinigameRun {
 			s.x += s.v * Math.cos(a)
 			if (Math.abs(s.v) > 0.8) s.facing = s.v > 0 ? 1 : -1
 			else if (drive) s.facing = drive > 0 ? 1 : -1
-			// A manual: kept balanced; done, kept, rolling into a transition or
-			// to a stop.
+			// A manual: the combo kept going while they're up on it; done, and
+			// kept, rolling up a transition or to a stop, or up or down tapped
+			// in it. Up's an ollie out of it, just below.
 			if (s.manual) {
-				balance(s, held)
-				if (s.manual && (steep || Math.abs(s.v) < 1)) endManual(s)
+				s.landedAt = now
+				const uphill = steep && Math.sign(slope) !== Math.sign(s.v)
+				if (
+					uphill ||
+					Math.abs(s.v) < 1 ||
+					((pressed('up') || pressed('down')) && now > s.manual.at)
+				)
+					endManual(s)
 			} else if (
 				!wiped &&
-				!steep &&
 				now - s.downAt <= MANUAL_WINDOW &&
-				(pressed('up') || pressed('down'))
+				(pressed('up') || pressed('down')) &&
+				comboed(s)
 			)
-				// Up or down tapped just down on the flat: a manual, not an ollie.
-				startManual(s, pressed('down'))
+				// Down then up, just down: a manual, not an ollie.
+				startManual(s, s.downTapAt < s.upTapAt)
 			// Up off the coping: into the air, straight up, drifting back in.
 			if (s.x <= LIP_LEFT || s.x >= LIP_RIGHT) {
 				const side = sideOf(s.x)
@@ -938,12 +939,34 @@ function startSkateJam(world: World): MinigameRun {
 				s.y = groundAt(s.x)
 				if (!wiped && !s.manual && pressed('up') && now - s.downAt > 0) {
 					takeOff(s, OLLIE)
+					s.poppedAt = now
 					play('jump')
 				}
 			}
 		} else {
 			// A special: all by itself, nothing else to do in it, till it's done.
 			const special = !!s.special && now - s.special.at < s.special.ticks
+			// Up then down, just down: put back down, into a manual, the up's
+			// ollie only just popped, not a shove-it.
+			if (
+				!wiped &&
+				!special &&
+				pressed('down') &&
+				now - s.poppedAt <= MANUAL_WINDOW &&
+				s.poppedAt - s.downAt <= MANUAL_WINDOW &&
+				s.offRail === undefined
+			) {
+				s.air = false
+				s.y = groundAt(s.x)
+				s.vx = 0
+				s.vy = 0
+				s.trick = undefined
+				s.trickTicks = 0
+				s.poppedAt = Number.NEGATIVE_INFINITY
+				startManual(s, false)
+				s.was = { ...held }
+				return
+			}
 			// In the air: up a kickflip, down a pop shove-it, one at a time.
 			if (!wiped && !s.trick && !special) {
 				const kind: SkateTrick | undefined = pressed('up')
@@ -1107,12 +1130,9 @@ function startSkateJam(world: World): MinigameRun {
 		const base = s.air ? s.airTilt : ground
 		const now = world.ticks()
 		const grabbing = now < s.grabUntil
-		// A manual: the board tipped up on its back wheels, or down on its
-		// front, swaying as its balance does.
+		// A manual: the board tipped up on its back wheels, or down on its front.
 		const m = s.manual
-		const manual = m
-			? -s.facing * ((m.nose ? -1 : 1) * MANUAL_LEAN + m.balance * MANUAL_SWAY)
-			: 0
+		const manual = m ? -s.facing * (m.nose ? -1 : 1) * MANUAL_LEAN : 0
 		const frame = Math.min(
 			SKATEBOARD_FLIP.length - 1,
 			Math.floor(s.trickTicks / SKATEBOARD_FLIP_TICKS),
@@ -1318,15 +1338,12 @@ function startSkateJam(world: World): MinigameRun {
 		const pumping = Math.random() < 0.8 + skill * 0.2
 		const m = s.manual
 		if (m) {
-			// In a manual: pushing back against where it's tipping, seen a
-			// little late, and now and then not at all.
-			const ahead = m.balance + m.tipping * (6 + (1 - skill) * 8)
-			const lapse = Math.random() < (1 - skill) * 0.35
+			// In a manual: rolling on in it, and now and then an ollie out.
 			return {
 				left: way < 0,
 				right: way > 0,
-				up: !lapse && ahead < -0.15,
-				down: !lapse && ahead > 0.15,
+				up: Math.random() < 0.03 * skill,
+				down: false,
 			}
 		}
 		// Ollying onto a rail, now and then, when it'd come down on it with
@@ -1443,7 +1460,7 @@ function startSkateJam(world: World): MinigameRun {
 						s.landedAt,
 						s.dancing ? 1 : 0,
 						Number.isFinite(s.grabUntil) ? s.grabUntil : -1,
-						s.manual ? Math.round(s.manual.balance * 100) : -999,
+						s.manual ? 0 : -999,
 						s.manual?.nose ? 1 : 0,
 						Math.round(s.meter * 1000),
 						s.next ? SKATE_SPECIALS.indexOf(s.next) : -1,
@@ -1499,16 +1516,7 @@ function startSkateJam(world: World): MinigameRun {
 				s.manual =
 					from[15] === undefined || from[15] === -999
 						? undefined
-						: {
-								at: 0,
-								nose: from[16] === 1,
-								balance:
-									mix(
-										from[15],
-										to[15] === undefined || to[15] === -999 ? from[15] : to[15],
-									) / 100,
-								tipping: 0,
-							}
+						: { at: 0, nose: from[16] === 1 }
 				place(racer, s)
 			})
 		},
