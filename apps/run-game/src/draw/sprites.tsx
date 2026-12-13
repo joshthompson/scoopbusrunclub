@@ -342,6 +342,23 @@ export function createGameController(
 }
 
 /** The size a single-image pose is drawn at: its own size, at runner scale. */
+/**
+ * Their rest's size, drawn: a frame of its strip, not a run frame. The engine
+ * fits a strip to the sprite's height and slides it along by its frames'
+ * width, so a rest drawn a row shorter than their run frame (the bonus
+ * runners' `RUN_HEIGHT`, a row of headroom to bob into) would be stretched
+ * a little wider than that, each frame further off, and show the edge of the
+ * one before it.
+ */
+function restSizeOf(sprite: { rest?: { width: number; height: number } }) {
+	return (
+		sprite.rest && {
+			width: sprite.rest.width * RUNNER_SCALE,
+			height: sprite.rest.height * RUNNER_SCALE,
+		}
+	)
+}
+
 function poseSize(
 	frame: string | undefined,
 	fallback: { width: number; height: number },
@@ -448,6 +465,7 @@ export function createPlayer(world: World, racer: Racer = world.racers[0]) {
 	 * step.
 	 */
 	const restFrames = sprite.rest && restBeatFrames(sprite.rest)
+	const restSize = restSizeOf(sprite)
 	const restStart = Math.floor(Math.random() * (restFrames?.length ?? 1))
 	let wasResting = false
 	/** On skis or a snowboard: which, if so. `body` isn't a signal: reading the tick keeps this up to date. */
@@ -679,7 +697,9 @@ export function createPlayer(world: World, racer: Racer = world.racers[0]) {
 											? poseSize(stance(), sprite)
 											: onPogo()
 												? poseSize(pogo, sprite)
-												: runSize
+												: standing() && restSize
+													? restSize
+													: runSize
 			const posedFrames = () =>
 				dancing() && dance
 					? dance.frames
@@ -1493,6 +1513,7 @@ function createPacer(world: World, p: Pacer) {
 	const stand = sprite.stand
 	/** Stood still: their rest, a beat a frame, if they've one, from anywhere in it. */
 	const restFrames = sprite.rest && restBeatFrames(sprite.rest)
+	const restSize = restSizeOf(sprite)
 	const restStart = Math.floor(Math.random() * (restFrames?.length ?? 1))
 	let wasResting = false
 	const skiTuck = sprite.skiTuck
@@ -1546,7 +1567,9 @@ function createPacer(world: World, p: Pacer) {
 					? poseSize(sit, sprite)
 					: onSkis()
 						? poseSize(stanceOf(sprite, p.board), sprite)
-						: runSize
+						: standing() && restSize
+							? restSize
+							: runSize
 	/** On a glider, lying along under it, as a racer does; or stood up on skis. */
 	const lying = () => world.ticks() >= 0 && (!!p.gliding || !!p.board)
 	let was = p.feetY
