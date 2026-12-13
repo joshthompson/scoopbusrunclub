@@ -10,6 +10,7 @@ import { TICK_MS } from '../game/constants'
 import type { Racer, World } from '../game/world'
 import { touchScreen } from '../input'
 import type { MinigameRun } from '../minigames/types'
+import { AutoScroll } from '../ui/AutoScroll'
 import { Medal, ordinal } from './Medal'
 import { RobotIcon } from './NameTag'
 
@@ -19,6 +20,11 @@ const BOARD_SCALE = 0.5
 const TOUCH_BOARD_SCALE = 0.75
 /** How long a winner's row stays yellow, then white, flashing: slowly, 0.6 seconds each. */
 const FLASH_TICKS = 36
+/** Rows shown at once, at most: any more, and they scroll (see `AutoScroll`). */
+const ROWS_SHOWN = 8
+/** A row's height, and a team's (with the line over it), at a `textScale` of 1. */
+const ROW_HEIGHT = 24
+const TEAM_HEIGHT = 30 + 6
 /** A winner's row's two colours, by turns. */
 const FLASH = ['#ffd23f', 'white'] as const
 
@@ -188,6 +194,14 @@ export function BoardView(props: {
 	/** A winner's colour just now; nothing, for anyone else. */
 	const flash = (row: BoardRow) =>
 		row.done ? FLASH[props.yellow ? 0 : 1] : undefined
+	/** No taller than 8 rows, and each team's own row over them: any more, and they scroll. */
+	const tallest = () => {
+		const teams = props.board.teams?.length ?? 0
+		const headers = props.across ? Math.min(teams, 1) : teams
+		return (
+			(ROWS_SHOWN * ROW_HEIGHT + headers * TEAM_HEIGHT) * (props.textScale ?? 1)
+		)
+	}
 	/** A name's room: what's left beside a title, or, with none, its own width. */
 	const name = (): JSX.CSSProperties =>
 		props.board.title ? styles.name : { ...styles.name, width: 'auto' }
@@ -205,7 +219,8 @@ export function BoardView(props: {
 			<span
 				style={{
 					...styles.rank,
-					width: size(28),
+					// Wider for a place in two figures: "12th".
+					width: size(props.board.rows.length > 9 ? 40 : 28),
 					color: flash(p.row) ?? styles.rank.color,
 				}}
 			>
@@ -258,53 +273,57 @@ export function BoardView(props: {
 					{props.board.title}
 				</div>
 			</Show>
-			<Show
-				when={props.board.teams}
-				fallback={
-					<Index each={props.board.rows}>{(row) => <Row row={row()} />}</Index>
-				}
-			>
-				{(teams) => (
-					<div style={props.across ? styles.across : undefined}>
-						<Index each={teams()}>
-							{(team, i) => (
-								<div
-									style={
-										props.across
-											? {
-													...styles.acrossTeam,
-													...(i ? styles.acrossNext : {}),
-												}
-											: styles.team
-									}
-								>
-									<div
-										style={{
-											...styles.teamRow,
-											height: size(30),
-											'font-size': size(20),
-										}}
-									>
-										<span
-											style={{
-												...styles.teamChip,
-												width: size(14),
-												height: size(14),
-												background: team().colour,
-											}}
-										/>
-										<span style={name()}>{team().name}</span>
-										<span style={styles.score}>{team().score}</span>
-									</div>
-									<Index each={team().members}>
-										{(member) => <Row row={member()} />}
-									</Index>
-								</div>
-							)}
+			<AutoScroll maxHeight={tallest()}>
+				<Show
+					when={props.board.teams}
+					fallback={
+						<Index each={props.board.rows}>
+							{(row) => <Row row={row()} />}
 						</Index>
-					</div>
-				)}
-			</Show>
+					}
+				>
+					{(teams) => (
+						<div style={props.across ? styles.across : undefined}>
+							<Index each={teams()}>
+								{(team, i) => (
+									<div
+										style={
+											props.across
+												? {
+														...styles.acrossTeam,
+														...(i ? styles.acrossNext : {}),
+													}
+												: styles.team
+										}
+									>
+										<div
+											style={{
+												...styles.teamRow,
+												height: size(30),
+												'font-size': size(20),
+											}}
+										>
+											<span
+												style={{
+													...styles.teamChip,
+													width: size(14),
+													height: size(14),
+													background: team().colour,
+												}}
+											/>
+											<span style={name()}>{team().name}</span>
+											<span style={styles.score}>{team().score}</span>
+										</div>
+										<Index each={team().members}>
+											{(member) => <Row row={member()} />}
+										</Index>
+									</div>
+								)}
+							</Index>
+						</div>
+					)}
+				</Show>
+			</AutoScroll>
 		</div>
 	)
 }

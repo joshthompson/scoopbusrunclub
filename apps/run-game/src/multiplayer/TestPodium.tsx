@@ -5,7 +5,7 @@ import { type Controls, NOTHING_HELD, keyboardControls } from '../input'
 import { UNLOCKABLES } from '../runners/bonus'
 import { CLUB } from '../runners/playable'
 import { Podium } from './Podium'
-import { COLOURS, type Seat } from './room'
+import { type Seat, coloursFor } from './room'
 
 /**
  * A Podium to try out, from the console (`testPodium()` in `debug.ts`):
@@ -29,20 +29,26 @@ function made(): Seat[] {
 	const count = podiumPlayers ?? 4 + Math.floor(Math.random() * 5)
 	const shuffled = <T,>(all: T[]) => [...all].sort(() => Math.random() - 0.5)
 	// Occasionally, one to three of them a runner to unlock: unlocked or
-	// not in this browser, to see them on the Podium.
-	const unlocked =
-		Math.random() < 0.4 ? Math.min(count, 1 + Math.floor(Math.random() * 3)) : 0
+	// not in this browser, to see them on the Podium. More than the club
+	// has, the rest are too.
+	const unlocked = Math.max(
+		count - CLUB.length,
+		Math.random() < 0.4
+			? Math.min(count, 1 + Math.floor(Math.random() * 3))
+			: 0,
+	)
 	const who = [
 		...shuffled(UNLOCKABLES).slice(0, unlocked),
 		...shuffled(CLUB).slice(0, count - unlocked),
 	]
 	// Points, each a few under the one before, occasionally level.
 	let points = 14 + Math.floor(Math.random() * 20)
+	const colours = coloursFor(count)
 	const seats = who.map(
 		(runner, i): Seat => ({
 			id: `test-${i}`,
 			kind: i === 0 ? 'arrows' : i === 1 ? 'wasd' : 'phone',
-			colour: COLOURS[i % COLOURS.length],
+			colour: colours[i],
 			character: runner.id,
 			ready: true,
 			points,

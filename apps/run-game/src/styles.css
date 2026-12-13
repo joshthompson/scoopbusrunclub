@@ -427,6 +427,21 @@ textarea {
 	}
 }
 
+/*
+ * A list with more than 8 Players (ui/AutoScroll.tsx): down to its last row
+ * and back, alternately, waiting a while at either end.
+ */
+@keyframes auto-scroll {
+	0%,
+	8% {
+		transform: translateY(0);
+	}
+	92%,
+	100% {
+		transform: translateY(var(--scroll-travel));
+	}
+}
+
 /* The multiplayer Podium (multiplayer/Podium.tsx): its confetti. */
 
 /* The Podium's Standings, in once its steps have risen. */

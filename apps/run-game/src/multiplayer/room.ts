@@ -12,7 +12,7 @@ import {
 	touchControls,
 	unpackControls,
 } from '../input'
-import { bonusRunner, unlockedRunners } from '../runners/bonus'
+import { UNLOCKABLES, bonusRunner, unlockedRunners } from '../runners/bonus'
 import { type CustomRunner, customRunners } from '../runners/customRunners'
 import {
 	CLUB,
@@ -22,6 +22,7 @@ import {
 } from '../runners/playable'
 import { effectsOn, musicOn, showsArrows, voiceOn } from '../saved/settings'
 import { openRoom } from './connection'
+import { OFFICIAL_MAX_PLAYERS, maxPlayers } from './maxPlayers'
 import {
 	type Choosing,
 	type GameMode,
@@ -42,9 +43,6 @@ import {
 	cleanPlayerName,
 } from './protocol'
 
-/** At most this many Players in a Room. */
-export const MAX_PLAYERS = 8
-
 /** Players' colours, in the order seats get them. */
 export const COLOURS = [
 	'#e8423f',
@@ -56,6 +54,29 @@ export const COLOURS = [
 	'#ef6fb4',
 	'#2fc6c0',
 ]
+
+/**
+ * Past the 8th Player (see `setMaxPlayers`), colours of their own still:
+ * the first eight's darker and lighter, then hues spread round the wheel.
+ */
+const MORE_COLOURS = [
+	'#9c1f1c',
+	'#1f4fa3',
+	'#a37f12',
+	'#1f7a33',
+	'#6a2fa3',
+	'#a3561a',
+	'#ffb3d9',
+	'#9ff0ec',
+]
+
+/** Colours enough for `players`: the first eight, then more (see `MORE_COLOURS`). */
+export function coloursFor(players: number) {
+	const all = [...COLOURS, ...MORE_COLOURS]
+	for (let i = all.length; i < players; i++)
+		all.push(`hsl(${Math.round((i * 137.5) % 360)}, 70%, 55%)`)
+	return all
+}
 
 /**
  * How a Player plays: half of the Host's keyboard, one of its gamepads, its
@@ -142,12 +163,21 @@ const PINGS_KEPT = 5
 const MOST_LAG_TICKS = 30
 
 /**
- * The Host's own custom runners, then anyone unlocked here, then the club:
- * who a Local Player can be.
+ * Who's unlocked for a Room hosted here: everyone, if it takes more than 8
+ * (see `setMaxPlayers`), as nobody can run as someone already picked, and
+ * there are only 16 in the club; or anyone unlocked here.
+ */
+const roomUnlocked = () =>
+	maxPlayers() > OFFICIAL_MAX_PLAYERS ? UNLOCKABLES : unlockedRunners()
+
+/**
+ * The Host's own custom runners, then anyone unlocked here (or everyone,
+ * in a big Room: see `roomUnlocked`), then the club: who a Local Player
+ * can be.
  */
 export const localCharacters = (): Playable[] => [
 	...customRunners().map(customPlayable).reverse(),
-	...unlockedRunners(),
+	...roomUnlocked(),
 	...CLUB,
 ]
 
@@ -348,8 +378,9 @@ export function createRoom(code: string) {
 
 	/** A colour nobody has, but `seat`. */
 	const freeColour = (seat?: Seat) =>
-		COLOURS.find((c) => !seats.some((s) => s !== seat && s.colour === c)) ??
-		COLOURS[0]
+		coloursFor(maxPlayers()).find(
+			(c) => !seats.some((s) => s !== seat && s.colour === c),
+		) ?? COLOURS[0]
 
 	/** The team with fewer on it, but `seat`: red, if they're level. */
 	const freeTeam = (seat?: Seat) => {
@@ -372,12 +403,12 @@ export function createRoom(code: string) {
 		// Full: the seat of whoever's been gone longest, if they're dropped,
 		// given to them in its place, its Player number too.
 		const given =
-			seats.length < MAX_PLAYERS
+			seats.length < maxPlayers()
 				? undefined
 				: seats
 						.filter((s) => s.dropped)
 						.sort((a, b) => (a.lostAt ?? 0) - (b.lostAt ?? 0))[0]
-		if (seats.length >= MAX_PLAYERS && !given) return undefined
+		if (seats.length >= maxPlayers() && !given) return undefined
 		if (given) depart(given)
 		// Back again: their points, and who they were, if nobody's taken them since.
 		const was = departed.get(seat.id)
@@ -676,7 +707,7 @@ export function createRoom(code: string) {
 			name: seat.name,
 			ready: seat.ready,
 			taken: taken(seat),
-			unlocked: unlockedRunners().map((runner) => runner.id),
+			unlocked: roomUnlocked().map((runner) => runner.id),
 			hostRunners: customRunners(),
 			stage: stage(),
 			status:

@@ -4,6 +4,7 @@ import type { Controls } from '../input'
 import type { Playable } from '../runners/playable'
 import { inTeam, inTeamPictures } from '../runners/raceShirts'
 import { play } from '../sfx'
+import { AutoScroll } from '../ui/AutoScroll'
 import { OUTLINED, OUTLINED_FLAT } from '../ui/Menu'
 import { RunStrip } from '../ui/RunStrip'
 import { Medal, ordinal, pts } from './Medal'
@@ -153,6 +154,9 @@ export function Podium(props: {
 			)
 		)
 	}
+	/** More than 9 in the Standings: wider, for places in two figures ("12th"). */
+	const wide = () => standings().length > 9
+	const rank = () => ({ ...styles.rank, ...(wide() ? styles.rankWide : {}) })
 	/** Whether the `i`th in the Standings is level on points with the one above or below. */
 	const level = (i: number) => {
 		const all = standings()
@@ -320,66 +324,77 @@ export function Podium(props: {
 			</Show>
 
 			{/* The Standings, everyone, up in the corner. */}
-			<div style={styles.board}>
+			<div style={{ ...styles.board, ...(wide() ? styles.boardWide : {}) }}>
 				<div style={styles.boardTitle}>Standings</div>
 				{/* Team Mode: each team, best first, its points, and who's on it
-				    under it, tabbed in, their own (as a team minigame's board). */}
-				<Show
-					when={props.teams}
-					fallback={
-						<For each={standings()}>
-							{(seat, i) => (
-								<div style={styles.row}>
-									<span style={styles.rank}>
-										<Show when={i() < 3} fallback={ordinal(i() + 1)}>
-											<Medal place={(i() + 1) as 1 | 2 | 3} size={1.5} />
-										</Show>
-									</span>
-									<span style={{ ...styles.chip, background: seat.colour }} />
-									<span style={styles.rowName}>{named(seat)?.name}</span>
-									<span style={styles.rowPoints}>
-										{pts(seat.points)}
-										<Show when={level(i())}>
-											<span title="Level on points: the last Round decided">
-												*
-											</span>
-										</Show>
-									</span>
+				    under it, tabbed in, their own (as a team minigame's board).
+				    No taller than 8 rows (and the teams'): any more, they scroll. */}
+				<AutoScroll
+					maxHeight={8 * ROW_HEIGHT + (props.teams ? 2 * TEAM_ROW_HEIGHT : 0)}
+				>
+					<Show
+						when={props.teams}
+						fallback={
+							<For each={standings()}>
+								{(seat, i) => (
+									<div style={styles.row}>
+										<span style={rank()}>
+											<Show when={i() < 3} fallback={ordinal(i() + 1)}>
+												<Medal place={(i() + 1) as 1 | 2 | 3} size={1.5} />
+											</Show>
+										</span>
+										<span style={{ ...styles.chip, background: seat.colour }} />
+										<span style={styles.rowName}>{named(seat)?.name}</span>
+										<span style={styles.rowPoints}>
+											{pts(seat.points)}
+											<Show when={level(i())}>
+												<span title="Level on points: the last Round decided">
+													*
+												</span>
+											</Show>
+										</span>
+									</div>
+								)}
+							</For>
+						}
+					>
+						<For each={teamStandingsOf(props.seats, props.placings)}>
+							{(team, i) => (
+								<div style={i() ? styles.teamNext : undefined}>
+									<div style={styles.teamRow}>
+										<span style={rank()}>{ordinal(i() + 1)}</span>
+										<span
+											style={{ ...styles.teamChip, background: team.colour }}
+										/>
+										<span style={styles.rowName}>{team.name}</span>
+										<span style={styles.rowPoints}>{pts(team.points)}</span>
+									</div>
+									<For each={team.members}>
+										{(seat) => (
+											<div
+												style={{
+													...styles.row,
+													...styles.member,
+													...(wide() ? styles.memberWide : {}),
+												}}
+											>
+												<span
+													style={{
+														...styles.chip,
+														background: seat.colour,
+														'box-shadow': `0 0 0 2px ${team.colour}`,
+													}}
+												/>
+												<span style={styles.rowName}>{named(seat)?.name}</span>
+												<span style={styles.rowPoints}>{pts(seat.points)}</span>
+											</div>
+										)}
+									</For>
 								</div>
 							)}
 						</For>
-					}
-				>
-					<For each={teamStandingsOf(props.seats, props.placings)}>
-						{(team, i) => (
-							<div style={i() ? styles.teamNext : undefined}>
-								<div style={styles.teamRow}>
-									<span style={styles.rank}>{ordinal(i() + 1)}</span>
-									<span
-										style={{ ...styles.teamChip, background: team.colour }}
-									/>
-									<span style={styles.rowName}>{team.name}</span>
-									<span style={styles.rowPoints}>{pts(team.points)}</span>
-								</div>
-								<For each={team.members}>
-									{(seat) => (
-										<div style={{ ...styles.row, ...styles.member }}>
-											<span
-												style={{
-													...styles.chip,
-													background: seat.colour,
-													'box-shadow': `0 0 0 2px ${team.colour}`,
-												}}
-											/>
-											<span style={styles.rowName}>{named(seat)?.name}</span>
-											<span style={styles.rowPoints}>{pts(seat.points)}</span>
-										</div>
-									)}
-								</For>
-							</div>
-						)}
-					</For>
-				</Show>
+					</Show>
+				</AutoScroll>
 				<Show when={!props.teams && standings().some((_, i) => level(i))}>
 					<div style={styles.footnote}>* Level: the last Round decides</div>
 				</Show>
@@ -393,6 +408,10 @@ export function Podium(props: {
 		</div>
 	)
 }
+
+/** A row's height in the Standings, and a team's, with the line over the next. */
+const ROW_HEIGHT = 24
+const TEAM_ROW_HEIGHT = 26 + 7
 
 /** The winning team's step's id, among the steps (see `PodiumPlay`). */
 const TEAM_STEP = 'team'
@@ -733,7 +752,7 @@ const styles = {
 		display: 'flex',
 		'align-items': 'center',
 		gap: '6px',
-		height: '24px',
+		height: `${ROW_HEIGHT}px`,
 		'font-size': '14px',
 		'white-space': 'nowrap',
 	},
@@ -745,6 +764,8 @@ const styles = {
 	},
 	rowName: {
 		flex: 1,
+		// Cut short, not pushing their points out of the Standings.
+		'min-width': 0,
 		overflow: 'hidden',
 		'text-overflow': 'ellipsis',
 	},
@@ -766,6 +787,10 @@ const styles = {
 	},
 	/** Someone on a team, under its row: tabbed in, past where the places are. */
 	member: { 'padding-left': '34px' },
+	/** More than 9: the places wider, and so the board, and how far a team's tabbed in. */
+	rankWide: { width: '40px' },
+	boardWide: { width: '232px' },
+	memberWide: { 'padding-left': '46px' },
 	/** The next team down: a line between it and the one over it. */
 	teamNext: {
 		'border-top': '2px solid rgba(255, 255, 255, 0.25)',

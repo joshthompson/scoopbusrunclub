@@ -1,6 +1,7 @@
 import { TEAM_COLOURS } from '../game/teams'
 import { CLUB } from '../runners/playable'
-import { COLOURS, MAX_PLAYERS, type Seat } from './room'
+import { maxPlayers } from './maxPlayers'
+import { COLOURS, type Seat } from './room'
 
 /**
  * Team Mode's bots (see `createRoom`'s `bots`), as they should be now, for
@@ -29,7 +30,7 @@ export function balanced(
 	)
 	const most = Math.max(...on)
 	/** How many each team's short, no more than there's room for, all told. */
-	let room = MAX_PLAYERS - players.length
+	let room = maxPlayers() - players.length
 	const short = on.map((count) => {
 		const want = teams && playing.length ? most - count : 0
 		const fits = Math.max(0, Math.min(want, room))

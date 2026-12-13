@@ -9,6 +9,7 @@ import {
 import { TEAM_COLOURS, TEAM_NAMES } from '../game/teams'
 import { inTeamPictures } from '../runners/raceShirts'
 import { play } from '../sfx'
+import { AutoScroll } from '../ui/AutoScroll'
 import { OUTLINED, OUTLINED_FLAT, Panel } from '../ui/Menu'
 import { RunStrip } from '../ui/RunStrip'
 import { onHover } from '../ui/hover'
@@ -274,7 +275,16 @@ export function Results(props: {
 						...(props.board ? styles.panelBeside : {}),
 					}}
 				>
-					<div style={styles.standings}>
+					{/* No taller than 8 rows (and the teams'): any more, they scroll. */}
+					<AutoScroll
+						maxHeight={
+							STANDINGS_PADDING +
+							8 * ROW_HEIGHT +
+							7 * ROW_GAP +
+							(props.teams ? 2 * (TEAM_HEIGHT + ROW_GAP) : 0)
+						}
+						style={styles.standings}
+					>
 						{/* Team Mode: what counts, each team's points, best first, and
 						    under each, who's on it, as they stand, their own points. */}
 						<Show
@@ -328,7 +338,7 @@ export function Results(props: {
 								)}
 							</For>
 						</Show>
-					</div>
+					</AutoScroll>
 				</Panel>
 				<Show when={props.board}>
 					{(board) => (
@@ -416,6 +426,13 @@ function Row(props: {
 	)
 }
 
+/** A row's height in the Standings, the gap between rows, and a team's row (with its margin). */
+const ROW_HEIGHT = 28
+const ROW_GAP = 4
+const TEAM_HEIGHT = 44
+/** Over and under the rows: room for runners a few pixels taller than a row. */
+const STANDINGS_PADDING = 4
+
 const styles = {
 	screen: {
 		position: 'absolute',
@@ -447,7 +464,7 @@ const styles = {
 	/**
 	 * The Standings, and a minigame's leaderboard beside them: no wider
 	 * than leaves the corner clear for how to join, and up to as tall as
-	 * there's room for, so nothing's ever scrolled with as many as can play.
+	 * there's room for: 8 Players' rows, and more scroll by themselves.
 	 */
 	columns: {
 		display: 'flex',
@@ -476,24 +493,21 @@ const styles = {
 	/** A minigame's leaderboard, at the top beside the Standings. */
 	board: { 'align-self': 'flex-start' },
 	/**
-	 * As tall as its rows, in the panel: scrolled only if there are too many.
-	 * Its padding has room for runners a few pixels taller than a row, so
-	 * they're never clipped or scrolled.
+	 * The rows, in an `AutoScroll` 8 rows tall at most: past that, scrolling
+	 * by itself. Its padding has room for runners a few pixels taller than a
+	 * row, so they're never clipped.
 	 */
 	standings: {
 		display: 'flex',
 		'flex-direction': 'column',
-		gap: '4px',
-		padding: '2px 0',
-		'min-height': 0,
-		flex: '0 1 auto',
-		'overflow-y': 'auto',
+		gap: `${ROW_GAP}px`,
+		padding: `${STANDINGS_PADDING / 2}px 0`,
 	},
 	row: {
 		display: 'flex',
 		'align-items': 'center',
 		gap: '8px',
-		height: '28px',
+		height: `${ROW_HEIGHT}px`,
 		'flex-shrink': 0,
 		'font-size': '18px',
 	},

@@ -5,6 +5,11 @@ import type { Course } from './courses/types'
 import { cheats } from './game/cheats'
 import { MEDALS, type Medal } from './game/medals'
 import {
+	MOST_MAX_PLAYERS,
+	OFFICIAL_MAX_PLAYERS,
+	setMaxPlayers,
+} from './multiplayer/maxPlayers'
+import {
 	type OnlineEntry,
 	type OnlineTable,
 	showMadeUpTables,
@@ -27,7 +32,8 @@ import { unlockRunner } from './saved/unlocked'
  *   to see what comes after one (Endless's next course, a summary)
  * - `testPodium()`: straight to a Podium on Haga, 4 to 8 made-up Players,
  *   you on the arrows (WASD for someone else), the rest running about;
- *   `testPodium(2)`, say, for that many (1 to 8); `testPodium(6, { teams:
+ *   `testPodium(2)`, say, for that many (1 to 32: past
+ *   8 needs no `setMaxPlayers`); `testPodium(6, { teams:
  *   true })` in Team Mode, Red and Blue in turn; `still: true` with nobody
  *   running about, as a joined computer that isn't the Starter's has it
  * - `testHighScores()`: every high score table filled with made-up scores
@@ -40,6 +46,10 @@ import { unlockRunner } from './saved/unlocked'
  *   the first time, flying out of its summary; `testMedal('silver',
  *   'karolinska')` for another (a course's id or name, or `'endless'` for
  *   the end of an Endless run). Nothing's really got, saved or sent
+ * - `setMaxPlayers(20)`: Multi Player Rooms hosted in this tab take that
+ *   many Players (up to 32), not 8: unofficial, to try out a big group. The
+ *   lobby's boxes get smaller past 8, always with one more to join in. Kept
+ *   through a reload, till the tab's closed; `setMaxPlayers()` for 8 again
  */
 declare global {
 	interface Window {
@@ -55,6 +65,7 @@ declare global {
 		testHighScores: () => string
 		testUnlock: (who?: number | string) => string
 		testMedal: (medal?: Medal, course?: string) => string
+		setMaxPlayers: (players?: number) => string
 	}
 }
 
@@ -91,7 +102,7 @@ window.testPodium = (players, options = {}) => {
 	podiumPlayers =
 		players === undefined
 			? undefined
-			: Math.max(1, Math.min(8, Math.round(players)))
+			: Math.max(1, Math.min(MOST_MAX_PLAYERS, Math.round(players)))
 	setPodiumTests((n) => n + 1)
 	return 'On the podium: arrows to run, up to jump, down to slide or drop off a step (WASD for a second player)'
 }
@@ -242,4 +253,11 @@ window.testMedal = (medal: Medal = 'gold', course = 'haga') => {
 	cheats.testMedal = medal
 	setMedalTest({ course: found })
 	return `${name} on ${found.name} (not really): off to the finish`
+}
+
+window.setMaxPlayers = (players?: number) => {
+	const most = setMaxPlayers(players)
+	return most > OFFICIAL_MAX_PLAYERS
+		? `Rooms hosted here take up to ${most} Players (unofficial; most ${MOST_MAX_PLAYERS}). setMaxPlayers() for ${OFFICIAL_MAX_PLAYERS} again`
+		: `Rooms take up to ${OFFICIAL_MAX_PLAYERS} Players, as usual`
 }

@@ -11,6 +11,7 @@ import { nameSize } from '../ui/RunnerStage'
 import { NameDialog, typing } from './NameDialog'
 import { QrCode } from './QrCode'
 import { createLocalPlayers } from './localPlayers'
+import { OFFICIAL_MAX_PLAYERS, maxPlayers } from './maxPlayers'
 import {
 	type GameMode,
 	type RoomMode,
@@ -20,7 +21,6 @@ import {
 } from './protocol'
 import {
 	type HostRoom,
-	MAX_PLAYERS,
 	type Seat,
 	seatLabel,
 	seatName,
@@ -377,6 +377,30 @@ export function LobbyView(props: {
 		if (up) return <Key size="xs">↑</Key>
 		return undefined
 	}
+	/**
+	 * How many boxes: 8, till they're all taken, and then one more than are
+	 * taken, so there's always one to join in, if the Room takes more (see
+	 * `setMaxPlayers`). A joined computer, not knowing, has none spare past 8.
+	 */
+	const boxes = () => {
+		const taken = props.seats.length + (props.bots?.length ?? 0)
+		if (taken < OFFICIAL_MAX_PLAYERS) return OFFICIAL_MAX_PLAYERS
+		return taken < maxPlayers() ? taken + 1 : taken
+	}
+	/** The boxes' space, measured: they're laid out to be as big as they'll fit in it. */
+	const [space, setSpace] = createSignal({ width: 0, height: 0 })
+	let slots: HTMLDivElement | undefined
+	onMount(() => {
+		if (!slots) return
+		const measure = () =>
+			slots &&
+			setSpace({ width: slots.clientWidth, height: slots.clientHeight })
+		measure()
+		const watch = new ResizeObserver(measure)
+		watch.observe(slots)
+		onCleanup(() => watch.disconnect())
+	})
+	const grid = () => gridFor(boxes(), space())
 	/** Who chooses how it goes, if it's not chosen here: the Starter, wherever they are. */
 	const chosenBy = () => {
 		if (props.choosesHere) return undefined
@@ -415,8 +439,17 @@ export function LobbyView(props: {
 				</div>
 
 				<div style={styles.right}>
-					<div style={styles.slots}>
-						<For each={Array.from({ length: MAX_PLAYERS }, (_, i) => i)}>
+					<div
+						ref={slots}
+						style={{
+							...styles.slots,
+							'grid-template-columns': `repeat(${grid().columns}, 1fr)`,
+							'grid-template-rows': `repeat(${grid().rows}, 1fr)`,
+							gap: `${grid().gap}px`,
+							'--box-zoom': grid().zoom,
+						}}
+					>
+						<For each={Array.from({ length: boxes() }, (_, i) => i)}>
 							{(i) => (
 								<Show
 									// Dropped: an empty box, as far as anyone can see.
@@ -561,6 +594,36 @@ export function LobbyView(props: {
 			</Show>
 		</div>
 	)
+}
+
+/** A box's size as it's drawn with 8 of them, in two rows of four: anything less, it's zoomed out to fit. */
+const BOX_WIDTH = 165
+const BOX_HEIGHT = 150
+const BOX_GAP = 10
+
+/**
+ * How `boxes` are laid out in `space`: in as many columns (four or more)
+ * as makes them biggest, each zoomed out from its usual size to fit. Two
+ * rows of four, as it's always been, for 8.
+ */
+function gridFor(boxes: number, space: { width: number; height: number }) {
+	if (boxes <= OFFICIAL_MAX_PLAYERS || !space.width || !space.height)
+		return { columns: 4, rows: 2, gap: BOX_GAP, zoom: 1 }
+	let best = { columns: 4, rows: 2, gap: BOX_GAP, zoom: 0 }
+	for (let columns = 4; columns <= boxes; columns++) {
+		const rows = Math.ceil(boxes / columns)
+		// Spaced less, as they get smaller.
+		const fit = (gap: number) =>
+			Math.min(
+				(space.width - gap * (columns - 1)) / columns / BOX_WIDTH,
+				(space.height - gap * (rows - 1)) / rows / BOX_HEIGHT,
+				1,
+			)
+		const gap = Math.max(4, Math.round(BOX_GAP * fit(BOX_GAP)))
+		const zoom = fit(gap)
+		if (zoom > best.zoom + 0.001) best = { columns, rows, gap, zoom }
+	}
+	return { ...best, zoom: Math.floor(best.zoom * 100) / 100 }
 }
 
 /**
@@ -1342,13 +1405,13 @@ const styles = {
 	},
 	slots: {
 		display: 'grid',
-		'grid-template-columns': 'repeat(4, 1fr)',
-		'grid-template-rows': 'repeat(2, 1fr)',
-		gap: '10px',
 		flex: 1,
 		'min-height': 0,
+		'min-width': 0,
 	},
 	emptySlot: {
+		// Zoomed out to fit, past 8 (see `gridFor`).
+		zoom: 'var(--box-zoom, 1)',
 		display: 'grid',
 		'place-items': 'center',
 		'align-content': 'center',
@@ -1366,6 +1429,8 @@ const styles = {
 		'line-height': 1.6,
 	},
 	card: {
+		// Zoomed out to fit, past 8 (see `gridFor`).
+		zoom: 'var(--box-zoom, 1)',
 		position: 'relative',
 		display: 'flex',
 		'flex-direction': 'column',
