@@ -82,7 +82,7 @@ export function HelpHagaPage() {
 					</p>
 					<p>Anything helps!</p>
 					<p>
-						Swish regular Hagaparkrun volunteer Anna Frew on{' '}
+						Swish regular Haga Parkrun volunteer Anna Frew on{' '}
 						<a
 							class={styles.storyNumber}
 							href={swishLink()}
