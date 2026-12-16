@@ -16,6 +16,7 @@ import type * as crons from "../crons.js";
 import type * as customNotifications from "../customNotifications.js";
 import type * as customRacers from "../customRacers.js";
 import type * as guests from "../guests.js";
+import type * as helpHaga from "../helpHaga.js";
 import type * as http from "../http.js";
 import type * as largestClubs from "../largestClubs.js";
 import type * as live from "../live.js";
@@ -53,6 +54,7 @@ declare const fullApi: ApiFromModules<{
   customNotifications: typeof customNotifications;
   customRacers: typeof customRacers;
   guests: typeof guests;
+  helpHaga: typeof helpHaga;
   http: typeof http;
   largestClubs: typeof largestClubs;
   live: typeof live;

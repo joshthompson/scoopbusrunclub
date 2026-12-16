@@ -9,18 +9,18 @@ import {
 	PixelSprite,
 } from '@/components/pixelArt/PixelSprite'
 import {
-	HAGA_GOAL,
-	HAGA_RAISED,
 	SWISH_MESSAGE,
 	SWISH_NUMBER_DISPLAY,
+	fetchHagaTotals,
 	swishLink,
 } from '@/utils/helpHaga'
 import { css } from '@style/css'
-import { createSignal, onCleanup } from 'solid-js'
+import { Show, createResource, createSignal, onCleanup } from 'solid-js'
 
 const kronor = (amount: number) => `${amount.toLocaleString('sv-SE')} kr`
 
 export function HelpHagaPage() {
+	const [totals] = createResource(fetchHagaTotals)
 	const [showing, setShowing] = createSignal(0)
 	const [copied, setCopied] = createSignal(false)
 
@@ -50,21 +50,46 @@ export function HelpHagaPage() {
 			</div>
 
 			<section class={styles.appeal}>
-				<div class={styles.totaliser}>
-					<Totaliser
-						raised={HAGA_RAISED}
-						goal={HAGA_GOAL}
-						onShowing={setShowing}
-					/>
-				</div>
+				{/* Its room kept while the totals load; left out if they can't. */}
+				<Show when={totals.loading || totals()}>
+					<div class={styles.totaliser}>
+						<Show when={totals()}>
+							{(loaded) => (
+								<Totaliser
+									raised={loaded().raised}
+									goal={loaded().goal}
+									onShowing={setShowing}
+								/>
+							)}
+						</Show>
+					</div>
+				</Show>
 				<div class={styles.story}>
-					<p class={styles.raised}>
-						<PixelSprite {...COIN} scale={4} />
-						<span class={styles.raisedAmount}>{kronor(showing())}</span>
-					</p>
-					<p class={styles.goal}>
-						raised of our <strong>{kronor(HAGA_GOAL)}</strong> goal
-					</p>
+					<Show when={totals()}>
+						{(loaded) => (
+							<>
+								<p class={styles.raised}>
+									<PixelSprite {...COIN} scale={4} />
+									<span class={styles.raisedAmount}>{kronor(showing())}</span>
+								</p>
+								<p class={styles.goal}>
+									<Show
+										when={loaded().raised >= loaded().goal}
+										fallback={
+											<>
+												raised of our <strong>{kronor(loaded().goal)}</strong>{' '}
+												goal
+											</>
+										}
+									>
+										raised: we've{' '}
+										{loaded().raised > loaded().goal ? 'smashed' : 'hit'} our{' '}
+										<strong>{kronor(loaded().goal)}</strong> goal!
+									</Show>
+								</p>
+							</>
+						)}
+					</Show>
 
 					<h2 class={styles.heading}>Our sign has seen better days!</h2>
 					<p>
@@ -211,6 +236,8 @@ const styles = {
 	}),
 	totaliser: css({
 		height: '420px',
+		// The canvas's own shape, so its room is right before it's drawn.
+		aspectRatio: '60 / 160',
 		flexShrink: 0,
 		filter: 'drop-shadow(4px 4px 0 rgba(27, 42, 74, 0.35))',
 	}),

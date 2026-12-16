@@ -28,6 +28,7 @@ import {
 	AdminAccountPage,
 	AdminAdvancedUploadPage,
 	AdminCustomRacersPage,
+	AdminHelpHagaPage,
 	AdminLiveEventPage,
 	AdminLogsPage,
 	AdminNotificationsPage,
@@ -435,6 +436,7 @@ const App: Component = () => {
 				<Route path="/admin/runners" component={AdminRunnersPage} />
 				<Route path="/admin/parkruns" component={AdminParkrunsPage} />
 				<Route path="/admin/custom-racers" component={AdminCustomRacersPage} />
+				<Route path="/admin/help-haga" component={AdminHelpHagaPage} />
 				<Route path="/admin/live/:id" component={AdminLiveEventPage} />
 				<Route
 					path="/admin/process-results"

@@ -2309,6 +2309,35 @@ http.route({
 	}),
 })
 
+// --- GET /api/help-haga (public) ---
+// The Help Haga fundraiser's goal and how much has come in, in kronor.
+
+http.route({
+	path: '/api/help-haga',
+	method: 'GET',
+	handler: httpAction(async (ctx) => {
+		return jsonResponse(await ctx.runQuery(api.helpHaga.get))
+	}),
+})
+
+// --- Admin: POST /api/admin/help-haga ---
+// Any logged-in admin sets the goal and the total.
+
+http.route({
+	path: '/api/admin/help-haga',
+	method: 'POST',
+	handler: httpAction(async (ctx, request) => {
+		const body = await request.json()
+		const result = await ctx.runMutation(api.helpHaga.set, {
+			token: String(body.token ?? ''),
+			goal: Number(body.goal),
+			raised: Number(body.raised),
+		})
+		if ('error' in result) return jsonResponse({ error: result.error }, 400)
+		return jsonResponse(result)
+	}),
+})
+
 // --- CORS preflight for all API routes ---
 
 // --- /api/mcp ---
@@ -2396,6 +2425,8 @@ for (const path of [
 	'/api/custom-racers/mine',
 	'/api/admin/custom-racers',
 	'/api/admin/custom-racers/approval',
+	'/api/help-haga',
+	'/api/admin/help-haga',
 	'/api/pumpkins',
 	'/api/pumpkins/all',
 	'/api/scoopies',

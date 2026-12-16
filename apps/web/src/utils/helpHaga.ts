@@ -2,15 +2,26 @@
  * Help Haga: the fundraiser for a new Haga Park selfie sign, on `/help-haga`.
  */
 
-/** What we're raising, in kronor. */
-export const HAGA_GOAL = 1750
+const CONVEX_URL = (import.meta.env.VITE_CONVEX_URL as string) || ''
+
+/** The fundraiser's goal and how much has come in so far, in kronor. */
+export type HagaTotals = { goal: number; raised: number }
 
 /**
- * How much has come in so far, in kronor. Swish payments aren't counted
- * automatically: Anna adds them up and this is updated by hand, as the page
- * tells visitors.
+ * The goal and the total. Swish payments aren't counted automatically: Anna
+ * adds them up and an admin sets them on `/admin/help-haga`, as the page
+ * tells visitors. Undefined if they couldn't be fetched.
  */
-export const HAGA_RAISED = 0
+export async function fetchHagaTotals(): Promise<HagaTotals | undefined> {
+	try {
+		const res = await fetch(`${CONVEX_URL}/api/help-haga`)
+		if (!res.ok) return undefined
+		const totals: HagaTotals = await res.json()
+		return totals
+	} catch {
+		return undefined
+	}
+}
 
 /** The Swish number donations go to, as it's written for people. */
 export const SWISH_NUMBER_DISPLAY = '076-345 45 21'

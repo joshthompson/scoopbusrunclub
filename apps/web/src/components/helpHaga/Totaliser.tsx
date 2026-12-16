@@ -63,6 +63,56 @@ function markStep(goal: number) {
 	)
 }
 
+/**
+ * Foam over the top of a full tube and a drip down its right side, `over`
+ * seconds after it filled. On the right because the marks are on the left.
+ */
+function drawOverflow(ctx: CanvasRenderingContext2D, over: number, t: number) {
+	// The foam heaps up a row at a time, each narrower, outlined in the dark.
+	const rows = Math.min(3, Math.ceil(over * 6))
+	for (let dy = 1; dy <= rows; dy++) {
+		const y = TUBE.top - dy
+		const from = TUBE.left - 2 + dy
+		const to = TUBE.right + 1 - dy
+		ctx.fillStyle = FILL.dark
+		ctx.fillRect(from - 1, y - 1, to - from + 2, 2)
+	}
+	for (let dy = 1; dy <= rows; dy++) {
+		const y = TUBE.top - dy
+		const from = TUBE.left - 2 + dy
+		const to = TUBE.right + 1 - dy
+		ctx.fillStyle = dy === rows ? FILL.top : FILL.light
+		ctx.fillRect(from, y, to - from, 1)
+	}
+	// Its bubbles, popping.
+	for (let i = 0; i < 3; i++) {
+		if (Math.floor(t * 3 + i * 1.7) % 3 !== 0) continue
+		const x =
+			TUBE.left + 1 + Math.floor(noise(i + 80) * (TUBE.right - TUBE.left - 2))
+		dot(ctx, x, TUBE.top - 1 - Math.floor(noise(i + 90) * rows), GLASS.shine)
+	}
+
+	// The drip, running down the outside of the glass, and drops falling off
+	// the end of it.
+	const x = TUBE.right + 1
+	const length = Math.min(28, Math.floor(over * 14))
+	ctx.fillStyle = FILL.dark
+	ctx.fillRect(x, TUBE.top - 1, 2, length + 1)
+	ctx.fillStyle = FILL.mid
+	ctx.fillRect(x, TUBE.top - 1, 1, length)
+	ctx.fillStyle = FILL.dark
+	ctx.fillRect(x, TUBE.top - 1 + length, 3, 2)
+	if (length >= 28) {
+		const fall = ((over - 2) * 40) % 90
+		const y = Math.round(TUBE.top + length + 3 + fall)
+		// Gone before the bulb, which bulges out under it.
+		if (y < TUBE.bottom - 4) {
+			ctx.fillStyle = FILL.mid
+			ctx.fillRect(x, y, 2, 2)
+		}
+	}
+}
+
 export function Totaliser(props: {
 	raised: number
 	goal: number
@@ -74,9 +124,15 @@ export function Totaliser(props: {
 
 	const draw = (ctx: CanvasRenderingContext2D, t: number) => {
 		ctx.clearRect(0, 0, W, H)
+		const progress = easeOut(t / FILL_SECONDS)
+		// Past the goal the tube stays full, and the rest spills over the top.
 		const target = Math.min(1, props.raised / props.goal)
-		const fraction = target * easeOut(t / FILL_SECONDS)
-		const shown = Math.round((fraction * props.goal) / 10) * 10
+		const fraction = target * progress
+		// Counts up in tens to the whole total, past the goal if it's gone past.
+		const shown =
+			progress >= 1
+				? props.raised
+				: Math.round((props.raised * progress) / 10) * 10
 		if (shown !== lastShown) {
 			lastShown = shown
 			props.onShowing?.(shown)
@@ -192,6 +248,12 @@ export function Totaliser(props: {
 		ctx.fillStyle = 'rgba(255, 255, 255, 0.55)'
 		ctx.fillRect(TUBE.left + 2, TUBE.top + 2, 1, TUBE.bottom - TUBE.top - 4)
 		ctx.fillRect(Math.floor(BULB.x) - 5, Math.floor(BULB.y) - 6, 2, 3)
+
+		// Past the goal: once it's full, foam heaps up over the top of the tube
+		// and runs down its side.
+		if (props.raised > props.goal && t >= FILL_SECONDS) {
+			drawOverflow(ctx, t - FILL_SECONDS, t)
+		}
 
 		// The pointer, at the level, with a gold arrow.
 		const arrowY = level

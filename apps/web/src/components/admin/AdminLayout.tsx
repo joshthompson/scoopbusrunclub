@@ -100,6 +100,15 @@ export const AdminLayout: Component<{
 						>
 							Notifications
 						</A>
+						<A
+							href="/admin/help-haga"
+							class={cx(
+								styles.navLink,
+								isActive('/admin/help-haga') ? styles.navLinkActive : '',
+							)}
+						>
+							Help Haga
+						</A>
 						<Show when={auth.isSuperAdmin()}>
 							<A
 								href="/admin/users"

@@ -27,6 +27,7 @@ const ACTION_LABELS: Record<string, string> = {
 	created_user: 'Created User',
 	edited_user: 'Edited User',
 	changed_password: 'Changed Password',
+	edited_help_haga: 'Edited Help Haga',
 }
 
 const ALL_ACTIONS = Object.keys(ACTION_LABELS)

@@ -419,6 +419,23 @@ export async function setCustomRacerApproval(
 	return res.json()
 }
 
+// ── Help Haga API ───────────────────────────────────────────────────
+
+/** Set the Help Haga fundraiser's goal and total, in kronor. */
+export async function saveHelpHagaTotals(totals: {
+	goal: number
+	raised: number
+}): Promise<{ ok?: boolean; error?: string }> {
+	const token = getAuthToken()
+	if (!token) return { error: 'Not authenticated' }
+	const res = await fetch(`${CONVEX_URL}/api/admin/help-haga`, {
+		method: 'POST',
+		headers: { 'Content-Type': 'application/json' },
+		body: JSON.stringify({ token, ...totals }),
+	})
+	return res.json()
+}
+
 // ── Guest Results API ───────────────────────────────────────────────
 
 export async function addGuestResult(data: {

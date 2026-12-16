@@ -6,6 +6,7 @@ import { AdvancedUploadPage } from './admin/AdvancedUploadPage'
 import { CustomRacersPage } from './admin/CustomRacersPage'
 import { EventLogsPage } from './admin/EventLogsPage'
 import { EventsPage } from './admin/EventsPage'
+import { HelpHagaAdminPage } from './admin/HelpHagaAdminPage'
 import { LiveEventPage } from './admin/LiveEventPage'
 import { NotificationsPage } from './admin/NotificationsPage'
 import { ParkrunsPage } from './admin/ParkrunsPage'
@@ -129,6 +130,16 @@ export const AdminLiveEventPage: Component = () => {
 		<AuthGuard>
 			<AdminLayout>
 				<LiveEventPage />
+			</AdminLayout>
+		</AuthGuard>
+	)
+}
+
+export const AdminHelpHagaPage: Component = () => {
+	return (
+		<AuthGuard>
+			<AdminLayout>
+				<HelpHagaAdminPage />
 			</AdminLayout>
 		</AuthGuard>
 	)
