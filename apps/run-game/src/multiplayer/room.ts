@@ -31,6 +31,7 @@ import {
 	type PadMode,
 	type PadView,
 	type PauseItem,
+	type PlayKind,
 	type PlayerStatus,
 	type RaceFrame,
 	type RaceStart,
@@ -304,14 +305,19 @@ export function createRoom(code: string) {
 		menu: () => {},
 	}
 	/** Pick and Choose: who's picking the next course, and the courses' names; the Party says. */
-	let choosing: () => { choosing: Choosing; courses: string[] } | undefined =
-		() => undefined
+	let choosing: () =>
+		| { choosing: Choosing; courses: string[]; minigames: number[] }
+		| undefined = () => undefined
 	/** Whoever's picking having picked: the Party checks it's them. */
 	let onChoose: (seatId: string, course: number) => void = () => {}
+	/** Whoever's picking, picking races or minigames first: the Party checks it's them. */
+	let onChooseKind: (seatId: string, kind?: PlayKind) => void = () => {}
 	/** Someone watching the Round sending a reaction: the Party checks they're watching. */
 	let onReact: (seatId: string, reaction: Reaction) => void = () => {}
 	/** Whether a seat's watching the Round, for reacting to it: the Party says. */
 	let canReact: (seatId: string) => boolean = () => false
+	/** And whether, out, they still move about in it: the Party says. */
+	let stillMoves: (seatId: string) => boolean = () => false
 
 	/** What the Host's screens show, for computers that have joined: the Party says. */
 	let screenView: () => Omit<RoomView, 'seats' | 'starter'> = () => ({
@@ -633,6 +639,7 @@ export function createRoom(code: string) {
 		if (message.type === 'pause') pauseAs(seat.id, message.paused)
 		if (message.type === 'menu') menuAs(seat.id, message.item)
 		if (message.type === 'choose') onChoose(seat.id, message.course)
+		if (message.type === 'chooseKind') onChooseKind(seat.id, message.kind)
 		// Up the big screen, and nothing for phones to hear about.
 		if (message.type === 'react') return onReact(seat.id, message.reaction)
 		if (message.type === 'leave') removeSeat(seat.id)
@@ -761,12 +768,15 @@ export function createRoom(code: string) {
 						choosing: {
 							...picking.choosing,
 							you,
-							...(you ? { courses: picking.courses } : {}),
+							...(you
+								? { courses: picking.courses, minigames: picking.minigames }
+								: {}),
 						},
 					}
 				: {}),
 			...(seat.screen ? { room: roomView() } : {}),
 			...(canReact(seat.id) ? { canReact: true } : {}),
+			...(stillMoves(seat.id) ? { stillMoves: true } : {}),
 		}
 	}
 
@@ -961,6 +971,10 @@ export function createRoom(code: string) {
 		setOnChoose(next: typeof onChoose) {
 			onChoose = next
 		},
+		/** What to do when whoever's picking says races or minigames, in a Mixup. */
+		setOnChooseKind(next: typeof onChooseKind) {
+			onChooseKind = next
+		},
 		/** What to do when someone watching the Round sends a reaction. */
 		setOnReact(next: typeof onReact) {
 			onReact = next
@@ -968,6 +982,10 @@ export function createRoom(code: string) {
 		/** Tells the Room who's watching the Round, for their phones to react with. */
 		setCanReact(next: typeof canReact) {
 			canReact = next
+		},
+		/** Tells the Room who, out, still moves about in the Round, for their phones to keep their arrows. */
+		setStillMoves(next: typeof stillMoves) {
+			stillMoves = next
 		},
 		/** Tells the Room how seats are doing in the Round, for their phones. */
 		setStatusOf(next: typeof statusOf) {

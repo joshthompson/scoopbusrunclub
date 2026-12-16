@@ -24,6 +24,7 @@ import { type RideName, rideLookOf } from '../draw/rideLook'
 import {
 	GROUND_Y,
 	HITBOX_HALF_WIDTH,
+	JUMP_SPEED,
 	RUNNER_SCALE,
 	START_X,
 	STUMBLE_TICKS,
@@ -46,22 +47,25 @@ import {
 
 /**
  * Sheep Herder: the green outside a stone Welsh castle, everyone stood
- * together in the middle of it. Sheep run in from both sides, one fewer
- * than there are of you, and shy away from anyone on foot. Jump onto a
+ * together in the middle of it. Sheep run in from both sides, fewer than
+ * there are of you (see `sheepFor`), and shy away from anyone on foot. Jump onto a
  * sheep's back to ride it: run about on it with left and right, and jump,
  * and it jumps. Come down on a rider's head and they're knocked off, their
  * sheep bolting.
  *
- * Once every sheep's ridden, whoever's left on foot is out: the sneaky
- * seagull swoops down, carries them off up onto the castle wall, half
- * their size, to watch the rest from there. Everyone hops off, the sheep
- * run off, and the next round begins, one sheep fewer. Each round the
+ * Once every sheep's ridden, or the round's 30 seconds are up, whoever's
+ * not on a sheep is out: a sneaky seagull each swoops down, one after
+ * another from all over the sky, and carries them off up onto the castle
+ * wall, half their size, to run about on it and watch the rest from there.
+ * Everyone hops off, the sheep run off, and the next round begins, with
+ * fewer sheep: four rounds at most, however many play, the last two
+ * fighting over one sheep in the last. Each round the
  * sheep are quicker, warier, see you coming from further, and hop right
  * over you; and from the second, pigs and cows run about among them, to
  * land on by mistake (ridden as a sheep is, but no good for staying in:
- * down, to hop off) or to run into (a pig trips you up, a cow won't
- * budge). Late in a round the sheep tire, and in the end, puffed out,
- * plod up to whoever's on foot, so every round ends.
+ * jump, to leap off it onwards, or down, to hop off) or to run into (a
+ * pig trips you up, a cow slows you as you squeeze past). Late in a round the sheep tire, and in the end, puffed out,
+ * plod up to whoever's on foot: a last chance to get on.
  *
  * The last one left gets the crown, brought down by the seagull. Four
  * play it at least: bots make it up to four.
@@ -147,16 +151,32 @@ const carriedScale = (share: number) => {
 const seconds = (s: number) => Math.round((s * 1000) / TICK_MS)
 /** How long apart the animals come in, at a round's start. */
 const ENTER_GAP = 10
-/** A round: when the sheep start tiring, when they're slowest, and when they stand puffed out. */
-const TIRE_FROM = seconds(14)
-const TIRE_TO = seconds(24)
-const PUFFED_AT = seconds(30)
-/** And when, not got on even so, a puffed-out sheep that's plodded up to someone stood about has them up on it. */
-const NUDGED_AT = PUFFED_AT + seconds(8)
-/** What the sheep keep of their speed, as tired as they get, before they give up. */
+/**
+ * A round: when the sheep start tiring, when they're slowest, and when,
+ * puffed out, they plod up to whoever's on foot, a last chance to get on
+ * before the clock runs out.
+ */
+const TIRE_FROM = seconds(12)
+const TIRE_TO = seconds(20)
+const PUFFED_AT = seconds(22)
+/**
+ * Past the clock, nobody on a sheep, this long more: a puffed-out sheep
+ * that's plodded up to someone stood about has them up on it, so it always
+ * ends, whoever's not playing.
+ */
+const NUDGED_AT = seconds(35)
+/** And past this, still nobody on one: whoever's nearest a sheep is put on it, however they're running about. */
+const LAST_CALL = seconds(40)
+/** How long a round lasts, on its clock: then anyone not on a sheep is out. */
+const ROUND_TICKS = seconds(30)
+/** What the sheep keep of their speed, as tired as they get. */
 const TIRED_SPEED = 0.35
+/** The most rounds a game goes on for, however many play: the last, the final two and one sheep. */
+const MOST_ROUNDS = 4
 /** The seagull: its dive, its carrying someone off to the wall, and its bringing the crown. */
 const DIVE_TICKS = 45
+/** Several out at once: each seagull this long after the one before. */
+const GULL_STAGGER = 9
 const CARRY_TICKS = 80
 const FETCH_TICKS = 90
 /** How long the crown hangs over the winner's head before it's let go onto it. */
@@ -292,6 +312,11 @@ const RIDDEN_HOP: Record<AnimalKind, number> = {
 }
 const RIDDEN_GRIP = 0.12
 const RIDDEN_AIR_GRIP = 0.04
+/** Jump, on a pig or a cow: leapt off it, onwards, how hard up (of a runner's jump) and how fast on. */
+const LEAP_UP = 0.9
+const LEAP_ON = 6
+/** How fast anyone on foot gets past a cow, squeezing by it. */
+const COW_SQUEEZE = 2.2
 /** Where on each's back a rider sits, from its middle, towards its tail. */
 const SEAT: Record<AnimalKind, number> = {
 	sheep: HERD_SHEEP_SEAT,
@@ -332,6 +357,23 @@ function sheepIn(round: number) {
 const pigsIn = (round: number) => Math.min(3, Math.max(0, round - 1))
 const cowsIn = (round: number) => Math.min(2, Math.max(0, round - 2))
 
+/**
+ * How many sheep a round has, for `players` still in it, so it's over in
+ * four rounds whoever plays (`MOST_ROUNDS`): two left, the final, one
+ * sheep. The first round takes one out, or two with six or more playing;
+ * the rounds after it, the rest between them, down to the final two. With
+ * few enough playing, one out a round, as ever.
+ */
+export function sheepFor(round: number, players: number) {
+	if (players <= 2) return 1
+	const toGo = players - 2
+	const out =
+		round <= 1
+			? Math.min(players <= 5 ? 1 : 2, toGo)
+			: Math.ceil(toGo / Math.max(1, MOST_ROUNDS - round))
+	return Math.max(1, players - Math.max(1, out))
+}
+
 // --- The sneaky seagull -------------------------------------------------------
 export type GullStage = 'diving' | 'carrying' | 'leaving' | 'fetching'
 export const GULL_STAGES: GullStage[] = [
@@ -342,6 +384,8 @@ export const GULL_STAGES: GullStage[] = [
 ]
 /** The sneaky seagull: its feet, what it's up to since when (the race's ticks), which way it faces, and what it's holding: someone, by their place in the racers, -1 nothing, -2 the crown. */
 export interface Gull {
+	/** Its own, to tell it from the others about at once. */
+	id: number
 	x: number
 	y: number
 	stage: GullStage
@@ -351,6 +395,8 @@ export interface Gull {
 	/** Its flight, from where to where. On the Host only. */
 	from: { x: number; y: number }
 	to: { x: number; y: number }
+	/** Diving for: someone, by their place in the racers (-1 nobody). On the Host only. */
+	target: number
 }
 /** Holding the crown. */
 export const GULL_CROWN = -2
@@ -379,9 +425,13 @@ export interface HerdShow {
 	/** Since when, by the race's ticks. */
 	since: number
 	animals: Animal[]
-	gull?: Gull
-	/** Who's out, by their place in the racers, in the order they went. */
+	/** The seagulls about: one for each going out, and one bringing the crown. */
+	gulls: Gull[]
+	/** Who's out, by their place in the racers, in the order they went; and the round each went out in. */
 	outs: number[]
+	outRounds: number[]
+	/** What was left on the round's clock as it ended, in ticks: shown till the next. */
+	left: number
 	/** The winner, crowned, by their place in the racers (-1 not yet). */
 	winner: number
 }
@@ -407,10 +457,10 @@ export const sheepHerder: Minigame = {
 	name: 'Sheep Herder',
 	tagline: 'Last off a sheep is out',
 	blurb:
-		'Run and jump on whatever you’re riding. Pigs and cows don’t count: hold down to hop off. Each round the sheep are quicker.',
+		'Run and jump on whatever you’re riding. Pigs and cows don’t count: jump to leap off. Each round the sheep are quicker.',
 	goals: [
 		'Jump onto a sheep’s back to ride it',
-		'There’s one sheep too few: whoever’s left on foot is out',
+		'Not on a sheep when they’re all ridden, or time’s up? You’re out',
 		'Final player remaining wins',
 	],
 	// Huddinge's farm tune: a farmyard chase.
@@ -490,10 +540,14 @@ function startSheepHerder(world: World): MinigameRun {
 		stage: 'herding',
 		since: 0,
 		animals: [],
+		gulls: [],
 		outs: [],
+		outRounds: [],
+		left: ROUND_TICKS,
 		winner: -1,
 	}
 	shows.set(world, show)
+	let nextGull = 0
 	const now = () => world.raceTicks()
 	let nextId = 0
 	/** When each went out, by the race's ticks. On the Host only. */
@@ -545,7 +599,7 @@ function startSheepHerder(world: World): MinigameRun {
 
 	/** The round's animals, off the screen either side, coming in one after another. */
 	function herdIn() {
-		const sheep = alive().length - 1
+		const sheep = sheepFor(show.round, alive().length)
 		const kinds: AnimalKind[] = [
 			...Array.from({ length: sheep }, () => 'sheep' as const),
 			...Array.from({ length: pigsIn(show.round) }, () => 'pig' as const),
@@ -597,6 +651,9 @@ function startSheepHerder(world: World): MinigameRun {
 		show.stage = stage
 		show.since = now()
 	}
+	/** Whether this is the final: two left, one sheep. */
+	const lastRound = () =>
+		alive().length <= 2 ? show.round : Number.POSITIVE_INFINITY
 	/** How far into this round, in ticks. */
 	const into = () => now() - show.since
 	/** What the sheep keep of their speed, tiring late in a round; none, puffed out. */
@@ -645,7 +702,7 @@ function startSheepHerder(world: World): MinigameRun {
 			play('bleat')
 			return
 		}
-		// Not a sheep: no good, for staying in. Down, to hop off.
+		// Not a sheep: no good, for staying in. Down, to hop off; off a pig or a cow, jump to leap off onwards.
 		say(a, callOf(a))
 		world.popup(`That’s a ${nameOf(a)}!`, racer.body.x, racer.body.feetY - 100)
 		play(a.kind === 'ride' ? strayLook(a).sound : 'stomp')
@@ -745,8 +802,9 @@ function startSheepHerder(world: World): MinigameRun {
 				break
 			}
 			case 'ridden': {
-				// Run about on it, left and right; jump, and it jumps; down, off
-				// a pig or a cow.
+				// Run about on it, left and right; jump, and it jumps. A pig or a
+				// cow is only in the way: jump, and leap off it onwards, the way
+				// held (or faced). Down, off anything but a sheep.
 				const rider = racers[a.rider]
 				const held = rider?.controls() ?? IDLE
 				const was = pressed.get(a.id) ?? { up: true, down: true }
@@ -755,7 +813,25 @@ function startSheepHerder(world: World): MinigameRun {
 				const way = herding ? Number(held.right) - Number(held.left) : 0
 				const target = way * RIDDEN_SPEED[a.kind]
 				a.vx += (target - a.vx) * (a.lift > 0 ? RIDDEN_AIR_GRIP : RIDDEN_GRIP)
-				if (held.up && !was.up && a.lift === 0 && show.stage === 'herding')
+				if (
+					held.up &&
+					!was.up &&
+					herding &&
+					(a.kind === 'pig' || a.kind === 'cow') &&
+					rider
+				) {
+					const b = rider.body
+					const on = way || b.facing
+					dismount(a, false)
+					b.vy = -JUMP_SPEED * LEAP_UP
+					b.vx = on * LEAP_ON
+					b.jumping = false
+					b.facing = on > 0 ? 1 : -1
+					a.stage = 'free'
+					a.until = world.ticks() + 30
+					break
+				}
+				if (held.up && !was.up && a.lift === 0 && herding)
 					hop(a, a.vx, RIDDEN_HOP[a.kind])
 				if (
 					herding &&
@@ -928,8 +1004,8 @@ function startSheepHerder(world: World): MinigameRun {
 					return
 				}
 			}
-			// Stood about long after the sheep are puffed out: up on one
-			// that's plodded up to them, so the round's over.
+			// Stood about, past the clock, nobody on a sheep: up on one that's
+			// plodded up to them, so it ends.
 			if (b.grounded && into() >= NUDGED_AT) {
 				const sheep = show.animals.find(
 					(a) =>
@@ -943,7 +1019,7 @@ function startSheepHerder(world: World): MinigameRun {
 					return
 				}
 			}
-			// Run into a cow, and it won't budge; into a pig, and it trips you up.
+			// Squeeze past a cow, slowly; run into a pig, and it trips you up.
 			for (const a of show.animals) {
 				// A stray ride: no bother, run past it.
 				if (a.kind === 'sheep' || a.kind === 'ride' || a.stage === 'off')
@@ -952,12 +1028,11 @@ function startSheepHerder(world: World): MinigameRun {
 				if (b.feetY < top + 8) continue
 				const dx = b.x - a.x
 				if (a.kind === 'cow') {
-					const half = REACH.cow + HITBOX_HALF_WIDTH
-					if (Math.abs(dx) >= half) continue
-					const side = Math.sign(dx) || -a.facing
-					b.x = a.x + side * half
-					b.vx = side * Math.max(2, Math.abs(b.vx) * 0.4)
-					say(a, 'Moo!')
+					if (Math.abs(dx) >= REACH.cow + HITBOX_HALF_WIDTH) continue
+					if (Math.abs(b.vx) > COW_SQUEEZE) {
+						b.vx = Math.sign(b.vx) * COW_SQUEEZE
+						say(a, 'Moo!')
+					}
 				} else if (Math.abs(dx) < REACH.pig && b.grounded && b.stumble === 0) {
 					b.stumble = STUMBLE_TICKS
 					b.vx *= 0.3
@@ -971,31 +1046,57 @@ function startSheepHerder(world: World): MinigameRun {
 	// --- The seagull ------------------------------------------------------------
 	/** How far under the seagull's feet whoever it's carrying hangs: their feet. */
 	const hangs = (racer: Racer) => tallOf(racer) + 8 * (racer.body.scale ?? 1)
-	function swoopFor(i: number) {
-		const on = ridingOf(i)
-		if (on) {
-			dismount(on, false)
-			on.stage = 'free'
+	/**
+	 * A seagull each for `losers`, one a moment after another, from all
+	 * over the sky: in from beyond each of them, the next from the other
+	 * side, higher or lower, nearer or further off.
+	 */
+	function swoopFor(losers: number[]) {
+		for (const i of losers) {
+			const on = ridingOf(i)
+			if (on) {
+				dismount(on, false)
+				on.stage = 'free'
+			}
 		}
-		const b = racers[i].body
-		const side = b.x < START_X ? -1 : 1
-		const from = { x: b.x + side * 360, y: -40 }
-		show.gull = {
-			x: from.x,
-			y: from.y,
-			stage: 'diving',
-			since: now(),
-			facing: side > 0 ? -1 : 1,
-			holding: -1,
-			from,
-			to: { x: b.x, y: b.feetY - tallOf(racers[i]) - 6 },
-		}
+		// Left to right, so the gulls coming in from either side cross less.
+		const sorted = [...losers].sort(
+			(a, b) => racers[a].body.x - racers[b].body.x,
+		)
+		sorted.forEach((i, k) => {
+			const b = racers[i].body
+			const out = b.x < START_X ? -1 : 1
+			const side = k % 2 ? -out : out
+			const from = {
+				x: b.x + side * (300 + (k % 3) * 110),
+				y: -40 - ((k * 37) % 90),
+			}
+			show.gulls.push({
+				id: nextGull++,
+				x: from.x,
+				y: from.y,
+				stage: 'diving',
+				since: now() + k * GULL_STAGGER,
+				facing: side > 0 ? -1 : 1,
+				holding: -1,
+				from,
+				to: { x: b.x, y: b.feetY - tallOf(racers[i]) - 6 },
+				target: i,
+			})
+			if (k < 3)
+				world.popup(
+					'Squawk!',
+					Math.max(LEFT + 40, Math.min(RIGHT - 40, from.x)),
+					60 + k * 24,
+				)
+		})
+		losing = losers
 		toStage('swoop')
-		world.popup('Squawk!', from.x, 60)
 		play('whoosh')
 	}
-	/** Where the next out stands, up on the wall. */
-	const spotFor = (k: number) => WALL_SPOTS[k % WALL_SPOTS.length]
+	/** Where the next out stands, up on the wall: past eight, a step along from one taken. */
+	const spotFor = (k: number) =>
+		WALL_SPOTS[k % WALL_SPOTS.length] + Math.floor(k / WALL_SPOTS.length) * 10
 	/**
 	 * Up on the wall, out, half their size: running about along the walls'
 	 * walks, and jumping, as they like, the engine's floor nowhere near. Up
@@ -1120,10 +1221,13 @@ function startSheepHerder(world: World): MinigameRun {
 				g.x = along(share)
 				g.y = down(Math.sin((share * Math.PI) / 2))
 				if (share >= 1) {
-					const i = loser
+					const i = g.target
 					const racer = racers[i]
 					if (!racer) break
-					const k = show.outs.length
+					// Its spot: after everyone up there, and anyone on the way.
+					const k =
+						show.outs.length +
+						show.gulls.filter((o) => o.stage === 'carrying').length
 					g.stage = 'carrying'
 					g.since = now()
 					g.holding = i
@@ -1161,12 +1265,19 @@ function startSheepHerder(world: World): MinigameRun {
 					// Let go, up on the wall: out.
 					const i = g.holding
 					show.outs.push(i)
+					show.outRounds.push(show.round)
 					outAt[i] = now()
 					onWall(racer, show.outs.length - 1)
 					g.holding = -1
 					leave(g)
 					play('groan')
-					afterOut()
+					// The last of them up there: on.
+					if (
+						!show.gulls.some(
+							(o) => o.stage === 'diving' || o.stage === 'carrying',
+						)
+					)
+						afterOut()
 				}
 				break
 			}
@@ -1200,7 +1311,7 @@ function startSheepHerder(world: World): MinigameRun {
 			case 'leaving': {
 				g.x += g.facing * 6
 				g.y -= 4
-				if (g.y < -80) show.gull = undefined
+				if (g.y < -80) show.gulls = show.gulls.filter((o) => o !== g)
 				break
 			}
 		}
@@ -1215,8 +1326,8 @@ function startSheepHerder(world: World): MinigameRun {
 	/** How far over the winner's head the crown hangs from the seagull's feet. */
 	const CROWN_HANG = 26
 
-	/** Who's on foot at the end of the round, to be carried off. */
-	let loser = -1
+	/** Who's not on a sheep at the end of the round, to be carried off. */
+	let losing: number[] = []
 
 	/** Someone's gone up on the wall: on to the next round, or it's over. */
 	function afterOut() {
@@ -1230,9 +1341,10 @@ function startSheepHerder(world: World): MinigameRun {
 	/** After the animals have gone: a winner crowned, or it's ended, or the next round. */
 	function nextRound() {
 		// Last one standing: played on to the end, whoever's out.
+		// Nobody left, all out together at the last: nobody crowned.
 		const left = alive()
 		if (left.length <= 1) {
-			show.winner = racers.indexOf(left[0])
+			show.winner = left[0] ? racers.indexOf(left[0]) : -1
 			toStage('crowning')
 			fetchCrown()
 			return
@@ -1250,7 +1362,8 @@ function startSheepHerder(world: World): MinigameRun {
 		const b = winner.body
 		const side = b.x < START_X ? 1 : -1
 		const from = { x: b.x + side * 600, y: 120 }
-		show.gull = {
+		show.gulls.push({
+			id: nextGull++,
 			x: from.x,
 			y: from.y,
 			stage: 'fetching',
@@ -1259,7 +1372,8 @@ function startSheepHerder(world: World): MinigameRun {
 			holding: GULL_CROWN,
 			from,
 			to: { x: b.x, y: b.feetY - tallOf(winner) - CROWN_HANG },
-		}
+			target: -1,
+		})
 		world.popup('Squawk!', b.x, 80)
 		play('whoosh')
 	}
@@ -1269,7 +1383,10 @@ function startSheepHerder(world: World): MinigameRun {
 		// The winner (or whoever's still in), then the out, the last out first.
 		const order = [
 			...alive(),
-			...[...show.outs].reverse().map((i) => racers[i]),
+			...show.outs
+				.map((i, k) => ({ i, round: show.outRounds[k] ?? 0, k }))
+				.sort((a, b) => b.round - a.round || b.k - a.k)
+				.map(({ i }) => racers[i]),
 		].filter((r) => !herdBot(r))
 		world.setOrder(order)
 		world.decidedAt = world.ticks()
@@ -1278,17 +1395,23 @@ function startSheepHerder(world: World): MinigameRun {
 	}
 
 	// --- Places -----------------------------------------------------------------
-	/** Where `racer` came: anyone still in at the end shares first; the out, by how long they lasted. */
-	function placeOf(racer: Racer) {
-		const i = racers.indexOf(racer)
-		const k = show.outs.indexOf(i)
-		const inAtEnd = racers.length - show.outs.length
-		return k < 0 ? 1 : inAtEnd + (show.outs.length - k)
-	}
 	/** Which round `racer` went out in (0 not). */
 	const outIn = (i: number) => {
 		const k = show.outs.indexOf(i)
-		return k < 0 ? 0 : k + 1
+		return k < 0 ? 0 : (show.outRounds[k] ?? 0)
+	}
+	/**
+	 * Where `racer` came: anyone still in at the end shares first; the out,
+	 * by the round they went out in, sharing it with whoever went with them.
+	 */
+	function placeOf(racer: Racer) {
+		const round = outIn(racers.indexOf(racer))
+		if (!round) return 1
+		const better = racers.filter((_, j) => {
+			const theirs = outIn(j)
+			return !theirs || theirs > round
+		}).length
+		return better + 1
 	}
 
 	// --- The bot -----------------------------------------------------------------
@@ -1354,12 +1477,24 @@ function startSheepHerder(world: World): MinigameRun {
 		const ticks = world.ticks()
 		const skill = skillOf(racer)
 		const riding = ridingOf(i)
-		// On a pig or a cow by mistake: off it, pressing down now and then.
-		if (riding && riding.kind !== 'sheep')
+		// On a pig or a cow by mistake: leap off it, towards the nearest sheep,
+		// pressing jump now and then.
+		if (riding && riding.kind !== 'sheep') {
+			const sheep = show.animals
+				.filter((a) => a.kind === 'sheep' && a.rider < 0 && a.stage !== 'off')
+				.sort((p, q) => Math.abs(p.x - b.x) - Math.abs(q.x - b.x))[0]
+			const go = sheep ? Math.sign(sheep.x - b.x) : 0
+			const press = Math.floor(ticks / (6 + 10 * (1 - skill))) % 2 === 0
+			// A stray ride jumps with them: down, off it, instead.
+			const stray = riding.kind === 'ride'
 			return {
 				...IDLE,
-				down: Math.floor(ticks / (6 + 10 * (1 - skill))) % 2 === 0,
+				left: go < 0,
+				right: go > 0,
+				up: press && !stray,
+				down: press && stray,
 			}
+		}
 		if (riding) {
 			// Riding: away from anyone on foot coming, and back past them,
 			// cornered; jumping, as they jump at it.
@@ -1452,17 +1587,6 @@ function startSheepHerder(world: World): MinigameRun {
 				!(inTheWay && Math.random() < 0.4 + 0.6 * skill)
 			)
 				jump()
-			// A cow in the way, close: over it.
-			const way = Math.sign(landsAt - b.x)
-			const cow = show.animals.find(
-				(a) =>
-					a.kind === 'cow' &&
-					a.stage !== 'off' &&
-					Math.sign(a.x - b.x) === way &&
-					Math.abs(a.x - b.x) < REACH.cow + 40 &&
-					Math.abs(target.x - b.x) > Math.abs(a.x - b.x),
-			)
-			if (cow) jump()
 		}
 		const dx = (b.grounded ? landsAt : target.x + target.vx * 6) - b.x
 		const go = Math.abs(dx) > 6 ? Math.sign(dx) : 0
@@ -1476,8 +1600,16 @@ function startSheepHerder(world: World): MinigameRun {
 
 	const run: MinigameRun = {
 		id: 'sheep-herder',
-		ticksLeft: () =>
-			show.stage === 'herding' ? Math.max(0, PUFFED_AT - into()) : PUFFED_AT,
+		// The round's clock, read from the race's ticks every time, so it's
+		// kept up with whatever stage it's at: counting down while it's
+		// herded, stopped where it got to as the round ends, and full again
+		// for the next.
+		ticksLeft: () => {
+			const t = into()
+			if (show.stage === 'herding')
+				return Math.max(0, Math.min(ROUND_TICKS, ROUND_TICKS - t))
+			return show.stage === 'regroup' ? ROUND_TICKS : show.left
+		},
 		chip: (racer) => {
 			const i = racers.indexOf(racer)
 			if (isOut(i)) return 'Out'
@@ -1491,7 +1623,7 @@ function startSheepHerder(world: World): MinigameRun {
 		},
 		score: (racer) => {
 			const i = racers.indexOf(racer)
-			if (isOut(i)) return show.outs.indexOf(i)
+			if (isOut(i)) return outIn(i)
 			return 1000 + (show.winner === i ? 2 : onSheep(i) ? 1 : 0)
 		},
 		// Not on anyone out, or a rider just up; and only while there are sheep to be had.
@@ -1521,6 +1653,8 @@ function startSheepHerder(world: World): MinigameRun {
 		placeOf,
 		done: (racer) => show.winner === racers.indexOf(racer) && decided(),
 		out: (racer) => isOut(racers.indexOf(racer)),
+		// Out, running and jumping about up on the wall.
+		outMoves: true,
 		announce: () => {
 			const t = now() - show.since
 			if (
@@ -1530,11 +1664,31 @@ function startSheepHerder(world: World): MinigameRun {
 				t < SAID_FOR
 			)
 				return 'Ride a sheep!'
-			if (show.stage === 'regroup' && t < SAID_FOR) return `Round ${show.round}`
+			if (show.stage === 'regroup' && t < SAID_FOR)
+				return show.round === lastRound()
+					? 'Final round!'
+					: `Round ${show.round}`
+			// The clock run out with nobody on a sheep: the first on stays in.
+			if (
+				show.stage === 'herding' &&
+				t >= ROUND_TICKS &&
+				t < ROUND_TICKS + SAID_FOR * 2
+			)
+				return 'First on a sheep stays in!'
+			// The clock run out, the seagulls coming.
+			if (show.stage === 'swoop' && show.left === 0 && t < SAID_FOR)
+				return 'Time’s up!'
 			if (show.stage === 'scatter' && t < SAID_FOR) {
-				const gone = racers[show.outs[show.outs.length - 1]]
-				if (!gone) return undefined
-				return solo && !gone.bot ? 'You’re out!' : `${gone.runner.name} is out!`
+				// Everyone out this round: by name, as many as fit.
+				const gone = show.outs
+					.filter((_, k) => show.outRounds[k] === show.round)
+					.map((i) => racers[i])
+				if (!gone.length) return undefined
+				if (solo && gone.some((r) => !r.bot)) return 'You’re out!'
+				if (gone.length === 1) return `${gone[0].runner.name} is out!`
+				if (gone.length === 2)
+					return `${gone[0].runner.name} and ${gone[1].runner.name} are out!`
+				return `${gone.length} are out!`
 			}
 			return undefined
 		},
@@ -1603,7 +1757,7 @@ function startSheepHerder(world: World): MinigameRun {
 					const racer = racers[a.rider]
 					if (racer) seat(racer, a)
 				}
-			if (show.gull) moveGull(show.gull)
+			for (const g of [...show.gulls]) moveGull(g)
 			// The out, up on the wall.
 			show.outs.forEach((i, k) => {
 				const racer = racers[i]
@@ -1612,19 +1766,33 @@ function startSheepHerder(world: World): MinigameRun {
 
 			switch (show.stage) {
 				case 'herding': {
-					// Every sheep ridden: whoever's still on foot is out.
+					// Every sheep ridden, or the clock's run out: whoever's not on
+					// a sheep is out.
 					const sheep = show.animals.filter((a) => a.kind === 'sheep')
-					if (sheep.length && sheep.every((a) => a.rider >= 0)) {
-						loser = racers.findIndex((r, i) => !isOut(i) && !onSheep(i))
-						if (loser >= 0) {
-							for (const a of show.animals)
-								if (a.stage !== 'ridden') {
-									a.to = a.x
-									a.until = world.ticks() + 999
-								}
-							swoopFor(loser)
+					const ridden = sheep.length > 0 && sheep.every((a) => a.rider >= 0)
+					// Long past the clock, still nobody on a sheep, everyone
+					// running rings round them: whoever's nearest one is put on it.
+					if (
+						into() >= LAST_CALL &&
+						!racers.some((_, i) => !isOut(i) && onSheep(i))
+					) {
+						let best: { i: number; a: Animal; gap: number } | undefined
+						for (const a of sheep) {
+							if (a.rider >= 0 || a.stage === 'off') continue
+							racers.forEach((r, i) => {
+								if (isOut(i) || ridingOf(i)) return
+								const gap = Math.abs(r.body.x - a.x)
+								if (!best || gap < best.gap) best = { i, a, gap }
+							})
 						}
+						if (best) mount(best.i, best.a)
 					}
+					// Time up, and nobody at all on a sheep: not everyone out, so
+					// there's always someone left. It goes on till someone's on
+					// one, the rest out then.
+					const timeUp =
+						into() >= ROUND_TICKS &&
+						racers.some((_, i) => !isOut(i) && onSheep(i))
 					if (into() === PUFFED_AT)
 						for (const a of sheep) if (a.rider < 0) say(a, 'Puffed out!')
 					// The sheep puffed out: anything else ridden shakes its rider
@@ -1636,19 +1804,38 @@ function startSheepHerder(world: World): MinigameRun {
 								dismount(a, false)
 								a.stage = 'free'
 							}
+					if (ridden || timeUp) {
+						show.left = Math.max(0, ROUND_TICKS - into())
+						const losers = racers.flatMap((_, i) =>
+							!isOut(i) && !onSheep(i) ? [i] : [],
+						)
+						for (const a of show.animals)
+							if (a.stage !== 'ridden') {
+								a.to = a.x
+								a.until = world.ticks() + 999
+							}
+						if (losers.length) swoopFor(losers)
+						else afterOut()
+						if (timeUp) play('red')
+					}
 					break
 				}
 				case 'swoop': {
-					// The loser, stood still for it; everyone else, sat where they are.
-					const racer = racers[loser]
-					if (racer && show.gull?.stage === 'diving') {
+					// The losers, stood still for it, each waiting for their
+					// seagull; everyone else, sat where they are.
+					for (const i of losing) {
+						const racer = racers[i]
+						if (!racer || isOut(i)) continue
+						const g = show.gulls.find((o) => o.target === i)
+						if (g && g.stage !== 'diving') continue
 						racer.body.held = 2
 						racer.body.vx = 0
 						// Diving at wherever they've got to.
-						show.gull.to = {
-							x: racer.body.x,
-							y: racer.body.feetY - tallOf(racer) - 6,
-						}
+						if (g)
+							g.to = {
+								x: racer.body.x,
+								y: racer.body.feetY - tallOf(racer) - 6,
+							}
 					}
 					for (const a of show.animals) if (a.stage !== 'off') a.vx *= 0.8
 					break
@@ -1674,7 +1861,6 @@ function startSheepHerder(world: World): MinigameRun {
 			})
 		},
 		frame(): MinigameFrame {
-			const g = show.gull
 			const r1 = (n: number) => Math.round(n * 10) / 10
 			return {
 				herd: [
@@ -1682,6 +1868,7 @@ function startSheepHerder(world: World): MinigameRun {
 					HERD_STAGES.indexOf(show.stage),
 					show.since,
 					show.winner,
+					show.left,
 				],
 				herdAnimals: show.animals.map((a) => [
 					a.id,
@@ -1696,24 +1883,27 @@ function startSheepHerder(world: World): MinigameRun {
 					a.rare ? 1 : 0,
 					a.ride,
 				]),
-				herdGull: g && [
+				herdGulls: show.gulls.map((g) => [
+					g.id,
 					r1(g.x),
 					r1(g.y),
 					GULL_STAGES.indexOf(g.stage),
 					g.since,
 					g.facing,
 					g.holding,
-				],
+				]),
 				herdOuts: [...show.outs],
+				herdOutRounds: [...show.outRounds],
 			}
 		},
 		apply(a, b, share) {
 			if (a.herd) {
-				const [round, stage, since, winner] = a.herd
+				const [round, stage, since, winner, left] = a.herd
 				show.round = round
 				show.stage = HERD_STAGES[stage] ?? 'herding'
 				show.since = since
 				show.winner = winner
+				show.left = left ?? ROUND_TICKS
 			}
 			if (a.herdAnimals) {
 				const next = new Map((b?.herdAnimals ?? []).map((n) => [n[0], n]))
@@ -1741,29 +1931,38 @@ function startSheepHerder(world: World): MinigameRun {
 					}
 				})
 			}
-			if (a.herdGull) {
-				const [x, y, stage, since, facing, holding] = a.herdGull
-				const to = b?.herdGull
-				const mix = (from: number, k: number) =>
-					to && to[2] === stage ? from + (to[k] - from) * share : from
-				show.gull = {
-					x: mix(x, 0),
-					y: mix(y, 1),
-					stage: GULL_STAGES[stage] ?? 'leaving',
-					since,
-					facing: facing > 0 ? 1 : -1,
-					holding,
-					from: { x, y },
-					to: { x, y },
-				}
-			} else show.gull = undefined
+			if (a.herdGulls) {
+				const next = new Map((b?.herdGulls ?? []).map((n) => [n[0], n]))
+				show.gulls = a.herdGulls.map(
+					([id, x, y, stage, since, facing, holding]) => {
+						const to = next.get(id)
+						const mix = (from: number, k: number) =>
+							to && to[3] === stage ? from + (to[k] - from) * share : from
+						return {
+							id,
+							x: mix(x, 1),
+							y: mix(y, 2),
+							stage: GULL_STAGES[stage] ?? 'leaving',
+							since,
+							facing: facing > 0 ? 1 : -1,
+							holding,
+							from: { x, y },
+							to: { x, y },
+							target: -1,
+						}
+					},
+				)
+			}
 			if (a.herdOuts) show.outs = [...a.herdOuts]
+			if (a.herdOutRounds) show.outRounds = [...a.herdOutRounds]
 			// Drawn as big as they are: half, up on the wall; shrinking, carried up there.
 			racers.forEach((racer, i) => {
-				const g = show.gull
+				const g = show.gulls.find(
+					(o) => o.stage === 'carrying' && o.holding === i,
+				)
 				racer.body.scale = isOut(i)
 					? OUT_SCALE
-					: g?.stage === 'carrying' && g.holding === i
+					: g
 						? carriedScale(gullShare(g, now()))
 						: undefined
 				racer.body.celebrating = show.winner === i && decided()

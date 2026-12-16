@@ -1751,6 +1751,8 @@ function startMrClaws(world: World): MinigameRun {
 		},
 		done: (racer) => !!world.order() && !inSea(racer),
 		out: inSea,
+		// Out, swimming about.
+		outMoves: true,
 		announce: () => {
 			if (world.order()) return undefined
 			const t = now()

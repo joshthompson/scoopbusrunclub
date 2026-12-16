@@ -176,6 +176,8 @@ export type PadMessage =
 	| { type: 'menu'; item: PauseItem }
 	/** Whoever's picking the next course, in Pick and Choose: this one, by its index. */
 	| { type: 'choose'; course: number }
+	/** And in a Mixup, which they're picking from: races, minigames, or (none) asked again. */
+	| { type: 'chooseKind'; kind?: PlayKind }
 	/** Watching a Round, not in it (or not any more): how they feel about it (see `Reaction`). */
 	| { type: 'react'; reaction: Reaction }
 
@@ -238,6 +240,9 @@ export type PauseItem =
  * it themselves: no hurry, the course they've `picked` so far theirs to
  * change till the next Round starts.
  */
+/** A Round's course: raced, or a minigame's arena. */
+export type PlayKind = 'race' | 'minigame'
+
 export interface Choosing {
 	seat: string
 	number: number
@@ -248,6 +253,11 @@ export interface Choosing {
 	picked?: number
 	/** The course they're on, by its index, picking on the big screen. */
 	cursor: number
+	/**
+	 * A Mixup's pool, races and minigames both: which they're picking from,
+	 * asked first so it's not one long list. None, not said yet.
+	 */
+	kind?: PlayKind
 	/** How many times each course has been raced this go, by its index. */
 	played: number[]
 	/**
@@ -303,6 +313,11 @@ export interface PadView {
 	 * anyone, between Rounds.
 	 */
 	canReact?: boolean
+	/**
+	 * Out of a minigame whose out still move about (see `MinigameRun`'s
+	 * `outMoves`): their arrows still, with the reactions.
+	 */
+	stillMoves?: boolean
 	mode: PadMode
 	/** Their Player number, from 1, and colour. */
 	number: number
@@ -385,9 +400,14 @@ export interface PadView {
 	sound?: { effects: boolean; music: boolean; voice?: boolean; arrows: boolean }
 	/**
 	 * Pick and Choose, someone picking the next course: who, and whether it's
-	 * them, and so the courses to pick from, by name, in order.
+	 * them, and so the courses to pick from, by name, in order, and which
+	 * of them are minigames, by index.
 	 */
-	choosing?: Choosing & { you: boolean; courses?: string[] }
+	choosing?: Choosing & {
+		you: boolean
+		courses?: string[]
+		minigames?: number[]
+	}
 	/** Joined from a computer: the whole Room, to show it as the Host does. */
 	room?: RoomView
 }

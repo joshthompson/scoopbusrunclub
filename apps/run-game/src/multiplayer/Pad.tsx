@@ -46,6 +46,7 @@ import {
 	type PadMode,
 	type PadView,
 	type PauseItem,
+	type PlayKind,
 	type Reaction,
 	type RoomMode,
 	type RoundKind,
@@ -523,6 +524,8 @@ function Controller(props: {
 		navigator.vibrate?.(15)
 		send({ type: 'choose', course })
 	}
+	/** In a Mixup, a race or a minigame: for the big screen to show the same. */
+	const pickKind = (kind?: PlayKind) => send({ type: 'chooseKind', kind })
 	const react = (reaction: Reaction) => send({ type: 'react', reaction })
 
 	const press = (action: Action, down: boolean) => {
@@ -791,6 +794,7 @@ function Controller(props: {
 											<ChoosingScreen
 												choosing={choosing()}
 												onPick={pickCourse}
+												onKind={pickKind}
 												onReact={spectating() ? react : undefined}
 											/>
 										)}
@@ -857,6 +861,7 @@ function Controller(props: {
 													<ChoosingScreen
 														choosing={choosing()}
 														onPick={pickCourse}
+														onKind={pickKind}
 													/>
 												)}
 											</Show>
@@ -980,18 +985,45 @@ function Controller(props: {
 											</>
 										}
 									>
-										<div style={{ ...styles.lobby, ...styles.reactions }}>
-											<ReactionBar
-												title="Cheer them on"
-												wide={screen().height < 500}
-												onReact={react}
-											/>
-										</div>
+										{/* Out, but still moving about in it (up on Sheep Herder's
+										    wall, swimming): the reactions in a row, and the arrows
+										    under them. Otherwise, just the reactions. */}
+										<Show
+											when={v().stillMoves}
+											fallback={
+												<div style={{ ...styles.lobby, ...styles.reactions }}>
+													<ReactionBar
+														title="Cheer them on"
+														wide={screen().height < 500}
+														onReact={react}
+													/>
+												</div>
+											}
+										>
+											<div
+												style={{
+													...styles.lobby,
+													...styles.reactions,
+													flex: screen().height < 500 ? '0 0 auto' : 1,
+												}}
+											>
+												<ReactionBar
+													title="Out! Run about, or cheer them on"
+													wide
+													onReact={react}
+												/>
+											</div>
+											<ArrowPad press={press} bottom />
+										</Show>
 									</Show>
 								}
 							>
 								{(choosing) => (
-									<ChoosingScreen choosing={choosing()} onPick={pickCourse} />
+									<ChoosingScreen
+										choosing={choosing()}
+										onPick={pickCourse}
+										onKind={pickKind}
+									/>
 								)}
 							</Show>
 						</Show>
@@ -1650,19 +1682,59 @@ function PauseSheet(props: {
 
 /**
  * Pick and Choose, between Rounds: whoever's picking the next course, and
- * how long they've got. To them, every course, to tap one.
+ * how long they've got. To them, every course, to tap one; in a Mixup,
+ * races and minigames both, asked which first, so it's not one long list.
  */
 function ChoosingScreen(props: {
 	choosing: NonNullable<PadView['choosing']>
 	onPick: (course: number) => void
+	/** Races or minigames, in a Mixup (none: asked again), for the big screen to show the same. */
+	onKind: (kind?: PlayKind) => void
 	/** Waiting on someone else to pick: a reaction to send up the big screen. */
 	onReact?: (reaction: Reaction) => void
 }) {
 	const who = () => props.choosing.name || `P${props.choosing.number}`
+	const isMinigame = (i: number) => !!props.choosing.minigames?.includes(i)
+	const ofKind = (kind: PlayKind) =>
+		props.choosing.pool.filter((i) => isMinigame(i) === (kind === 'minigame'))
+	/** Races and minigames both on offer: asked which first. */
+	const mixed = () => ofKind('race').length > 0 && ofKind('minigame').length > 0
+	/**
+	 * Which they're picking from: theirs, here, so it's straight there; to
+	 * start with, as the big screen has it, or what they've picked already.
+	 */
+	const [kind, setKind] = createSignal<PlayKind | undefined>(
+		untrack(() => {
+			const picked = props.choosing.picked
+			if (props.choosing.kind) return props.choosing.kind
+			if (picked === undefined) return undefined
+			return isMinigame(picked) ? 'minigame' : 'race'
+		}),
+	)
+	const choose = (next?: PlayKind) => {
+		navigator.vibrate?.(15)
+		setKind(next)
+		props.onKind(next)
+	}
+	const asking = () => mixed() && !kind()
+	const list = () => {
+		const k = kind()
+		return mixed() && k ? ofKind(k) : props.choosing.pool
+	}
+	const picking = () =>
+		asking()
+			? 'A race, or a minigame?'
+			: mixed() && kind() === 'minigame'
+				? 'Pick the next minigame'
+				: 'Pick the next course'
+	const theirs = () => {
+		const k = props.choosing.kind
+		return k ? ` a ${k}` : ''
+	}
 	return (
 		<div style={styles.choosing}>
 			<div style={styles.heading}>
-				{props.choosing.you ? 'Pick the next course' : `${who()} is picking…`}
+				{props.choosing.you ? picking() : `${who()} is picking${theirs()}…`}
 			</div>
 			<div style={styles.text}>
 				{props.choosing.ahead
@@ -1675,10 +1747,43 @@ function ChoosingScreen(props: {
 								: ''
 						}`}
 			</div>
-			<Show when={props.choosing.you && props.choosing.courses}>
+			<Show when={props.choosing.you && asking()}>
+				<div style={styles.kindList}>
+					<For each={['race', 'minigame'] as const}>
+						{(k) => {
+							const count = () => ofKind(k).length
+							return (
+								<button
+									type="button"
+									style={styles.kindButton}
+									onClick={() => choose(k)}
+								>
+									<span style={styles.kindName}>
+										{k === 'race' ? 'Race' : 'Minigame'}
+									</span>
+									<span style={styles.courseNote}>
+										{count()} {k === 'race' ? 'course' : 'minigame'}
+										{count() === 1 ? '' : 's'}
+									</span>
+								</button>
+							)
+						}}
+					</For>
+				</div>
+			</Show>
+			<Show when={props.choosing.you && !asking() && props.choosing.courses}>
 				{(courses) => (
 					<div style={styles.courseList}>
-						<For each={props.choosing.pool}>
+						<Show when={mixed()}>
+							<button
+								type="button"
+								style={{ ...styles.courseButton, ...styles.courseBack }}
+								onClick={() => choose(undefined)}
+							>
+								← {kind() === 'race' ? 'Minigames instead' : 'Races instead'}
+							</button>
+						</Show>
+						<For each={list()}>
 							{(i) => {
 								const name = courses()[i]
 								const played = () => playedNote(props.choosing.played, i)
@@ -2516,6 +2621,30 @@ const styles = {
 	courseNote: { 'font-size': '12px', opacity: 0.8, 'white-space': 'nowrap' },
 	/** Picked ahead, for after this Round. */
 	coursePicked: { background: '#ffd23f', color: 'var(--ink)' },
+	/** Back to asking races or minigames. */
+	courseBack: { 'font-size': '15px', background: 'rgba(15, 31, 41, 0.6)' },
+	/** Asked first, in a Mixup: races, or minigames. */
+	kindList: {
+		display: 'flex',
+		'flex-direction': 'column',
+		gap: '14px',
+		width: '100%',
+		'max-width': '360px',
+		flex: 1,
+		'justify-content': 'center',
+	},
+	kindButton: {
+		display: 'flex',
+		'flex-direction': 'column',
+		'align-items': 'center',
+		gap: '8px',
+		padding: '28px 14px',
+		background: 'var(--ink)',
+		color: 'white',
+		border: '3px solid white',
+		'font-family': 'var(--font-pixel)',
+	},
+	kindName: { 'font-size': '30px' },
 	paused: {
 		position: 'absolute',
 		inset: 0,

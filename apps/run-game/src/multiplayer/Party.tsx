@@ -47,6 +47,7 @@ import {
 import {
 	type Choosing,
 	type GameMode,
+	type PlayKind,
 	REACTIONS,
 	type RoomMode,
 	type RoundKind,
@@ -334,6 +335,8 @@ export default function Party(props: { onLeave: () => void }) {
 	const [chooser, setChooser] = createSignal<string>()
 	const [chooseIn, setChooseIn] = createSignal(CHOOSE_SECONDS)
 	const [cursor, setCursor] = createSignal(0)
+	/** In a Mixup, which they're picking from, races or minigames: asked first (see `Choosing['kind']`). */
+	const [pickKind, setPickKind] = createSignal<PlayKind>()
 	/** Who picked last, so someone at random picking isn't them again. */
 	let lastChooser: string | undefined
 	/**
@@ -483,6 +486,7 @@ export default function Party(props: { onLeave: () => void }) {
 			colour: seat.colour,
 			...(now ? { secondsLeft: chooseIn() } : { ahead: true }),
 			cursor: cursor(),
+			...(pickKind() ? { kind: pickKind() } : {}),
 			played: [...played],
 			pool: pickable(),
 			...(!now && pickedAhead() !== undefined ? { picked: pickedAhead() } : {}),
@@ -520,6 +524,13 @@ export default function Party(props: { onLeave: () => void }) {
 		return !racer || !!racer.out || !!world.minigame?.out(racer)
 	}
 	room.setCanReact(watching)
+	/** Out of a minigame, watching, and still moving about in it: up on Sheep Herder's wall, swimming. */
+	room.setStillMoves((seatId) => {
+		if (between() || !watching(seatId) || !world?.minigame?.outMoves)
+			return false
+		const racer = world.racers.find((r) => r.id === seatId)
+		return !!racer && world.minigame.out(racer)
+	})
 	room.setOnReact((seatId, reaction) => {
 		const seat = seatById(seatId)
 		if (!seat || !REACTIONS.includes(reaction)) return
@@ -549,12 +560,26 @@ export default function Party(props: { onLeave: () => void }) {
 	})
 	room.setChoosing(() => {
 		const now = choosing()
-		return now && { choosing: now, courses: PLAYS.map(playName) }
+		return (
+			now && {
+				choosing: now,
+				courses: PLAYS.map((p) => p.course.name),
+				minigames: now.pool.filter((i) => PLAYS[i].minigame),
+			}
+		)
 	})
 	room.setOnChoose((id, course) => {
 		if (id !== chooser() || !pickable().includes(course)) return
 		if (room.stage() === 'choosing') choose(course)
 		else if (canPickAhead()) setPickedAhead(course)
+	})
+	room.setOnChooseKind((id, kind) => {
+		if (id !== chooser()) return
+		if (kind && !pickable().some((i) => PLAYS[i].kind === kind)) return
+		setPickKind(kind)
+		// Picking on their phone: the big screen's look at one, one of these.
+		const these = pickable().filter((i) => PLAYS[i].kind === kind)
+		if (kind && !these.includes(cursor())) setCursor(these[0])
 	})
 	/** How the Room goes can be changed: in the lobby, and not once it's counting down to the first Round. */
 	const choosable = () => room.stage() === 'lobby' && startingIn() === undefined
@@ -671,6 +696,7 @@ export default function Party(props: { onLeave: () => void }) {
 		// Pick and Choose: who picks the next one, known now, so they can
 		// as soon as they're done with this one.
 		setChooser(picks() ? nextChooser()?.id : undefined)
+		setPickKind(undefined)
 		setRoundNumber(roundNumber() + 1)
 		room.setStage('round')
 	}
@@ -893,6 +919,8 @@ export default function Party(props: { onLeave: () => void }) {
 			picked().find((s) => s.id === next && !s.lostAt) ?? nextChooser()
 		if (!seat) return toLobby()
 		lastChooser = seat.id
+		// Picking ahead, they may have said races or minigames already.
+		if (seat.id !== next) setPickKind(undefined)
 		setChooser(seat.id)
 		const pool = pickable()
 		setCursor(pool.includes(courseIndex()) ? courseIndex() : pool[0])
@@ -903,17 +931,20 @@ export default function Party(props: { onLeave: () => void }) {
 			sayCountdown(chooseIn())
 			room.tellPhones()
 			if (chooseIn() > 0) return
-			choose(leastRaced())
+			choose(leastRaced(pickKind()))
 		}, 1000)
 	}
 
 	/**
 	 * Pick and Choose, a course at random: one of those raced the fewest
-	 * times this go, and not the last one raced, if there's another.
+	 * times this go, and not the last one raced, if there's another. Of
+	 * `kind` only, if they'd said races or minigames in a Mixup.
 	 */
-	function leastRaced() {
+	function leastRaced(kind?: PlayKind) {
 		const last = raced[raced.length - 1]
-		const pool = pickable()
+		const all = pickable()
+		const these = kind ? all.filter((i) => PLAYS[i].kind === kind) : all
+		const pool = these.length ? these : all
 		const fewest = Math.min(...pool.map((i) => played[i]))
 		const least = pool.filter((i) => played[i] === fewest)
 		const fresh = least.filter((i) => i !== last)
@@ -955,6 +986,7 @@ export default function Party(props: { onLeave: () => void }) {
 		// A fresh shuffle for the next go, and a fresh start to its Standings.
 		resetCourses()
 		setChooser(undefined)
+		setPickKind(undefined)
 		setPickedAhead(undefined)
 		lastChooser = undefined
 		played = PLAYS.map(() => 0)
@@ -1100,6 +1132,7 @@ export default function Party(props: { onLeave: () => void }) {
 									cursor={cursor()}
 									onCursor={chooserControls() ? setCursor : undefined}
 									onPick={chooserControls() ? choose : undefined}
+									onKind={chooserControls() ? setPickKind : undefined}
 									controls={chooserControls()}
 								/>
 							)}

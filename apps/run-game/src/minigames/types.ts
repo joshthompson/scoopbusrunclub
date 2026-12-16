@@ -152,6 +152,12 @@ export interface MinigameRun {
 	/** Whether `racer`'s out of it, still to see it through: buried, in Potato Rain. */
 	out(racer: Racer): boolean
 	/**
+	 * Whether the out still move about with their own buttons: up on the
+	 * castle wall, in Sheep Herder; swimming, in the sea. Their phones keep
+	 * the arrows, as well as reactions. Not, if not said: they're held still.
+	 */
+	outMoves?: boolean
+	/**
 	 * Decided, but still with something to finish before the Round's over:
 	 * Scoop Slam's commentators, wrapping it up. The Round's held on till
 	 * it's false, its winner dancing. On the Host only.
@@ -459,8 +465,8 @@ export interface MinigameFrame {
 	/** When the crawlspace's trap door gave, by the race's ticks (-1 shut). */
 	hauntTrap?: number
 	// Sheep Herder's fields, below this line.
-	/** Sheep Herder: [round, stage (its place in `HERD_STAGES`), since (the race's ticks), the winner (their place in the racers, -1 not yet)]. */
-	herd?: [number, number, number, number]
+	/** Sheep Herder: [round, stage (its place in `HERD_STAGES`), since (the race's ticks), the winner (their place in the racers, -1 not yet), what was left on the round's clock as it ended (ticks)]. */
+	herd?: [number, number, number, number, number]
 	/** Its animals: [id, kind (its place in `ANIMAL_KINDS`), x, how high it's hopped, vx, facing, stage (its place in `ANIMAL_STAGES`), rider (their place in the racers, -1 nobody), how tired (out of 100), its rarer look (1: a black sheep, a stray Bactrian camel), which stray ride (its place in `STRAYS`, -1 none)]. */
 	herdAnimals?: [
 		number,
@@ -475,10 +481,11 @@ export interface MinigameFrame {
 		number,
 		number,
 	][]
-	/** The sneaky seagull, if it's about: [x, y, stage (its place in `GULL_STAGES`), since, facing, holding (their place in the racers, -1 nothing, -2 the crown)]. */
-	herdGull?: [number, number, number, number, number, number]
-	/** Who's out, by their place in the racers, in the order they went. */
+	/** The sneaky seagulls about: each [id, x, y, stage (its place in `GULL_STAGES`), since, facing, holding (their place in the racers, -1 nothing, -2 the crown)]. */
+	herdGulls?: [number, number, number, number, number, number, number][]
+	/** Who's out, by their place in the racers, in the order they went; and the round each went out in. */
 	herdOuts?: number[]
+	herdOutRounds?: number[]
 }
 
 /** Nothing held: what a bot holds with nothing to do. */

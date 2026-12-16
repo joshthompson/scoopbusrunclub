@@ -13,7 +13,7 @@ import { Goals } from '../ui/Goals'
 import { OUTLINED, Panel } from '../ui/Menu'
 import { onHover } from '../ui/hover'
 import { PLAYS } from './plays'
-import type { Choosing } from './protocol'
+import type { Choosing, PlayKind } from './protocol'
 import { playedNote } from './roomModes'
 
 /** How many courses to a row. */
@@ -21,6 +21,25 @@ const COLUMNS = 4
 /** Holding left or right, how long before it starts going on by itself, and then how often, in ms. */
 const REPEAT_AFTER = 320
 const REPEAT_EVERY = 110
+/** Its longest word's length: a long one ("Lollapascoopza", "Midnattsloppet") is set smaller, to fit a card. */
+const longestWord = (name: string) =>
+	Math.max(...name.split(/\s+/).map((w) => w.length))
+/** In a Mixup's list, the card that goes back to asking races or minigames, as the cursor's on it. */
+export const BACK = -1
+/** What each kind is called, asked which. */
+const KINDS: { kind: PlayKind; name: string; count: (n: number) => string }[] =
+	[
+		{
+			kind: 'race',
+			name: 'Race',
+			count: (n) => `${n} course${n === 1 ? '' : 's'}`,
+		},
+		{
+			kind: 'minigame',
+			name: 'Minigame',
+			count: (n) => `${n} minigame${n === 1 ? '' : 's'}`,
+		},
+	]
 
 /**
  * Pick and Choose, on the big screen: whoever's picking the next course,
@@ -28,6 +47,8 @@ const REPEAT_EVERY = 110
  * at it. Picked with their own controls, if they're at the big screen
  * (`controls`): left and right to go through them, down a row, jump to
  * pick; or clicked. On a phone, they pick on it, and everyone watches here.
+ * In a Mixup, races and minigames both, they're asked which first, so it's
+ * not one long list: then just those, with a card to go back.
  */
 export function CoursePick(props: {
 	choosing: Choosing
@@ -37,18 +58,48 @@ export function CoursePick(props: {
 	onCursor?: (course: number) => void
 	/** Picking it, here: none, if it's not picked here. */
 	onPick?: (course: number) => void
+	/** Saying races or minigames, here, in a Mixup; none, to be asked again. */
+	onKind?: (kind?: PlayKind) => void
 	/** Their controls, if they're picking with them here. */
 	controls?: () => Controls
 }) {
-	/** What can be picked (see `Choosing['pool']`), and where the cursor is along it. */
-	const pool = () => props.choosing.pool
+	/** Everything that can be picked (see `Choosing['pool']`). */
+	const all = () => props.choosing.pool
+	const ofKind = (kind: PlayKind) => all().filter((i) => PLAYS[i].kind === kind)
+	/** Courses and minigames both on offer: a Mixup, asked which first. */
+	const mixed = () =>
+		all().some((i) => !PLAYS[i].minigame) &&
+		all().some((i) => PLAYS[i].minigame)
+	/** Asking: races or minigames? */
+	const asking = () => mixed() && !props.choosing.kind
+	/** What's in the list now, and where the cursor is along it: in a Mixup, the card back first. */
+	const pool = () => {
+		const kind = props.choosing.kind
+		return mixed() && kind ? [BACK, ...ofKind(kind)] : all()
+	}
 	const at = () => Math.max(0, pool().indexOf(props.cursor))
 	const move = (by: number) => {
 		play('move')
 		const count = pool().length
 		props.onCursor?.(pool()[(((at() + by) % count) + count) % count])
 	}
+	/** Asking, the one they're on: the kind of course the cursor's on, to start with. */
+	const [side, setSide] = createSignal<PlayKind>(
+		PLAYS[props.cursor]?.kind ?? 'race',
+	)
+	const pickKind = (kind?: PlayKind) => {
+		if (!props.onKind) return
+		play('select')
+		if (kind) {
+			// On to the list, on the one they were on, if it's one of these.
+			const these = ofKind(kind)
+			if (!these.includes(props.cursor)) props.onCursor?.(these[0])
+			setSide(kind)
+		}
+		props.onKind(kind)
+	}
 	const pick = (course: number) => {
+		if (course === BACK) return pickKind(undefined)
 		if (!props.onPick) return
 		play('select')
 		props.onPick(course)
@@ -66,6 +117,16 @@ export function CoursePick(props: {
 		// Whatever was held as it opened, let go of first: the jump that
 		// ended the last Round isn't a pick.
 		was ??= held
+		if (asking()) {
+			const flip = held.right || held.left
+			if (flip && !(was.right || was.left)) {
+				play('move')
+				setSide(side() === 'race' ? 'minigame' : 'race')
+			}
+			if (held.up && !was.up) pickKind(side())
+			was = held
+			return
+		}
 		const by = held.right ? 1 : held.left ? -1 : held.down ? COLUMNS : 0
 		const wasBy = was.right ? 1 : was.left ? -1 : was.down ? COLUMNS : 0
 		if (by && by !== wasBy) {
@@ -97,15 +158,16 @@ export function CoursePick(props: {
 	createEffect(() => showSoon(props.cursor))
 	onCleanup(() => window.clearTimeout(settle))
 
-	/** Courses and minigames both on offer: only then is "Minigame" worth saying. */
-	const mixed = () => pool().some((i) => !PLAYS[i].minigame)
-
 	return (
 		<div style={styles.screen}>
 			<div style={styles.title}>
 				<span style={{ ...styles.chip, background: props.choosing.colour }} />
-				{props.choosing.name || `P${props.choosing.number}`}: pick the next
-				course
+				{props.choosing.name || `P${props.choosing.number}`}:{' '}
+				{asking()
+					? 'a race, or a minigame?'
+					: props.choosing.kind === 'minigame' && mixed()
+						? 'pick the next minigame'
+						: 'pick the next course'}
 				<span
 					style={{
 						...styles.clock,
@@ -115,65 +177,131 @@ export function CoursePick(props: {
 					{props.choosing.secondsLeft}
 				</span>
 			</div>
-			<div style={styles.body}>
-				<Panel style={styles.previewPanel}>
-					{/* A minigame's arena is drawn by the game, not the course: its
-					    look would only be bare sky and grass, so it has none. */}
-					<Show when={!PLAYS[props.cursor]?.minigame}>
-						<div style={styles.window}>
-							<Show when={PLAYS[shown()]?.course} keyed>
-								{(course) => (
-									<CoursePreview course={course} width={300} height={169} />
-								)}
-							</Show>
-						</div>
-					</Show>
-					<div style={styles.previewName}>
-						{PLAYS[props.cursor]?.course.name}
-					</div>
-					{/* A minigame's goals say how it's won; a course has its blurb. */}
-					<Show
-						when={PLAYS[props.cursor]?.minigame}
-						keyed
-						fallback={
-							<div style={styles.blurb}>
-								{PLAYS[props.cursor]?.course.blurb}
-							</div>
-						}
-					>
-						{(minigame) => <Goals goals={minigame.goals} size={18} />}
-					</Show>
-				</Panel>
-				<div style={styles.grid}>
-					<For each={pool()}>
-						{(i) => (
+			<Show when={asking()}>
+				<div style={styles.kinds}>
+					<For each={KINDS}>
+						{(k) => (
 							<button
 								type="button"
 								style={{
-									...styles.card,
-									...(i === props.cursor ? styles.cardOn : {}),
-									...(played(i).dim && i !== props.cursor
-										? styles.cardPlayed
-										: {}),
-									cursor: props.onPick ? 'pointer' : 'default',
+									...styles.kind,
+									...(props.onKind && side() === k.kind ? styles.cardOn : {}),
+									cursor: props.onKind ? 'pointer' : 'default',
 								}}
 								onMouseEnter={
-									props.onPick ? onHover(() => props.onCursor?.(i)) : undefined
+									props.onKind ? onHover(() => setSide(k.kind)) : undefined
 								}
-								onClick={() => pick(i)}
+								onClick={() => pickKind(k.kind)}
 							>
-								<span style={styles.cardName}>{PLAYS[i].course.name}</span>
-								<Show when={mixed() && PLAYS[i].minigame}>
-									<span style={styles.cardNote}>Minigame</span>
-								</Show>
-								<Show when={played(i).note}>
-									{(note) => <span style={styles.cardNote}>{note()}</span>}
-								</Show>
+								<span style={styles.kindName}>{k.name}</span>
+								<span style={styles.kindCount}>
+									{k.count(ofKind(k.kind).length)}
+								</span>
 							</button>
 						)}
 					</For>
 				</div>
-			</div>
+			</Show>
+			<Show when={!asking()}>
+				<div style={styles.body}>
+					<Panel style={styles.previewPanel}>
+						{/* A minigame's arena is drawn by the game, not the course: its
+					    look would only be bare sky and grass, so it has none. */}
+						<Show
+							when={props.cursor !== BACK && !PLAYS[props.cursor]?.minigame}
+						>
+							<div style={styles.window}>
+								<Show when={PLAYS[shown()]?.course} keyed>
+									{(course) => (
+										<CoursePreview course={course} width={300} height={169} />
+									)}
+								</Show>
+							</div>
+						</Show>
+						<div style={styles.previewName}>
+							{props.cursor === BACK
+								? 'Back'
+								: PLAYS[props.cursor]?.course.name}
+						</div>
+						<Show when={props.cursor === BACK}>
+							<div style={styles.blurb}>
+								A race instead, or a minigame: back to picking which.
+							</div>
+						</Show>
+						{/* A minigame's goals say how it's won; a course has its blurb. */}
+						<Show
+							when={PLAYS[props.cursor]?.minigame}
+							keyed
+							fallback={
+								<div style={styles.blurb}>
+									{PLAYS[props.cursor]?.course.blurb}
+								</div>
+							}
+						>
+							{(minigame) => <Goals goals={minigame.goals} size={18} />}
+						</Show>
+					</Panel>
+					<div style={styles.grid}>
+						<For each={pool()}>
+							{(i) =>
+								i === BACK ? (
+									<button
+										type="button"
+										style={{
+											...styles.card,
+											...(i === props.cursor ? styles.cardOn : {}),
+											cursor: props.onKind ? 'pointer' : 'default',
+										}}
+										onMouseEnter={
+											props.onKind
+												? onHover(() => props.onCursor?.(i))
+												: undefined
+										}
+										onClick={() => pick(i)}
+									>
+										<span style={styles.cardName}>
+											← {props.choosing.kind === 'race' ? 'Minigames' : 'Races'}
+										</span>
+									</button>
+								) : (
+									<button
+										type="button"
+										style={{
+											...styles.card,
+											...(i === props.cursor ? styles.cardOn : {}),
+											...(played(i).dim && i !== props.cursor
+												? styles.cardPlayed
+												: {}),
+											cursor: props.onPick ? 'pointer' : 'default',
+										}}
+										onMouseEnter={
+											props.onPick
+												? onHover(() => props.onCursor?.(i))
+												: undefined
+										}
+										onClick={() => pick(i)}
+									>
+										<span
+											style={{
+												...styles.cardName,
+												'font-size':
+													longestWord(PLAYS[i].course.name) > 12
+														? '12px'
+														: '15px',
+											}}
+										>
+											{PLAYS[i].course.name}
+										</span>
+										<Show when={played(i).note}>
+											{(note) => <span style={styles.cardNote}>{note()}</span>}
+										</Show>
+									</button>
+								)
+							}
+						</For>
+					</div>
+				</div>
+			</Show>
 		</div>
 	)
 }
@@ -266,5 +394,29 @@ const styles = {
 		'border-color': 'rgba(255, 255, 255, 0.4)',
 	},
 	cardName: { 'font-size': '15px', 'line-height': 1.1 },
+	/** Asked first, in a Mixup: two big cards, races or minigames. */
+	kinds: {
+		flex: 1,
+		display: 'flex',
+		gap: '24px',
+		width: '100%',
+		'max-width': '760px',
+		padding: '20px 0 40px',
+		'box-sizing': 'border-box',
+	},
+	kind: {
+		flex: 1,
+		display: 'flex',
+		'flex-direction': 'column',
+		'justify-content': 'center',
+		'align-items': 'center',
+		gap: '12px',
+		background: 'rgba(15, 31, 41, 0.9)',
+		color: 'white',
+		border: '4px solid white',
+		'font-family': 'var(--font-pixel)',
+	},
+	kindName: { 'font-size': '48px' },
+	kindCount: { 'font-size': '20px' },
 	cardNote: { 'font-size': '11px' },
 } satisfies Record<string, JSX.CSSProperties>

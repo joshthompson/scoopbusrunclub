@@ -794,6 +794,11 @@ function InRoom(props: {
 												? (course) => send({ type: 'choose', course })
 												: undefined
 										}
+										onKind={
+											mine()
+												? (kind) => send({ type: 'chooseKind', kind })
+												: undefined
+										}
 										controls={mine() ? anyControls : undefined}
 									/>
 								)

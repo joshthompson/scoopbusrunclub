@@ -28,6 +28,7 @@ import { ARENA_LEFT } from '../minigames/arena'
 import {
 	type Animal,
 	GULL_CROWN,
+	type Gull,
 	herdOf,
 	strayLook,
 } from '../minigames/sheepHerder'
@@ -193,8 +194,8 @@ export function createSheepHerder(world: World) {
 			const w = Math.max(16, 44 - a.lift * 0.3)
 			rect(a.x - w / 2, GROUND_Y - 2, w, 4, 'rgba(29,29,29,0.25)')
 		}
-		const g = show.gull
-		if (g && g.stage !== 'leaving' && g.y > 0) {
+		for (const g of show.gulls) {
+			if (g.stage === 'leaving' || g.y <= 0) continue
 			const near = Math.max(0, Math.min(1, 1 - (GROUND_Y - g.y) / 300))
 			const w = 20 + near * 30
 			rect(
@@ -245,7 +246,8 @@ export function createSheepHerder(world: World) {
 	// little down behind the merlons, their feet hidden, and showing through
 	// the gaps.
 	const parapet = layer('sheep-herder-parapet', 'furby', (ctx) => {
-		if (!show.outs.length && show.gull?.stage !== 'carrying') return
+		if (!show.outs.length && !show.gulls.some((g) => g.stage === 'carrying'))
+			return
 		const castle = cachedArt(
 			'castle',
 			CASTLE_WIDTH,
@@ -268,9 +270,15 @@ export function createSheepHerder(world: World) {
 	})
 
 	const front = layer('sheep-herder-gull', 'furby', (ctx, now, image) => {
-		const g = show.gull
-		if (!g) return
-		// Whatever it's holding, hanging from its feet: the crown.
+		for (const g of show.gulls) paintGull(ctx, now, image, g)
+	})
+	/** A seagull, flapping, and whatever it's holding hanging from its feet: the crown. */
+	function paintGull(
+		ctx: CanvasRenderingContext2D,
+		now: number,
+		image: DrawPainting['image'],
+		g: Gull,
+	) {
 		if (g.holding === GULL_CROWN) {
 			const art = hatArt({ kind: 'crown' })
 			paintPicture(
@@ -295,7 +303,7 @@ export function createSheepHerder(world: World) {
 						? SEAGULL.up
 						: SEAGULL.down
 		sprite(ctx, image, src, g.x, g.y, SEAGULL_WIDTH, SEAGULL_HEIGHT, g.facing)
-	})
+	}
 
 	return [behind, parapet, front]
 }

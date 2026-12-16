@@ -572,6 +572,8 @@ function startIcebergBump(world: World): MinigameRun {
 		},
 		done,
 		out: inSea,
+		// Out, swimming about.
+		outMoves: true,
 		// "Penguins!", big, as they start coming.
 		announce: () => {
 			if (world.order()) return undefined

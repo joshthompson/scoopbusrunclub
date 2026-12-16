@@ -598,6 +598,8 @@ function startMemoryDunk(world: World): MinigameRun {
 		note: noteOf,
 		done,
 		out: inSea,
+		// Out, swimming about.
+		outMoves: true,
 		bot,
 		timeNote: (racer) => {
 			// On your own, the length reached; against others, what the board says.

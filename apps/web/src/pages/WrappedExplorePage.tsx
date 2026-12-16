@@ -123,9 +123,21 @@ function twinklesFor(slideId: string) {
 /** Background, not foreground — the story is the thing being watched. */
 const MUSIC_VOLUME = 0.4
 
-/** A year gets one of the two tracks, so consecutive years don't sound alike. */
+/**
+ * The tracks a year's story can get, in turn, counting back from 2026's.
+ * 2026 keeps the one it launched with; 2025 keeps its own too.
+ */
+const TRACKS = [
+	'/audio/JzzFpCOaCic.mp3',
+	'/audio/9waDB_HmNvs.mp3',
+	'/audio/parkrun-the-musical.m4a',
+]
+const TRACKS_FROM_YEAR = 2026
+
+/** A year gets one of the tracks in rotation, so consecutive years don't sound alike. */
 function trackForYear(year: number): string {
-	return year % 2 === 0 ? '/audio/JzzFpCOaCic.mp3' : '/audio/9waDB_HmNvs.mp3'
+	const back = TRACKS_FROM_YEAR - year
+	return TRACKS[((back % TRACKS.length) + TRACKS.length) % TRACKS.length]
 }
 
 function readMuted(): boolean {
