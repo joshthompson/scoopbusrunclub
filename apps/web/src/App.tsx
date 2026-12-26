@@ -151,7 +151,7 @@ const App: Component = () => {
 		const r = results()
 		const u = runners()
 		if (!r || !u || r.length === 0 || u.length === 0) return undefined
-		return getOrBuildCelebrationData(r, u, volunteers() ?? [])
+		return getOrBuildCelebrationData(r, u, volunteers())
 	})
 
 	// Bundle the header's data once all sources are loaded, so the header can be

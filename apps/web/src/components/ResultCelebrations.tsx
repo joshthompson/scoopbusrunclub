@@ -86,6 +86,7 @@ const TAG_COLORS = {
 	runTimeTenDays: 'var(--green-teal-dark)',
 	runTimeFortnight: 'var(--blue-cyan)',
 	runTimeMonth: 'var(--pink-hot)',
+	theReturn: 'var(--orange-600)',
 } as const
 
 const TAG_EMOJIS = {
@@ -127,6 +128,7 @@ const TAG_EMOJIS = {
 	runTimeTenDays: '🔟',
 	runTimeFortnight: '🌗',
 	runTimeMonth: '🌕',
+	theReturn: '🪃',
 } as const
 
 const EVENT_LIST_ACHIEVEMENTS: EventListAchievement[] = [
@@ -767,6 +769,101 @@ function buildRunTimeMilestoneMap(
 }
 
 // ---------------------------------------------------------------------------
+// The Return Of … maps
+// ---------------------------------------------------------------------------
+
+const RETURN_MONTHS = 3
+
+/**
+ * "YYYY-MM-DD" a number of calendar months later, held to the end of a shorter
+ * month: 30 November plus three is 28 February.
+ */
+function addMonths(date: string, months: number): string {
+	const [year, month, day] = date.split('-').map(Number)
+	const lastDay = new Date(Date.UTC(year, month + months, 0)).getUTCDate()
+	return new Date(Date.UTC(year, month - 1 + months, Math.min(day, lastDay)))
+		.toISOString()
+		.slice(0, 10)
+}
+
+interface ReturnMaps {
+	returnRunMap: Map<string, string>
+	returnVolunteerMap: Map<string, string>
+}
+
+/**
+ * The Return Of …: a member's first run or volunteering after at least
+ * RETURN_MONTHS without either. Can be earned multiple times. A return where
+ * they both ran and volunteered goes to the run alone, so it counts once.
+ *
+ * Without the volunteers there's no telling who was really away, so nobody
+ * earns it until they've loaded.
+ *
+ * Maps: "parkrunId:date:event:eventNumber" → the member's name
+ */
+function buildReturnMaps(
+	results: RunResultItem[],
+	volunteers: VolunteerItem[] | undefined,
+): ReturnMaps {
+	const returnRunMap = new Map<string, string>()
+	const returnVolunteerMap = new Map<string, string>()
+	if (!volunteers) return { returnRunMap, returnVolunteerMap }
+
+	const nameMap = buildRunnerNameMap()
+
+	interface Appearance {
+		date: string
+		eventNumber: number
+		key: string
+		name: string
+		isRun: boolean
+	}
+	const byRunner = new Map<string, Appearance[]>()
+	const add = (
+		item: RunResultItem | VolunteerItem,
+		fallbackName: string,
+		isRun: boolean,
+	) => {
+		if (!byRunner.has(item.parkrunId)) byRunner.set(item.parkrunId, [])
+		byRunner.get(item.parkrunId)?.push({
+			date: item.date,
+			eventNumber: item.eventNumber,
+			key: `${item.parkrunId}:${item.date}:${item.event}:${item.eventNumber}`,
+			name: nameMap.get(item.parkrunId) ?? fallbackName,
+			isRun,
+		})
+	}
+	for (const run of results) add(run, run.runnerName, true)
+	for (const vol of volunteers) add(vol, vol.volunteerName, false)
+
+	for (const appearances of byRunner.values()) {
+		appearances.sort(
+			(a, b) =>
+				a.date.localeCompare(b.date) ||
+				Number(b.isRun) - Number(a.isRun) ||
+				a.eventNumber - b.eventNumber,
+		)
+		for (let i = 1; i < appearances.length; i++) {
+			const { date, key, name, isRun } = appearances[i]
+			if (date < addMonths(appearances[i - 1].date, RETURN_MONTHS)) continue
+			const map = isRun ? returnRunMap : returnVolunteerMap
+			map.set(key, name)
+		}
+	}
+
+	return { returnRunMap, returnVolunteerMap }
+}
+
+function returnTag(name: string): CelebrationTag {
+	return {
+		label: `The Return Of ${formatName(name)}`,
+		description: `Back at parkrun after ${RETURN_MONTHS}+ months away`,
+		emoji: TAG_EMOJIS.theReturn,
+		color: TAG_COLORS.theReturn,
+	}
+}
+
+// ---------------------------------------------------------------------------
 // Palindrome Pal map
 // ---------------------------------------------------------------------------
 
@@ -1046,6 +1143,10 @@ export interface CelebrationData {
 	volunteerMilestoneMap: Map<string, number>
 	/** "parkrunId:date:event:eventNumber" → total run time hours it passed */
 	runTimeMilestoneMap: Map<string, number[]>
+	/** "parkrunId:date:event:eventNumber" → name of the member whose run was a return */
+	returnRunMap: Map<string, string>
+	/** The same, for returns made by volunteering */
+	returnVolunteerMap: Map<string, string>
 }
 
 /** Call once per render cycle (inside a createMemo) to pre-compute all celebration lookups. */
@@ -1077,6 +1178,7 @@ export function buildCelebrationData(
 		hagaStreakMap: buildHagaStreakMap(results),
 		volunteerMilestoneMap: buildVolunteerMilestoneMap(volunteers ?? []),
 		runTimeMilestoneMap: buildRunTimeMilestoneMap(results),
+		...buildReturnMaps(results, volunteers),
 	}
 }
 
@@ -1140,12 +1242,13 @@ function deserializeCelebrationData(raw: string): CelebrationData {
 // Cached celebration data — compute once per fetch cycle
 // ---------------------------------------------------------------------------
 
-const CELEBRATION_CACHE_KEY = 'celebrations:v4'
+const CELEBRATION_CACHE_KEY = 'celebrations:v5'
 
 /**
  * Returns cached CelebrationData if available, otherwise builds it from
  * the supplied results/runners and stores it in localStorage with the same
- * TTL as the result data.
+ * TTL as the result data. Leave `volunteers` out while they're still loading:
+ * what's built without them is incomplete, so it isn't stored.
  */
 export function getOrBuildCelebrationData(
 	results: RunResultItem[],
@@ -1162,7 +1265,9 @@ export function getOrBuildCelebrationData(
 	}
 
 	const data = buildCelebrationData(results, runners, volunteers)
-	setCache(CELEBRATION_CACHE_KEY, serializeCelebrationData(data))
+	if (volunteers) {
+		setCache(CELEBRATION_CACHE_KEY, serializeCelebrationData(data))
+	}
 	return data
 }
 
@@ -1510,6 +1615,12 @@ const celebrationRules: ((
 			const { hours: _, ...tag } = milestone
 			return [tag]
 		}),
+
+	// The Return Of …
+	({ data, resultKey }) => {
+		const name = data.returnRunMap.get(resultKey)
+		return name !== undefined ? returnTag(name) : null
+	},
 ]
 
 export function getCelebrationTags(
@@ -1581,6 +1692,9 @@ export function getVolunteerCelebrationTags(
 			color: TAG_COLORS.volunteerMilestone,
 		})
 	}
+
+	const returnName = data.returnVolunteerMap.get(key)
+	if (returnName !== undefined) result.push(returnTag(returnName))
 
 	if (roles.includes('Loppansvarig')) {
 		result.push({
