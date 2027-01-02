@@ -1,0 +1,1 @@
+import{Cr as e}from"./index-Bfylq7jN.js";function t(){let t,n=!1,r=async()=>{if(!(n||document.visibilityState!==`visible`)&&(!t||t.released))try{let e=await navigator.wakeLock?.request(`screen`);n?e?.release():t=e}catch{}};r(),document.addEventListener(`visibilitychange`,r),e(()=>{n=!0,document.removeEventListener(`visibilitychange`,r),t?.release().catch(()=>{})})}export{t};
