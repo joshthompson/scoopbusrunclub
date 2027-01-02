@@ -1,12 +1,6 @@
-import {
-	For,
-	type JSX,
-	Show,
-	createEffect,
-	createSignal,
-	on,
-	onCleanup,
-} from 'solid-js'
+import type { JSX } from '@solidjs/web'
+import { createSignal } from 'scoopjs'
+import { For, Show, createEffect, onCleanup } from 'solid-js'
 import { COURSES } from '../courses'
 import {
 	ONLINE,
@@ -84,14 +78,16 @@ export function HighScoresScreen(props: { onBack: () => void }) {
 	const allLevels = () => current().id === ALL_LEVELS
 	/** Whether the table's been asked for and couldn't be got. */
 	const [failed, setFailed] = createSignal(!ONLINE)
-	createEffect(() => {
-		if (!ONLINE) return
-		const id = current().id
-		setFailed(false)
-		fetchTable(id).then((table) => {
-			if (!table && current().id === id) setFailed(true)
-		})
-	})
+	createEffect(
+		() => (ONLINE ? current().id : undefined),
+		(id) => {
+			if (id === undefined) return
+			setFailed(false)
+			fetchTable(id).then((table) => {
+				if (!table && current().id === id) setFailed(true)
+			})
+		},
+	)
 	/** The table's rows, and the player's own too if it's further down. */
 	const rows = (): Row[] | undefined => {
 		const fetched = onlineTable(current().id)
@@ -143,10 +139,8 @@ export function HighScoresScreen(props: { onBack: () => void }) {
 	// When a table's rows first come in, not on every refetch, so scrolling
 	// by hand isn't undone.
 	createEffect(
-		on(
-			() => rows()?.length,
-			() => queueMicrotask(showMine),
-		),
+		() => rows()?.length,
+		() => queueMicrotask(showMine),
 	)
 	/** Where the name and rows are, turning: see `flip`. */
 	const turning = (): JSX.CSSProperties => ({

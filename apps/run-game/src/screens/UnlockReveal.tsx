@@ -1,4 +1,5 @@
-import { For, type JSX, Show, onMount } from 'solid-js'
+import type { JSX } from '@solidjs/web'
+import { For, Show, onSettled } from 'solid-js'
 import { headTop } from '../draw/heads'
 import { touchScreen } from '../input'
 import type { Playable } from '../runners/playable'
@@ -54,7 +55,7 @@ export function UnlockReveal(props: {
 	count: number
 	onContinue: () => void
 }) {
-	onMount(() => play('cheer'))
+	onSettled(() => play('cheer'))
 	const last = () => props.number === props.count
 	/** As big as they fit, their own hat on too, if they've one. */
 	const scale = () =>

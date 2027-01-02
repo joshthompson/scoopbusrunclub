@@ -1,5 +1,4 @@
-import { Key } from 'scoopjs'
-import { createSignal } from 'solid-js'
+import { Key, createSignal } from 'scoopjs'
 
 export type Action = 'left' | 'right' | 'up' | 'down'
 

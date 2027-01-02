@@ -1,5 +1,5 @@
 import { runners } from '@/data/runners'
-import { createSignal } from 'solid-js'
+import { createSignal } from 'scoopjs'
 import { TEAM_COLOURS } from '../game/teams'
 import { BONUS_RUNNERS } from './bonus'
 import { type Swap, partOf, swapAll, swapsFor } from './colourParts'

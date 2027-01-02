@@ -1,4 +1,5 @@
-import type { JSX } from 'solid-js'
+import type { JSX } from '@solidjs/web'
+import { freshStyle } from './freshStyle'
 
 /**
  * A key on a keyboard, wherever one's shown: a white cap with a grey edge
@@ -18,13 +19,13 @@ export function Key(props: {
 	const wide = () => props.children.length > 1
 	return (
 		<span
-			style={{
+			style={freshStyle({
 				...styles.key,
 				...SIZES[size()],
 				...(wide() ? WIDE[size()] : {}),
 				...(props.tone === 'accent' ? styles.accent : {}),
 				...(props.tone === 'off' ? styles.off : {}),
-			}}
+			})}
 		>
 			{props.children}
 		</span>

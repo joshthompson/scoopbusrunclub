@@ -1,14 +1,13 @@
 import { createRunnerFrames } from '@/utils/createRunnerFrames'
+import type { JSX } from '@solidjs/web'
+import { createSignal } from 'scoopjs'
 import {
 	For,
-	type JSX,
 	Match,
 	Show,
 	Switch,
 	createEffect,
 	createMemo,
-	createSignal,
-	on,
 	onCleanup,
 } from 'solid-js'
 import { touchScreen } from '../input'
@@ -32,6 +31,7 @@ import { play } from '../sfx'
 import { Menu, OUTLINED, OUTLINED_FLAT, Panel } from '../ui/Menu'
 import { RunStrip } from '../ui/RunStrip'
 import { RunnerStage, nameSize } from '../ui/RunnerStage'
+import { freshStyle } from '../ui/freshStyle'
 import { onHover } from '../ui/hover'
 
 /** The row's next value along: `by` steps, wrapping round. */
@@ -102,43 +102,48 @@ export function RunnerEditor(props: {
 	// A little hop whenever the look changes, so every press shows. Not on
 	// opening.
 	createEffect(
-		on(
-			avatar,
-			() =>
-				stageEl?.animate(
-					[
-						{ transform: 'scale(1)' },
-						{ transform: 'scale(1.06)' },
-						{ transform: 'scale(1)' },
-					],
-					{ duration: 180, easing: 'steps(3)' },
-				),
-			{ defer: true },
-		),
+		avatar,
+		() => {
+			stageEl?.animate(
+				[
+					{ transform: 'scale(1)' },
+					{ transform: 'scale(1.06)' },
+					{ transform: 'scale(1)' },
+				],
+				{ duration: 180, easing: 'steps(3)' },
+			)
+		},
+		{ defer: true },
 	)
 
 	// The selected row going (the bald have no hair colour) leaves the
 	// selection on the row above it.
-	createEffect(() => {
-		const at = selection()
-		if (at === 'actions' || rows().includes(at)) return
-		setSelection(
-			ROWS.slice(0, ROWS.indexOf(at))
-				.reverse()
-				.find((row) => rows().includes(row)) ?? ROWS[0],
-		)
-	})
+	createEffect(
+		() => {
+			const at = selection()
+			if (at === 'actions' || rows().includes(at)) return undefined
+			return (
+				ROWS.slice(0, ROWS.indexOf(at))
+					.reverse()
+					.find((row) => rows().includes(row)) ?? ROWS[0]
+			)
+		},
+		(row) => {
+			if (row) setSelection(row)
+		},
+	)
 	// The name's typed into while it's selected, and let go of when it's not, so
 	// W, A, S and D move about again. Not straight away, or the key that opened
 	// the editor (E) would be typed into it. Let go of while a question's up,
 	// too, so nothing pressed under it changes the name, and taken back after.
-	createEffect(() => {
-		if (confirming()) return nameInput?.blur()
-		if (selection() === ROWS[0]) setTimeout(() => nameInput?.focus())
-		else nameInput?.blur()
-	})
-	createEffect(() => {
-		const at = selection()
+	createEffect(
+		() => !confirming() && selection() === ROWS[0],
+		(typing) => {
+			if (typing) setTimeout(() => nameInput?.focus())
+			else nameInput?.blur()
+		},
+	)
+	createEffect(selection, (at) => {
 		if (at !== 'actions')
 			rowElements.get(at)?.scrollIntoView({ block: 'nearest' })
 	})
@@ -316,14 +321,14 @@ export function RunnerEditor(props: {
 								return (
 									<div
 										ref={(el) => rowElements.set(row, el)}
-										style={{
+										style={freshStyle({
 											...styles.row,
 											...(big ? styles.rowBig : {}),
 											...(big && row.kind === 'colour'
 												? styles.rowColourBig
 												: {}),
 											...(isSelected() ? styles.rowSelected : {}),
-										}}
+										})}
 										onMouseEnter={onHover(() => select(row))}
 									>
 										<span
@@ -347,10 +352,10 @@ export function RunnerEditor(props: {
 																...(isSelected() ? styles.inputSelected : {}),
 															}}
 															value={name()}
-															maxLength={MAX_RUNNER_NAME_LENGTH}
+															maxlength={MAX_RUNNER_NAME_LENGTH}
 															placeholder="Who's running?"
 															autocomplete="off"
-															spellcheck={false}
+															spellcheck="false"
 															onInput={(event) => {
 																setName(event.currentTarget.value)
 																setProblem(undefined)
@@ -400,12 +405,12 @@ export function RunnerEditor(props: {
 							return (
 								<button
 									type="button"
-									style={{
+									style={freshStyle({
 										...styles.action,
 										...(big ? styles.actionBig : {}),
 										...(which === 'delete' ? styles.actionDelete : {}),
 										...(isSelected() ? styles.actionSelected : {}),
-									}}
+									})}
 									onMouseEnter={onHover(() => {
 										if (isSelected()) return
 										setSelection('actions')

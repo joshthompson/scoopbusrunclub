@@ -1,12 +1,6 @@
-import {
-	For,
-	type JSX,
-	Show,
-	createEffect,
-	createSignal,
-	on,
-	onCleanup,
-} from 'solid-js'
+import type { JSX } from '@solidjs/web'
+import { createSignal } from 'scoopjs'
+import { For, Show, createEffect, onCleanup } from 'solid-js'
 import { letterArt } from '../courses/kit/pixelArt'
 import { play } from '../sfx'
 import { onHover } from './hover'
@@ -100,18 +94,21 @@ export function Menu(props: {
 		props.selected ?? props.initial ?? 0,
 	)
 	createEffect(
-		on(
-			() => props.selected,
-			(index) => {
-				if (index !== undefined) setSelected(index)
-			},
-			{ defer: true },
-		),
+		() => props.selected,
+		(index) => {
+			if (index !== undefined) setSelected(index)
+		},
+		{ defer: true },
 	)
-	createEffect(() => props.onChange?.(selected()))
+	createEffect(selected, (index) => {
+		props.onChange?.(index)
+	})
 	// If the list gets shorter, stay on it.
-	createEffect(() =>
-		setSelected((i) => Math.min(i, Math.max(0, props.items.length - 1))),
+	createEffect(
+		() => props.items.length,
+		(length) => {
+			setSelected((i) => Math.min(i, Math.max(0, length - 1)))
+		},
 	)
 
 	const move = (by: -1 | 1) => {
@@ -191,7 +188,7 @@ export function Menu(props: {
 										width={18}
 										height={24}
 										class="pixelated"
-										draggable={false}
+										draggable="false"
 										style={{ display: 'block', margin: '0 auto' }}
 									/>
 								</Show>
@@ -210,7 +207,7 @@ export function Menu(props: {
 									width={20}
 									height={20}
 									class="pixelated"
-									draggable={false}
+									draggable="false"
 									style={{
 										display: 'block',
 										visibility: isSelected() ? 'visible' : 'hidden',

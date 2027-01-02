@@ -1,4 +1,4 @@
-import type { JSX } from 'solid-js'
+import type { JSX } from '@solidjs/web'
 import crouch from '../../assets/rides/camel-crouch.png'
 import leap from '../../assets/rides/camel-leap.png'
 import sit from '../../assets/rides/camel-sit.png'

@@ -1,5 +1,10 @@
-import { type DrawImage, createController, createObjectSignal } from 'scoopjs'
-import { type JSX, createSignal } from 'solid-js'
+import type { JSX } from '@solidjs/web'
+import {
+	type DrawImage,
+	createController,
+	createObjectSignal,
+	createSignal,
+} from 'scoopjs'
 import { seeded } from '../courses/kit/seeded'
 import type { Secret, SecretLook } from '../courses/types'
 import { TICK_MS, VIEW_HEIGHT } from '../game/constants'

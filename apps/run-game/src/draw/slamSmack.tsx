@@ -118,12 +118,12 @@ function Flier(props: { world: World; smack: SlamSmack; since: number }) {
 function Crack(props: { smack: SlamSmack; since: number }) {
 	let canvas: HTMLCanvasElement | undefined
 	// Painted once a smack, not each tick (a Remote Player's is a new one each frame).
-	const smack = createMemo(() => props.smack, undefined, {
+	const smack = createMemo(() => props.smack, {
 		equals: (a, b) => a.seed === b.seed && a.at === b.at,
 	})
-	createEffect(() => {
+	createEffect(smack, (smack) => {
 		const ctx = canvas?.getContext('2d')
-		if (ctx) paintCrack(ctx, smack())
+		if (ctx) paintCrack(ctx, smack)
 	})
 	const opacity = () => {
 		const age = props.since - SMACK_FLIES

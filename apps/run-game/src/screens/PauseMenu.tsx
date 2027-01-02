@@ -1,4 +1,6 @@
-import { For, type JSX, Show, createSignal, onCleanup } from 'solid-js'
+import type { JSX } from '@solidjs/web'
+import { createSignal } from 'scoopjs'
+import { For, Show, onCleanup } from 'solid-js'
 import { debugMenuOpen } from '../draw/debugOpen'
 import { touchScreen } from '../input'
 import {

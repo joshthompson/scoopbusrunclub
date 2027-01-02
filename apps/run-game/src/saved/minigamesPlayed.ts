@@ -1,4 +1,4 @@
-import { createSignal } from 'solid-js'
+import { createSignal } from 'scoopjs'
 import { medalledMinigames } from './medals'
 import { STORAGE_PREFIX } from './storagePrefix'
 

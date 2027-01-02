@@ -1,5 +1,6 @@
 import busEmoji from '@/assets/emoji/bus.png'
-import { For, type JSX } from 'solid-js'
+import type { JSX } from '@solidjs/web'
+import { For } from 'solid-js'
 import mudAsset from '../assets/obstacles/mud.png'
 import mummyAsset from '../assets/obstacles/mummy.png'
 import { ROCK } from '../courses/kit/rock'

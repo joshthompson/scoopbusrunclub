@@ -1,4 +1,4 @@
-import { createSignal } from 'solid-js'
+import { createSignal } from 'scoopjs'
 
 /**
  * Whether the debug menu's open (see `DebugMenu`): the pause menu and the

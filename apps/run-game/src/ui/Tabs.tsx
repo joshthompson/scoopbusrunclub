@@ -1,5 +1,7 @@
-import { For, type JSX, Show, onCleanup } from 'solid-js'
+import type { JSX } from '@solidjs/web'
+import { For, Show, onCleanup } from 'solid-js'
 import { Key } from './Key'
+import { freshStyle } from './freshStyle'
 
 export interface Tab<T extends string> {
 	id: T
@@ -69,16 +71,16 @@ export function Tabs<T extends string>(props: {
 						<button
 							type="button"
 							role="tab"
-							aria-selected={picked()}
+							aria-selected={picked() ? 'true' : 'false'}
 							aria-controls={props.controls}
 							// Tab's taken to move between them (above), so none's
 							// focused by it.
-							tabIndex={-1}
-							style={{
+							tabindex={-1}
+							style={freshStyle({
 								...styles.tab,
 								...(i() > 0 ? styles.after : {}),
 								...(picked() ? styles.picked : {}),
-							}}
+							})}
 							// Nor by a click: its keys work from anywhere, and focused,
 							// it'd get the browser's ring round it.
 							onMouseDown={(event) => event.preventDefault()}

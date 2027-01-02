@@ -1,12 +1,7 @@
 import busEmoji from '@/assets/emoji/bus.png'
-import {
-	For,
-	type JSX,
-	Show,
-	createEffect,
-	createSignal,
-	onCleanup,
-} from 'solid-js'
+import type { JSX } from '@solidjs/web'
+import { createSignal } from 'scoopjs'
+import { For, Show, createEffect, onCleanup, onSettled } from 'solid-js'
 import { COURSES } from '../courses'
 import { levelCollectables } from '../courses/collectables'
 import { ENDLESS, ENDLESS_GOALS } from '../courses/endless'
@@ -107,9 +102,12 @@ export function CourseSelect(props: {
 		races: CHOICES.races[0],
 		minigames: CHOICES.minigames[0],
 	}
-	createEffect(() => {
-		last[tab()] = props.selected
-	})
+	createEffect(
+		() => [tab(), props.selected] as const,
+		([tab, selected]) => {
+			last[tab] = selected
+		},
+	)
 	const switchTab = (to: RunTab) => {
 		if (to !== tab()) select(last[to])
 	}
@@ -124,13 +122,16 @@ export function CourseSelect(props: {
 	const TOUR_EVERY = 3000
 	const [tour, setTour] = createSignal(0)
 	const touring = () => COURSES.filter((_, i) => isUnlocked(i))
-	createEffect(() => {
-		if (props.selected !== 'endless') return
-		// From the first again, each time it's picked.
-		setTour(0)
-		const timer = setInterval(() => setTour((n) => n + 1), TOUR_EVERY)
-		onCleanup(() => clearInterval(timer))
-	})
+	createEffect(
+		() => props.selected,
+		(selected) => {
+			if (selected !== 'endless') return
+			// From the first again, each time it's picked.
+			setTour(0)
+			const timer = setInterval(() => setTour((n) => n + 1), TOUR_EVERY)
+			return () => clearInterval(timer)
+		},
+	)
 	const toured = () => {
 		const shown = touring()
 		return shown.length ? shown[tour() % shown.length] : COURSES[0]
@@ -208,7 +209,9 @@ export function CourseSelect(props: {
 	/** Whether the list's scrolled down at all: rows going under the tabs. */
 	const [scrolled, setScrolled] = createSignal(false)
 	// Keep the picked row in view as the keyboard moves down a long list.
-	createEffect(() => rows[index()]?.scrollIntoView({ block: 'nearest' }))
+	createEffect(index, (at) => {
+		rows[at]?.scrollIntoView({ block: 'nearest' })
+	})
 
 	const onKey = (event: KeyboardEvent) => {
 		const key = event.key.length === 1 ? event.key.toLowerCase() : event.key
@@ -306,9 +309,7 @@ export function CourseSelect(props: {
 			<span style={styles.rowText}>
 				<span style={styles.rowTitle}>
 					{row.mark}
-					<span ref={(el) => fitRowName(el)} style={styles.rowName}>
-						{row.name}
-					</span>
+					<RowName name={row.name} />
 				</span>
 				<span style={styles.rowDetail}>{row.detail()}</span>
 			</span>
@@ -751,7 +752,18 @@ function fitRowName(el: HTMLElement) {
 	const watch = new ResizeObserver(fit)
 	watch.observe(el)
 	document.fonts.ready.then(fit)
-	onCleanup(() => watch.disconnect())
+	return () => watch.disconnect()
+}
+
+/** A row's name, fitted to it (see `fitRowName`) once it's on the page. */
+function RowName(props: { name: string }) {
+	let el: HTMLSpanElement | undefined
+	onSettled(() => (el ? fitRowName(el) : undefined))
+	return (
+		<span ref={el} style={styles.rowName}>
+			{props.name}
+		</span>
+	)
 }
 
 /** Whether `best`, a medal got, is `medal` or better. */

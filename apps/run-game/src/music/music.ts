@@ -1,4 +1,5 @@
-import { createEffect, createRoot, createSignal } from 'solid-js'
+import { createSignal } from 'scoopjs'
+import { createEffect, createRoot } from 'solid-js'
 import { audioContext, wake } from '../audio'
 import type { Course } from '../courses/types'
 import { menuTune, musicOn } from '../saved/settings'
@@ -169,7 +170,13 @@ export function playTune(id: string) {
 	if (!playing) return
 	const current = playing.layers.find((layer) => layer.until === undefined)
 	if (current?.id === id) return
-	fadeTo(id, FADE_BARS)
+	// Called from effects, where an error would stop every signal in the page.
+	try {
+		fadeTo(id, FADE_BARS)
+	} catch (error) {
+		// What's on carries on.
+		console.error(error)
+	}
 }
 
 /**
@@ -290,10 +297,16 @@ function stop() {
 	if (!playing) return
 	const { context, master, timer } = playing
 	clearInterval(timer)
-	master.gain.cancelScheduledValues(context.currentTime)
-	master.gain.setValueAtTime(master.gain.value, context.currentTime)
-	master.gain.linearRampToValueAtTime(0, context.currentTime + 0.3)
-	setTimeout(() => master.disconnect(), 500)
+	// Called from an effect, where an error would stop every signal in the page.
+	try {
+		master.gain.cancelScheduledValues(context.currentTime)
+		master.gain.setValueAtTime(master.gain.value, context.currentTime)
+		master.gain.linearRampToValueAtTime(0, context.currentTime + 0.3)
+		setTimeout(() => master.disconnect(), 500)
+	} catch (error) {
+		console.error(error)
+		master.disconnect()
+	}
 	playing = undefined
 }
 
@@ -370,8 +383,11 @@ export function musicNow() {
 
 // On once something's been pressed, while the Music option's on.
 createRoot(() =>
-	createEffect(() => {
-		if (unlocked() && musicOn()) start()
-		else stop()
-	}),
+	createEffect(
+		() => unlocked() && musicOn(),
+		(on) => {
+			if (on) start()
+			else stop()
+		},
+	),
 )

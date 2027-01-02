@@ -1,5 +1,5 @@
+import type { JSX } from '@solidjs/web'
 import { createController, createObjectSignal } from 'scoopjs'
-import type { JSX } from 'solid-js'
 import { RUNNER_SCALE, VIEW_HEIGHT, VIEW_WIDTH } from '../game/constants'
 import type { World } from '../game/world'
 import { ARENA_LEFT } from '../minigames/arena'

@@ -1,5 +1,5 @@
+import type { JSX } from '@solidjs/web'
 import { createController, createObjectSignal } from 'scoopjs'
-import type { JSX } from 'solid-js'
 import type { Secret, SecretLook } from '../courses/types'
 import { PATH_BACK, PATH_FRONT, RUNNER_SCALE, TICK_MS } from '../game/constants'
 import { DRAWN_FROM } from '../game/groundColumns'

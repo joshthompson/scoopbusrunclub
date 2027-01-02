@@ -1,5 +1,5 @@
+import type { JSX } from '@solidjs/web'
 import { createController, createObjectSignal } from 'scoopjs'
-import type { JSX } from 'solid-js'
 import {
 	ARCTIC_FOAM,
 	ARCTIC_SEA,

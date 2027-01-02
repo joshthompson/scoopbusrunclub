@@ -1,5 +1,5 @@
 import type { CharacterSpriteProps } from '@/utils/createRunnerFrames'
-import { createSignal } from 'solid-js'
+import { createSignal } from 'scoopjs'
 import { ask, isObject, stringIn } from '../online/backend'
 import { type Playable, lookSprite } from './playable'
 

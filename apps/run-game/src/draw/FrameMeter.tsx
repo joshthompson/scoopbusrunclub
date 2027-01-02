@@ -1,4 +1,5 @@
-import { createSignal, onCleanup } from 'solid-js'
+import { createSignal } from 'scoopjs'
+import { onCleanup } from 'solid-js'
 import type { World } from '../game/world'
 import { artStats } from './canvasArt'
 

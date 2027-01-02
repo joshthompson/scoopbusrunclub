@@ -1,4 +1,4 @@
-import { createSignal } from 'solid-js'
+import { createSignal } from 'scoopjs'
 import { STORAGE_PREFIX } from '../saved/storagePrefix'
 
 /** As many Players as a Room officially takes: the lobby's two rows of four. */

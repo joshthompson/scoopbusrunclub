@@ -1,5 +1,4 @@
-import { createController } from 'scoopjs'
-import { createSignal } from 'solid-js'
+import { createController, createSignal } from 'scoopjs'
 import {
 	PIGLET_FRAMES,
 	PIGLET_HEIGHT,

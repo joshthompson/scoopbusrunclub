@@ -1,9 +1,9 @@
+import type { JSX } from '@solidjs/web'
 import {
 	type DrawPainting,
 	createController,
 	createObjectSignal,
 } from 'scoopjs'
-import type { JSX } from 'solid-js'
 import {
 	PAINT_CAN,
 	PAINT_CAN_HEIGHT,

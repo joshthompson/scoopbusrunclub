@@ -1,4 +1,6 @@
-import { For, type JSX, Show, createSignal, onCleanup, onMount } from 'solid-js'
+import type { JSX } from '@solidjs/web'
+import { createSignal } from 'scoopjs'
+import { For, Show, onCleanup, onSettled } from 'solid-js'
 import { touchScreen } from '../input'
 import { saveProfile } from '../online/runScores'
 import { type CustomRunner, customRunners } from '../runners/customRunners'
@@ -129,7 +131,7 @@ export function IdentityEditor(props: {
 	}
 
 	let input: HTMLInputElement | undefined
-	onMount(() => input?.focus())
+	onSettled(() => input?.focus())
 	const onKey = (event: KeyboardEvent) => {
 		// The runner editor has the keys while it's up; in the name box, ← →
 		// move along it instead.
@@ -165,8 +167,8 @@ export function IdentityEditor(props: {
 					<input
 						ref={input}
 						value={name()}
-						maxLength={MAX_NAME_LENGTH}
-						spellcheck={false}
+						maxlength={MAX_NAME_LENGTH}
+						spellcheck="false"
 						autocomplete="off"
 						style={styles.input}
 						onInput={(event) => {
@@ -202,7 +204,7 @@ export function IdentityEditor(props: {
 									<button
 										type="button"
 										aria-label={each === NEW_RUNNER ? 'New runner' : each.name}
-										tabIndex={-1}
+										tabindex={-1}
 										style={{
 											...styles.slot,
 											transform: `translateX(${side() * slot().x}px) scale(${slot().scale})`,

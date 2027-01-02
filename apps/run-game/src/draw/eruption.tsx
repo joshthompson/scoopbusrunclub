@@ -341,15 +341,16 @@ export function EruptionSky(props: { world: World }) {
 	})
 	const ctx = canvas.getContext('2d')
 	let painted = -1
-	createEffect(() => {
+	createEffect(
 		// The tick's a signal: reading it repaints it every tick.
-		const ticks = props.world.ticks()
-		const strength = eruptionStrength(props.world)
-		canvas.style.opacity = String(strength)
-		if (!ctx || strength <= 0 || ticks === painted) return
-		painted = ticks
-		paintSky(ctx, props.world, eruption)
-	})
+		() => [props.world.ticks(), eruptionStrength(props.world)] as const,
+		([ticks, strength]) => {
+			canvas.style.opacity = String(strength)
+			if (!ctx || strength <= 0 || ticks === painted) return
+			painted = ticks
+			paintSky(ctx, props.world, eruption)
+		},
+	)
 	onCleanup(() => canvas.remove())
 	return canvas
 }

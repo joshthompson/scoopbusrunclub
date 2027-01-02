@@ -1,5 +1,4 @@
-import { createController, createObjectSignal } from 'scoopjs'
-import { createSignal } from 'solid-js'
+import { createController, createObjectSignal, createSignal } from 'scoopjs'
 import { seeded } from '../courses/kit/seeded'
 import { railY } from '../game/carts'
 import { onMole } from '../game/moles'

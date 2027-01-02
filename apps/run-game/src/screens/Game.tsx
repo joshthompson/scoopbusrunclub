@@ -1,12 +1,6 @@
-import {
-	For,
-	type JSX,
-	Show,
-	createEffect,
-	createSignal,
-	onCleanup,
-	untrack,
-} from 'solid-js'
+import type { JSX } from '@solidjs/web'
+import { createSignal } from 'scoopjs'
+import { For, Show, createEffect, onCleanup, untrack } from 'solid-js'
 import { COURSES } from '../courses'
 import {
 	ENDLESS,
@@ -386,9 +380,12 @@ export function Game(props: {
 	 * next of several too.
 	 */
 	let revealShownAt = 0
-	createEffect(() => {
-		if (unlock() || medalOut()?.won) revealShownAt = performance.now()
-	})
+	createEffect(
+		() => unlock() || medalOut()?.won,
+		(shown) => {
+			if (shown) revealShownAt = performance.now()
+		},
+	)
 	const nextUnlock = () => {
 		play('select')
 		setRevealed((n) => n + 1)
@@ -441,10 +438,10 @@ export function Game(props: {
 		}
 		return placing
 	}
-	createEffect(() => {
-		const result = world.result()
-		if (!result) return
-		untrack(() => {
+	createEffect(
+		() => world.result(),
+		(result) => {
+			if (!result) return
 			// `testMedal()`'s: its medal, new, and nothing saved or sent.
 			const test = cheats.testMedal
 			if (test) {
@@ -596,8 +593,8 @@ export function Game(props: {
 				})
 			}
 			setPlacing(placing)
-		})
-	})
+		},
+	)
 
 	/** Sending a score online, the first time, once there's one to send. */
 	const sending = (): SummaryAction[] => {
@@ -694,9 +691,9 @@ export function Game(props: {
 	// Pausing is the engine's: with a modal up, the scene stops ticking and
 	// every sprite stops animating. The modal it draws is only the dimmed
 	// backdrop; the menu itself is drawn over it, in the HUD.
-	createEffect(() =>
-		scene.modal.set(paused() ? document.createElement('span') : undefined),
-	)
+	createEffect(paused, (on) => {
+		scene.modal.set(on ? document.createElement('span') : undefined)
+	})
 	// Pause on switching away from the game, so the bus doesn't catch up meanwhile.
 	const pauseOnLeave = () => canPause() && !start.holding() && setPaused(true)
 	window.addEventListener('blur', pauseOnLeave)

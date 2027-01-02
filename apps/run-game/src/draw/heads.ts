@@ -1,4 +1,4 @@
-import { createSignal } from 'solid-js'
+import { createSignal } from 'scoopjs'
 import { plainPicture } from '../runners/teamMark'
 
 /**

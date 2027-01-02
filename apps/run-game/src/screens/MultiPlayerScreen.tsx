@@ -1,4 +1,4 @@
-import type { JSX } from 'solid-js'
+import type { JSX } from '@solidjs/web'
 import { ON_COMPUTER } from '../multiplayer/onComputer'
 import { Menu, OUTLINED, OUTLINED_FLAT, Panel } from '../ui/Menu'
 

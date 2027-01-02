@@ -1,5 +1,4 @@
-import { createController } from 'scoopjs'
-import { createSignal } from 'solid-js'
+import { createController, createSignal } from 'scoopjs'
 import { HATCHLING } from '../courses/kit/dinoForest'
 import type { FollowerKind } from '../courses/types'
 import type { World } from '../game/world'

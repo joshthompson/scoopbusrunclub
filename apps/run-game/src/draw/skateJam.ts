@@ -1,6 +1,6 @@
 import { imageSize } from '@/utils/imageSize'
+import type { JSX } from '@solidjs/web'
 import { createController, createObjectSignal } from 'scoopjs'
-import type { JSX } from 'solid-js'
 import { glyphRows } from '../courses/kit/pixelArt'
 import {
 	RAIL_POST,

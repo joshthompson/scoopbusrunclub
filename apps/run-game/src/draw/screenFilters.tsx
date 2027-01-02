@@ -1,4 +1,5 @@
-import { type Component, For, type JSX, Show } from 'solid-js'
+import type { JSX } from '@solidjs/web'
+import { type Component, For, Show } from 'solid-js'
 import { TRIP_TICKS } from '../game/constants'
 import { onSlide } from '../game/step'
 import type { World } from '../game/world'

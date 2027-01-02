@@ -1,4 +1,6 @@
-import { type JSX, createSignal, onMount } from 'solid-js'
+import type { JSX } from '@solidjs/web'
+import { createSignal } from 'scoopjs'
+import { onSettled } from 'solid-js'
 import { play } from '../sfx'
 import { Panel } from '../ui/Menu'
 import { MAX_PLAYER_NAME, cleanPlayerName } from './protocol'
@@ -30,7 +32,7 @@ export function NameDialog(props: {
 }) {
 	const [typed, setTyped] = createSignal(props.name)
 	let input: HTMLInputElement | undefined
-	onMount(() => {
+	onSettled(() => {
 		input?.focus()
 		input?.select()
 	})
@@ -66,10 +68,10 @@ export function NameDialog(props: {
 					type="text"
 					style={styles.input}
 					value={typed()}
-					maxLength={MAX_PLAYER_NAME}
+					maxlength={MAX_PLAYER_NAME}
 					placeholder={props.placeholder || 'Your name'}
 					autocomplete="nickname"
-					spellcheck={false}
+					spellcheck="false"
 					onInput={(event) => setTyped(event.currentTarget.value)}
 				/>
 				<div style={styles.buttons}>

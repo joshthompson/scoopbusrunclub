@@ -1,5 +1,6 @@
+import type { JSX } from '@solidjs/web'
 import type { DrawPainting } from 'scoopjs'
-import { type JSX, Show } from 'solid-js'
+import { Show } from 'solid-js'
 import {
 	type PixelRect,
 	letterArt,

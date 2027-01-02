@@ -1,4 +1,6 @@
-import { For, type JSX, Show, createMemo, createSignal } from 'solid-js'
+import type { JSX } from '@solidjs/web'
+import { createSignal } from 'scoopjs'
+import { For, Show, createMemo } from 'solid-js'
 import { START_X } from '../game/constants'
 import { BABY_BUS_PARKED, type Racer, type World } from '../game/world'
 

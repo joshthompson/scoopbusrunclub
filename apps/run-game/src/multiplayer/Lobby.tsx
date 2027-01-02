@@ -1,4 +1,6 @@
-import { For, type JSX, Show, createSignal, onCleanup, onMount } from 'solid-js'
+import type { JSX } from '@solidjs/web'
+import { createSignal } from 'scoopjs'
+import { For, Show, onCleanup, onSettled } from 'solid-js'
 import { paintedArt } from '../courses/kit/pixelArt'
 import { TEAM_COLOURS, TEAM_NAMES } from '../game/teams'
 import { touchScreen } from '../input'
@@ -390,7 +392,7 @@ export function LobbyView(props: {
 	/** The boxes' space, measured: they're laid out to be as big as they'll fit in it. */
 	const [space, setSpace] = createSignal({ width: 0, height: 0 })
 	let slots: HTMLDivElement | undefined
-	onMount(() => {
+	onSettled(() => {
 		if (!slots) return
 		const measure = () =>
 			slots &&
@@ -398,7 +400,7 @@ export function LobbyView(props: {
 		measure()
 		const watch = new ResizeObserver(measure)
 		watch.observe(slots)
-		onCleanup(() => watch.disconnect())
+		return () => watch.disconnect()
 	})
 	const grid = () => gridFor(boxes(), space())
 	/** Who chooses how it goes, if it's not chosen here: the Starter, wherever they are. */
@@ -817,14 +819,14 @@ function OptionDialog<M extends string>(props: {
 	let list: HTMLDivElement | undefined
 	const buttons = () => [...(list?.querySelectorAll('button') ?? [])]
 	// The one it's on, focused, for the keys.
-	onMount(() =>
+	onSettled(() => {
 		buttons()[
 			Math.max(
 				0,
 				props.options.findIndex((o) => o.mode === props.value),
 			)
-		]?.focus(),
-	)
+		]?.focus()
+	})
 	const move = (by: number) => {
 		const all = buttons()
 		const at = all.indexOf(document.activeElement as HTMLButtonElement)
@@ -854,7 +856,7 @@ function OptionDialog<M extends string>(props: {
 							<button
 								type="button"
 								class="seat-arrow"
-								aria-pressed={o.mode === props.value}
+								aria-pressed={o.mode === props.value ? 'true' : 'false'}
 								style={{
 									...styles.dialogOption,
 									...(o.mode === props.value ? styles.dialogOptionOn : {}),

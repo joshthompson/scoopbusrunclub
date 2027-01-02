@@ -1,4 +1,5 @@
-import { createEffect, createSignal, onCleanup } from 'solid-js'
+import { createSignal } from 'scoopjs'
+import { createEffect, onCleanup } from 'solid-js'
 import { type Controls, packControls } from '../input'
 import { unlockedRunners } from '../runners/bonus'
 import { type CustomRunner, customRunners } from '../runners/customRunners'
@@ -402,7 +403,7 @@ export function joinAsGuest(props: {
 		const to = host()
 		if (to) link.input.send(packControls(props.held()), to)
 	}
-	createEffect(sendHeld)
+	createEffect(() => (closed ? undefined : [props.held(), host()]), sendHeld)
 	const resend = window.setInterval(sendHeld, RESEND_MS)
 
 	onCleanup(() => {

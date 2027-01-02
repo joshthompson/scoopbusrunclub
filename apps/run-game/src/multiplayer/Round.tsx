@@ -1,10 +1,10 @@
+import type { JSX } from '@solidjs/web'
+import { createSignal } from 'scoopjs'
 import {
 	For,
-	type JSX,
 	Show,
 	createEffect,
 	createMemo,
-	createSignal,
 	onCleanup,
 	untrack,
 } from 'solid-js'
@@ -162,9 +162,12 @@ export function Round(props: {
 			props.onWaiting?.(false)
 		},
 	})
-	createEffect(() => {
-		if (start.stage() === 'waiting') untrack(() => props.onWaiting?.(true))
-	})
+	createEffect(
+		() => start.stage(),
+		(stage) => {
+			if (stage === 'waiting') props.onWaiting?.(true)
+		},
+	)
 	onCleanup(() => props.onWaiting?.(false))
 
 	// Pausing is the engine's, as in single player (see `Game`), and only the
@@ -391,7 +394,7 @@ export function RoundHud(props: {
 	 * someone else's, bunched up together (see `tagLevels`). None lifted once
 	 * they're markers, left to overlap (Red Light, Green Light's lanes).
 	 */
-	const tagLevel = createMemo((was: Map<Racer, number>) => {
+	const tagLevel = createMemo((was: Map<Racer, number> = new Map()) => {
 		world.ticks()
 		if (usesMarkers()) return new Map<Racer, number>()
 		return tagLevels(
@@ -403,7 +406,7 @@ export function RoundHud(props: {
 			})),
 			tagSize(),
 		)
-	}, new Map<Racer, number>())
+	})
 
 	/**
 	 * How far up each name is, in px, before a minigame, everyone stood
@@ -435,7 +438,6 @@ export function RoundHud(props: {
 				(a, b) => (lifts.get(b) ?? 0) - (lifts.get(a) ?? 0),
 			)
 		},
-		world.racers,
 		{
 			// The same order again: nothing to move.
 			equals: (a, b) => a.length === b.length && a.every((r, i) => r === b[i]),
@@ -453,7 +455,7 @@ export function RoundHud(props: {
 	let cornerBox: HTMLDivElement | undefined
 	let box: ReturnType<typeof cornerOnStage>
 	let measuredAt = Number.NEGATIVE_INFINITY
-	const cornerOpacity = createMemo((was: number) => {
+	const cornerOpacity = createMemo<number>((was = 1) => {
 		const now = world.ticks()
 		if (!box || Math.abs(now - measuredAt) > 60) {
 			box = cornerOnStage(hud, cornerBox)
@@ -482,7 +484,7 @@ export function RoundHud(props: {
 			})
 		const to = under ? CORNER_SEEN_THROUGH : 1
 		return Math.abs(to - was) < 0.01 ? to : was + (to - was) * CORNER_FADE
-	}, 1)
+	})
 
 	/** "Round 2 of 5", or "Round 7" in a Backyard Ultra. */
 	const roundWords = () =>

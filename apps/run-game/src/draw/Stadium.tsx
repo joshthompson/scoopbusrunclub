@@ -1,4 +1,5 @@
-import { For, type JSX, Show } from 'solid-js'
+import type { JSX } from '@solidjs/web'
+import { For, Show } from 'solid-js'
 import cheers from '../assets/stadium/cheers.png'
 import flats from '../assets/stadium/flats.png'
 import grandstand from '../assets/stadium/grandstand.png'

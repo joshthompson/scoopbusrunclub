@@ -1,4 +1,6 @@
-import { type JSX, Match, Show, Switch, createSignal } from 'solid-js'
+import type { JSX } from '@solidjs/web'
+import { createSignal } from 'scoopjs'
+import { Match, Show, Switch } from 'solid-js'
 import { menuTunePicked, tryTune, untryTune } from '../music/music'
 import { PLAYLIST, RANDOM_TUNE, tuneName } from '../music/playlist'
 import { identity } from '../saved/identity'

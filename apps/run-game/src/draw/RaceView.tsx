@@ -1,5 +1,6 @@
+import type { JSX } from '@solidjs/web'
 import { CanvasRenderer, Scene } from 'scoopjs'
-import { type JSX, Show, createMemo, lazy } from 'solid-js'
+import { Loading, Show, createMemo, lazy } from 'solid-js'
 import { HEARTBEAT_DUB, beatAt } from '../game/body'
 import {
 	CAMERA_LEAD,
@@ -549,7 +550,6 @@ export function RaceCanvas(props: {
 				'transform-origin': `${at.x}px ${at.y}px`,
 			}
 		},
-		undefined,
 		{ equals: sameStyle },
 	)
 	/**
@@ -637,7 +637,11 @@ export function RaceCanvas(props: {
 				<FrameMeter world={props.world} />
 			</Show>
 			{/* On the dev server: "," for the debug menu. */}
-			{DebugMenu && <DebugMenu world={props.world} scene={props.scene} />}
+			{DebugMenu && (
+				<Loading>
+					<DebugMenu world={props.world} scene={props.scene} />
+				</Loading>
+			)}
 		</div>
 	)
 }

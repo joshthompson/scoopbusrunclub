@@ -1,4 +1,6 @@
-import { type JSX, Show, createSignal, onMount } from 'solid-js'
+import type { JSX } from '@solidjs/web'
+import { createSignal } from 'scoopjs'
+import { Show, onSettled } from 'solid-js'
 import barcodeAsset from '../../assets/boosts/barcode.png'
 import { COFFIN } from '../../courses/kit/halloweenCrypt'
 import {
@@ -342,7 +344,7 @@ function BombHatIcon(props: { head: number }) {
 	const head = BOMB_HEADS[props.head]
 	const [box, setBox] = createSignal({ width: 1, height: 1 })
 	let canvas: HTMLCanvasElement | undefined
-	onMount(() => {
+	onSettled(() => {
 		const picture = new Image()
 		picture.onload = () => {
 			// All of it, then just what's drawn of it.
@@ -436,7 +438,7 @@ function PaintedIcon(props: {
 		)
 		setBox(drawn)
 	}
-	onMount(() => {
+	onSettled(() => {
 		if (props.paint) show(props.paint)
 		const src = props.picture
 		if (!src) return

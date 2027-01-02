@@ -1,5 +1,4 @@
-import { createController } from 'scoopjs'
-import { createSignal } from 'solid-js'
+import { createController, createSignal } from 'scoopjs'
 import type { Herd } from '../courses/types'
 import { PATH_FRONT } from '../game/constants'
 import { platformAt } from '../game/platforms'

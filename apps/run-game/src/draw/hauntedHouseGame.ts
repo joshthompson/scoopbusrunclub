@@ -1,8 +1,8 @@
 import tombstone from '@/assets/halloween/tombstone.png'
 import tree1Halloween from '@/assets/misc/tree1-halloween.png'
 import tree2Halloween from '@/assets/misc/tree2-halloween.png'
+import type { JSX } from '@solidjs/web'
 import { createController, createObjectSignal } from 'scoopjs'
-import type { JSX } from 'solid-js'
 import {
 	celticCross,
 	graveLantern,

@@ -1,11 +1,6 @@
-import {
-	For,
-	type JSX,
-	Show,
-	createEffect,
-	createSignal,
-	onCleanup,
-} from 'solid-js'
+import type { JSX } from '@solidjs/web'
+import { createSignal } from 'scoopjs'
+import { For, Show, createEffect, onCleanup } from 'solid-js'
 import { completionUnlocks } from '../game/completion'
 import { type Medal as MedalKind, placeMedal } from '../game/medals'
 import type { World } from '../game/world'
@@ -102,8 +97,8 @@ export function SoloMinigame(props: {
 	 * game ends doesn't skip it unseen. Not Esc: that's the pause menu's.
 	 */
 	let revealShownAt = 0
-	createEffect(() => {
-		if (unlock()) revealShownAt = performance.now()
+	createEffect(unlock, (shown) => {
+		if (shown) revealShownAt = performance.now()
 	})
 	const nextUnlock = () => {
 		play('select')

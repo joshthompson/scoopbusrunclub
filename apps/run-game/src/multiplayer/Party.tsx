@@ -1,14 +1,6 @@
-import {
-	type JSX,
-	Match,
-	Show,
-	Switch,
-	createEffect,
-	createMemo,
-	createSignal,
-	onCleanup,
-	untrack,
-} from 'solid-js'
+import type { JSX } from '@solidjs/web'
+import { createSignal } from 'scoopjs'
+import { Match, Show, Switch, createEffect, onCleanup, untrack } from 'solid-js'
 import type { Hat } from '../game/hats'
 import { createRaceBot } from '../game/raceBot'
 import type { Racer, RacerEntry, World } from '../game/world'
@@ -195,27 +187,29 @@ export default function Party(props: { onLeave: () => void }) {
 	// Team Mode's bots, kept making up whichever team's short, as Players
 	// join, leave, pick who they'll be and swap teams: the same ones all
 	// through a go (see `balanced`). A Round on keeps those it started with.
-	createEffect(() => {
-		const teams = teamPlay() === 'teams'
-		// Only what it's balanced on: who they are, and their team.
-		const players = room.seats.map(
-			(s) =>
-				({
-					id: s.id,
-					character: s.character,
-					dropped: s.dropped,
-					team: s.team,
-					colour: s.colour,
-				}) as Seat,
-		)
-		untrack(() => {
+	createEffect(
+		() => ({
+			teams: teamPlay() === 'teams',
+			// Only what it's balanced on: who they are, and their team.
+			players: room.seats.map(
+				(s) =>
+					({
+						id: s.id,
+						character: s.character,
+						dropped: s.dropped,
+						team: s.team,
+						colour: s.colour,
+					}) as Seat,
+			),
+		}),
+		({ teams, players }) => {
 			const was = room.bots()
 			const next = balanced(was, players, teams)
 			if (JSON.stringify(next) === JSON.stringify(was)) return
 			room.setBots(next)
 			room.tellPhones()
-		})
-	})
+		},
+	)
 	/** Team Mode's bots, playing: not benched. */
 	const botsPlaying = () => room.bots().filter((b) => !b.benched)
 	const info = () => roomModeInfo(mode())
@@ -376,15 +370,26 @@ export default function Party(props: { onLeave: () => void }) {
 			room.sendRace(raceStart(world, roundNumber()), peer)
 	})
 
-	createEffect(() => room.setCourse(current().course.name))
+	createEffect(
+		() => current().course.name,
+		(name) => {
+			room.setCourse(name)
+		},
+	)
 	// The course's tune through its Round and its results; in the lobby, the
 	// menus', till a course has been run, then whatever was last on.
-	createEffect(() => {
-		const stage = room.stage()
-		if (stage === 'round' || stage === 'results')
-			playTune(playTuneOf(current()))
-		else playMenu()
-	})
+	createEffect(
+		() => {
+			const stage = room.stage()
+			return stage === 'round' || stage === 'results'
+				? playTuneOf(current())
+				: undefined
+		},
+		(tune) => {
+			if (tune !== undefined) playTune(tune)
+			else playMenu()
+		},
+	)
 
 	/** Nothing to play: minigames only, and none for this many Players. */
 	const nothingToPlay = () => poolFor(roundKind(), picked().length).length === 0
@@ -392,7 +397,7 @@ export default function Party(props: { onLeave: () => void }) {
 	 * Everyone but the Starter who's picked is ready, and so the Starter can
 	 * start it: pressing Start is their being ready.
 	 */
-	const canStart = createMemo(() => {
+	const canStart = () => {
 		const starter = room.starter()
 		return (
 			!!starter?.character &&
@@ -400,7 +405,7 @@ export default function Party(props: { onLeave: () => void }) {
 			!nothingToPlay() &&
 			picked().every((s) => s.ready || s === starter)
 		)
-	})
+	}
 	/** The Starter's pressed Start: counting down, unless someone changes their mind. */
 	const [startPressed, setStartPressed] = createSignal(false)
 	const waitingFor = () => {
@@ -644,19 +649,21 @@ export default function Party(props: { onLeave: () => void }) {
 
 	// The Starter pressing Start: counting down to the first Round. Anyone
 	// changing their mind, or the Starter stopping it, stops it.
-	createEffect(() => {
-		const stage = room.stage()
-		if (stage !== 'lobby' && stage !== 'starting') return
-		if (!startPressed() || !canStart()) {
-			untrack(() => {
+	createEffect(
+		() => {
+			const stage = room.stage()
+			if (stage !== 'lobby' && stage !== 'starting') return { stage, go: false }
+			return { stage, go: startPressed() && canStart() }
+		},
+		({ stage, go }) => {
+			if (stage !== 'lobby' && stage !== 'starting') return
+			if (!go) {
 				stopTimer()
 				setStartingIn(undefined)
 				setStartPressed(false)
 				if (stage === 'starting') room.setStage('lobby')
-			})
-			return
-		}
-		untrack(() => {
+				return
+			}
 			stopTimer()
 			setStartingIn(START_SECONDS)
 			sayCountdown(START_SECONDS)
@@ -667,8 +674,8 @@ export default function Party(props: { onLeave: () => void }) {
 				sayCountdown(left)
 				if (left <= 0) picks() ? toChoosing() : startRound()
 			}, 1000)
-		})
-	})
+		},
+	)
 
 	/**
 	 * Whether `seat` is in the next Round: they've picked, and they're not

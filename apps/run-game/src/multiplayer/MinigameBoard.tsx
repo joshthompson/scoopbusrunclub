@@ -1,11 +1,6 @@
-import {
-	Index,
-	type JSX,
-	Show,
-	createMemo,
-	createSignal,
-	onCleanup,
-} from 'solid-js'
+import type { JSX } from '@solidjs/web'
+import { createSignal } from 'scoopjs'
+import { For, Show, createMemo, onCleanup } from 'solid-js'
 import { TICK_MS } from '../game/constants'
 import type { Racer, World } from '../game/world'
 import { touchScreen } from '../input'
@@ -277,14 +272,14 @@ export function BoardView(props: {
 				<Show
 					when={props.board.teams}
 					fallback={
-						<Index each={props.board.rows}>
+						<For each={props.board.rows} keyed={false}>
 							{(row) => <Row row={row()} />}
-						</Index>
+						</For>
 					}
 				>
 					{(teams) => (
 						<div style={props.across ? styles.across : undefined}>
-							<Index each={teams()}>
+							<For each={teams()} keyed={false}>
 								{(team, i) => (
 									<div
 										style={
@@ -314,12 +309,12 @@ export function BoardView(props: {
 											<span style={name()}>{team().name}</span>
 											<span style={styles.score}>{team().score}</span>
 										</div>
-										<Index each={team().members}>
+										<For each={team().members} keyed={false}>
 											{(member) => <Row row={member()} />}
-										</Index>
+										</For>
 									</div>
 								)}
-							</Index>
+							</For>
 						</div>
 					)}
 				</Show>

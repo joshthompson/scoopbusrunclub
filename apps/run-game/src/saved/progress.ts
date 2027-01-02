@@ -1,4 +1,4 @@
-import { createSignal } from 'solid-js'
+import { createSignal } from 'scoopjs'
 
 /**
  * How far anyone's got, kept in this browser: the furthest course that's

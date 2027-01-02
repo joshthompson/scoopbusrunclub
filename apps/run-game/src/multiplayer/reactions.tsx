@@ -1,11 +1,6 @@
-import {
-	For,
-	type JSX,
-	Show,
-	createMemo,
-	createSignal,
-	onCleanup,
-} from 'solid-js'
+import type { JSX } from '@solidjs/web'
+import { createSignal } from 'scoopjs'
+import { For, Show, createMemo, onCleanup } from 'solid-js'
 import { paintedArt } from '../courses/kit/pixelArt'
 import { PixelArt } from '../draw/PixelArt'
 import { REACTIONS, type Reaction, type ShownReaction } from './protocol'

@@ -1,4 +1,6 @@
-import { type JSX, Show, createSignal, onCleanup, onMount } from 'solid-js'
+import type { JSX } from '@solidjs/web'
+import { createSignal } from 'scoopjs'
+import { Show, onCleanup, onSettled } from 'solid-js'
 import { codeFromScan } from './protocol'
 
 /**
@@ -69,39 +71,41 @@ export function Scanner(props: {
 	}
 	onCleanup(stop)
 
-	onMount(async () => {
-		try {
-			stream = await navigator.mediaDevices.getUserMedia({
-				video: { facingMode: 'environment' },
-				audio: false,
-			})
-		} catch {
-			setProblem(
-				'The camera can’t be used. Allow it in the browser’s settings, or type the code in.',
-			)
-			return
-		}
-		if (stopped || !video) return stop()
-		video.srcObject = stream
-		await video.play().catch(() => {})
-		const decode = await makeDecoder()
-
-		const look = async () => {
-			if (stopped || !video) return
-			const text = await decode(video).catch(() => undefined)
-			if (text) {
-				const code = codeFromScan(text)
-				if (code) {
-					navigator.vibrate?.(30)
-					stop()
-					props.onCode(code)
-					return
-				}
-				setNotARoom(true)
+	onSettled(() => {
+		void (async () => {
+			try {
+				stream = await navigator.mediaDevices.getUserMedia({
+					video: { facingMode: 'environment' },
+					audio: false,
+				})
+			} catch {
+				setProblem(
+					'The camera can’t be used. Allow it in the browser’s settings, or type the code in.',
+				)
+				return
 			}
-			timer = window.setTimeout(look, LOOK_EVERY_MS)
-		}
-		void look()
+			if (stopped || !video) return stop()
+			video.srcObject = stream
+			await video.play().catch(() => {})
+			const decode = await makeDecoder()
+
+			const look = async () => {
+				if (stopped || !video) return
+				const text = await decode(video).catch(() => undefined)
+				if (text) {
+					const code = codeFromScan(text)
+					if (code) {
+						navigator.vibrate?.(30)
+						stop()
+						props.onCode(code)
+						return
+					}
+					setNotARoom(true)
+				}
+				timer = window.setTimeout(look, LOOK_EVERY_MS)
+			}
+			void look()
+		})()
 	})
 
 	return (

@@ -1,13 +1,15 @@
 import { type RunnerName, runners, strideFrameInterval } from '@/data/runners'
 import { imageSize } from '@/utils/imageSize'
+import type { JSX } from '@solidjs/web'
 import {
 	type DrawPainting,
 	type DrawReach,
 	createConnectedController,
 	createController,
 	createObjectSignal,
+	createSignal,
 } from 'scoopjs'
-import { For, type JSX, Show, createMemo, createSignal } from 'solid-js'
+import { For, Show, createMemo } from 'solid-js'
 import barcodeAsset from '../assets/boosts/barcode.png'
 import cyclist1Asset from '../assets/obstacles/cyclist-1.png'
 import cyclist2Asset from '../assets/obstacles/cyclist-2.png'
@@ -633,7 +635,6 @@ export function createPlayer(world: World, racer: Racer = world.racers[0]) {
 				return { ...worn, colour: racer.colour }
 			return worn
 		},
-		undefined,
 		{
 			equals: (a, b) =>
 				a?.kind === b?.kind &&

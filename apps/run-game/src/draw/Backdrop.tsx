@@ -4,7 +4,8 @@ import bg2Asset from '@/assets/misc/bg2.png'
 import bg3Asset from '@/assets/misc/bg3.png'
 import house1Asset from '@/assets/misc/house1.png'
 import house2Asset from '@/assets/misc/house2.png'
-import { For, type JSX, Show } from 'solid-js'
+import type { JSX } from '@solidjs/web'
+import { For, Show } from 'solid-js'
 import tree1Asset from '../assets/scenery/tree1.png'
 import tree2Asset from '../assets/scenery/tree2.png'
 import { svgUrl } from '../courses/kit/pixelArt'
@@ -39,6 +40,7 @@ import {
 } from '../game/groundColumns'
 import type { Block } from '../game/terrain'
 import { type World, isCaught } from '../game/world'
+import { freshStyle } from '../ui/freshStyle'
 import { SeaGround } from './Sea'
 import { StadiumBackdrop } from './Stadium'
 import { bigCloud, cloud, smallCloud } from './art/clouds'
@@ -219,14 +221,14 @@ function Scattered(props: { world: View; scattering: Scattering }) {
 
 	return (
 		<div
-			style={{
+			style={freshStyle({
 				position: 'absolute',
 				inset: 0,
 				overflow: 'hidden',
 				...(clipBelow === undefined
 					? {}
 					: { bottom: `${VIEW_HEIGHT - clipBelow}px` }),
-			}}
+			})}
 		>
 			<div
 				style={{

@@ -1,6 +1,8 @@
 import tombstoneAsset from '@/assets/halloween/tombstone.png'
 import { imageSize } from '@/utils/imageSize'
-import { For, type JSX, Show, createSignal, onCleanup, onMount } from 'solid-js'
+import type { JSX } from '@solidjs/web'
+import { createSignal } from 'scoopjs'
+import { For, Show, onCleanup, onSettled } from 'solid-js'
 import { ROCK } from '../courses/kit/rock'
 import type { Course, Obstacle, Scenery } from '../courses/types'
 import { Backdrop, Ground, HorizonTrees, type View } from '../draw/Backdrop'
@@ -123,7 +125,7 @@ export function CoursePreview(props: {
 		}
 		frame = requestAnimationFrame(tick)
 	}
-	onMount(() => {
+	onSettled(() => {
 		frame = requestAnimationFrame(tick)
 	})
 	onCleanup(() => cancelAnimationFrame(frame))

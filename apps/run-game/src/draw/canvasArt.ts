@@ -1,5 +1,5 @@
-import type { JSX } from 'solid-js'
-import { render } from 'solid-js/web'
+import type { JSX } from '@solidjs/web'
+import { renderNow } from './paint/renderNow'
 
 /**
  * Helpers for painting the game's art in Draw Hooks (a Controller's `draw`).
@@ -252,7 +252,7 @@ export function svgArt(key: string, art: () => JSX.Element): string {
 	const found = svgs.get(key)
 	if (found) return found
 	const holder = document.createElement('div')
-	const dispose = render(art, holder)
+	const dispose = renderNow(art, holder)
 	const svg = holder.querySelector('svg')
 	let url = ''
 	if (svg) {

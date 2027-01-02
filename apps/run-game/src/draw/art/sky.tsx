@@ -1,5 +1,6 @@
+import type { JSX } from '@solidjs/web'
 import type { DrawPainting } from 'scoopjs'
-import { For, type JSX, Show, createMemo } from 'solid-js'
+import { For, Show, createMemo } from 'solid-js'
 import {
 	type PixelRect,
 	paintedArt,

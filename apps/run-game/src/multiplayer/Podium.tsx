@@ -1,4 +1,6 @@
-import { For, type JSX, Show, createSignal, onCleanup, onMount } from 'solid-js'
+import type { JSX } from '@solidjs/web'
+import { createSignal } from 'scoopjs'
+import { For, Show, onCleanup, onSettled } from 'solid-js'
 import { TEAM_COLOURS, TEAM_NAMES } from '../game/teams'
 import type { Controls } from '../input'
 import type { Playable } from '../runners/playable'
@@ -163,17 +165,17 @@ export function Podium(props: {
 		return [all[i - 1], all[i + 1]].some((s) => s?.points === all[i].points)
 	}
 
-	onMount(() => play('cheer'))
+	onSettled(() => play('cheer'))
 	// A crunch of stone as each step starts up out of the ground.
-	onMount(() => {
+	onSettled(() => {
 		// One step, a team's: one crunch.
 		const rising = won() === undefined ? ([3, 2, 1] as const) : ([1] as const)
 		const rumbles = rising.map((place) =>
 			setTimeout(() => play('rubble'), RISE_FROM[place] * TICK_MS),
 		)
-		onCleanup(() => {
+		return () => {
 			for (const rumble of rumbles) clearTimeout(rumble)
-		})
+		}
 	})
 
 	const lobby = props.onLobby && {
@@ -210,14 +212,14 @@ export function Podium(props: {
 	const opened = performance.now()
 	const ticksAt = (now: number) => Math.floor((now - opened) / TICK_MS)
 	const [ticks, setTicks] = createSignal(0)
-	onMount(() => {
+	onSettled(() => {
 		let raf = 0
 		const rise = (now: number) => {
 			setTicks(ticksAt(now))
 			if (ticksAt(now) <= RISE_END) raf = requestAnimationFrame(rise)
 		}
 		raf = requestAnimationFrame(rise)
-		onCleanup(() => cancelAnimationFrame(raf))
+		return () => cancelAnimationFrame(raf)
 	})
 	/**
 	 * The keys: the arrows are for running about, never for the button, and

@@ -14,8 +14,7 @@
  * running is five picked at random, as on the menus: another go, another
  * five.
  */
-import type { JSX } from 'solid-js'
-import { render } from 'solid-js/web'
+import { type JSX, render } from '@solidjs/web'
 import '../../reset.css'
 import '../../styles.css'
 import { Logo, OUTLINED_FLAT } from '../../ui/Menu'

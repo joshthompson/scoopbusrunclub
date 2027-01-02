@@ -1,4 +1,4 @@
-import { createSignal } from 'solid-js'
+import { createSignal } from 'scoopjs'
 
 /**
  * Which courses' special goals have been done (see `SpecialGoal`), kept in

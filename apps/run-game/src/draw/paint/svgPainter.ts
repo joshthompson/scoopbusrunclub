@@ -1,7 +1,7 @@
-import type { JSX } from 'solid-js'
-import { render } from 'solid-js/web'
+import type { JSX } from '@solidjs/web'
 import type { ImageOf } from './bands'
 import { type Resolve, paletteOf } from './css'
+import { renderNow } from './renderNow'
 import { type SvgDrawing, compileSvg } from './svgCanvas'
 
 /** How wide each chunk of a long drawing is, unless it says, to paint only the ones in view. */
@@ -20,7 +20,7 @@ export function readSvg(
 	options: { chunkWidth: number; resolve: Resolve; key: string },
 ): SvgDrawing | undefined {
 	const holder = document.createElement('div')
-	const dispose = render(art, holder)
+	const dispose = renderNow(art, holder)
 	const svg = holder.querySelector('svg')
 	const drawing = svg ? compileSvg(svg, options) : undefined
 	dispose()

@@ -1,5 +1,5 @@
 import type { CharacterSpriteProps } from '@/utils/createRunnerFrames'
-import { createSignal } from 'solid-js'
+import { createSignal } from 'scoopjs'
 import type { Playable } from '../runners/playable'
 import { STORAGE_PREFIX } from './storagePrefix'
 

@@ -1,4 +1,5 @@
-import { createSignal, onCleanup, onMount } from 'solid-js'
+import { createSignal } from 'scoopjs'
+import { onCleanup, onSettled } from 'solid-js'
 import { podiumOptions, podiumPlayers } from '../debug'
 import { HAT_RULES, type HatKind } from '../game/hats'
 import { type Controls, NOTHING_HELD, keyboardControls } from '../input'
@@ -109,13 +110,13 @@ export default function TestPodium(props: { onLeave: () => void }) {
 	const seats = made()
 	const bots = new Map(seats.map((seat) => [seat.id, wanderer()]))
 	const [lobbyIn, setLobbyIn] = createSignal(STAYS_UP)
-	onMount(() => {
+	onSettled(() => {
 		const timer = setInterval(() => {
 			const left = lobbyIn() - 1
 			if (left <= 0) props.onLeave()
 			else setLobbyIn(left)
 		}, 1000)
-		onCleanup(() => clearInterval(timer))
+		return () => clearInterval(timer)
 	})
 	return (
 		<Podium

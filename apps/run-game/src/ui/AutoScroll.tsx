@@ -1,4 +1,6 @@
-import { type JSX, createSignal, onCleanup, onMount } from 'solid-js'
+import type { JSX } from '@solidjs/web'
+import { createSignal } from 'scoopjs'
+import { onCleanup, onSettled } from 'solid-js'
 
 /** How fast it scrolls, in pixels a second: two or three rows a second. */
 const SPEED = 60
@@ -23,7 +25,7 @@ export function AutoScroll(props: {
 	let inner: HTMLDivElement | undefined
 	/** How far it has to go to show the last row: nothing, if they fit. */
 	const [travel, setTravel] = createSignal(0)
-	onMount(() => {
+	onSettled(() => {
 		const measure = () =>
 			outer &&
 			inner &&
@@ -32,7 +34,7 @@ export function AutoScroll(props: {
 		const watch = new ResizeObserver(measure)
 		if (outer) watch.observe(outer)
 		if (inner) watch.observe(inner)
-		onCleanup(() => watch.disconnect())
+		return () => watch.disconnect()
 	})
 	const seconds = () => Math.max(SHORTEST, travel() / SPEED / MOVING)
 	return (

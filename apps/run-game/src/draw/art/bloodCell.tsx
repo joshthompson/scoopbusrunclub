@@ -1,4 +1,4 @@
-import type { JSX } from 'solid-js'
+import type { JSX } from '@solidjs/web'
 import { paintedArt } from '../../courses/kit/pixelArt'
 import { PixelArt } from '../PixelArt'
 import { inkOutline } from '../paint/picture'

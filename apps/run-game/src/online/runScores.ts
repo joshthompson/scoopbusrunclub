@@ -1,4 +1,4 @@
-import { createSignal } from 'solid-js'
+import { createSignal } from 'scoopjs'
 import type { BonusKind, World } from '../game/world'
 import { type ScoreIcon, identity } from '../saved/identity'
 import { ONLINE, ask, isObject, numberIn, post, stringIn } from './backend'

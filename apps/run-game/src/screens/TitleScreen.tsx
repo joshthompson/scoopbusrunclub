@@ -1,4 +1,6 @@
-import { type JSX, createSignal, onCleanup } from 'solid-js'
+import type { JSX } from '@solidjs/web'
+import { createSignal } from 'scoopjs'
+import { onCleanup } from 'solid-js'
 import { play } from '../sfx'
 import { Logo, Menu, OUTLINED_FLAT, Panel } from '../ui/Menu'
 import { onHover } from '../ui/hover'

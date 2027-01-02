@@ -15,7 +15,7 @@ export function PixelArt(props: {
 			width={props.width}
 			height={props.height}
 			class="pixelated"
-			draggable={false}
+			draggable="false"
 			style={{ display: 'block' }}
 		/>
 	)

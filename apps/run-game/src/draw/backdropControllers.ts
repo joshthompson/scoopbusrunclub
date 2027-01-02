@@ -1,6 +1,5 @@
 import { type Scene, createController } from 'scoopjs'
 import { createComponent } from 'solid-js'
-import { render } from 'solid-js/web'
 import {
 	DEPTH_SLANT,
 	GROUND_Y,
@@ -42,6 +41,7 @@ import {
 	filtered,
 	paletteOf,
 } from './paint/css'
+import { renderNow } from './paint/renderNow'
 import { type SvgDrawing, compileSvg } from './paint/svgCanvas'
 import { TILE, tileControllers, tileDensity } from './paint/tiles'
 
@@ -237,7 +237,7 @@ function createGroundArt(world: World, resolve: Resolve) {
 	const look = world.course.look
 	// The page's own drawing of it, read, then let go of.
 	const holder = document.createElement('div')
-	const dispose = render(() => createComponent(Ground, { world }), holder)
+	const dispose = renderNow(() => createComponent(Ground, { world }), holder)
 	const svg = holder.querySelector(':scope > div > svg')
 	const [, viewTop = 0, width = 0, viewHeight = VIEW_HEIGHT - viewTop] = (
 		svg?.getAttribute('viewBox') ?? ''

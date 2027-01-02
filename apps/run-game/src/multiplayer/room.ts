@@ -1,5 +1,5 @@
-import { createSignal, onCleanup } from 'solid-js'
-import { createStore, produce } from 'solid-js/store'
+import { createSignal } from 'scoopjs'
+import { createStore, flush, onCleanup } from 'solid-js'
 import { TICK_MS } from '../game/constants'
 import type { Hat } from '../game/hats'
 import { TEAM_COLOURS } from '../game/teams'
@@ -233,7 +233,16 @@ export const seatLabel = (seat: Seat) =>
  * this only knows the seats, and tells phones what to show.
  */
 export function createRoom(code: string) {
-	const [seats, setSeats] = createStore<Seat[]>([])
+	const [seats, setStore] = createStore<Seat[]>([])
+	/**
+	 * A write to the seats, there to read at once: the Room reads them straight
+	 * back, and tells the phones from what it reads. (Solid holds a store's
+	 * writes till it next flushes.)
+	 */
+	const setSeats = (change: (all: Seat[]) => void) => {
+		setStore(change)
+		flush()
+	}
 	const [stage, setStage] = createSignal<RoomStage>('lobby')
 	const [paused, setPaused] = createSignal(false)
 	/** A Round on its start screen: its Starter's Player number (see `PadView`). */
@@ -377,10 +386,10 @@ export function createRoom(code: string) {
 	 */
 	const starter = (): Seat | undefined => seats.find((s) => !s.lostAt)
 	const update = (id: string, change: (seat: Seat) => void) =>
-		setSeats(
-			(s) => s.id === id,
-			produce((seat) => change(seat)),
-		)
+		setSeats((all) => {
+			const seat = all.find((s) => s.id === id)
+			if (seat) change(seat)
+		})
 
 	/** A colour nobody has, but `seat`. */
 	const freeColour = (seat?: Seat) =>
@@ -439,9 +448,11 @@ export function createRoom(code: string) {
 		}
 		// On the end, with the next number: or in the seat they were given.
 		// Nobody else's number ever changes for it.
-		if (given)
-			setSeats((all) => all.map((s) => (s.id === given.id ? added : s)))
-		else setSeats(seats.length, added)
+		setSeats((all) => {
+			const at = given ? all.findIndex((s) => s.id === given.id) : -1
+			if (at >= 0) all[at] = added
+			else all.push(added)
+		})
 		return added
 	}
 
@@ -464,7 +475,10 @@ export function createRoom(code: string) {
 	function removeSeat(id: string) {
 		const seat = seats.find((s) => s.id === id)
 		if (seat) depart(seat)
-		setSeats((all) => all.filter((s) => s.id !== id))
+		setSeats((all) => {
+			const at = all.findIndex((s) => s.id === id)
+			if (at >= 0) all.splice(at, 1)
+		})
 	}
 
 	/**

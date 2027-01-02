@@ -1,9 +1,10 @@
+import type { JSX } from '@solidjs/web'
 import {
 	type DrawPainting,
 	createController,
 	createObjectSignal,
 } from 'scoopjs'
-import { type JSX, getOwner, onCleanup } from 'solid-js'
+import { getOwner, onCleanup } from 'solid-js'
 import { GROUND_Y, PATH_BACK, RUNNER_SCALE, VERGE } from '../game/constants'
 import type { Racer, World } from '../game/world'
 import {

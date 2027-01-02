@@ -1,14 +1,7 @@
 import { createRunnerFrames } from '@/utils/createRunnerFrames'
-import {
-	For,
-	type JSX,
-	Match,
-	Show,
-	Switch,
-	createMemo,
-	createSignal,
-	onCleanup,
-} from 'solid-js'
+import type { JSX } from '@solidjs/web'
+import { createSignal } from 'scoopjs'
+import { For, Match, Show, Switch, createMemo, onCleanup } from 'solid-js'
 import {
 	type CustomRunner,
 	MAX_RUNNER_NAME_LENGTH,
@@ -27,6 +20,7 @@ import {
 } from '../runners/looks'
 import { RunStrip } from '../ui/RunStrip'
 import { nameSize } from '../ui/RunnerStage'
+import { freshStyle } from '../ui/freshStyle'
 
 /**
  * Making a runner of your own, or changing one, on a phone: the runner up
@@ -238,18 +232,18 @@ export function PadRunnerEditor(props: {
 							<input
 								ref={nameInput}
 								type="text"
-								style={{
+								style={freshStyle({
 									...styles.input,
 									...(missingName() && !name().trim()
 										? { 'border-color': 'var(--bus-red)' }
 										: {}),
-								}}
+								})}
 								value={name()}
-								maxLength={MAX_RUNNER_NAME_LENGTH}
+								maxlength={MAX_RUNNER_NAME_LENGTH}
 								placeholder="Who's running?"
 								autocomplete="off"
 								autocapitalize="words"
-								spellcheck={false}
+								spellcheck="false"
 								enterkeyhint="done"
 								onInput={(event) => setName(event.currentTarget.value)}
 								onKeyDown={(event) => {
@@ -276,11 +270,11 @@ export function PadRunnerEditor(props: {
 														return (
 															<button
 																type="button"
-																aria-pressed={on()}
-																style={{
+																aria-pressed={on() ? 'true' : 'false'}
+																style={freshStyle({
 																	...styles.chip,
 																	...(on() ? styles.chipOn : {}),
-																}}
+																})}
 																onClick={() => change(choice(), option.value)}
 															>
 																{option.label}
@@ -330,7 +324,7 @@ function Swatches(props: {
 					<button
 						type="button"
 						aria-label={colour || 'None'}
-						aria-pressed={current() === colour}
+						aria-pressed={current() === colour ? 'true' : 'false'}
 						style={{
 							...styles.swatch,
 							background: colour || 'transparent',
@@ -342,11 +336,11 @@ function Swatches(props: {
 				)}
 			</For>
 			<label
-				style={{
+				style={freshStyle({
 					...styles.swatch,
 					...styles.swatchCustom,
 					...(isCustom() ? { ...styles.swatchOn, background: current() } : {}),
-				}}
+				})}
 				aria-label="Any colour"
 			>
 				<Show when={!isCustom()}>+</Show>

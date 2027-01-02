@@ -1,4 +1,5 @@
-import { Show, createSignal } from 'solid-js'
+import { createSignal } from 'scoopjs'
+import { Show } from 'solid-js'
 import { RaceCanvas, createRaceScene } from '../draw/RaceView'
 import { GROUND_Y, VIEW_HEIGHT, VIEW_WIDTH } from '../game/constants'
 import { onScreen, roundOver, stepWorld } from '../game/step'

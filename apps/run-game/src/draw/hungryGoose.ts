@@ -1,9 +1,9 @@
+import type { JSX } from '@solidjs/web'
 import {
 	type DrawPainting,
 	createController,
 	createObjectSignal,
 } from 'scoopjs'
-import type { JSX } from 'solid-js'
 import flapDown from '../assets/flyers/goose-wings-down.png'
 import flapUp from '../assets/flyers/goose-wings-up.png'
 import {

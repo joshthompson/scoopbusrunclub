@@ -1,4 +1,5 @@
-import { Show, createSignal, onCleanup } from 'solid-js'
+import { createSignal } from 'scoopjs'
+import { Show, onCleanup } from 'solid-js'
 import type { Playable } from '../runners/playable'
 import { UnlockReveal } from './UnlockReveal'
 

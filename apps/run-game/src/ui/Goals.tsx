@@ -1,4 +1,5 @@
-import { For, type JSX } from 'solid-js'
+import type { JSX } from '@solidjs/web'
+import { For } from 'solid-js'
 
 /** How it's won, the last of a minigame's goals: yellow, to stand out. */
 const WIN = '#ffd23f'

@@ -1,4 +1,4 @@
-import { createSignal } from 'solid-js'
+import { createSignal } from 'scoopjs'
 import type { Collectable } from '../game/collectables'
 import { STORAGE_PREFIX } from './storagePrefix'
 

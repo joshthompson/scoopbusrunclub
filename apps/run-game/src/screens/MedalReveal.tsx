@@ -1,11 +1,6 @@
-import {
-	For,
-	type JSX,
-	createEffect,
-	createSignal,
-	onCleanup,
-	onMount,
-} from 'solid-js'
+import type { JSX } from '@solidjs/web'
+import { createSignal } from 'scoopjs'
+import { For, createEffect, onCleanup, onSettled } from 'solid-js'
 import { MEDAL_ART, MEDAL_COLUMNS, MEDAL_ROWS, METALS } from '../draw/art/medal'
 import type { Medal } from '../game/medals'
 import { touchScreen } from '../input'
@@ -305,7 +300,7 @@ export function MedalReveal(props: {
 	}
 	onCleanup(() => cancelAnimationFrame(spinning))
 
-	onMount(() => {
+	onSettled(() => {
 		landedAt = performance.now() + LAND * 1000
 		flier.animate([{ transform: toSlot() }, { transform: 'none' }], {
 			delay: WAIT * 1000,
@@ -322,34 +317,37 @@ export function MedalReveal(props: {
 				play(FANFARES[props.won.medal])
 			}, LAND * 1000),
 		]
-		onCleanup(() => {
+		return () => {
 			for (const timer of timers) clearTimeout(timer)
-		})
+		}
 	})
 
 	// Back down into its place: turned face on again as it goes, from
 	// however it's turned.
-	createEffect(() => {
-		if (!props.leaving) return
-		cancelAnimationFrame(spinning)
-		swiping = undefined
-		press = undefined
-		const turned = getComputedStyle(turner).transform
-		turner.style.animation = 'none'
-		turner.style.transform = ''
-		turner.animate([{ transform: turned }, { transform: 'none' }], {
-			duration: FLY_BACK * 1000,
-			easing: 'ease-out',
-		})
-		play('medalTick')
-		flier
-			.animate([{ transform: 'none' }, { transform: toSlot() }], {
+	createEffect(
+		() => props.leaving,
+		(leaving) => {
+			if (!leaving) return
+			cancelAnimationFrame(spinning)
+			swiping = undefined
+			press = undefined
+			const turned = getComputedStyle(turner).transform
+			turner.style.animation = 'none'
+			turner.style.transform = ''
+			turner.animate([{ transform: turned }, { transform: 'none' }], {
 				duration: FLY_BACK * 1000,
-				easing: 'cubic-bezier(0.5, 0, 0.75, 0)',
-				fill: 'forwards',
+				easing: 'ease-out',
 			})
-			.finished.then(() => props.onGone())
-	})
+			play('medalTick')
+			flier
+				.animate([{ transform: 'none' }, { transform: toSlot() }], {
+					duration: FLY_BACK * 1000,
+					easing: 'cubic-bezier(0.5, 0, 0.75, 0)',
+					fill: 'forwards',
+				})
+				.finished.then(() => props.onGone())
+		},
+	)
 
 	/** A layer of it, `z` px out from its middle: the faces, or its edge between. */
 	const layer = (z: number) => {
@@ -468,7 +466,7 @@ export function MedalReveal(props: {
 										width={WIDTH}
 										height={HEIGHT}
 										class="pixelated"
-										draggable={false}
+										draggable="false"
 										style={layer(z)}
 									/>
 								)}

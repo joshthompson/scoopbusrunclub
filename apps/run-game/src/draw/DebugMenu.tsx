@@ -1,4 +1,5 @@
-import { For, Show, createMemo, createSignal, onCleanup } from 'solid-js'
+import { createSignal } from 'scoopjs'
+import { For, Show, createMemo, flush, onCleanup } from 'solid-js'
 import { type VersionLine, fetchVersions, versionLines } from '../dev/versions'
 import { cheats } from '../game/cheats'
 import { CAMERA_LEAD, PX_PER_M, START_X, VIEW_WIDTH } from '../game/constants'
@@ -81,8 +82,11 @@ export function DebugMenu(props: {
 	 * `Joined`), and nothing does anything else with it, unlike Esc, which
 	 * on the race's summary is its way out.
 	 */
-	const pressP = () =>
+	const pressP = () => {
 		window.dispatchEvent(new KeyboardEvent('keydown', { key: 'p' }))
+		// The Scene's modal follows from an effect: seen to at once, for `paused`.
+		flush()
+	}
 	/** Gone; and the game going again, if it paused it. */
 	const close = () => {
 		setOpen(false)
@@ -208,13 +212,16 @@ export function DebugMenu(props: {
 	return (
 		<Show when={open()}>
 			<div
-				ref={panel}
-				style={styles.panel}
-				on:keydown={(event) => {
-					// Typed into it: the menu's, not the game's.
-					event.stopPropagation()
-					if (event.key === 'Enter' && event.target === input) go()
+				ref={(el) => {
+					panel = el
+					// On the menu itself, not delegated: what's typed into it is
+					// the menu's, not the game's.
+					el.addEventListener('keydown', (event) => {
+						event.stopPropagation()
+						if (event.key === 'Enter' && event.target === input) go()
+					})
 				}}
+				style={styles.panel}
 			>
 				<div style={styles.title}>Debug</div>
 				<div style={styles.grid}>

@@ -1,13 +1,6 @@
-import type { Scene } from 'scoopjs'
-import {
-	For,
-	type JSX,
-	Show,
-	createEffect,
-	createSignal,
-	onCleanup,
-	untrack,
-} from 'solid-js'
+import type { JSX } from '@solidjs/web'
+import { type Scene, createSignal } from 'scoopjs'
+import { For, Show, createEffect, onCleanup, untrack } from 'solid-js'
 import { prepareRace } from '../draw/prepare'
 import type { World } from '../game/world'
 import type { Controls } from '../input'
@@ -120,11 +113,14 @@ export function RaceStartOverlay(props: {
 }) {
 	// The prompt blinking, so it's seen.
 	const [shown, setShown] = createSignal(true)
-	createEffect(() => {
-		if (props.start.stage() !== 'waiting') return
-		const blink = window.setInterval(() => setShown((s) => !s), 600)
-		onCleanup(() => window.clearInterval(blink))
-	})
+	createEffect(
+		() => props.start.stage(),
+		(stage) => {
+			if (stage !== 'waiting') return
+			const blink = window.setInterval(() => setShown((s) => !s), 600)
+			return () => window.clearInterval(blink)
+		},
+	)
 	return (
 		<>
 			<Show when={props.start.stage() === 'loading'}>

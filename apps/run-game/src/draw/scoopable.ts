@@ -1,5 +1,5 @@
+import type { JSX } from '@solidjs/web'
 import { type DrawPainting, type DrawReach, createController } from 'scoopjs'
-import type { JSX } from 'solid-js'
 import { scoopFlight } from '../game/step'
 import type { ObstacleState, World } from '../game/world'
 

@@ -1,4 +1,4 @@
-import { For, onCleanup, onMount } from 'solid-js'
+import { For, onCleanup, onSettled } from 'solid-js'
 import { KIT } from '../../runners/looks'
 import { Pixels } from '../Pixels'
 import { cubicBezier } from '../paint/animation'
@@ -135,7 +135,7 @@ export function KidsArt(props: { count: number }) {
 	const legsDown: HTMLDivElement[] = []
 	const animations: Animation[] = []
 
-	onMount(() => {
+	onSettled(() => {
 		const duration = count * TURN_SECONDS * 1000
 		const turn = 1 / count
 		const at = (x: number, height: number) => `translate(${x}px, ${-height}px)`

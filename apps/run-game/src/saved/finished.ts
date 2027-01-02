@@ -1,4 +1,4 @@
-import { createSignal } from 'solid-js'
+import { createSignal } from 'scoopjs'
 import { finishedInTables } from './highScores'
 import { STORAGE_PREFIX } from './storagePrefix'
 

@@ -1,4 +1,5 @@
-import { type JSX, onMount } from 'solid-js'
+import type { JSX } from '@solidjs/web'
+import { onSettled } from 'solid-js'
 import { play } from '../sfx'
 import { Panel } from './Menu'
 
@@ -18,7 +19,7 @@ export function ConfirmDialog(props: {
 }) {
 	let yes: HTMLButtonElement | undefined
 	// Focused, so its keys come here: not to the screen under it.
-	onMount(() => yes?.focus())
+	onSettled(() => yes?.focus())
 	const cancel = () => {
 		play('back')
 		props.onCancel()

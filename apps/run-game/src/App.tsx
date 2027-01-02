@@ -1,11 +1,12 @@
+import { createSignal } from 'scoopjs'
 import {
+	Loading,
 	Match,
 	Switch,
 	createEffect,
-	createSignal,
 	lazy,
 	onCleanup,
-	onMount,
+	onSettled,
 	untrack,
 } from 'solid-js'
 import { COURSES } from './courses'
@@ -100,25 +101,22 @@ export function App(props: {
 	const [titleItem, setTitleItem] = createSignal(0)
 	const go = (kind: MenuScreen) => () => setScreen({ kind })
 	// `testPodium()` in the console: straight to one.
-	createEffect(() => {
-		const test = podiumTests()
+	createEffect(podiumTests, (test) => {
 		if (test) setScreen({ kind: 'testPodium', test })
 	})
 	// `testHighScores()`: straight to the High scores, made up.
-	createEffect(() => {
-		if (highScoreTests()) setScreen({ kind: 'highScores' })
+	createEffect(highScoreTests, (tests) => {
+		if (tests) setScreen({ kind: 'highScores' })
 	})
 	// `testUnlock()`: straight to new runners shown off, over the menus.
-	createEffect(() => {
-		const test = unlockTest()
+	createEffect(unlockTest, (test) => {
 		if (test) setScreen({ kind: 'testUnlock', runners: test.runners })
 	})
 	// `testMedal()`: straight into a course (in Endless, near the end of a
 	// run), to its finish, as whoever was last picked.
-	createEffect(() => {
-		const test = medalTest()
+	createEffect(medalTest, (test) => {
 		if (!test) return
-		const runner = CLUB.find((r) => r.id === untrack(selectedId)) ?? CLUB[0]
+		const runner = CLUB.find((r) => r.id === selectedId()) ?? CLUB[0]
 		setScreen({
 			kind: 'play',
 			runner,
@@ -139,21 +137,20 @@ export function App(props: {
 	// The music: a course's tune while it's run, and in the menus, the menus'
 	// own till a course has been run, then whatever was last on. Multi
 	// Player picks its own.
-	createEffect(() => {
-		const now = screen()
+	createEffect(screen, (now) => {
 		if (now.kind === 'play') playTune(now.course.id)
 		else if (now.kind === 'minigame') playTune(now.minigame.tune)
 		else if (now.kind !== 'party' && now.kind !== 'join') playMenu()
 	})
 	// It can only start once something's been pressed or tapped.
-	onMount(() => {
+	onSettled(() => {
 		const unlock = () => unlockMusic()
 		window.addEventListener('keydown', unlock)
 		window.addEventListener('pointerdown', unlock)
-		onCleanup(() => {
+		return () => {
 			window.removeEventListener('keydown', unlock)
 			window.removeEventListener('pointerdown', unlock)
-		})
+		}
 	})
 
 	/** Endless from the first course, with nothing yet. */
@@ -217,22 +214,28 @@ export function App(props: {
 			 * running from screen to screen rather than starting over each time.
 			 */}
 			<Match when={screen().kind === 'party'}>
-				<Party onLeave={go('title')} />
+				<Loading>
+					<Party onLeave={go('title')} />
+				</Loading>
 			</Match>
 			<Match
 				when={screen().kind === 'testPodium' && (screen() as { test: number })}
 				keyed
 			>
 				<Stage>
-					<TestPodium onLeave={go('title')} />
+					<Loading>
+						<TestPodium onLeave={go('title')} />
+					</Loading>
 				</Stage>
 			</Match>
 			<Match when={screen().kind === 'join' && screen()}>
 				{(join) => (
-					<Joined
-						code={(join() as { code?: string }).code}
-						onLeave={go('multi')}
-					/>
+					<Loading>
+						<Joined
+							code={(join() as { code?: string }).code}
+							onLeave={go('multi')}
+						/>
+					</Loading>
 				)}
 			</Match>
 			{/* Keyed: another go is a whole new game. */}

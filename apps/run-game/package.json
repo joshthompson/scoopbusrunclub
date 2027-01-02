@@ -13,17 +13,20 @@
 		"make-crowd": "tsx scripts/make-crowd.ts"
 	},
 	"dependencies": {
+		"@solidjs/web": "^2.0.6",
 		"jsqr": "^1.4.0",
-		"scoopjs": "npm:@joshthompson/scoopjs@^0.7.0",
-		"solid-js": "^1.9.5",
+		"scoopjs": "npm:@joshthompson/scoopjs@^1.0.0",
+		"solid-js": "^2.0.6",
 		"trystero": "0.26.0",
 		"uqr": "^0.1.3"
 	},
 	"devDependencies": {
+		"@solidjs/vite-plugin": "^3.0.1",
 		"@types/pngjs": "^6.0.5",
 		"@vitejs/plugin-basic-ssl": "^2.3.0",
 		"marked": "^18.2.1",
 		"pngjs": "^7.0.0",
-		"tsx": "^4.19.0"
+		"tsx": "^4.19.0",
+		"vite": "^8.4.5"
 	}
 }

@@ -1,5 +1,5 @@
-import { lazy } from 'solid-js'
-import { render } from 'solid-js/web'
+import { render } from '@solidjs/web'
+import { Loading, lazy } from 'solid-js'
 import './reset.css'
 import './styles.css'
 import { App } from './App'
@@ -18,7 +18,13 @@ const PadApp = lazy(() => import('./multiplayer/Pad'))
 if (root)
 	render(
 		() =>
-			join !== undefined && !ON_COMPUTER ? <PadApp /> : <App join={join} />,
+			join !== undefined && !ON_COMPUTER ? (
+				<Loading>
+					<PadApp />
+				</Loading>
+			) : (
+				<App join={join} />
+			),
 		root,
 	)
 // In the background: they only join the pack once they're here.

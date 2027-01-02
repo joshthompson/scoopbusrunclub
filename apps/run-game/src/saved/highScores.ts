@@ -1,4 +1,4 @@
-import { createSignal } from 'solid-js'
+import { createSignal } from 'scoopjs'
 
 /**
  * The high score tables, kept in this browser for now: one for Endless, and

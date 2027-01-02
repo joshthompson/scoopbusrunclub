@@ -1,12 +1,6 @@
-import {
-	For,
-	type JSX,
-	Show,
-	createEffect,
-	createSignal,
-	onCleanup,
-	onMount,
-} from 'solid-js'
+import type { JSX } from '@solidjs/web'
+import { createSignal } from 'scoopjs'
+import { For, Show, createEffect, onCleanup, onSettled } from 'solid-js'
 import { collectablePlaces, onCourses } from '../courses/collectables'
 import { CollectableArt } from '../draw/art/collectable'
 import {
@@ -96,8 +90,7 @@ export function CollectablesScreen(props: { onBack: () => void }) {
 	// Keep the card the keys are on in view, scrolling the grid as they go.
 	// On a group's first row, its heading too.
 	const headings: HTMLElement[] = []
-	createEffect(() => {
-		const at = selected()
+	createEffect(selected, (at) => {
 		const g = GROUPS.findIndex((_, k) => at < firstOf(k + 1))
 		if (g >= 0 && at - firstOf(g) < COLUMNS)
 			headings[g]?.scrollIntoView({ block: 'nearest' })
@@ -165,7 +158,7 @@ export function CollectablesScreen(props: { onBack: () => void }) {
 		const next = g + 1 < GROUPS.length ? top(g + 1) : Number.POSITIVE_INFINITY
 		setPush(Math.max(0, Math.min(HEADING, HEADING - next)))
 	}
-	onMount(() => {
+	onSettled(() => {
 		setScrollbar(grid.offsetWidth - grid.clientWidth)
 		pin()
 	})
@@ -361,7 +354,6 @@ function Details(props: { id: Collectable }) {
 							style={{
 								...styles.about,
 								'text-align': 'center',
-								'font-size': '15px',
 							}}
 						>
 							Somewhere {onCourses(places())}.
@@ -400,7 +392,7 @@ const BIG_ART_HEIGHT = 92
 function FittedArt(props: { id: Collectable }) {
 	let art: HTMLDivElement | undefined
 	const [scale, setScale] = createSignal<number>()
-	onMount(() => {
+	onSettled(() => {
 		if (!art) return
 		const rects = [art, ...art.querySelectorAll('*')].map((el) =>
 			el.getBoundingClientRect(),

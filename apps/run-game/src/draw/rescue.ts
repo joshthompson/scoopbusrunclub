@@ -1,5 +1,5 @@
+import type { JSX } from '@solidjs/web'
 import { createController, createObjectSignal } from 'scoopjs'
-import type { JSX } from 'solid-js'
 import eddieFly1 from '../assets/runners/eddie/fly-1.png'
 import eddieFly2 from '../assets/runners/eddie/fly-2.png'
 import eddieFly3 from '../assets/runners/eddie/fly-3.png'

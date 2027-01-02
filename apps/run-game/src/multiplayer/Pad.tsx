@@ -1,16 +1,16 @@
+import type { JSX } from '@solidjs/web'
+import { createSignal } from 'scoopjs'
 import {
 	For,
-	Index,
-	type JSX,
+	Loading,
 	Match,
 	Show,
 	Switch,
 	createEffect,
 	createMemo,
-	createSignal,
 	lazy,
 	onCleanup,
-	onMount,
+	onSettled,
 	untrack,
 } from 'solid-js'
 import { TEAM_COLOURS, TEAM_NAMES } from '../game/teams'
@@ -22,6 +22,7 @@ import { ArrowPad } from '../ui/ArrowPad'
 import { Goals } from '../ui/Goals'
 import { RunStrip } from '../ui/RunStrip'
 import { nameSize } from '../ui/RunnerStage'
+import { freshStyle } from '../ui/freshStyle'
 import { Medal, ordinal, pts } from './Medal'
 import { PadRunnerEditor } from './PadRunnerEditor'
 import { Scanner } from './Scanner'
@@ -109,7 +110,7 @@ export default function Pad() {
 	 */
 	const [askName, setAskName] = createSignal(!!code() && last?.code !== code())
 	// In its address, so reloading goes straight back into the Room.
-	createEffect(() => showRoomInAddress(code()))
+	createEffect(code, (code) => showRoomInAddress(code))
 	const choose = (next: PadMode) => {
 		rememberMode(MODE_KEY, next)
 		setMode(next)
@@ -222,7 +223,7 @@ function CodeEntry(props: {
 							style={styles.codeInput}
 							placeholder="ABCD"
 							value={typed()}
-							maxLength={CODE_LENGTH}
+							maxlength={CODE_LENGTH}
 							autocapitalize="characters"
 							autocomplete="off"
 							enterkeyhint="go"
@@ -264,21 +265,23 @@ function NameBox(props: {
 	enterkeyhint: 'next' | 'done'
 	autofocus?: boolean
 }) {
+	let box: HTMLInputElement | undefined
+	onSettled(() => {
+		if (untrack(() => props.autofocus)) box?.focus()
+	})
 	return (
 		<label style={styles.nameField}>
 			<span style={styles.nameLabel}>Your name</span>
 			<input
-				ref={(input) => {
-					if (props.autofocus) onMount(() => input.focus())
-				}}
+				ref={box}
 				type="text"
 				class="pad-name"
 				style={styles.nameInput}
 				value={props.value}
-				maxLength={MAX_PLAYER_NAME}
+				maxlength={MAX_PLAYER_NAME}
 				autocomplete="nickname"
 				autocapitalize="words"
-				spellcheck={false}
+				spellcheck="false"
 				enterkeyhint={props.enterkeyhint}
 				onInput={(event) => props.onInput(event.currentTarget.value)}
 				onKeyDown={(event) => {
@@ -333,7 +336,7 @@ function WatchToggle(props: {
 		return (
 			<button
 				type="button"
-				aria-pressed={on()}
+				aria-pressed={on() ? 'true' : 'false'}
 				disabled={props.disabled}
 				style={{ ...styles.watchOption, ...(on() ? styles.readyOn : {}) }}
 				onClick={() => {
@@ -404,9 +407,12 @@ function Controller(props: {
 		link.rename(clean)
 	}
 	const inRoom = () => !!view() && !view()?.full
-	createEffect(() => {
-		if (inRoom()) untrack(props.onJoined)
-	})
+	createEffect(
+		() => inRoom(),
+		(inRoom) => {
+			if (inRoom) props.onJoined()
+		},
+	)
 
 	/** Changing who they'll be, after picking. */
 	const [choosing, setChoosing] = createSignal(false)
@@ -448,10 +454,10 @@ function Controller(props: {
 	// every time the Host says anything (four times a second): made again,
 	// every card would be, and its runner stop running.
 	const own = createMemo(() => customRunners().map(customPlayable).reverse())
-	const hostRunners = createMemo(() => view()?.hostRunners ?? [], [], {
+	const hostRunners = createMemo(() => view()?.hostRunners ?? [], {
 		equals: sameJson,
 	})
-	const hostUnlocked = createMemo(() => view()?.unlocked ?? [], [], {
+	const hostUnlocked = createMemo(() => view()?.unlocked ?? [], {
 		equals: sameJson,
 	})
 	const theirs = createMemo(() => hostRunners().map(hostPlayable))
@@ -539,12 +545,17 @@ function Controller(props: {
 	}
 	// Nothing's held while the buttons aren't up: between Rounds, nothing
 	// pressed as the last ended carries over into the next.
-	createEffect(() => {
-		const stage = view()?.stage
-		const buttonsUp =
-			stage === 'round' || stage === 'starting' || stage === 'podium'
-		if (!buttonsUp && touched().size) setTouched(new Set<Action>())
-	})
+	createEffect(
+		() => {
+			const stage = view()?.stage
+			const buttonsUp =
+				stage === 'round' || stage === 'starting' || stage === 'podium'
+			return !buttonsUp && touched().size > 0
+		},
+		(held) => {
+			if (held) setTouched(new Set<Action>())
+		},
+	)
 
 	return (
 		<Switch>
@@ -731,12 +742,14 @@ function Controller(props: {
 						<Show when={watching()} keyed>
 							{(round) => (
 								<div style={styles.mirror}>
-									<Mirror
-										start={round}
-										feed={feed}
-										width={mirrorRoom().width}
-										height={mirrorRoom().height}
-									/>
+									<Loading>
+										<Mirror
+											start={round}
+											feed={feed}
+											width={mirrorRoom().width}
+											height={mirrorRoom().height}
+										/>
+									</Loading>
 								</div>
 							)}
 						</Show>
@@ -907,7 +920,6 @@ function Controller(props: {
 												<div
 													style={{
 														...styles.text,
-														'font-size': '15px',
 														'text-align': 'center',
 													}}
 												>
@@ -1151,13 +1163,13 @@ function LobbyScreen(props: {
 				scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 8,
 			)
 	}
-	onMount(() => {
+	onSettled(() => {
 		if (!scroller) return
 		// The phone turned, or a list grown or gone: measured again.
 		const observer = new ResizeObserver(measure)
 		observer.observe(scroller)
 		if (scroller.firstElementChild) observer.observe(scroller.firstElementChild)
-		onCleanup(() => observer.disconnect())
+		return () => observer.disconnect()
 	})
 	return (
 		<>
@@ -1326,7 +1338,7 @@ function ReadyToggle(props: {
 		<button
 			type="button"
 			role="switch"
-			aria-checked={props.ready}
+			aria-checked={props.ready ? 'true' : 'false'}
 			style={{
 				...styles.footerButton,
 				...(props.short ? styles.footerButtonShort : {}),
@@ -1366,30 +1378,37 @@ function NameField(props: {
 }) {
 	const [typed, setTyped] = createSignal(props.name)
 	// Changed elsewhere (or tidied): shown as it now is.
-	createEffect(() => setTyped(props.name))
+	createEffect(
+		() => props.name,
+		(name) => {
+			setTyped(name)
+		},
+	)
 	const done = () => {
 		const clean = cleanPlayerName(typed())
 		setTyped(clean)
 		props.onName(clean)
 		props.onDone?.()
 	}
+	let box: HTMLInputElement | undefined
+	onSettled(() => {
+		if (untrack(() => props.autofocus)) box?.focus()
+	})
 	return (
 		<label style={styles.nameField}>
 			<span style={styles.nameLabel}>Your name</span>
 			<input
-				ref={(input) => {
-					if (props.autofocus) onMount(() => input.focus())
-				}}
+				ref={box}
 				type="text"
 				class="pad-name"
 				style={styles.nameInput}
 				value={typed()}
 				disabled={props.disabled}
-				maxLength={MAX_PLAYER_NAME}
+				maxlength={MAX_PLAYER_NAME}
 				placeholder={props.placeholder || 'Your name'}
 				autocomplete="nickname"
 				autocapitalize="words"
-				spellcheck={false}
+				spellcheck="false"
 				enterkeyhint="done"
 				onInput={(event) => setTyped(event.currentTarget.value)}
 				onBlur={done}
@@ -1446,7 +1465,7 @@ function TeamChoice(props: { team: number; onTeam: (team: number) => void }) {
 						return (
 							<button
 								type="button"
-								aria-pressed={on()}
+								aria-pressed={on() ? 'true' : 'false'}
 								style={{
 									...styles.teamButton,
 									background: TEAM_COLOURS[team()],
@@ -1486,7 +1505,7 @@ function Starter(props: {
 						return (
 							<button
 								type="button"
-								aria-pressed={on()}
+								aria-pressed={on() ? 'true' : 'false'}
 								style={{ ...styles.modeCard, ...(on() ? styles.readyOn : {}) }}
 								onClick={() => !on() && props.onTeamPlay(t.mode)}
 							>
@@ -1512,7 +1531,7 @@ function Starter(props: {
 						return (
 							<button
 								type="button"
-								aria-pressed={on()}
+								aria-pressed={on() ? 'true' : 'false'}
 								style={{ ...styles.modeCard, ...(on() ? styles.readyOn : {}) }}
 								onClick={() => !on() && props.onRoundKind(k.mode)}
 							>
@@ -1540,7 +1559,7 @@ function Starter(props: {
 							return (
 								<button
 									type="button"
-									aria-pressed={on()}
+									aria-pressed={on() ? 'true' : 'false'}
 									style={{
 										...styles.modeCard,
 										...(on() ? styles.readyOn : {}),
@@ -1570,7 +1589,7 @@ function Starter(props: {
 						return (
 							<button
 								type="button"
-								aria-pressed={on()}
+								aria-pressed={on() ? 'true' : 'false'}
 								style={{ ...styles.modeCard, ...(on() ? styles.readyOn : {}) }}
 								onClick={() => !on() && props.onMode(m.mode)}
 							>
@@ -1901,7 +1920,7 @@ function Picker(props: {
 				</Show>
 			</div>
 			<div style={styles.grid}>
-				<Index each={props.groups}>
+				<For each={props.groups} keyed={false}>
 					{(group) => (
 						<Show when={group().make || group().runners.length}>
 							<div style={styles.groupTitle}>{group().title}</div>
@@ -1935,7 +1954,7 @@ function Picker(props: {
 							</For>
 						</Show>
 					)}
-				</Index>
+				</For>
 			</div>
 		</div>
 	)
@@ -1953,11 +1972,11 @@ function PickerCard(props: {
 		<div style={styles.cardWrap}>
 			<button
 				type="button"
-				style={{
+				style={freshStyle({
 					...styles.card,
 					...(props.taken ? styles.cardTaken : {}),
 					...(props.mine ? { 'border-color': '#ffd23f' } : {}),
-				}}
+				})}
 				disabled={props.taken}
 				onClick={props.onPick}
 			>

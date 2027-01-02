@@ -1,5 +1,6 @@
 import type { RunnerName } from '@/data/runners'
-import { type Accessor, createSignal } from 'solid-js'
+import { createSignal } from 'scoopjs'
+import type { Accessor } from 'solid-js'
 import type { Boost, Course, Obstacle } from '../courses/types'
 import type { FruitKind } from '../draw/art/fruit'
 import type { BusRide } from '../draw/busRide'

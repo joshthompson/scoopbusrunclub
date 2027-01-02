@@ -6,7 +6,8 @@ import flower2Asset from '@/assets/misc/flower2.png'
 import house1Asset from '@/assets/misc/house1.png'
 import house2Asset from '@/assets/misc/house2.png'
 import shrub1Asset from '@/assets/misc/shrub1.png'
-import { For, type JSX, Show } from 'solid-js'
+import type { JSX } from '@solidjs/web'
+import { For, Show } from 'solid-js'
 import gooseWingsDownAsset from '../assets/flyers/goose-wings-down.png'
 import gooseWingsUpAsset from '../assets/flyers/goose-wings-up.png'
 import tree1Asset from '../assets/scenery/tree1.png'
@@ -33,6 +34,7 @@ import { customRunners } from '../runners/customRunners'
 import { guests } from '../runners/guests'
 import { MEMBERS, type Playable, customPlayable } from '../runners/playable'
 import { RunStrip } from './RunStrip'
+import { freshStyle } from './freshStyle'
 
 /**
  * The menus' scene: Haga scrolling by, the header's scenery bands, houses and
@@ -175,14 +177,14 @@ function Strip(props: {
 	items.sort((a, b) => a.bottom - b.bottom)
 	return (
 		<div
-			style={{
+			style={freshStyle({
 				position: 'absolute',
 				inset: 0,
 				overflow: 'hidden',
 				...(props.clipBelow === undefined
 					? {}
 					: { bottom: `${VIEW_HEIGHT - props.clipBelow}px` }),
-			}}
+			})}
 		>
 			<div
 				class="pixelated"

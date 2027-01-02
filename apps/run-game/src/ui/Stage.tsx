@@ -1,4 +1,6 @@
-import { type JSX, createSignal, onCleanup } from 'solid-js'
+import type { JSX } from '@solidjs/web'
+import { createSignal } from 'scoopjs'
+import { onCleanup } from 'solid-js'
 import { VIEW_HEIGHT, VIEW_WIDTH } from '../game/constants'
 
 /**

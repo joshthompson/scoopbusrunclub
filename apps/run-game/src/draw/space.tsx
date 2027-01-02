@@ -1,5 +1,6 @@
+import type { JSX } from '@solidjs/web'
 import { type DrawReach, createController, createObjectSignal } from 'scoopjs'
-import { type JSX, Show, createMemo } from 'solid-js'
+import { Show, createMemo } from 'solid-js'
 import { CAGE_ART, CHAMBER_DOOR } from '../courses/kit/alienBaseScenery'
 import { ALIEN_ART, BOSS } from '../courses/kit/alienCreatures'
 import { ASTEROID_ART, satellite } from '../courses/kit/rocketLaunchScenery'

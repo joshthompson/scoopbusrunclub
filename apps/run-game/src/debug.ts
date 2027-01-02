@@ -1,4 +1,4 @@
-import { createSignal } from 'solid-js'
+import { createSignal } from 'scoopjs'
 import { COURSES } from './courses'
 import { ENDLESS, ENDLESS_MEDAL_COURSES } from './courses/endless'
 import type { Course } from './courses/types'

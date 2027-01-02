@@ -1,12 +1,6 @@
-import {
-	For,
-	type JSX,
-	Show,
-	createMemo,
-	createSignal,
-	onCleanup,
-	onMount,
-} from 'solid-js'
+import type { JSX } from '@solidjs/web'
+import { createSignal } from 'scoopjs'
+import { For, Show, createMemo, onCleanup, onSettled } from 'solid-js'
 import {
 	AIR_STEER,
 	AIR_STEER_BACK,
@@ -201,7 +195,7 @@ export function PodiumPlay(props: {
 	 * Which level each name tag's on: lifted a level or more where it'd cover
 	 * someone else's, bunched up together (see `tagLevels`).
 	 */
-	const tagLevel = createMemo((was: Map<Body, number>) => {
+	const tagLevel = createMemo((was: Map<Body, number> = new Map()) => {
 		frame()
 		return tagLevels(
 			bodies().map((body) => ({
@@ -212,7 +206,7 @@ export function PodiumPlay(props: {
 			})),
 			TAG_SIZE,
 		)
-	}, new Map<Body, number>())
+	})
 
 	/**
 	 * Where `el` is laid out within the screen, however deep in it: its
@@ -506,7 +500,7 @@ export function PodiumPlay(props: {
 		}
 	}
 
-	onMount(() => {
+	onSettled(() => {
 		let raf = 0
 		let last = performance.now()
 		let carry = 0
@@ -538,7 +532,7 @@ export function PodiumPlay(props: {
 			setFrame((n) => n + 1)
 		}
 		raf = requestAnimationFrame(loop)
-		onCleanup(() => cancelAnimationFrame(raf))
+		return () => cancelAnimationFrame(raf)
 	})
 
 	return (

@@ -1,4 +1,4 @@
-import { createSignal } from 'solid-js'
+import { createSignal } from 'scoopjs'
 import { forgetCustomRunners } from '../runners/customRunners'
 import { forgetCollected } from './collected'
 import { forgetFinished } from './finished'

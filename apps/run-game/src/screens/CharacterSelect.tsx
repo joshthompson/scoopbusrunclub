@@ -1,5 +1,7 @@
-import { For, type JSX, Show } from 'solid-js'
+import type { JSX } from '@solidjs/web'
+import { For, Show } from 'solid-js'
 import { OUTLINED_SHORT } from '../ui/Menu'
+import { freshStyle } from '../ui/freshStyle'
 import {
 	BackButton,
 	CARD_HEIGHT,
@@ -74,7 +76,7 @@ export function CharacterSelect(props: SelectProps) {
 							</div>
 							<div
 								class={section.id === 'custom' ? 'bare-scrollbar' : undefined}
-								style={{
+								style={freshStyle({
 									...styles.grid,
 									...(section.id === 'custom' ? styles.scrolling : {}),
 									...(section.id === 'custom' &&
@@ -82,7 +84,7 @@ export function CharacterSelect(props: SelectProps) {
 										? styles.scrollingFoot
 										: {}),
 									'grid-template-columns': `repeat(${columns(section.id, section.entries.length)}, ${CARD_WIDTH}px)`,
-								}}
+								})}
 							>
 								<For each={section.entries}>
 									{(entry) => <RunnerCard entry={entry} sel={sel} />}

@@ -1,4 +1,5 @@
-import { For, type JSX, Show, createEffect, on } from 'solid-js'
+import type { JSX } from '@solidjs/web'
+import { For, Show, createEffect } from 'solid-js'
 import { COURSES } from '../courses'
 import { ENDLESS_MEDAL_COURSES } from '../courses/endless'
 import { SpecialGoalArt } from '../draw/art/goals'
@@ -13,6 +14,7 @@ import { ONLINE, type Tally } from '../online/runScores'
 import type { Playable } from '../runners/playable'
 import { identity } from '../saved/identity'
 import { ScoreFace } from '../ui/ScoreFace'
+import { freshStyle } from '../ui/freshStyle'
 import { onHover } from '../ui/hover'
 import type { EndlessCourse, Mode } from './Game'
 import type { MedalSlot, MedalWon } from './MedalReveal'
@@ -230,11 +232,11 @@ export function Summary(props: {
 	// is scrolled to, if it's out of sight. Not to begin with, though: the
 	// top, how it went, is what's to see first.
 	createEffect(
-		on(
-			() => props.picked,
-			(i) => buttons[i]?.scrollIntoView({ block: 'nearest' }),
-			{ defer: true },
-		),
+		() => props.picked,
+		(i) => {
+			buttons[i]?.scrollIntoView({ block: 'nearest' })
+		},
+		{ defer: true },
 	)
 	const button = (
 		{ action, i }: { action: SummaryAction; i: number },
@@ -246,7 +248,7 @@ export function Summary(props: {
 				buttons[i] = el
 			}}
 			type="button"
-			style={{
+			style={freshStyle({
 				...style,
 				// A thumb's worth on a touch screen, shrunk to fit as the game is.
 				...(touchScreen()
@@ -255,7 +257,7 @@ export function Summary(props: {
 						: styles.touchTarget
 					: {}),
 				...(i === props.picked ? picked : {}),
-			}}
+			})}
 			onMouseEnter={onHover(() => props.onPick(i))}
 			onClick={action.choose}
 		>
@@ -317,7 +319,7 @@ export function Summary(props: {
 						<div style={styles.medal}>
 							<button
 								type="button"
-								tabIndex={-1}
+								tabindex={-1}
 								data-medal-slot="course"
 								style={slotStyle('course', !!props.placing?.medal)}
 								onClick={tapMedal('course', () => !!props.placing?.medal)}
@@ -349,7 +351,7 @@ export function Summary(props: {
 							<div style={styles.medal}>
 								<button
 									type="button"
-									tabIndex={-1}
+									tabindex={-1}
 									data-medal-slot="endless"
 									style={slotStyle('endless', !!run().medal)}
 									onClick={tapMedal('endless', () => !!run().medal)}
@@ -395,7 +397,6 @@ export function Summary(props: {
 									style={{
 										...styles.medalTargets,
 										...(touchScreen() ? styles.touchTargets : {}),
-										'font-size': '14px',
 										...(props.placing?.special
 											? { color: '#ffd23f', opacity: 1 }
 											: {}),

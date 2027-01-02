@@ -1,11 +1,6 @@
-import {
-	type JSX,
-	Show,
-	createEffect,
-	createMemo,
-	createSignal,
-	onCleanup,
-} from 'solid-js'
+import type { JSX } from '@solidjs/web'
+import { createSignal } from 'scoopjs'
+import { Show, createEffect, createMemo, onCleanup, untrack } from 'solid-js'
 import { touchScreen } from '../../input'
 import { UNLOCKABLES } from '../../runners/bonus'
 import { type CustomRunner, customRunners } from '../../runners/customRunners'
@@ -16,6 +11,7 @@ import { Key } from '../../ui/Key'
 import { CardRunner } from '../../ui/RestStrip'
 import { RunStrip, tallWithHat } from '../../ui/RunStrip'
 import { RunnerStage, nameSize } from '../../ui/RunnerStage'
+import { freshStyle } from '../../ui/freshStyle'
 import { onHover } from '../../ui/hover'
 
 /**
@@ -111,8 +107,7 @@ export function createRunnerSelect(props: SelectProps) {
 
 	/** Enter on someone locked: the Locked button shakes till it's done. */
 	const [denied, setDenied] = createSignal(0)
-	createEffect(() => {
-		selectedIndex()
+	createEffect(selectedIndex, () => {
 		setDenied(0)
 	})
 	const choose = (entry: Entry) => {
@@ -142,13 +137,13 @@ export function createRunnerSelect(props: SelectProps) {
 	const cards = new Map<string, HTMLElement>()
 	const register = (id: string, el: HTMLElement) => {
 		cards.set(id, el)
-		onCleanup(() => {
-			if (cards.get(id) === el) cards.delete(id)
-		})
+	}
+	/** Taken down: forgotten, unless another card's theirs by now. */
+	const unregister = (id: string, el: HTMLElement) => {
+		if (cards.get(id) === el) cards.delete(id)
 	}
 	// Keep the picked card in view, if a version's cards ever scroll.
-	createEffect(() => {
-		const entry = selected()
+	createEffect(selected, (entry) => {
 		if (entry) cards.get(entry.id)?.scrollIntoView({ block: 'nearest' })
 	})
 
@@ -241,6 +236,7 @@ export function createRunnerSelect(props: SelectProps) {
 		tap,
 		pick,
 		register,
+		unregister,
 	}
 }
 
@@ -289,9 +285,20 @@ export function RunnerCard(props: { entry: Entry; sel: RunnerSelect }) {
 	const isSelected = () => props.sel.selected()?.id === props.entry.id
 	const runner = () =>
 		props.entry.kind === 'runner' ? props.entry.runner : undefined
+	let card: HTMLElement | undefined
+	onCleanup(() => {
+		if (card)
+			props.sel.unregister(
+				untrack(() => props.entry.id),
+				card,
+			)
+	})
 	return (
 		<div
-			ref={(el) => props.sel.register(props.entry.id, el)}
+			ref={(el) => {
+				card = el
+				props.sel.register(props.entry.id, el)
+			}}
 			style={{ position: 'relative', width: `${CARD_WIDTH}px` }}
 		>
 			<button
@@ -299,13 +306,13 @@ export function RunnerCard(props: { entry: Entry; sel: RunnerSelect }) {
 				aria-label={
 					props.entry.kind === 'locked' ? 'Not unlocked yet' : undefined
 				}
-				style={{
+				style={freshStyle({
 					...cardStyles.card,
 					...(props.entry.kind === 'new' ? cardStyles.cardNew : {}),
 					...(props.entry.kind === 'locked' ? cardStyles.cardLocked : {}),
 					...(isSelected() ? cardStyles.cardSelected : {}),
 					...(runner() ? cardStyles.cardStage : {}),
-				}}
+				})}
 				onMouseEnter={onHover(() => props.sel.pick(props.entry))}
 				onClick={() => props.sel.tap(props.entry)}
 			>

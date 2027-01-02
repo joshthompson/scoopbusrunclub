@@ -1,6 +1,9 @@
-import { For, type JSX, Show, createSignal, onCleanup } from 'solid-js'
+import type { JSX } from '@solidjs/web'
+import { createSignal } from 'scoopjs'
+import { For, Show, onCleanup } from 'solid-js'
 import { LANE_COLOURS, arrowsOf } from '../draw/art/rockArrows'
 import type { Action } from '../input'
+import { freshStyle } from './freshStyle'
 
 /** Every button, in the order they're laid out. */
 const ALL: Action[] = ['up', 'left', 'down', 'right']
@@ -52,10 +55,10 @@ export function ArrowPad(props: {
 	const pair = () => shown().every((a) => a === 'left' || a === 'right')
 	return (
 		<div
-			style={{
+			style={freshStyle({
 				...styles.arrowRoom,
 				...(props.bottom ? styles.arrowRoomBottom : {}),
-			}}
+			})}
 		>
 			<div style={{ ...styles.arrows, ...(pair() ? styles.arrowsPair : {}) }}>
 				<For each={shown()}>
@@ -125,7 +128,7 @@ function PadButton(props: {
 					passive: false,
 				})
 			}
-			style={style()}
+			style={freshStyle(style())}
 			onPointerDown={(event) => {
 				event.preventDefault()
 				event.currentTarget.setPointerCapture(event.pointerId)

@@ -1,16 +1,12 @@
-import {
-	For,
-	type JSX,
-	Show,
-	createEffect,
-	createSignal,
-	onCleanup,
-} from 'solid-js'
+import type { JSX } from '@solidjs/web'
+import { createSignal } from 'scoopjs'
+import { For, Show, createEffect, onCleanup } from 'solid-js'
 import type { Controls } from '../input'
 import { play } from '../sfx'
 import { CoursePreview } from '../ui/CoursePreview'
 import { Goals } from '../ui/Goals'
 import { OUTLINED, Panel } from '../ui/Menu'
+import { freshStyle } from '../ui/freshStyle'
 import { onHover } from '../ui/hover'
 import { PLAYS } from './plays'
 import type { Choosing, PlayKind } from './protocol'
@@ -155,7 +151,10 @@ export function CoursePick(props: {
 		window.clearTimeout(settle)
 		settle = window.setTimeout(() => setShown(course), 180)
 	}
-	createEffect(() => showSoon(props.cursor))
+	createEffect(
+		() => props.cursor,
+		(cursor) => showSoon(cursor),
+	)
 	onCleanup(() => window.clearTimeout(settle))
 
 	return (
@@ -169,10 +168,10 @@ export function CoursePick(props: {
 						? 'pick the next minigame'
 						: 'pick the next course'}
 				<span
-					style={{
+					style={freshStyle({
 						...styles.clock,
 						...((props.choosing.secondsLeft ?? 99) <= 5 ? styles.clockLow : {}),
-					}}
+					})}
 				>
 					{props.choosing.secondsLeft}
 				</span>
@@ -266,14 +265,14 @@ export function CoursePick(props: {
 								) : (
 									<button
 										type="button"
-										style={{
+										style={freshStyle({
 											...styles.card,
 											...(i === props.cursor ? styles.cardOn : {}),
 											...(played(i).dim && i !== props.cursor
 												? styles.cardPlayed
 												: {}),
 											cursor: props.onPick ? 'pointer' : 'default',
-										}}
+										})}
 										onMouseEnter={
 											props.onPick
 												? onHover(() => props.onCursor?.(i))

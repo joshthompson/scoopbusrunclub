@@ -1,9 +1,9 @@
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
+import solidPlugin from '@solidjs/vite-plugin'
 import basicSsl from '@vitejs/plugin-basic-ssl'
 import { type Plugin, defineConfig } from 'vite'
-import solidPlugin from 'vite-plugin-solid'
 import { spriteSize } from '../../libs/shared/vite-sprite-size'
 import { devPages } from './vite-dev-pages'
 import { devVersions } from './vite-dev-versions'
@@ -76,7 +76,10 @@ export default defineConfig({
 	// The website's env, for the same backend: the guests come from it.
 	envDir: path.resolve(__dirname, '../web'),
 	plugins: [
-		solidPlugin(),
+		// Style objects left whole, not with their constants moved into the
+		// HTML: moved, a spread that sets one too wins over it, whatever the
+		// order (`{ ...base, gap: '3px' }` has `base`'s gap).
+		solidPlugin({ solid: { inlineStyles: false } }),
 		websiteIcons,
 		// Before devPages, which has the rest of /run/dev.
 		devVersions,
@@ -107,7 +110,7 @@ export default defineConfig({
 		// One Solid for the game and ScoopJS both, even with ScoopJS linked in
 		// from its own repo: two would each have their own signals, and the
 		// game's would silently stop updating ScoopJS's sprites.
-		dedupe: ['solid-js'],
+		dedupe: ['solid-js', '@solidjs/web', '@solidjs/signals'],
 		alias: [
 			{ find: /^@\//, replacement: `${web}/` },
 			{

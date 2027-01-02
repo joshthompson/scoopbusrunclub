@@ -1,16 +1,17 @@
+import type { JSX } from '@solidjs/web'
+import { createSignal } from 'scoopjs'
 import {
-	type JSX,
+	Loading,
 	Match,
 	Show,
 	Switch,
 	createEffect,
 	createMemo,
-	createSignal,
+	createStore,
 	onCleanup,
-	onMount,
+	onSettled,
 	untrack,
 } from 'solid-js'
-import { createStore, reconcile } from 'solid-js/store'
 import { COURSES } from '../courses'
 import { VIEW_HEIGHT, VIEW_WIDTH } from '../game/constants'
 import { NOTHING_HELD, actionOfKey, anyControls } from '../input'
@@ -98,12 +99,15 @@ export default function Joined(props: {
 	const [code, setCode] = createSignal(
 		given.length === CODE_LENGTH ? given : '',
 	)
-	createEffect(() => {
-		if (!code()) playMenu()
+	createEffect(code, (code) => {
+		if (!code) playMenu()
 	})
 	// In its address, so reloading goes straight back into the Room; out of
 	// it, back to the game's menus, once they've left.
-	createEffect(() => showRoomInAddress(code() || undefined))
+	createEffect(
+		() => code() || undefined,
+		(code) => showRoomInAddress(code),
+	)
 	onCleanup(() => showRoomInAddress(undefined))
 	return (
 		<Show
@@ -140,6 +144,9 @@ function CodeEntry(props: {
 	/** Why it didn't work, in words: a short code entered, or a key it won't take. */
 	const [note, setNote] = createSignal(false)
 	let box: HTMLInputElement | undefined
+	onSettled(() => {
+		box?.focus()
+	})
 	const join = () => {
 		if (typed().length !== CODE_LENGTH) {
 			play('back')
@@ -170,10 +177,7 @@ function CodeEntry(props: {
 					{`Type the ${CODE_LENGTH}-letter Room Code from the big screen`}
 				</div>
 				<input
-					ref={(input) => {
-						box = input
-						onMount(() => input.focus())
-					}}
+					ref={box}
 					class="code-box"
 					placeholder={'·'.repeat(CODE_LENGTH)}
 					style={{
@@ -182,7 +186,7 @@ function CodeEntry(props: {
 					}}
 					value={typed()}
 					autocomplete="off"
-					spellcheck={false}
+					spellcheck="false"
 					onInput={(event) => {
 						// Written back, so a key it won't take never shows (or fills the box).
 						const raw = event.currentTarget.value
@@ -210,7 +214,7 @@ function CodeEntry(props: {
 						...styles.button,
 						...(typed().length === CODE_LENGTH ? styles.on : styles.off),
 					}}
-					aria-disabled={typed().length !== CODE_LENGTH}
+					aria-disabled={typed().length !== CODE_LENGTH ? 'true' : 'false'}
 					onClick={join}
 				>
 					Join ↵
@@ -263,13 +267,10 @@ function InRoom(props: {
 	const room = () => view()?.room
 	/**
 	 * Everyone in the Room, the same objects from one view to the next, so
-	 * their cards and rows aren't drawn afresh each time it's sent.
+	 * their cards and rows aren't drawn afresh each time it's sent. A derived
+	 * store, not one set from an effect: up to date before any effect reads it.
 	 */
-	const [seats, setSeats] = createStore<Seat[]>([])
-	createEffect(() => {
-		const next = room()?.seats
-		if (next) setSeats(reconcile(next, { key: 'id' }))
-	})
+	const [seats] = createStore<Seat[]>(() => room()?.seats, [], { key: 'id' })
 	/** Team Mode's bots, as the Host has them: playing, and benched with points to their name. */
 	const bots = () => room()?.bots ?? []
 	/** Everyone for the Standings: the Players, and the bots. */
@@ -313,7 +314,10 @@ function InRoom(props: {
 		if (game) return game.tune
 		return COURSES.find((c) => c.name === v.course)?.id ?? 'menu'
 	})
-	createEffect(() => (tune() === 'menu' ? playMenu() : playTune(tune())))
+	createEffect(tune, (tune) => {
+		if (tune === 'menu') playMenu()
+		else playTune(tune)
+	})
 	/** Over its name on its start card: "Round 2 of 5 · Minigame", say. */
 	const roundKicker = () => {
 		const v = view()
@@ -326,8 +330,8 @@ function InRoom(props: {
 		const game = MINIGAMES.find((m) => m.name === v?.minigame)
 		return v?.stage === 'round' && game?.voiced ? [VOICE_ITEM] : []
 	}
-	createEffect(() => {
-		if (stage() !== 'round') setMenu(false)
+	createEffect(stage, (stage) => {
+		if (stage !== 'round') setMenu(false)
 	})
 	/**
 	 * The Starter's pause menu, as the big screen has it: the Room paused,
@@ -356,14 +360,17 @@ function InRoom(props: {
 	}
 	// Straight in as someone: who they last ran as, if they're free, or the
 	// first who is. Changed with left and right, like a Local Player.
-	createEffect(() => {
-		const v = view()
-		if (!v || v.full || v.character) return
-		const all = joinedCharacters(view())
-		const runner =
-			all.find((c) => c.id === lastRunner() && free(c)) ?? all.find(free)
-		if (runner && runner.id !== asked) pick(runner)
-	})
+	createEffect(
+		() => {
+			const v = view()
+			if (!v || v.full || v.character) return undefined
+			const all = joinedCharacters(view())
+			return all.find((c) => c.id === lastRunner() && free(c)) ?? all.find(free)
+		},
+		(runner) => {
+			if (runner && runner.id !== asked) pick(runner)
+		},
+	)
 	const cycle = (by: number) => {
 		const current = asked ?? view()?.character
 		const all = joinedCharacters(view())
@@ -509,13 +516,15 @@ function InRoom(props: {
 			<Match when={racingHere()} keyed>
 				{(round) => (
 					<Stage>
-						<Mirror
-							start={round}
-							feed={feed}
-							width={VIEW_WIDTH}
-							height={VIEW_HEIGHT}
-							textScale={1}
-						/>
+						<Loading>
+							<Mirror
+								start={round}
+								feed={feed}
+								width={VIEW_WIDTH}
+								height={VIEW_HEIGHT}
+								textScale={1}
+							/>
+						</Loading>
 						<Show when={view()?.status === 'waiting'}>
 							<div style={styles.banner}>
 								Watching: you’re in from the next Round
@@ -907,7 +916,7 @@ function WatchChoice(props: {
 		return (
 			<button
 				type="button"
-				aria-pressed={on()}
+				aria-pressed={on() ? 'true' : 'false'}
 				style={{ ...styles.watchOption, ...(on() ? styles.on : {}) }}
 				onClick={() => props.onMode(mode)}
 			>

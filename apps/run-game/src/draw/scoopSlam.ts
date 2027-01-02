@@ -1,5 +1,6 @@
+import type { JSX } from '@solidjs/web'
 import { createController, createObjectSignal } from 'scoopjs'
-import { type JSX, getOwner, onCleanup } from 'solid-js'
+import { getOwner, onCleanup } from 'solid-js'
 import { letterArt } from '../courses/kit/pixelArt'
 import {
 	RUNNER_SCALE,

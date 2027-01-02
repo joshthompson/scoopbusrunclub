@@ -1,4 +1,6 @@
-import { type JSX, Show, createSignal, onCleanup } from 'solid-js'
+import type { JSX } from '@solidjs/web'
+import { createSignal } from 'scoopjs'
+import { Show, onCleanup } from 'solid-js'
 import type { OwnHat } from '../draw/art/hats'
 import { headTop } from '../draw/heads'
 import { RUNNER_SCALE, TICK_MS } from '../game/constants'

@@ -70,7 +70,8 @@ if (typeof window !== 'undefined') {
 	window.setSnow = (cm: number) => {
 		overridden = true
 		setSnowDepth(cm)
-		return `snowDepth: ${cm}cm — ${isSnowy() ? 'snowy' : `not snowy (needs ${SNOW_THRESHOLD_CM}cm)`}`
+		// By `cm`, not read back: the game's Solid 2 has the old depth till it flushes.
+		return `snowDepth: ${cm}cm — ${cm >= SNOW_THRESHOLD_CM ? 'snowy' : `not snowy (needs ${SNOW_THRESHOLD_CM}cm)`}`
 	}
 }
 

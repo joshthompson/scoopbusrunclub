@@ -1,5 +1,5 @@
 import type { CharacterSpriteProps } from '@/utils/createRunnerFrames'
-import { createSignal } from 'solid-js'
+import { createSignal } from 'scoopjs'
 
 /** A runner someone's made for themselves, with the website's custom racer form. */
 export interface CustomRunner {
